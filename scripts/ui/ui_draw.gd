@@ -65,17 +65,44 @@ static func divider(ci: CanvasItem, x: float, y0: float, y1: float) -> void:
 
 
 ## Suggerimenti dei comandi in fondo: [["Invio", "compra"], ["Esc", "esci"]], con i tasti disegnati.
+## Tasti freccia nei suggerimenti: i font non hanno le frecce, si disegnano.
+const ARROW_KEYS := {"↑/↓": [Vector2i.UP, Vector2i.DOWN], "←/→": [Vector2i.LEFT, Vector2i.RIGHT]}
+
+
+## Triangolino pieno che punta in una direzione, centrato in `at`.
+static func arrow(ci: CanvasItem, at: Vector2, dir: Vector2i, color: Color, r := 3.0) -> void:
+	var d := Vector2(dir)
+	var side := Vector2(-d.y, d.x)
+	ci.draw_colored_polygon(PackedVector2Array([at + d * r, at - d * r + side * r, at - d * r - side * r]), color)
+
+
+## Segno di spunta (dungeon completato).
+static func check(ci: CanvasItem, at: Vector2, color: Color) -> void:
+	ci.draw_polyline(PackedVector2Array([at + Vector2(0, -3), at + Vector2(3, 0), at + Vector2(9, -7)]), color, 2.0)
+
+
+## Stellina a quattro punte (abilità usabile anche in esplorazione).
+static func sparkle(ci: CanvasItem, at: Vector2, color: Color) -> void:
+	ci.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -4), at + Vector2(1, -1), at + Vector2(4, 0), at + Vector2(1, 1),
+			at + Vector2(0, 4), at + Vector2(-1, 1), at + Vector2(-4, 0), at + Vector2(-1, -1)]), color)
+
+
 static func hints(ci: CanvasItem, pos: Vector2, pairs: Array, size := 11) -> void:
 	var font := UiFont.text()
 	var x := pos.x
 	for pair in pairs:
 		var key: String = pair[0]
-		var kw := UiFont.width(key, size) + 8
+		var arrows: Array = ARROW_KEYS.get(key, [])
+		var kw := 22.0 if not arrows.is_empty() else UiFont.width(key, size) + 8
 		var kr := Rect2(x, pos.y - size, kw, size + 4)
 		ci.draw_rect(Rect2(kr.position + Vector2(0, 1), kr.size), Palette.PRUGNA_NOTTE)
 		ci.draw_rect(kr, Palette.PRUGNA_CHIARA)
 		ci.draw_rect(Rect2(kr.position, Vector2(kr.size.x, 1)), Palette.TOPINA)
-		UiFont.draw(ci, Vector2(x + 4, pos.y + 1), key, size, Palette.AVENA)
+		if arrows.is_empty():
+			UiFont.draw(ci, Vector2(x + 4, pos.y + 1), key, size, Palette.AVENA)
+		else:
+			for k in arrows.size():
+				arrow(ci, kr.position + Vector2(6 + k * 10, kr.size.y / 2.0), arrows[k], Palette.AVENA)
 		x += kw + 4
 		UiFont.draw(ci, Vector2(x, pos.y + 1), String(pair[1]), size, Palette.TOPINA)
 		x += UiFont.width(String(pair[1]), size) + 12

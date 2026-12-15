@@ -142,6 +142,49 @@ def meadow_tile(seed):
     return img
 
 
+def path_tile(seed):
+    """Sentiero di terra battuta del villaggio, con sassolini."""
+    rnd = random.Random(seed)
+    img = Image.new("RGBA", (T, T), C["nocciola"])
+    for _ in range(40):
+        px(img, rnd.randrange(T), rnd.randrange(T), "corteccia")
+    for _ in range(12):
+        px(img, rnd.randrange(T), rnd.randrange(T), "miele_scuro")
+    for _ in range(3):
+        x, y = rnd.randrange(1, T - 2), rnd.randrange(1, T - 2)
+        px(img, x, y, "corteccia_chiara"); px(img, x + 1, y, "corteccia_chiara"); px(img, x, y + 1, "corteccia"); px(img, x + 1, y + 1, "corteccia")
+    return img
+
+
+def plaza_tile(seed):
+    """Piazza: ciottoli grigi e irregolari, con le fughe di terra scura."""
+    rnd = random.Random(seed)
+    img = Image.new("RGBA", (T, T), C["corteccia"])
+    y = 0
+    for row in range(3):
+        x = -rnd.randrange(0, 6)
+        while x < T:
+            w = rnd.randrange(6, 10)
+            for yy in range(y, y + 7):
+                for xx in range(x, x + w - 1):
+                    corner = yy in (y, y + 6) and xx in (x, x + w - 2)
+                    if corner:
+                        continue
+                    shade = "topina"
+                    if yy == y + 6 or xx == x + w - 2:
+                        shade = "prugna_chiara"
+                    elif yy == y and rnd.random() < 0.35:
+                        shade = "lilla_grigio"
+                    px(img, xx, yy, shade)
+            x += w
+        y += 8
+    for _ in range(5):
+        px(img, rnd.randrange(T), rnd.randrange(T), "humus")
+    for _ in range(2):
+        px(img, rnd.randrange(T), rnd.randrange(T), "felce")
+    return img
+
+
 def recolor(img, mapping):
     """Ricolora un tile: ogni colore della palette in `mapping` diventa un altro colore della palette."""
     out = img.copy()
@@ -1392,6 +1435,11 @@ def main():
     burrow_entrance().save(out / "ingresso.png")
     mycelium_node().save(out / "nodo.png")
     mushroom_house().save(out / "casa.png")
+    ground = [path_tile(31), path_tile(32), path_tile(33), plaza_tile(34), plaza_tile(35)]
+    atlas = Image.new("RGBA", (T * len(ground), T), (0, 0, 0, 0))
+    for i, t in enumerate(ground):
+        atlas.paste(t, (i * T, 0))
+    atlas.save(out / "terreno.png")  # sentiero (3 varianti) e piazza (2)
     print("ok")
 
 

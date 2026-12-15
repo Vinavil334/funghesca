@@ -96,8 +96,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if up or down:
 			_index = (_index + (1 if down else -1) + ids.size()) % ids.size()
 		elif accept:
+			# l'input va segnato prima: partendo si cambia scena e il pannello esce dall'albero
 			visible = false
-			depart_requested.emit(ids[_index])
+			get_viewport().set_input_as_handled()
+			depart_requested.emit.call_deferred(ids[_index])
+			return
 		else:
 			return
 	get_viewport().set_input_as_handled()
@@ -265,9 +268,10 @@ func _draw_ring(font: Font) -> void:
 		elif known:
 			draw_rect(Rect2(338, y + 5, 7, 7), Palette.GERMOGLIO, false, 1.0)
 		var name: String = actions[skill]["name"]
+		var name_color := Palette.AVENA if known else Palette.PRUGNA_CHIARA
+		_text(font, Vector2(352, y + 13), name, 12, name_color)
 		if actions[skill].has("esplorazione"):
-			name += " ✦"
-		_text(font, Vector2(352, y + 13), name, 12, Palette.AVENA if known else Palette.PRUGNA_CHIARA)
+			UiDraw.sparkle(self, Vector2(358 + UiFont.width(name, 12), y + 8), name_color)
 		var cost := "Lv %d" % int(table[skill])
 		if known:
 			cost = "%d spore" % int(actions[skill]["spore"]) if actions[skill].has("spore") else "%d linfa" % int(actions[skill].get("linfa", 0))
@@ -300,7 +304,7 @@ func _draw_depart(font: Font) -> void:
 			UiDraw.selection(self, Rect2(44, y - 2, 212, 24), _time)
 		_text(font, Vector2(52, y + 14), d["name"], 13, Palette.AVENA)
 		if GameState.completed.has(ids[i]):
-			_text(font, Vector2(236, y + 14), "✓", 13, Palette.GERMOGLIO)
+			UiDraw.check(self, Vector2(236, y + 12), Palette.GERMOGLIO)
 	var locked := GameData.dungeon_ids().size() - ids.size()
 	if locked > 0:
 		_text(font, Vector2(52, 58 + ids.size() * 26 + 14), "%d ancora nascost%s..." % [locked, "o" if locked == 1 else "i"], 11, Palette.TOPINA)

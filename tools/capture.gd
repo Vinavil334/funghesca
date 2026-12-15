@@ -7,7 +7,8 @@ extends SceneTree
 ## "livello=N" (eroi già al livello N, con i punti spesi), "completati=lettiera,ceppo" (dungeon già
 ## finiti: arrivano i compagni e la storia va avanti), "dungeon=ID" (spedizione in quel dungeon),
 ## "missioni=a,b" (missioni accettate), "consegnate=a,b" (missioni già consegnate),
-## "esplora" (prima di camminare usa tutte le abilità di esplorazione, tasto F).
+## "esplora" (prima di camminare usa tutte le abilità di esplorazione, tasto F),
+## "titolo" (schermata del titolo e nuova partita).
 ## Poi: python3 tools/frames_to_gif.py /cartella/output anteprima.gif
 
 var out_dir := "/tmp/funghesca_frames"
@@ -28,10 +29,14 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if OS.get_cmdline_user_args().has("titolo"):
+		await _run_title()
+		return
 	if OS.get_cmdline_user_args().has("villaggio"):
 		await _run_village()
 		return
 	var game_state := root.get_node("GameState")
+	game_state.set("autosave", false)
 	game_state.call("new_game")
 	_apply_options(game_state)
 	game_state.start_expedition(seed_value, _option("dungeon", "lettiera"))
@@ -94,6 +99,7 @@ func _run() -> void:
 ## Giro del villaggio: Bottega, Anello delle fate, ingresso del dungeon.
 func _run_village() -> void:
 	var game_state := root.get_node("GameState")
+	game_state.set("autosave", false)
 	game_state.call("new_game")
 	_apply_options(game_state)
 	game_state.get("progress")["amanita"]["nutrienti"] = 3
@@ -117,6 +123,9 @@ func _run_village() -> void:
 			village.call("_step", dir)
 			while village.get("moving"):
 				await _capture()
+		for i in 12:
+			await _capture()
+		village.call("interact")  # Invio: si apre il luogo
 		for i in 40:
 			await _capture()
 		if target == "anello":
@@ -128,6 +137,25 @@ func _run_village() -> void:
 				for i in 10:
 					await _capture()
 		panel.set("visible", false)
+	print("fotogrammi: ", frame_index)
+	quit()
+
+
+## Schermata del titolo, poi "Nuova partita" fino al villaggio (senza toccare il salvataggio vero).
+func _run_title() -> void:
+	root.get_node("GameState").set("autosave", false)
+	var title: Control = load("res://scenes/title.tscn").instantiate()
+	root.add_child(title)
+	current_scene = title
+	for i in 90:
+		await _capture()
+	title.set("_index", 1 if title.get("_has_save") else 0)
+	for i in 20:
+		await _capture()
+	title.set("_has_save", false)
+	title.call("choose", "Nuova partita")
+	for i in 60:
+		await _capture()
 	print("fotogrammi: ", frame_index)
 	quit()
 

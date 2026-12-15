@@ -35,6 +35,8 @@ var story_pending: Array = []
 ## Missioni del Nodo del Micelio (vedi Missions) e abitanti arrivati al villaggio grazie a loro.
 var missions: Dictionary = {}
 var villagers: Array = []
+## Falso nelle registrazioni di prova (tools/capture.gd): non toccano il salvataggio vero.
+var autosave := true
 
 
 func new_game() -> void:
@@ -54,6 +56,21 @@ func new_game() -> void:
 	missions.clear()
 	villagers.clear()
 	check_story()
+
+
+## Salva la partita (si chiama dal villaggio). Vero se è andata.
+func save_game() -> bool:
+	if not autosave:
+		return false
+	return SaveGame.write(SaveGame.snapshot(self))
+
+
+## Carica la partita salvata. Falso se non c'è o non si legge.
+func load_game() -> bool:
+	var data := SaveGame.read()
+	if data.is_empty():
+		return false
+	return SaveGame.restore(self, data)
 
 
 func ensure_started() -> void:

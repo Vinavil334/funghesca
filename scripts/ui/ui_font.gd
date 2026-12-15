@@ -1,16 +1,18 @@
 class_name UiFont
 extends RefCounted
-## I font del gioco, pixel art e liberi (licenza OFL, in art/fonts). Ogni font è nitido solo a
-## certe dimensioni (quelle della sua griglia di pixel), quindi le dimensioni chieste si
-## arrotondano a quelle buone:
-## - fino a 11: Pixelify Sans a 10 (etichette piccole, suggerimenti);
-## - da 12 a 17: Jersey 15 a 16 (testo, elenchi, dialoghi);
-## - da 18 a 25: Jersey 10 a 19 (titoli, nomi, targhette);
-## - oltre: Jersey 10 a 28 (banner).
-## Senza antialiasing, come gli sprite. Tutto il testo si disegna da qui.
+## I font del gioco, liberi (licenza OFL, in art/fonts).
+## Il gioco si disegna alla risoluzione della finestra (stretch "canvas_items"): gli sprite restano
+## pixel art ingranditi, il testo invece si disegna con tutti i pixel dello schermo, così si legge bene.
+## - fino a 11: Fredoka a 11 (etichette piccole, suggerimenti);
+## - da 12 a 16: Fredoka a 13 (testo, elenchi);
+## - 17: Fredoka a 15 (dialoghi);
+## - da 18 a 25: Jersey 10 a 19 (titoli, nomi, targhette, in stile pixel);
+## - da 26 a 40: Jersey 10 a 28 (banner);
+## - oltre: Jersey 10 a 56 (il titolo del gioco).
+## Fredoka ha l'antialiasing, Jersey no (è disegnato su una griglia di pixel).
+## Tutto il testo si disegna da qui.
 
-const SMALL_PATH := "res://art/fonts/PixelifySans.ttf"
-const TEXT_PATH := "res://art/fonts/Jersey15.ttf"
+const BODY_PATH := "res://art/fonts/Fredoka.ttf"
 const TITLE_PATH := "res://art/fonts/Jersey10.ttf"
 
 static var _fonts := {}
@@ -22,29 +24,33 @@ static func _load(path: String) -> Font:
 	return _fonts[path]
 
 
-## Pixelify a 10 ha gli spazi troppo stretti: un pixel in più tra le parole.
-static func _small() -> Font:
-	if not _fonts.has("small"):
+## Fredoka è un font variabile: peso medio, più pieno del normale sui fondi scuri.
+static func _body() -> Font:
+	if not _fonts.has("body"):
 		var v := FontVariation.new()
-		v.base_font = _load(SMALL_PATH)
-		v.set_spacing(TextServer.SPACING_SPACE, 2)
-		_fonts["small"] = v
-	return _fonts["small"]
+		v.base_font = _load(BODY_PATH)
+		v.variation_opentype = {"wght": 500}
+		_fonts["body"] = v
+	return _fonts["body"]
 
 
-## Font e dimensione nitida per una dimensione chiesta.
+## Font e dimensione per una dimensione chiesta.
 static func pick(size: int) -> Array:
 	if size <= 11:
-		return [_small(), 10]
-	if size <= 17:
-		return [_load(TEXT_PATH), 16]
+		return [_body(), 11]
+	if size <= 16:
+		return [_body(), 13]
+	if size == 17:
+		return [_body(), 15]
 	if size <= 25:
 		return [_load(TITLE_PATH), 19]
-	return [_load(TITLE_PATH), 28]
+	if size <= 40:
+		return [_load(TITLE_PATH), 28]
+	return [_load(TITLE_PATH), 56]
 
 
 static func text() -> Font:
-	return _load(TEXT_PATH)
+	return _body()
 
 
 static func title() -> Font:

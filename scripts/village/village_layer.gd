@@ -9,25 +9,86 @@ const INGRESSO := preload("res://art/village/ingresso.png")
 const DECOS := preload("res://art/dungeon/decorations.png")
 const NODO := preload("res://art/village/nodo.png")
 const CASA := preload("res://art/village/casa.png")
+## Sentiero (colonne 0-2) e piazza (3-4), generati da tools/make_art.py.
+const TERRENO := preload("res://art/village/terreno.png")
 
 var buildings := {}
 var places := {}
 ## casella -> "morchella" o id di un abitante
 var npcs := {}
+## casella -> ":" sentiero o "+" piazza (il resto è prato)
+var ground := {}
+## Cosa succede premendo Invio adesso ("" se niente) e dove scriverlo.
+var prompt := ""
+var prompt_at := Vector2.ZERO
 var _textures := {}
 var _time := 0.0
+var _ground_node: Node2D
+## Il suggerimento sta sopra tutto, anche sopra i funghetti che camminano.
+var _prompt_node: Node2D
 
 
-func setup(building_cells: Dictionary, place_cells: Dictionary, npc_cells: Dictionary = {}) -> void:
+func setup(building_cells: Dictionary, place_cells: Dictionary, npc_cells: Dictionary = {}, ground_cells: Dictionary = {}) -> void:
 	buildings = building_cells
 	places = place_cells
 	npcs = npc_cells
+	ground = ground_cells
+	if _ground_node == null:
+		# il terreno non si muove: si disegna una volta sola, sotto il resto
+		_ground_node = Node2D.new()
+		_ground_node.show_behind_parent = true
+		_ground_node.draw.connect(_draw_ground)
+		add_child(_ground_node)
+		_prompt_node = Node2D.new()
+		_prompt_node.z_index = 50
+		_prompt_node.draw.connect(_draw_prompt)
+		add_child(_prompt_node)
+	_ground_node.queue_redraw()
 	queue_redraw()
+
+
+## Sentieri e piazza sopra il prato, con il bordo d'erba frastagliato verso il prato.
+func _draw_ground() -> void:
+	for c: Vector2i in ground:
+		var kind: String = ground[c]
+		var variant := absi(hash(c)) % 3 if kind == ":" else 3 + absi(hash(c)) % 2
+		var top_left := Vector2(c * TILE)
+		_ground_node.draw_texture_rect_region(TERRENO, Rect2(top_left, Vector2(TILE, TILE)), Rect2(variant * TILE, 0, TILE, TILE))
+	for c: Vector2i in ground:
+		for d in DungeonFloor.DIRECTIONS:
+			if ground.has(c + d):
+				continue
+			_grass_edge(c, d)
+
+
+## Ciuffi d'erba lungo il lato di una casella che confina con il prato.
+func _grass_edge(c: Vector2i, d: Vector2i) -> void:
+	var top_left := Vector2(c * TILE)
+	var along := Vector2(absi(d.y), absi(d.x))  # direzione del bordo
+	var origin := top_left
+	if d == Vector2i.RIGHT:
+		origin += Vector2(TILE - 2, 0)
+	elif d == Vector2i.DOWN:
+		origin += Vector2(0, TILE - 2)
+	var inward := -Vector2(d)
+	var seed_value := absi(hash([c, d]))
+	for k in TILE / 3:
+		var depth := 2 + ((seed_value >> k) & 1) + (1 if (seed_value >> (k + 5)) % 5 == 0 else 0)
+		var p := origin + along * (k * 3)
+		var size := along * 3 + Vector2(absi(d.x), absi(d.y)) * depth
+		var r := Rect2(p, size)
+		if d == Vector2i.RIGHT or d == Vector2i.DOWN:
+			r.position += inward * (depth - 2)
+		_ground_node.draw_rect(r, Palette.MUSCHIO)
+		if (seed_value >> (k + 2)) % 3 == 0:
+			_ground_node.draw_rect(Rect2(r.position + inward.max(Vector2.ZERO) * (depth - 1), Vector2.ONE), Palette.FELCE)
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	queue_redraw()
+	if _prompt_node != null:
+		_prompt_node.queue_redraw()
 
 
 func _draw() -> void:
@@ -86,6 +147,19 @@ func _draw() -> void:
 		g.a = 0.2 + 0.15 * sin(_time * 3.0 + i)
 		draw_rect(Rect2(p.round() - Vector2(2, 2), Vector2(5, 5)), g)
 		draw_rect(Rect2(p.round(), Vector2(1, 1)), Palette.LUCCIOLA)
+
+
+## Il suggerimento sopra la testa del funghetto: "[Invio] parla", "[Invio] entra"...
+func _draw_prompt() -> void:
+	if prompt == "":
+		return
+	var size := 10
+	var w := UiFont.width("Invio", size) + 8 + 4 + UiFont.width(prompt, size) + 6
+	var bob := roundf(sin(_time * 3.0))
+	var r := Rect2(roundf(prompt_at.x - w / 2.0), prompt_at.y - 16 + bob, w, 16)
+	_prompt_node.draw_rect(r.grow(1), Palette.PRUGNA_NOTTE)
+	_prompt_node.draw_rect(r, Palette.INCHIOSTRO)
+	UiDraw.hints(_prompt_node, Vector2(r.position.x + 3, r.position.y + 12), [["Invio", prompt]], size)
 
 
 func _sign(font: Font, center: Vector2, text: String) -> void:

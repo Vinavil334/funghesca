@@ -52,6 +52,8 @@ func _initialize() -> void:
 	test_field_skills()
 	test_scared_enemies_keep_away()
 	test_every_dungeon_is_reachable()
+	test_save_roundtrip()
+	test_village_layout()
 	print("OK" if failures == 0 else "FALLITI: %d" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -780,3 +782,71 @@ func test_every_dungeon_is_reachable() -> void:
 	for m in GameData.story()["momenti"]:
 		for who in m["battute"]:
 			check(who.size() == 2, "momento %s: battuta malformata" % m["id"])
+
+
+func test_save_roundtrip() -> void:
+	var gs = _game_state()
+	gs.new_game()
+	gs.ghiande = 321
+	gs.add_item("linfa_dolce", 4)
+	gs.dungeon_id = "lettiera"
+	gs.end_expedition("completata")
+	Missions.accept(gs.missions, "prime_spore")
+	gs.hero_progress("amanita")["level"] = 7
+	var before := SaveGame.snapshot(gs)
+	var path := "user://test_salvataggio.save"
+	check(SaveGame.write(before, path), "il salvataggio si scrive")
+	gs.new_game()
+	check(gs.ghiande != 321, "nuova partita: si riparte da zero")
+	check(SaveGame.restore(gs, SaveGame.read(path)), "il salvataggio si rilegge")
+	var after := SaveGame.snapshot(gs)
+	for field in SaveGame.FIELDS:
+		check(after[field] == before[field], "salvataggio: %s non torna uguale" % field)
+	check(typeof(gs.hero_progress("amanita")["level"]) == TYPE_INT and gs.hero_progress("amanita")["level"] == 7, "i numeri restano interi")
+	check(not SaveGame.restore(gs, {"versione": 1}), "un salvataggio incompleto non si carica")
+	SaveGame.erase(path)
+	check(SaveGame.read(path).is_empty(), "il salvataggio si cancella")
+	gs.new_game()
+
+
+## Il villaggio: i due strati hanno la stessa misura, ogni luogo e ogni abitante si raggiunge
+## dalla partenza, e chi abita lì ha la sua lettera nella mappa.
+func test_village_layout() -> void:
+	var data := GameData.village()
+	var rows: Array = data["layout"]
+	var ground: Array = data["terreno"]
+	check(rows.size() == ground.size(), "villaggio: strati con righe diverse")
+	var level := DungeonFloor.new(String(rows[0]).length(), rows.size())
+	var start := Vector2i(-1, -1)
+	var solid := "#BENHM"
+	for y in rows.size():
+		check(String(rows[y]).length() == String(ground[y]).length(), "villaggio: riga %d di misura diversa" % y)
+		for x in String(rows[y]).length():
+			var ch := String(rows[y])[x]
+			if ch == "S":
+				start = Vector2i(x, y)
+			var is_villager := false
+			for id in GameData.villagers():
+				if GameData.villagers()[id]["lettera"] == ch:
+					is_villager = true
+			if not solid.contains(ch) and not is_villager:
+				level.set_tile(Vector2i(x, y), DungeonFloor.FLOOR)
+	check(start.x >= 0, "villaggio: manca la partenza")
+	var reach := level.walk_distances(start)
+	# ogni cosa (edifici compresi) ha almeno una casella raggiungibile accanto
+	var touched := {}
+	for y in rows.size():
+		for x in String(rows[y]).length():
+			var ch := String(rows[y])[x]
+			if ch in ["#", "."]:
+				continue
+			var c := Vector2i(x, y)
+			var near := reach.has(c)
+			for d in DungeonFloor.DIRECTIONS:
+				near = near or reach.has(c + d)
+			touched[ch] = touched.get(ch, false) or near
+	for ch in touched:
+		check(touched[ch], "villaggio: '%s' non si raggiunge" % ch)
+	for id in GameData.villagers():
+		var letter: String = GameData.villagers()[id]["lettera"]
+		check(rows.any(func(r: String) -> bool: return r.contains(letter)), "villaggio: manca %s" % id)

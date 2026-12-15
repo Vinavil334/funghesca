@@ -82,8 +82,10 @@ func _draw() -> void:
 		var bob := roundf(sin(_time * 4.0))
 		draw_texture_rect_region(tex, Rect2(frame.position + Vector2(1, 1 + bob), Vector2(SIZE, SIZE) * 3), Rect2(0, 0, SIZE, SIZE))
 	UiDraw.title_tab(self, Vector2(108, 240), speaker)
-	UiFont.draw_multiline(self, Vector2(116, 284), text, 494, 13, Palette.AVENA, 17)
-	var hint := "▼" if index < lines.size() - 1 else "■"
+	UiFont.draw_multiline(self, Vector2(116, 286), text, 494, 17, Palette.AVENA)
 	var blink := Palette.LILLA_GRIGIO
 	blink.a = 0.5 + 0.5 * sin(_time * 6.0)
-	UiFont.draw(self, Vector2(600, 340), hint, 10, blink)
+	if index < lines.size() - 1:
+		UiDraw.arrow(self, Vector2(603, 336), Vector2i.DOWN, blink)
+	else:
+		draw_rect(Rect2(600, 333, 6, 6), blink)

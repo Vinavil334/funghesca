@@ -40,9 +40,9 @@ Il villaggio sorge attorno a un anello delle fate in una radura. Niente combatti
 
 Valute: **ghiande** per comprare, **Spore rare** per le abilità. Le Spore normali restano la risorsa di gruppo in combattimento.
 
-**Implementato (prototipo).** La Radura dell'Anello (`data/village.json`, 36×21 caselle): si cammina con la squadra al seguito. La Bottega vende gli oggetti per ghiande (prezzi in `data/items.json`; un oggetto con `richiede_missione` compare solo dopo quella missione, come il Pane di ghianda). All'Anello delle fate si spendono i Nutrienti, si scelgono le abilità e la squadra. La tana di partenza porta ai dungeon aperti. Il Nodo del Micelio tiene le missioni. Case-fungo e abitanti danno vita alla radura. Dispensa, albero del Micelio e Serra non ci sono ancora.
+**Implementato (prototipo).** La Radura dell'Anello (`data/village.json`, 44×26 caselle, su due strati: oggetti e terreno). In mezzo una piazza lastricata con un'aiuola d'erba dove cresce l'Anello delle fate e Nonna Morchella accanto; due vie di terra battuta, a nord con la Bottega, il Nodo del Micelio e le case, a sud con altre case e la tana delle spedizioni in fondo; due vicoli ai lati chiudono il giro. Si cammina con la squadra al seguito e si interagisce con **Invio** (o Spazio, o E) guardando una persona o un edificio, o stando su una casella speciale: sopra la testa compare cosa succederà ("parla", "entra in Bottega", "parti"). La Bottega vende gli oggetti per ghiande (prezzi in `data/items.json`; un oggetto con `richiede_missione` compare solo dopo quella missione, come il Pane di ghianda). All'Anello delle fate si spendono i Nutrienti, si scelgono le abilità e la squadra. La tana di partenza porta ai dungeon aperti. Il Nodo del Micelio tiene le missioni. Case-fungo e abitanti danno vita alla radura. Dispensa, albero del Micelio e Serra non ci sono ancora.
 
-**Abitanti** (`data/abitanti.json`). Ognuno ha un posto nella mappa (una lettera in `village.json`) e battute legate ai progressi: si usa l'ultima la cui condizione è vera (`sempre`, `completato:<dungeon>`, `missione:<id>`). Si parla camminandoci addosso. Dall'inizio: Zia Vescia (bottega), Gallinaccio (custode del Nodo), Mazza di tamburo (guardia della tana). Arrivano con le missioni: Prataiolo e Chiodinetto.
+**Abitanti** (`data/abitanti.json`). Ognuno ha un posto nella mappa (una lettera in `village.json`) e battute legate ai progressi: si usa l'ultima la cui condizione è vera (`sempre`, `completato:<dungeon>`, `missione:<id>`). Si parla guardandoli e premendo Invio. Dall'inizio: Zia Vescia (bottega), Gallinaccio (custode del Nodo), Mazza di tamburo (guardia della tana). Arrivano con le missioni: Prataiolo e Chiodinetto.
 
 ### Missioni del Micelio
 
@@ -178,13 +178,21 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 
 ## Interfaccia e grafica
 
-- **Font** (licenza OFL, in `art/fonts`): Jersey 15 per il testo (a 16 px), Jersey 10 per titoli e targhette (19 e 28 px), Pixelify Sans per le scritte piccole (10 px, con gli spazi allargati). Ogni font è nitido solo sulla sua griglia di pixel, quindi `UiFont` arrotonda le dimensioni chieste a quelle buone. Senza antialiasing, come gli sprite.
+- **Risoluzione.** Il gioco è pensato a 640×360 ma si disegna alla risoluzione della finestra (stretch `canvas_items`, scala intera): gli sprite restano pixel art ingranditi (filtro Nearest), il testo usa tutti i pixel dello schermo e si legge bene anche a schermo intero (F11 o Alt+Invio, la scelta si ricorda).
+- **Font** (licenza OFL, in `art/fonts`): Fredoka (peso medio, con antialiasing) per tutto il testo, a 11, 13 e 15 (dialoghi); Jersey 10, pixel, per titoli e targhette (19, 28 e 56 per il titolo del gioco). `UiFont` sceglie font e dimensione. Il primo giro con soli font pixel (Jersey 15, Pixelify Sans) disegnati a 640×360 si leggeva male. Le frecce dei tasti e i simboli (spunta, stellina) si disegnano con `UiDraw`, perché i font non li hanno.
 - **Pannelli** (`UiDraw`): cornice di corteccia con le venature e due cappellini agli angoli, titolo su una targhetta di carta, riga scelta con la barretta miele e la freccina che pulsa, tasti dei comandi disegnati come tasti veri.
 - **Bacheca del Nodo del Micelio**: le missioni sono bigliettini appuntati con una puntina colorata (rossa nuova, azzurra in corso, verde fatta); quella scelta si legge come una lettera, con la firma di chi la manda e un timbro.
 - **Dialoghi**: ritratto su erba in una cornice di legno, nome su una targhetta.
 - **Battaglia**: ogni azione ha un effetto animato (fendente, colpo, fiamma, spore, cura, scudo, frecce di potenziamento, spirale di rallentamento, terra, acqua) da `art/fx/fx.png`; chi attacca si carica schiacciandosi e scatta, chi è colpito arretra; spore, brace e acqua volano come globi verso i bersagli.
 
-Idee per dopo: icone delle abilità, ritratti più grandi per i dialoghi, schermata del titolo, transizioni tra villaggio e dungeon.
+- **Titolo** (`scenes/title.tscn`, `TitleScreen`): la prima schermata, con la squadra che cammina sul sentiero. Continua (se c'è un salvataggio), Nuova partita (chiede conferma se cancella un salvataggio), Schermo intero, Esci.
+- **Pausa** (Esc sulla mappa, `PauseMenu`): Riprendi, Schermo intero, Torna al titolo, Esci.
+
+Idee per dopo: icone delle abilità, ritratti più grandi per i dialoghi, transizioni tra villaggio e dungeon, menu delle impostazioni (volume, tasti).
+
+## Salvataggio
+
+`SaveGame` (logica pura) scrive `user://salvataggio.save` in testo di Godot (`var_to_str`, tiene i tipi). Si salva da solo al villaggio: all'arrivo (anche dal ritorno di una spedizione), alla chiusura di ogni pannello, dopo ogni momento della storia, uscendo dal menu di pausa o chiudendo la finestra. Una spedizione in corso non si salva: chi esce a metà riparte dall'ultimo ritorno al villaggio, come nei dungeon a piani del genere. Dentro: ghiande, progressi degli eroi, zaino, squadra, dungeon completati, storia, missioni, abitanti. Il campo `versione` serve a leggere i salvataggi vecchi quando lo stato cambierà. Le impostazioni (schermo intero) stanno a parte in `user://impostazioni.cfg`.
 
 ## Personaggi e mondo
 
@@ -217,6 +225,6 @@ Logica in `scripts/dungeon/field_skills.gd`, dati nel campo `esplorazione` di `d
 
 Nemici con meccaniche proprie: la squadra rivale (Lattario cura, Russola rallenta), il Gambero grigio rompe i cappelli, colpi multipli (Millepiedi), risucchio di vita (Zanzara, Sanguisuga), difesa abbassata (Tarlo), potenziamenti di gruppo (Formiche).
 
-Al villaggio **Nonna Morchella** racconta la storia: al ritorno da un dungeon completato il nuovo momento parte da solo, poi parlandole (urtandola) dà un consiglio sul prossimo dungeon. Testi in `data/storia.json`.
+Al villaggio **Nonna Morchella** racconta la storia: al ritorno da un dungeon completato il nuovo momento parte da solo, poi parlandole (Invio guardandola) dà un consiglio sul prossimo dungeon. Testi in `data/storia.json`.
 
-Domande aperte: durata (5, 10 o 20 ore), salvataggio della partita, scene dei boss prima della battaglia.
+Domande aperte: scene dei boss prima della battaglia.

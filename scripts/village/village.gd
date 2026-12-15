@@ -1,9 +1,10 @@
 class_name Village
 extends Node2D
 ## Il villaggio: zona sicura disegnata a mano (data/village.json). Si cammina come nel dungeon,
-## con il compagno che segue; passando sui luoghi si aprono Bottega, Anello delle fate e partenza.
-## Nonna Morchella racconta la storia e gli abitanti (data/abitanti.json) dicono la loro:
-## ci si parla camminandogli addosso. Davanti al Nodo del Micelio si leggono le missioni.
+## con il compagno che segue. Una piazza con l'Anello delle fate al centro, due vie con case e
+## botteghe e i vicoli che le uniscono. Nonna Morchella racconta la storia e gli abitanti
+## (data/abitanti.json) dicono la loro. Si interagisce con Invio (o Spazio, o E) guardando
+## qualcuno o un edificio, o stando su una casella speciale (porta, Anello, ingresso).
 ## Frecce o WASD per muoversi, I o Tab per lo zaino.
 
 const TILE := FloorView.TILE
@@ -26,6 +27,10 @@ var blocked := {}
 ## Caselle speciali: casella -> "bottega", "anello", "partenza".
 var places := {}
 var building_cells := {}
+## Caselle degli edifici che si aprono guardandoli: casella -> luogo (come `places`).
+var building_places := {}
+## Sentieri e piazza: casella -> ":" o "+".
+var ground := {}
 var cell := Vector2i.ZERO
 var trail := FollowerTrail.new()
 var followers: Array[PlayerAvatar] = []
@@ -34,6 +39,7 @@ var moving := false
 var npcs := {}
 var _panel_was_open := false
 var dialogue: DialoguePanel
+var pause_menu: PauseMenu
 
 
 func _ready() -> void:
@@ -47,7 +53,7 @@ func _ready() -> void:
 		for x in level.width:
 			all.append(Vector2i(x, y))
 	floor_view.set_visible_cells(all)
-	village_layer.setup(building_cells, places, npcs)
+	village_layer.setup(building_cells, places, npcs, ground)
 	player.position = _center(cell)
 	followers = DungeonRun.make_followers(self, partner)
 	trail.place(level, cell, followers.size(), blocked)
@@ -61,6 +67,8 @@ func _ready() -> void:
 	panel.party_changed.connect(_refresh_followers)
 	dialogue = DialoguePanel.new()
 	$Hud.add_child(dialogue)
+	pause_menu = PauseMenu.new()
+	$Hud.add_child(pause_menu)
 	for l in [title_label]:
 		l.add_theme_color_override("font_color", Palette.AVENA)
 		l.add_theme_color_override("font_outline_color", Palette.PRUGNA_NOTTE)
@@ -68,7 +76,14 @@ func _ready() -> void:
 	if GameState.return_message != "":
 		toast.show_message(GameState.return_message)
 		GameState.return_message = ""
+	GameState.save_game()
 	_tell_pending_story()
+
+
+## Chiudendo la finestra dal villaggio la partita si salva.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		GameState.save_game()
 
 
 ## Costruisce la griglia dal disegno in data/village.json.
@@ -76,6 +91,12 @@ func _build() -> void:
 	var data := GameData.village()
 	var rows: Array = data["layout"]
 	level = DungeonFloor.new(String(rows[0]).length(), rows.size())
+	var ground_rows: Array = data.get("terreno", [])
+	for y in ground_rows.size():
+		for x in String(ground_rows[y]).length():
+			var g := String(ground_rows[y])[x]
+			if g != ".":
+				ground[Vector2i(x, y)] = g
 	for y in rows.size():
 		var row := String(rows[y])
 		for x in row.length():
@@ -86,10 +107,12 @@ func _build() -> void:
 			match ch:
 				"B":
 					blocked[c] = true
+					building_places[c] = "bottega"
 					if not building_cells.has("bottega"):
 						building_cells["bottega"] = c
 				"E":
 					blocked[c] = true
+					building_places[c] = "partenza"
 					if not building_cells.has("ingresso"):
 						building_cells["ingresso"] = c
 				"b":
@@ -106,6 +129,7 @@ func _build() -> void:
 					npcs[c] = "morchella"
 				"N":
 					blocked[c] = true
+					building_places[c] = "micelio"
 					if not building_cells.has("nodo"):
 						building_cells["nodo"] = c
 				"n":
@@ -130,30 +154,75 @@ func _process(_delta: float) -> void:
 		# appena chiuso un pannello: arrivi al villaggio e storia da raccontare (consegne al Nodo)
 		_panel_was_open = false
 		_refresh_npcs()
+		GameState.save_game()
 		_tell_pending_story()
 	_panel_was_open = panel.visible
-	if moving or panel.visible or inventory_panel.visible or dialogue.visible:
+	if moving or panel.visible or inventory_panel.visible or dialogue.visible or pause_menu.visible:
+		village_layer.prompt = ""
 		return
 	var dir := _held_direction()
 	if dir != Vector2i.ZERO:
 		_step(dir)
 	_update_title()
+	village_layer.prompt = prompt_text()
+	village_layer.prompt_at = player.position + Vector2(0, -14)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if panel.visible or inventory_panel.visible or dialogue.visible:
+	if panel.visible or inventory_panel.visible or dialogue.visible or pause_menu.visible:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		pause_menu.open()
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_I, KEY_TAB]:
 		inventory_panel.open()
 		get_viewport().set_input_as_handled()
+	elif not moving and (event.is_action_pressed("ui_accept") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E)):
+		if interact():
+			get_viewport().set_input_as_handled()
+
+
+## Con chi o con cosa si interagisce adesso: [tipo, id] con tipo "npc" o "luogo", oppure [].
+## Prima chi o cosa si sta guardando, poi la casella su cui si sta.
+func interaction_target() -> Array:
+	var ahead := cell + player.facing
+	if npcs.has(ahead):
+		return ["npc", npcs[ahead]]
+	if building_places.has(ahead):
+		return ["luogo", building_places[ahead]]
+	if places.has(ahead):
+		return ["luogo", places[ahead]]
+	if places.has(cell):
+		return ["luogo", places[cell]]
+	return []
+
+
+## Interagisce con quello che c'è davanti (o sotto). Falso se non c'è niente.
+func interact() -> bool:
+	var target := interaction_target()
+	if target.is_empty():
+		return false
+	if target[0] == "npc":
+		talk(target[1])
+	else:
+		panel.open(target[1])
+	return true
+
+
+## Il suggerimento sopra la testa: cosa farebbe Invio adesso.
+func prompt_text() -> String:
+	var target := interaction_target()
+	if target.is_empty():
+		return ""
+	if target[0] == "npc":
+		return "parla"
+	return {"bottega": "entra in Bottega", "anello": "Anello delle fate", "partenza": "parti", "micelio": "leggi le missioni"}.get(target[1], "guarda")
 
 
 func _step(dir: Vector2i) -> void:
 	player.face(dir)
 	var target := cell + dir
-	if npcs.has(target):
-		talk(npcs[target])
-		return
 	if not level.is_walkable(target) or blocked.has(target):
 		return
 	moving = true
@@ -170,8 +239,6 @@ func _step(dir: Vector2i) -> void:
 	for f in followers:
 		f.set_walking(false)
 	moving = false
-	if places.has(cell):
-		panel.open(places[cell])
 
 
 ## Parlare con qualcuno. Nonna Morchella racconta ciò che è successo, altrimenti dà un consiglio;
@@ -192,6 +259,7 @@ func _tell_pending_story() -> void:
 		return
 	dialogue.play(moment["battute"])
 	await dialogue.finished
+	GameState.save_game()
 	_refresh_followers()
 	if moment.has("unisce"):
 		var hero: Dictionary = GameData.combatants()["heroes"][moment["unisce"]]
@@ -231,7 +299,7 @@ func _refresh_followers() -> void:
 
 func _depart(dungeon_id: String) -> void:
 	GameState.start_expedition(-1, dungeon_id)
-	get_tree().change_scene_to_file(DUNGEON_SCENE)
+	get_tree().change_scene_to_file.call_deferred(DUNGEON_SCENE)
 
 
 func _update_title() -> void:

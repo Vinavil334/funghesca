@@ -39,6 +39,7 @@ var foes: FloorEnemies
 var loot: FloorItems
 var battle: BattleScreen
 var field_panel := FieldSkillPanel.new()
+var pause_menu := PauseMenu.new()
 ## Se vero, le battaglie si giocano da sole (registrazioni di prova).
 var autoplay_battles := false
 
@@ -52,6 +53,8 @@ func _ready() -> void:
 	inventory_panel.escape_requested.connect(func() -> void: finish("fuga"))
 	followers = make_followers(self, partner)
 	$Hud.add_child(field_panel)
+	pause_menu.in_village = false
+	$Hud.add_child(pause_menu)
 	field_panel.used.connect(_on_field_skill)
 	new_floor()
 
@@ -106,7 +109,7 @@ func new_floor() -> void:
 
 
 func _process(_delta: float) -> void:
-	if moving or battle != null or inventory_panel.visible or field_panel.visible:
+	if moving or battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible:
 		return
 	var dir := _held_direction()
 	if dir != Vector2i.ZERO:
@@ -114,7 +117,11 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if battle != null or inventory_panel.visible or field_panel.visible:
+	if battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		pause_menu.open()
+		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_I, KEY_TAB]:
 		inventory_panel.open()
@@ -258,7 +265,7 @@ func finish(how: String) -> void:
 	GameState.end_expedition(how)
 	expedition_finished.emit(how)
 	if get_tree().current_scene == self:
-		get_tree().change_scene_to_file(VILLAGE_SCENE)
+		get_tree().change_scene_to_file.call_deferred(VILLAGE_SCENE)
 
 
 ## Crea i compagni della squadra (dal secondo in poi): `first` è il nodo già nella scena.
