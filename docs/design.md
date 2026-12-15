@@ -13,7 +13,7 @@ RPG pixel art a tema funghi: si vive in un villaggio sicuro nel sottobosco e si 
 | Motore | Godot 4.6, GDScript, renderer Compatibility |
 | Risoluzione | 640×360, tile 16px, scala intera |
 | Struttura | Villaggio sicuro + dungeon a piani generati proceduralmente |
-| Combattimento | A turni con linea di iniziativa (da confermare se in schermata separata o sulla mappa) |
+| Combattimento | A turni con linea di iniziativa, in una schermata di battaglia separata |
 | Progressione | Livelli con punti Nutrienti + albero del Micelio + Simbionti |
 | Palette | 32 colori, `art/palette/funghesca.hex` (23 da Libresca · Sottobosco, 9 aggiunti) |
 | Piattaforme | PC (Windows, macOS, Linux), Steam e Steam Deck tramite GodotSteam |
@@ -63,7 +63,7 @@ Regole delle spedizioni:
 
 Linea di iniziativa: una barra mostra i prossimi 6-8 turni; le azioni pesanti spingono più avanti il turno di chi le usa.
 
-Da decidere: se lo scontro avviene in una schermata separata (toccando un nemico sulla mappa) o direttamente sulla griglia del dungeon.
+Lo scontro avviene in una schermata di battaglia separata: si entra toccando un nemico sulla mappa del dungeon (o venendo toccati), si torna sulla mappa a battaglia finita.
 
 Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione), campo Umido o Secco, azioni combinate (Simbiosi).
 
