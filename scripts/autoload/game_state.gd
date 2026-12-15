@@ -1,27 +1,87 @@
 extends Node
-## Stato che sopravvive tra villaggio, spedizioni e battaglie.
+## Stato della partita: sopravvive tra villaggio, spedizioni e battaglie.
 
+## Partita iniziata (zaino e ghiande di partenza già dati).
+var started := false
+## Dungeon della spedizione in corso (id di data/dungeons.json).
+var dungeon_id := "lettiera"
 ## Seme della spedizione in corso: stesso seme, stessi piani (utile per i test e i bug).
 var expedition_seed: int = 0
 ## Piano corrente della spedizione, da 1.
 var floor_number: int = 1
-## Esperienza accumulata dalla squadra (i livelli arriveranno dopo).
-var xp: int = 0
-## Punti vita e linfa della squadra tra una battaglia e l'altra: id -> {hp, linfa}.
-## Vuoto = squadra in piena forma.
+## Ghiande: la moneta del bosco.
+var ghiande: int = 0
+## Ghiande raccolte nella spedizione in corso (metà si perdono se si viene sconfitti).
+var expedition_ghiande: int = 0
+## Progresso di ogni eroe: id -> {level, xp, nutrienti, bonus} (vedi Progression).
+var progress: Dictionary = {}
+## Punti vita e linfa della squadra durante la spedizione: id -> {hp, linfa}.
+## Vuoto = squadra in piena forma (al villaggio ci si riposa).
 var party_status: Dictionary = {}
 ## Zaino della squadra: id oggetto -> quantità.
 var inventory: Dictionary = {}
 ## Contatore delle battaglie, per dare a ognuna un seme diverso ma riproducibile.
 var battles_fought: int = 0
+## Messaggio da mostrare al villaggio al ritorno (esito della spedizione).
+var return_message := ""
 
 
-func start_expedition(seed_value: int = -1) -> void:
+func new_game() -> void:
+	var data := GameData.combatants()
+	started = true
+	inventory = data.get("starting_inventory", {}).duplicate()
+	ghiande = int(data.get("starting_ghiande", 0))
+	progress.clear()
+	for id in party_ids():
+		progress[id] = Progression.new_progress()
+	party_status.clear()
+
+
+func ensure_started() -> void:
+	if not started:
+		new_game()
+
+
+func start_expedition(seed_value: int = -1, dungeon: String = "lettiera") -> void:
+	ensure_started()
+	dungeon_id = dungeon
 	expedition_seed = seed_value if seed_value >= 0 else randi()
 	floor_number = 1
 	party_status.clear()
 	battles_fought = 0
-	inventory = GameData.combatants().get("starting_inventory", {}).duplicate()
+	expedition_ghiande = 0
+
+
+## Fine della spedizione: "completata", "fuga" o "sconfitta".
+func end_expedition(how: String) -> void:
+	var dungeon := current_dungeon()
+	match how:
+		"completata":
+			var prize := int(dungeon.get("premio", 0))
+			ghiande += prize
+			return_message = "%s completata! Premio: %d ghiande." % [dungeon["name"], prize]
+		"fuga":
+			return_message = "Siete tornati al villaggio con tutto lo zaino."
+		_:
+			var lost := expedition_ghiande / 2
+			ghiande -= lost
+			var lost_items := 0
+			for id in inventory.keys():
+				var half := int(inventory[id]) / 2
+				inventory[id] = int(inventory[id]) - half
+				lost_items += half
+				if inventory[id] <= 0:
+					inventory.erase(id)
+			return_message = "La squadra si è ritirata: perse %d ghiande e %d oggetti." % [lost, lost_items]
+	party_status.clear()
+
+
+func current_dungeon() -> Dictionary:
+	return GameData.dungeons()[dungeon_id]
+
+
+func is_last_floor() -> bool:
+	return floor_number >= int(current_dungeon()["piani"])
 
 
 func floor_seed() -> int:
@@ -38,15 +98,21 @@ func party_ids() -> Array:
 	return GameData.combatants()["party"]
 
 
-## La squadra come Combatant, con i PV e la linfa attuali.
+func hero_progress(id: String) -> Dictionary:
+	if not progress.has(id):
+		progress[id] = Progression.new_progress()
+	return progress[id]
+
+
+## La squadra come Combatant, con livelli, punti spesi, PV e linfa attuali.
 func build_party() -> Array[Combatant]:
 	var data := GameData.combatants()
 	var party: Array[Combatant] = []
 	for id in party_ids():
-		var c := Combatant.from_data(id, data["heroes"][id], Combatant.Side.HEROES)
+		var c := Combatant.from_data(id, data["heroes"][id], Combatant.Side.HEROES, hero_progress(id))
 		if party_status.has(id):
-			c.hp = party_status[id]["hp"]
-			c.linfa = party_status[id]["linfa"]
+			c.hp = mini(c.max_hp, int(party_status[id]["hp"]))
+			c.linfa = mini(c.max_linfa, int(party_status[id]["linfa"]))
 		party.append(c)
 	return party
 
@@ -55,6 +121,18 @@ func build_party() -> Array[Combatant]:
 func store_party(party: Array) -> void:
 	for c in party:
 		party_status[c.id] = {"hp": maxi(1, c.hp), "linfa": c.linfa}
+
+
+## Ricompense di una battaglia vinta. Restituisce i messaggi di salita di livello.
+func reward(xp: int, acorns: int) -> Array[String]:
+	ghiande += acorns
+	expedition_ghiande += acorns
+	var messages: Array[String] = []
+	var data := GameData.combatants()
+	for id in party_ids():
+		if Progression.add_xp(hero_progress(id), xp) > 0:
+			messages.append("%s sale al livello %d!" % [data["heroes"][id]["name"], hero_progress(id)["level"]])
+	return messages
 
 
 func add_item(item_id: String, amount: int = 1) -> void:

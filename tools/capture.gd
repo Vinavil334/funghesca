@@ -23,6 +23,9 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	if OS.get_cmdline_user_args().has("villaggio"):
+		await _run_village()
+		return
 	var game_state := root.get_node("GameState")
 	game_state.start_expedition(seed_value)
 	var run: Node2D = load("res://scenes/dungeon_run.tscn").instantiate()
@@ -61,6 +64,58 @@ func _run() -> void:
 		await _capture()
 	print("fotogrammi: ", frame_index)
 	quit()
+
+
+## Giro del villaggio: Bottega, Anello delle fate, ingresso del dungeon.
+func _run_village() -> void:
+	var game_state := root.get_node("GameState")
+	game_state.call("new_game")
+	game_state.get("progress")["amanita"]["nutrienti"] = 3
+	var village: Node2D = load("res://scenes/village.tscn").instantiate()
+	root.add_child(village)
+	for i in 20:
+		await _capture()
+	var panel: Control = village.get_node("Hud/VillagePanel")
+	for target in ["bottega", "anello", "partenza"]:
+		var path := _village_path(village, target)
+		for dir in path:
+			village.call("_step", dir)
+			while village.get("moving"):
+				await _capture()
+		for i in 40:
+			await _capture()
+		panel.set("visible", false)
+	print("fotogrammi: ", frame_index)
+	quit()
+
+
+func _village_path(village: Node2D, place: String) -> Array[Vector2i]:
+	var places: Dictionary = village.get("places")
+	var level: DungeonFloor = village.get("level")
+	var blocked: Dictionary = village.get("blocked")
+	var origin: Vector2i = village.get("cell")
+	var came_from := {origin: origin}
+	var queue: Array[Vector2i] = [origin]
+	var goal := origin
+	var head := 0
+	while head < queue.size():
+		var c := queue[head]
+		head += 1
+		if places.get(c, "") == place:
+			goal = c
+			break
+		for d in DungeonFloor.DIRECTIONS:
+			var n := c + d
+			if level.is_walkable(n) and not blocked.has(n) and not came_from.has(n):
+				came_from[n] = c
+				queue.append(n)
+	var dirs: Array[Vector2i] = []
+	var c := goal
+	while c != origin:
+		var prev: Vector2i = came_from[c]
+		dirs.push_front(c - prev)
+		c = prev
+	return dirs
 
 
 func _capture() -> void:

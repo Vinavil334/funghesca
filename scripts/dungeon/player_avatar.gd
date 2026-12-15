@@ -4,7 +4,8 @@ extends Node2D
 ## Foglio art/characters/funghetto.png: righe giù, su, sinistra, destra; colonne fermo, passo A, passo B.
 
 const SIZE := 24
-const SHEET := preload("res://art/characters/funghetto.png")
+## Foglio dello sprite: il funghetto di default, Porcino per il compagno che segue.
+@export var sheet: Texture2D = preload("res://art/characters/funghetto.png")
 const ROWS := {Vector2i.DOWN: 0, Vector2i.UP: 1, Vector2i.LEFT: 2, Vector2i.RIGHT: 3}
 
 var facing := Vector2i.DOWN
@@ -34,4 +35,4 @@ func _draw() -> void:
 	draw_rect(Rect2(-9, 9, 18, 2), shadow)
 	draw_rect(Rect2(-7, 11, 14, 1), shadow)
 	var region := Rect2(frame * SIZE, ROWS[facing] * SIZE, SIZE, SIZE)
-	draw_texture_rect_region(SHEET, Rect2(-SIZE / 2.0, -SIZE / 2.0 - 2, SIZE, SIZE), region)
+	draw_texture_rect_region(sheet, Rect2(-SIZE / 2.0, -SIZE / 2.0 - 2, SIZE, SIZE), region)

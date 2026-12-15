@@ -93,6 +93,52 @@ def wall_face(seed):
     return img
 
 
+def bush_top(seed):
+    """Chioma di cespugli e alberi vista dall'alto (bordo del villaggio)."""
+    rnd = random.Random(seed)
+    img = Image.new("RGBA", (T, T), C["muschio_profondo"])
+    for _ in range(9):
+        cx, cy, r = rnd.randrange(T), rnd.randrange(T), rnd.randrange(4, 8)
+        for y in range(cy - r, cy + r + 1):
+            for x in range(cx - r, cx + r + 1):
+                d = (x - cx) ** 2 + (y - cy) ** 2
+                if d <= r * r:
+                    color = "muschio_scuro"
+                    if d < (r - 2) ** 2 and y < cy:
+                        color = "muschio"
+                    if d < (r - 4) ** 2 and y < cy - 1:
+                        color = "felce"
+                    px(img, x % T, y % T, color)
+    return img
+
+
+def bush_face(seed):
+    """Cespugli con il prato sotto: bordo inferiore in ombra."""
+    img = bush_top(seed)
+    for x in range(T):
+        h = 3 + (x * 7 % 5 == 0)
+        for y in range(T - h, T):
+            px(img, x, y, "muschio_profondo")
+        px(img, x, T - h - 1, "muschio_scuro")
+    return img
+
+
+def meadow_tile(seed):
+    """Prato del villaggio: più chiaro e con qualche fiore."""
+    rnd = random.Random(seed)
+    img = Image.new("RGBA", (T, T), C["muschio"])
+    for _ in range(22):
+        px(img, rnd.randrange(T), rnd.randrange(T), "muschio_scuro")
+    for _ in range(14):
+        px(img, rnd.randrange(T), rnd.randrange(T), "felce")
+    for _ in range(2):
+        x, y = rnd.randrange(2, T - 2), rnd.randrange(2, T - 2)
+        color = rnd.choice(["panna", "rosa_pallido", "lucciola"])
+        px(img, x, y, color); px(img, x - 1, y, color); px(img, x + 1, y, color); px(img, x, y - 1, color); px(img, x, y + 1, "miele")
+        px(img, x, y, "miele")
+    return img
+
+
 def stairs_tile():
     """Ceppo cavo con gradini di radice che scendono al piano di sotto."""
     img = floor_tile(77)
@@ -120,59 +166,85 @@ PORCINO = {"cap": "corteccia", "shade": "humus", "light": "nocciola", "dots": No
 
 
 def body_pixels(direction, frame, look=AMANITA):
-    """Restituisce {(x, y): colore} del funghetto 24x24, senza contorno."""
+    """Restituisce {(x, y): colore} del funghetto 24x24, senza contorno.
+    frame 0 = fermo, 1 e 2 = passi (piedi e braccia si alternano, il corpo si abbassa di 1px)."""
     if direction == "right":
         # il profilo destro è lo specchio di quello sinistro
         return {(T - 1 - x, y): c for (x, y), c in body_pixels("left", frame, look).items()}
     p = {}
     bob = 1 if frame != 0 else 0
-    cx = 11.5
-    # cappello: semiellisse con orlo
-    for y in range(3, 13):
+    side = direction == "left"
+    cx = 10.5 if side else 11.5
+    # cappello: semiellisse con orlo, più sporgente in avanti di profilo
+    for y in range(2, 13):
         for x in range(T):
-            dx, dy = (x - cx) / 10.5, (y - 11.5) / 8.5
+            rx = 10.5 if not side else (11.0 if x < cx else 9.5)
+            dx, dy = (x - cx) / rx, (y - 11.5) / 9.0
             if dx * dx + dy * dy <= 1 and y <= 11:
                 color = look["cap"]
                 if y >= 10:
                     color = look["shade"]
-                elif dx * dx + dy * dy > 0.72 and dx > 0:
+                elif dx * dx + dy * dy > 0.70 and dx > 0:
                     color = look["shade"]
-                elif dx < -0.3 and dy < -0.45:
+                elif dx < -0.25 and dy < -0.5:
                     color = look["light"]
                 p[(x, y + bob)] = color
-    dots = {"down": [(6, 6), (13, 5), (17, 8), (9, 9)],
-            "up": [(8, 5), (14, 7), (5, 9), (11, 9), (17, 6)],
-            "left": [(5, 7), (11, 5), (15, 8)]}[direction]
+    dots = {"down": [(6, 6), (13, 4), (17, 8), (9, 9), (3, 9)],
+            "up": [(8, 4), (14, 6), (5, 8), (11, 9), (17, 5), (19, 9)],
+            "left": [(3, 8), (8, 4), (12, 7), (16, 5)]}[direction]
     if look["dots"] is None:
         dots = []
     for (x, y) in dots:
         for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
-            if (x + dx, y + dy + bob) in p:
+            if (x + dx, y + dy + bob) in p and p[(x + dx, y + dy + bob)] != look["shade"]:
                 p[(x + dx, y + dy + bob)] = look["dots"]
-    # gambo
-    x0, x1 = 8, 15
+    # gambo arrotondato, con luce a sinistra e ombra a destra
     for y in range(12, 20):
-        for x in range(x0, x1 + 1):
+        inset = 1 if y == 19 else 0
+        for x in range(8 + inset, 16 - inset):
             color = "avena"
-            if x == x1:
+            if x >= 14 - inset:
                 color = "corteccia_chiara"
+            elif x == 8 + inset and y > 13:
+                color = "panna"
             p[(x, y + bob)] = color
+    # lamelle: ombra sotto il cappello
+    for x in range(8, 16):
+        p[(x, 12 + bob)] = "corteccia_chiara" if x % 2 else "topina"
     # faccia
+    def eye(x, y):
+        p[(x, y)] = "panna"; p[(x + 1, y)] = "prugna_notte"
+        p[(x, y + 1)] = "prugna_notte"; p[(x + 1, y + 1)] = "prugna_notte"
+        p[(x, y + 2)] = "prugna_notte"; p[(x + 1, y + 2)] = "prugna_notte"
     if direction == "down":
-        for ex in (10, 13):
-            p[(ex, 14 + bob)] = "prugna_notte"; p[(ex, 15 + bob)] = "prugna_notte"
-        p[(9, 17 + bob)] = "rosa_pallido"; p[(14, 17 + bob)] = "rosa_pallido"
-    elif direction == "left":
-        p[(9, 14 + bob)] = "prugna_notte"; p[(9, 15 + bob)] = "prugna_notte"
-        p[(10, 17 + bob)] = "rosa_pallido"
+        eye(9, 14 + bob); eye(13, 14 + bob)
+        p[(8, 17 + bob)] = "rosa_pallido"; p[(15, 17 + bob)] = "rosa_pallido"
+        p[(11, 17 + bob)] = "prugna"; p[(12, 17 + bob)] = "prugna"
+    elif side:
+        eye(9, 14 + bob)
+        p[(11, 17 + bob)] = "rosa_pallido"
+        p[(9, 17 + bob)] = "prugna"
+    # braccini che oscillano
+    swing = {0: 0, 1: -1, 2: 1}[frame]
+    if side:
+        ax = 12 + swing
+        for y in range(15, 18):
+            p[(ax, y + bob)] = "topina"; p[(ax + 1, y + bob)] = "topina" if y == 17 else "corteccia_chiara"
+    else:
+        for x, s in ((6, swing), (16, -swing)):
+            for y in range(15, 17):
+                p[(x, y + bob + s)] = "avena"; p[(x + 1, y + bob + s)] = "corteccia_chiara" if x == 16 else "avena"
     # piedini: si alternano nei fotogrammi di camminata
     left_up = frame == 1
     right_up = frame == 2
-    feet = [((8, 10), 0 if left_up else 1), ((13, 15), 0 if right_up else 1)]
+    if side:
+        feet = [((7, 10), 0 if left_up else 1), ((12, 15), 0 if right_up else 1)]
+    else:
+        feet = [((8, 10), 0 if left_up else 1), ((13, 15), 0 if right_up else 1)]
     for (fx0, fx1), down in feet:
         for x in range(fx0, fx1 + 1):
-            p[(x, 20 + down)] = "nocciola"
             p[(x, 19 + down)] = "nocciola"
+            p[(x, 20 + down)] = "corteccia" if x in (fx0, fx1) else "nocciola"
     return p
 
 
@@ -287,6 +359,21 @@ def seed_pixels():
     return p
 
 
+def return_seed_pixels():
+    """Seme di ritorno: seme chiaro che brilla, per tornare al villaggio."""
+    p = {}
+    for y in range(7, 19):
+        for x in range(6, 18):
+            dx, dy = (x - 11.5) / 5, (y - 13) / 6
+            if dx * dx + dy * dy <= 1:
+                p[(x, y)] = "rugiada" if dx < 0.3 else "stagno"
+    for y in range(8, 18):
+        p[(11, y)] = "panna" if y % 3 else "rugiada"
+    for (x, y) in ((4, 5), (19, 7), (5, 19), (18, 18)):
+        p[(x, y)] = "lucciola"
+    return p
+
+
 def moss_pixels():
     p = {}
     for y in range(10, 19):
@@ -301,9 +388,160 @@ def moss_pixels():
     return p
 
 
+# ---------------------------------------------------------------- decorazioni (24x24, senza contorno)
+
+def leaf(img, x, y, main, dark, angle_right=True):
+    """Foglia caduta: ellisse allungata con nervatura."""
+    for dy in range(-3, 4):
+        for dx in range(-5, 6):
+            if (dx / 5.5) ** 2 + (dy / 3.2) ** 2 <= 1:
+                xx = x + dx + (dy if angle_right else -dy) // 2
+                px(img, xx, y + dy, main)
+    for dx in range(-4, 5):
+        px(img, x + dx, y, dark)
+    px(img, x + 6, y, dark); px(img, x + 7, y + 1, dark)
+
+
+def deco_tiles():
+    tiles = []
+    t = Image.new("RGBA", (T, T), (0, 0, 0, 0)); leaf(t, 11, 12, "ambra", "ruggine"); tiles.append(t)
+    t = Image.new("RGBA", (T, T), (0, 0, 0, 0)); leaf(t, 10, 10, "ruggine", "amanita_scura", False); leaf(t, 15, 16, "miele_scuro", "ambra"); tiles.append(t)
+    t = Image.new("RGBA", (T, T), (0, 0, 0, 0)); leaf(t, 12, 13, "miele_scuro", "ambra", False); tiles.append(t)
+    t = Image.new("RGBA", (T, T), (0, 0, 0, 0))  # sassi
+    for (x, y, r) in ((8, 14, 3), (14, 12, 2), (16, 17, 2)):
+        for dy in range(-r, r + 1):
+            for dx in range(-r - 1, r + 2):
+                if (dx / (r + 1)) ** 2 + (dy / r) ** 2 <= 1:
+                    px(t, x + dx, y + dy, "topina" if dy < 0 else "prugna_chiara")
+        px(t, x - 1, y - r, "lilla_grigio")
+    tiles.append(t)
+    t = Image.new("RGBA", (T, T), (0, 0, 0, 0))  # ciuffo di felce
+    for k in range(5):
+        x0 = 12 + (k - 2) * 2
+        for i in range(8 - abs(k - 2) * 2):
+            px(t, x0 + (k - 2) * i // 3, 18 - i, "felce" if i % 2 else "germoglio")
+    tiles.append(t)
+    t = Image.new("RGBA", (T, T), (0, 0, 0, 0))  # gruppetto di funghetti
+    for (x, y, cap) in ((8, 15, "rosa_canina"), (13, 13, "corallo"), (15, 17, "rosa_canina")):
+        for dx in range(-2, 3):
+            px(t, x + dx, y, cap)
+        for dx in range(-1, 2):
+            px(t, x + dx, y - 1, cap)
+        px(t, x, y + 1, "avena"); px(t, x, y + 2, "avena"); px(t, x - 1, y - 1, "panna")
+        px(t, x - 3, y, "prugna_notte"); px(t, x + 3, y, "prugna_notte")
+    tiles.append(t)
+    t = Image.new("RGBA", (T, T), (0, 0, 0, 0))  # radice che attraversa
+    y = 8
+    for x in range(T):
+        px(t, x, y, "corteccia"); px(t, x, y + 1, "humus"); px(t, x, y - 1, "nocciola")
+        if x % 6 == 5:
+            y += 1
+    tiles.append(t)
+    t = Image.new("RGBA", (T, T), (0, 0, 0, 0))  # ghianda
+    for p, c in acorn_pixels().items():
+        px(t, p[0], p[1], c)
+    tiles.append(t)
+    return tiles
+
+
+def acorn_pixels(ox=0, oy=0):
+    p = {}
+    for y in range(11, 19):
+        for x in range(8, 16):
+            if ((x - 11.5) / 4) ** 2 + ((y - 14) / 5) ** 2 <= 1:
+                p[(x + ox, y + oy)] = "miele_scuro" if x < 13 else "ambra"
+    for x in range(7, 17):
+        p[(x + ox, 10 + oy)] = "corteccia"; p[(x + ox, 11 + oy)] = "nocciola" if x % 2 else "corteccia"
+    for x in range(8, 16):
+        p[(x + ox, 9 + oy)] = "corteccia"
+    p[(12 + ox, 8 + oy)] = "humus"; p[(12 + ox, 7 + oy)] = "humus"
+    p[(10 + ox, 13 + oy)] = "miele"
+    return p
+
+
+# ---------------------------------------------------------------- villaggio
+
+def stump_house():
+    """Bottega: ceppo cavo con porta, finestra e tetto di muschio. 72x72."""
+    W = 72
+    img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    p = {}
+    for y in range(18, 66):
+        for x in range(10, 62):
+            c = "corteccia"
+            if x < 14:
+                c = "nocciola"
+            elif x > 56:
+                c = "humus"
+            elif (x * 7 + y // 6) % 9 == 0:
+                c = "humus"
+            p[(x, y)] = c
+    for x in range(6, 66):  # radici alla base
+        for y in range(62, 68):
+            if abs(x - 36) < 32 - (y - 62) * 3 and (x // 5 + y) % 3 != 0:
+                p[(x, y)] = "corteccia"
+    for y in range(8, 22):  # tetto di muschio
+        for x in range(4, 68):
+            if ((x - 36) / 32) ** 2 + ((y - 20) / 12) ** 2 <= 1:
+                p[(x, y)] = "muschio" if (x + y) % 5 else "felce"
+                if y > 18:
+                    p[(x, y)] = "muschio_scuro"
+    for y in range(40, 64):  # porta
+        for x in range(30, 44):
+            if ((x - 36.5) / 7) ** 2 + ((y - 46) / 8) ** 2 <= 1 or y >= 46:
+                p[(x, y)] = "humus" if x < 42 else "prugna_notte"
+    p[(40, 52)] = "miele"
+    for y in range(28, 36):  # finestra illuminata
+        for x in range(16, 26):
+            p[(x, y)] = "lucciola" if (x != 21 and y != 32) else "corteccia"
+    for x in range(44, 60):  # insegna
+        for y in range(30, 38):
+            p[(x, y)] = "biglietto"
+    for (x, y) in ((48, 33), (49, 34), (50, 33), (53, 33), (54, 34), (55, 33)):
+        p[(x, y)] = "ruggine"
+    for (x, y), c in p.items():
+        if 0 <= x < W and 0 <= y < W:
+            img.putpixel((x, y), C[c])
+    return add_outline(img)
+
+
+def burrow_entrance():
+    """Ingresso del dungeon: buca tra le radici. 48x48."""
+    W = 48
+    img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    for y in range(W):
+        for x in range(W):
+            d = ((x - 24) / 20) ** 2 + ((y - 28) / 14) ** 2
+            if d <= 1:
+                img.putpixel((x, y), C["corteccia" if d > 0.6 else ("humus" if d > 0.35 else "inchiostro_profondo")])
+    for k in range(4):  # radici ad arco
+        for t in range(40):
+            a = math.pi * (0.1 + 0.8 * t / 39)
+            x = int(24 + math.cos(a) * (22 - k * 2))
+            y = int(28 - math.sin(a) * (20 - k * 3))
+            if 0 <= x < W and 0 <= y < W and k % 2 == 0:
+                img.putpixel((x, y), C["nocciola" if k == 0 else "corteccia"])
+    return add_outline(img)
+
+
+def add_outline(img):
+    out = img.copy()
+    for y in range(img.height):
+        for x in range(img.width):
+            if img.getpixel((x, y))[3] != 0:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                xx, yy = x + dx, y + dy
+                if 0 <= xx < img.width and 0 <= yy < img.height and img.getpixel((xx, yy))[3] != 0:
+                    out.putpixel((x, y), C["prugna_notte"])
+                    break
+    return out
+
+
 def main():
     tiles = [floor_tile(1), floor_tile(2), floor_tile(3), floor_tile(4, mushroom=True),
-             wall_top(5), wall_face(6), stairs_tile()]
+             wall_top(5), wall_face(6), stairs_tile(),
+             bush_top(7), bush_face(8), meadow_tile(9), meadow_tile(10), meadow_tile(11)]
     atlas = Image.new("RGBA", (T * len(tiles), T), (0, 0, 0, 0))
     for i, t in enumerate(tiles):
         atlas.paste(t, (i * T, 0))
@@ -329,12 +567,22 @@ def main():
             sheet.paste(outlined(fn(frame)), (frame * T, 0))
         sheet.save(out / f"{name}.png")
     icons = [drop_pixels("rugiada", "panna", "stagno"), drop_pixels("miele", "lucciola", "miele_scuro"),
-             seed_pixels(), moss_pixels()]
+             seed_pixels(), moss_pixels(), return_seed_pixels(), acorn_pixels()]
     sheet = Image.new("RGBA", (T * len(icons), T), (0, 0, 0, 0))
     for i, p in enumerate(icons):
         sheet.paste(outlined(p), (i * T, 0))
     out = ROOT / "art/items"; out.mkdir(parents=True, exist_ok=True)
     sheet.save(out / "items.png")
+
+    decos = deco_tiles()
+    sheet = Image.new("RGBA", (T * len(decos), T), (0, 0, 0, 0))
+    for i, d in enumerate(decos):
+        sheet.paste(d, (i * T, 0))
+    sheet.save(ROOT / "art/dungeon/decorations.png")
+
+    out = ROOT / "art/village"; out.mkdir(parents=True, exist_ok=True)
+    stump_house().save(out / "bottega.png")
+    burrow_entrance().save(out / "ingresso.png")
     print("ok")
 
 

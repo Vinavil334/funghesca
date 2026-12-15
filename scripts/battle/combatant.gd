@@ -17,6 +17,8 @@ var cappello: int
 var ifa: int
 var action_ids: Array[String] = []
 var xp: int = 0
+var ghiande: int = 0
+var level: int = 1
 ## Tick mancanti al prossimo turno: agisce chi arriva per primo a zero.
 var wait: float = 0.0
 ## Riparo attivo: dimezza il prossimo danno ricevuto.
@@ -25,19 +27,24 @@ var guarding := false
 var statuses: Dictionary = {}
 
 
-static func from_data(entry_id: String, data: Dictionary, entry_side: int) -> Combatant:
+static func from_data(entry_id: String, data: Dictionary, entry_side: int, progress: Dictionary = {}) -> Combatant:
 	var c := Combatant.new()
+	var stats := {}
+	for stat in Progression.STATS:
+		stats[stat] = Progression.stat_value(data, progress, stat) if data.has(stat) else 0
 	c.id = entry_id
 	c.name = data["name"]
 	c.side = entry_side as Side
 	c.sprite_path = data.get("sprite", "")
-	c.max_hp = int(data["vigore"])
+	c.max_hp = stats["vigore"]
 	c.hp = c.max_hp
-	c.max_linfa = int(data.get("linfa", 0))
+	c.max_linfa = stats["linfa"]
 	c.linfa = c.max_linfa
-	c.forza = int(data["forza"])
-	c.cappello = int(data["cappello"])
-	c.ifa = maxi(1, int(data["ifa"]))
+	c.forza = stats["forza"]
+	c.cappello = stats["cappello"]
+	c.ifa = maxi(1, stats["ifa"])
+	c.level = int(progress.get("level", 1))
+	c.ghiande = int(data.get("ghiande", 0))
 	for a in data.get("actions", ["attacca"]):
 		c.action_ids.append(String(a))
 	c.xp = int(data.get("xp", 0))

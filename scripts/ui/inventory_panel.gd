@@ -4,7 +4,11 @@ extends Control
 ## su un membro della squadra. I o Tab per aprire, su/giù per scegliere, Invio per usare,
 ## Esc (o di nuovo I) per chiudere.
 
+signal escape_requested
+
 const ICON := 24
+## Vero nel villaggio: lì il Seme di ritorno non serve.
+var in_village := false
 const ITEMS_TEX := preload("res://art/items/items.png")
 
 var _ids: Array[String] = []
@@ -60,7 +64,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_accept") and not _ids.is_empty():
 		var item: Dictionary = GameData.items()[_ids[_index]]
 		if not _choosing_target:
-			if item.get("fuori_battaglia", false):
+			if item.get("effetti", {}).has("fuga"):
+				if in_village:
+					_note = "Sei già al villaggio."
+				else:
+					GameState.inventory[_ids[_index]] = int(GameState.inventory[_ids[_index]]) - 1
+					if GameState.inventory[_ids[_index]] <= 0:
+						GameState.inventory.erase(_ids[_index])
+					visible = false
+					escape_requested.emit()
+			elif item.get("fuori_battaglia", false):
 				_choosing_target = true
 				_target_index = 0
 			else:

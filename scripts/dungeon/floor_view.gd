@@ -5,12 +5,20 @@ extends Node2D
 
 const TILE := 24
 const ATLAS := preload("res://art/dungeon/tiles.png")
+const DECOS := preload("res://art/dungeon/decorations.png")
+## Decorazioni per tema: colonne di art/dungeon/decorations.png (vedi tools/make_art.py).
+## 0-2 foglie, 3 sassi, 4 felce, 5 funghetti, 6 radice, 7 ghianda.
+var deco_columns: Array[int] = [0, 1, 2, 0, 3, 4, 5, 6]
+## Quante caselle di pavimento su 100 hanno una decorazione.
+var deco_density := 14
 # Colonne dell'atlante art/dungeon/tiles.png (vedi tools/make_art.py)
-const FLOOR_VARIANTS := [0, 1, 2]
-const FLOOR_MUSHROOM := 3
-const WALL_TOP := 4
-const WALL_FACE := 5
 const STAIRS := 6
+var floor_variants: Array[int] = [0, 1, 2]
+var floor_special := 3
+var wall_top := 4
+var wall_face := 5
+## Se falso, le pareti non hanno il ciglio chiaro (cespugli del villaggio).
+var wall_rims := true
 
 var level: DungeonFloor
 ## Caselle visibili ora (chiave Vector2i -> true).
@@ -51,8 +59,38 @@ func _draw() -> void:
 				continue
 			var dest := Rect2(Vector2(cell * TILE), Vector2(TILE, TILE))
 			draw_texture_rect_region(ATLAS, dest, Rect2(column * TILE, 0, TILE, TILE))
+			_draw_details(cell, dest, column)
 			if not visible_now.has(cell):
 				draw_rect(dest, shade)
+
+
+## Bordi delle pareti, ombre sul pavimento e decorazioni: rendono il piano meno a griglia.
+func _draw_details(cell: Vector2i, dest: Rect2, column: int) -> void:
+	var walkable := level.is_walkable(cell)
+	if walkable:
+		# ombra portata dalla parete sopra e dalle pareti ai lati
+		var shade := Palette.MUSCHIO_PROFONDO
+		if not level.is_walkable(cell + Vector2i.UP):
+			draw_rect(Rect2(dest.position, Vector2(TILE, 3)), shade)
+		if not level.is_walkable(cell + Vector2i.LEFT):
+			draw_rect(Rect2(dest.position, Vector2(2, TILE)), shade)
+		if column != STAIRS and level.get_tile(cell) == DungeonFloor.FLOOR:
+			var h := absi(hash([cell, "deco"]))
+			if h % 100 < deco_density:
+				var deco := deco_columns[(h / 100) % deco_columns.size()]
+				draw_texture_rect_region(DECOS, dest, Rect2(deco * TILE, 0, TILE, TILE))
+		return
+	if column == wall_top and wall_rims:
+		# ciglio della parete: dove sotto o di lato c'è pavimento si vede il bordo chiaro
+		if level.is_walkable(cell + Vector2i.LEFT):
+			draw_rect(Rect2(dest.position, Vector2(2, TILE)), Palette.NOCCIOLA)
+			draw_rect(Rect2(dest.position + Vector2(2, 0), Vector2(1, TILE)), Palette.PRUGNA_NOTTE)
+		if level.is_walkable(cell + Vector2i.RIGHT):
+			draw_rect(Rect2(dest.position + Vector2(TILE - 2, 0), Vector2(2, TILE)), Palette.CORTECCIA)
+			draw_rect(Rect2(dest.position + Vector2(TILE - 3, 0), Vector2(1, TILE)), Palette.PRUGNA_NOTTE)
+		if level.is_walkable(cell + Vector2i.UP):
+			draw_rect(Rect2(dest.position, Vector2(TILE, 2)), Palette.NOCCIOLA)
+			draw_rect(Rect2(dest.position + Vector2(0, 2), Vector2(TILE, 1)), Palette.PRUGNA_NOTTE)
 
 
 func _atlas_column(cell: Vector2i) -> int:
@@ -63,12 +101,12 @@ func _atlas_column(cell: Vector2i) -> int:
 			# variante stabile per casella, così il pavimento non "sfarfalla"
 			var h := absi(hash(cell))
 			if h % 23 == 0:
-				return FLOOR_MUSHROOM
-			return FLOOR_VARIANTS[h % FLOOR_VARIANTS.size()]
+				return floor_special
+			return floor_variants[h % floor_variants.size()]
 		_:
 			if level.is_walkable(cell + Vector2i.DOWN):
-				return WALL_FACE
-			return WALL_TOP
+				return wall_face
+			return wall_top
 
 
 func _view_rect_in_cells() -> Rect2i:
@@ -81,3 +119,14 @@ func _view_rect_in_cells() -> Rect2i:
 	from = from.clamp(Vector2i.ZERO, Vector2i(level.width, level.height))
 	to = to.clamp(Vector2i.ZERO, Vector2i(level.width, level.height))
 	return Rect2i(from, to - from)
+
+
+## Aspetto del villaggio: prato chiaro, cespugli al posto delle pareti di terra.
+func use_village_look() -> void:
+	floor_variants = [9, 10, 11]
+	floor_special = 10
+	wall_top = 7
+	wall_face = 8
+	wall_rims = false
+	deco_columns = [3, 4, 5, 4, 0]
+	deco_density = 8

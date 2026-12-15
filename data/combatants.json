@@ -1,5 +1,5 @@
 {
-	"_nota": "Statistiche di base. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, ifa = velocità (più alta, più turni). actions = abilità oltre ad Attacca e Riparo (per i nemici: tutte le mosse).",
+	"_nota": "Statistiche di base. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, ifa = velocità (più alta, più turni). actions = abilità oltre ad Attacca e Riparo (per i nemici: tutte le mosse). crescita = statistiche guadagnate a ogni livello. ghiande = quante ne lascia un nemico sconfitto.",
 	"heroes": {
 		"amanita": {
 			"name": "Amanita",
@@ -13,7 +13,14 @@
 				"colpo_pesante",
 				"spore_velenose",
 				"pioggia_di_spore"
-			]
+			],
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0,
+				"ifa": 0
+			}
 		},
 		"porcino": {
 			"name": "Porcino",
@@ -27,7 +34,14 @@
 				"radici",
 				"cappello_largo",
 				"micelio_curativo"
-			]
+			],
+			"crescita": {
+				"vigore": 4,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 1,
+				"ifa": 0
+			}
 		}
 	},
 	"enemies": {
@@ -43,7 +57,8 @@
 				"attacca",
 				"bava"
 			],
-			"xp": 4
+			"xp": 4,
+			"ghiande": 3
 		},
 		"coleottero": {
 			"name": "Coleottero",
@@ -57,7 +72,8 @@
 				"attacca",
 				"carica"
 			],
-			"xp": 5
+			"xp": 5,
+			"ghiande": 4
 		}
 	},
 	"party": [
@@ -66,6 +82,8 @@
 	],
 	"starting_inventory": {
 		"rugiada": 2,
-		"seme_scoppiettante": 1
-	}
+		"seme_scoppiettante": 1,
+		"seme_di_ritorno": 1
+	},
+	"starting_ghiande": 30
 }

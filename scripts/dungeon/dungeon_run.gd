@@ -4,21 +4,22 @@ extends Node2D
 ## telecamera ravvicinata, minimappa che si scopre, scala verso il piano successivo.
 ## I nemici si muovono a ogni passo; se ti raggiungono (o li urti) si apre la battaglia.
 ## Frecce o WASD per muoversi (tenendo premuto si continua a camminare), M per la mappa grande,
-## I o Tab per lo zaino, R per ricominciare con un nuovo seme.
+## I o Tab per lo zaino. La scala dell'ultimo piano riporta al villaggio.
 
 signal floor_changed(number: int)
 signal stepped(cell: Vector2i)
 signal battle_started
 signal battle_ended(outcome: String)
+signal expedition_finished(how: String)
 
 const TILE := FloorView.TILE
 const STEP_TIME := 0.16
 const BATTLE_SCENE := preload("res://scenes/battle.tscn")
-const ENEMIES_PER_FLOOR := 5
-const ITEMS_PER_FLOOR := 3
+const VILLAGE_SCENE := "res://scenes/village.tscn"
 
 @onready var floor_view: FloorView = $FloorView
 @onready var player: PlayerAvatar = $Player
+@onready var partner: PlayerAvatar = $Partner
 @onready var camera: Camera2D = $Player/Camera2D
 @onready var minimap: Minimap = $Hud/Minimap
 @onready var floor_label: Label = $Hud/FloorLabel
@@ -29,6 +30,8 @@ const ITEMS_PER_FLOOR := 3
 var generator := DungeonGenerator.new()
 var level: DungeonFloor
 var cell := Vector2i.ZERO
+## Casella del compagno: segue il giocatore occupando la casella che ha appena lasciato.
+var partner_cell := Vector2i.ZERO
 var turns := 0
 var moving := false
 var foes: FloorEnemies
@@ -44,6 +47,7 @@ func _ready() -> void:
 	floor_label.add_theme_color_override("font_outline_color", Palette.PRUGNA_NOTTE)
 	if GameState.expedition_seed == 0:
 		GameState.start_expedition()
+	inventory_panel.escape_requested.connect(func() -> void: finish("fuga"))
 	new_floor()
 
 
@@ -51,6 +55,12 @@ func new_floor() -> void:
 	level = generator.generate(GameState.floor_seed())
 	cell = level.start
 	player.position = _cell_center(cell)
+	partner_cell = cell
+	for d in DungeonFloor.DIRECTIONS:
+		if level.get_tile(cell + d) == DungeonFloor.FLOOR:
+			partner_cell = cell + d
+			break
+	partner.position = _cell_center(partner_cell)
 	camera.limit_left = 0
 	camera.limit_top = 0
 	camera.limit_right = level.width * TILE
@@ -58,19 +68,23 @@ func new_floor() -> void:
 	camera.reset_smoothing()
 	floor_view.show_floor(level)
 	minimap.level = level
-	foes = FloorEnemies.new(level, hash([GameState.floor_seed(), "nemici"]), GameData.enemy_ids(), ENEMIES_PER_FLOOR)
+	var dungeon := GameState.current_dungeon()
+	var enemy_kinds: Array[String] = []
+	enemy_kinds.assign(dungeon["nemici"])
+	foes = FloorEnemies.new(level, hash([GameState.floor_seed(), "nemici"]), enemy_kinds, int(dungeon["nemici_per_piano"]))
 	var item_ids: Array[String] = []
-	for id in GameData.items():
-		if not id.begins_with("_"):
-			item_ids.append(id)
-	item_ids.sort()
-	loot = FloorItems.new(level, hash([GameState.floor_seed(), "oggetti"]), item_ids, ITEMS_PER_FLOOR)
+	item_ids.assign(dungeon["oggetti"])
+	loot = FloorItems.new(level, hash([GameState.floor_seed(), "oggetti"]), item_ids, int(dungeon["oggetti_per_piano"]))
+	var acorns := FloorItems.new(level, hash([GameState.floor_seed(), "ghiande"]), ["ghiande"] as Array[String], int(dungeon["ghiande_per_piano"]))
+	for c in acorns.items:
+		if not loot.items.has(c):
+			loot.items[c] = "ghiande"
 	enemy_layer.foes = foes
 	enemy_layer.loot = loot
 	enemy_layer.floor_view = floor_view
 	enemy_layer.reset()
 	_look_around()
-	floor_label.text = "P%d" % GameState.floor_number
+	floor_label.text = "%s · P%d" % [dungeon["name"], GameState.floor_number]
 	floor_changed.emit(GameState.floor_number)
 
 
@@ -89,9 +103,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		inventory_panel.open()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
-		GameState.start_expedition()
-		new_floor()
 
 
 ## Prova a fare un passo. Un passo è un turno: qui in futuro si muoveranno anche i nemici.
@@ -100,6 +111,9 @@ func try_step(dir: Vector2i) -> bool:
 		return false
 	player.face(dir)
 	var target := cell + dir
+	if target == partner_cell:
+		# si scambia di posto con il compagno, come nei roguelike a squadra
+		partner_cell = cell
 	var bumped := foes.at(target)
 	if bumped != null:
 		start_battle(bumped)
@@ -107,24 +121,45 @@ func try_step(dir: Vector2i) -> bool:
 	if not level.is_walkable(target):
 		return false
 	moving = true
+	var previous := cell
 	cell = target
+	if partner_cell != previous and partner_cell != cell:
+		var pdir := previous - partner_cell
+		if absi(pdir.x) + absi(pdir.y) == 1:
+			partner.face(pdir)
+		partner_cell = previous
+	elif partner_cell == previous:
+		partner.face(-dir)
 	turns += 1
 	player.set_walking(true)
-	var touching := foes.take_turn(cell)
-	var tween := create_tween()
+	var touching := foes.take_turn(cell, partner_cell)
+	partner.set_walking(true)
+	var tween := create_tween().set_parallel()
 	tween.tween_property(player, "position", _cell_center(cell), STEP_TIME)
+	tween.tween_property(partner, "position", _cell_center(partner_cell), STEP_TIME)
 	await tween.finished
 	player.set_walking(false)
+	partner.set_walking(false)
 	_look_around()
 	var found := loot.pick_up(cell)
 	if found != "":
-		GameState.add_item(found)
-		toast.show_message("Hai raccolto: %s" % GameData.items()[found]["name"])
+		var item: Dictionary = GameData.items()[found]
+		if item.has("valuta"):
+			GameState.ghiande += int(item["valuta"])
+			GameState.expedition_ghiande += int(item["valuta"])
+			toast.show_message("Hai trovato %d ghiande." % int(item["valuta"]))
+		else:
+			GameState.add_item(found)
+			toast.show_message("Hai raccolto: %s" % item["name"])
 	stepped.emit(cell)
 	moving = false
 	if level.get_tile(cell) == DungeonFloor.STAIRS:
+		if GameState.is_last_floor():
+			finish("completata")
+			return true
 		GameState.floor_number += 1
 		new_floor()
+		toast.show_message("Piano %d" % GameState.floor_number)
 	elif touching != null:
 		start_battle(touching)
 	return true
@@ -151,17 +186,25 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	battle.queue_free()
 	battle = null
 	if outcome == "win":
-		GameState.xp += int(result[1])
+		var messages := GameState.reward(int(result[1]), state.total_ghiande())
+		messages.push_front("+%d ghiande" % state.total_ghiande())
+		toast.show_message("   ".join(messages))
 		for e in group:
 			foes.remove(e)
 		# chi è finito a terra si rialza con 1 punto vita
 		GameState.store_party(state.combatants.filter(
 			func(c: Combatant) -> bool: return c.side == Combatant.Side.HEROES))
-	else:
-		# per ora la sconfitta fa ripartire la spedizione; poi si tornerà al villaggio
-		GameState.start_expedition()
-		new_floor()
 	battle_ended.emit(outcome)
+	if outcome != "win":
+		finish("sconfitta")
+
+
+## Chiude la spedizione e torna al villaggio.
+func finish(how: String) -> void:
+	GameState.end_expedition(how)
+	expedition_finished.emit(how)
+	if get_tree().current_scene == self:
+		get_tree().change_scene_to_file(VILLAGE_SCENE)
 
 
 func _look_around() -> void:

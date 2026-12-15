@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3 uid="uid://c4fqdrun0001"]
+[gd_scene load_steps=9 format=3 uid="uid://c4fqdrun0001"]
 
 [ext_resource type="Script" path="res://scripts/dungeon/dungeon_run.gd" id="1_run"]
 [ext_resource type="Script" path="res://scripts/dungeon/floor_view.gd" id="2_floor"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/dungeon/enemy_layer.gd" id="5_enemies"]
 [ext_resource type="Script" path="res://scripts/ui/toast.gd" id="6_toast"]
 [ext_resource type="Script" path="res://scripts/ui/inventory_panel.gd" id="7_inventory"]
+[ext_resource type="Texture2D" path="res://art/characters/porcino.png" id="8_porcino"]
 
 [node name="DungeonRun" type="Node2D"]
 script = ExtResource("1_run")
@@ -16,6 +17,10 @@ script = ExtResource("2_floor")
 
 [node name="EnemyLayer" type="Node2D" parent="."]
 script = ExtResource("5_enemies")
+
+[node name="Partner" type="Node2D" parent="."]
+script = ExtResource("3_player")
+sheet = ExtResource("8_porcino")
 
 [node name="Player" type="Node2D" parent="."]
 script = ExtResource("3_player")
@@ -47,9 +52,9 @@ theme_override_font_sizes/font_size = 16
 text = "P1"
 
 [node name="Toast" type="Label" parent="Hud"]
-offset_left = 120.0
+offset_left = 40.0
 offset_top = 320.0
-offset_right = 520.0
+offset_right = 600.0
 offset_bottom = 344.0
 script = ExtResource("6_toast")
 

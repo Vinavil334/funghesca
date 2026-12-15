@@ -127,7 +127,7 @@ func _run() -> void:
 	var outcome := state.outcome()
 	banner = "Vittoria!" if outcome == "win" else "La squadra si ritira..."
 	if outcome == "win":
-		_say("Avete guadagnato %d punti esperienza." % state.total_xp())
+		_say("Avete guadagnato %d punti esperienza e %d ghiande." % [state.total_xp(), state.total_ghiande()])
 		_burst(Vector2(320, 150), [Palette.LUCCIOLA, Palette.MIELE, Palette.PANNA], 40, 160.0)
 	await get_tree().create_timer(1.8).timeout
 	finished.emit(outcome, state.total_xp() if outcome == "win" else 0)
@@ -354,7 +354,7 @@ func _root_accept() -> void:
 			pending = {"back": "skills"}
 			mode = "skills"
 		2:
-			if state.inventory.is_empty():
+			if _battle_items().is_empty():
 				_say("Lo zaino è vuoto.")
 			else:
 				list_index = 0
@@ -393,10 +393,18 @@ func _choose_target(move: Dictionary, target_kind: String) -> void:
 ## Abilità o oggetti, secondo il sottomenu aperto (anche mentre si sceglie il bersaglio).
 func _list_ids() -> Array:
 	if pending.get("back", "") == "items":
-		var ids := state.inventory.keys()
-		ids.sort()
-		return ids
+		return _battle_items()
 	return current.action_ids
+
+
+## Oggetti dello zaino utilizzabili in battaglia (il Seme di ritorno no).
+func _battle_items() -> Array:
+	var ids := []
+	for id in state.inventory:
+		if not GameData.items()[id].get("solo_mappa", false):
+			ids.append(id)
+	ids.sort()
+	return ids
 
 
 # ------------------------------------------------------------------ disegno

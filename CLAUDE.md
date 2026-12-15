@@ -12,7 +12,7 @@ Il binario di Godot si chiama `godot` in questi esempi; usa il percorso locale s
 - Import degli asset (dopo un clone o nuovi file): `godot --headless --path . --import`
 - Avviare il gioco: `godot --path .`
 - Rigenerare la grafica segnaposto: `python3 tools/make_art.py` (Pillow)
-- Vedere il gioco senza editor (serve un display, anche `xvfb-run`): `godot --path . --rendering-driver opengl3 --script res://tools/capture.gd -- /tmp/frames 1234`, poi `python3 tools/frames_to_gif.py /tmp/frames anteprima.gif 3`. Usalo per controllare a occhio le modifiche visive.
+- Vedere il gioco senza editor (serve un display, anche `xvfb-run`): `godot --path . --rendering-driver opengl3 --script res://tools/capture.gd -- /tmp/frames 1234`, poi `python3 tools/frames_to_gif.py /tmp/frames anteprima.gif 3`. Usalo per controllare a occhio le modifiche visive. Aggiungendo `villaggio` dopo il seme registra un giro nel villaggio invece della spedizione.
 
 Esegui i test dopo ogni modifica alla logica in `scripts/`.
 
@@ -24,7 +24,10 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`.
 - `scripts/dungeon/floor_enemies.gd`: nemici sulla mappa (logica), disegnati da `EnemyLayer`
 - `scripts/dungeon/floor_items.gd`: oggetti sul piano (logica)
 - `scripts/ui/`: interfaccia sulla mappa (`Toast`, `InventoryPanel`)
-- `data/`: statistiche di eroi e nemici (`combatants.json`), abilità (`actions.json`), oggetti (`items.json`). Una nuova abilità o un nuovo oggetto si aggiunge qui; gli effetti possibili sono elencati nel campo `_nota` e applicati in `BattleState._apply_effects`
+- `scripts/village/`: villaggio, scena principale (`Village`, `VillageLayer` disegna anello ed edifici, `VillagePanel` bottega/anello/partenza)
+- `scripts/battle/progression.gd`: livelli, esperienza e punti Nutrienti (logica pura)
+- `scripts/autoload/game_state.gd`: stato della partita tra villaggio e spedizioni (ghiande, zaino, progressi, esito)
+- `data/`: statistiche di eroi e nemici (`combatants.json`), abilità (`actions.json`), oggetti (`items.json`), dungeon (`dungeons.json`: piani, nemici, oggetti, premio), mappa del villaggio (`village.json`). Una nuova abilità o un nuovo oggetto si aggiunge qui; gli effetti possibili sono elencati nel campo `_nota` e applicati in `BattleState._apply_effects`
 - `art/dungeon/`, `art/characters/`, `art/items/`: grafica segnaposto generata da `tools/make_art.py`
 - `tools/`: script di supporto (grafica, registrazione dell'anteprima)
 - `scenes/`: scene `.tscn`

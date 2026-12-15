@@ -51,7 +51,7 @@ func remove(enemy: MapEnemy) -> void:
 
 ## Un turno dei nemici dopo il passo del giocatore. Chi vede il giocatore gli si avvicina,
 ## gli altri vagano. Restituisce il nemico che lo ha raggiunto (casella accanto), o null.
-func take_turn(player: Vector2i) -> MapEnemy:
+func take_turn(player: Vector2i, partner: Vector2i = Vector2i(-1, -1)) -> MapEnemy:
 	var seen := {}
 	for c in level.visible_cells(player):
 		seen[c] = true
@@ -64,7 +64,7 @@ func take_turn(player: Vector2i) -> MapEnemy:
 		if dir == Vector2i.ZERO:
 			continue
 		var target := e.cell + dir
-		if target != player and level.get_tile(target) == DungeonFloor.FLOOR and at(target) == null:
+		if target != player and target != partner and level.get_tile(target) == DungeonFloor.FLOOR and at(target) == null:
 			e.cell = target
 			if dir.x != 0:
 				e.facing = Vector2i(dir.x, 0)

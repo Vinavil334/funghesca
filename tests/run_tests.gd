@@ -23,6 +23,8 @@ func _initialize() -> void:
 	test_roots_push_enemy_turn_back()
 	test_items_are_consumed_and_heal()
 	test_items_spawn_and_are_picked_up()
+	test_levels_and_nutrienti()
+	test_progress_changes_stats()
 	test_enemies_chase_player_in_view()
 	print("OK" if failures == 0 else "FALLITI: %d" % failures)
 	quit(1 if failures > 0 else 0)
@@ -270,3 +272,24 @@ func test_items_spawn_and_are_picked_up() -> void:
 	var kind: String = loot.items[spot]
 	check(loot.pick_up(spot) == kind, "raccogliere restituisce l'oggetto")
 	check(loot.pick_up(spot) == "", "e poi la casella è vuota")
+
+
+func test_levels_and_nutrienti() -> void:
+	var progress := Progression.new_progress()
+	check(Progression.add_xp(progress, 5) == 0, "5 punti esperienza non bastano per salire")
+	var gained := Progression.add_xp(progress, 40)
+	check(gained == 2, "45 punti esperienza danno 2 livelli (%d)" % gained)
+	check(progress["level"] == 3 and progress["nutrienti"] == 6, "livello 3 con 6 punti Nutrienti")
+	check(Progression.spend_point(progress, "forza"), "si può spendere un punto")
+	check(progress["nutrienti"] == 5 and progress["bonus"]["forza"] == 1, "il punto va in Forza")
+	Progression.refund(progress)
+	check(progress["nutrienti"] == 6 and progress["bonus"].is_empty(), "all'Anello si riprendono tutti i punti")
+
+
+func test_progress_changes_stats() -> void:
+	var data: Dictionary = GameData.combatants()["heroes"]["amanita"]
+	var base := Combatant.from_data("amanita", data, Combatant.Side.HEROES)
+	var progress := {"level": 3, "xp": 0, "nutrienti": 0, "bonus": {"vigore": 2}}
+	var grown := Combatant.from_data("amanita", data, Combatant.Side.HEROES, progress)
+	check(grown.max_hp == base.max_hp + 3 * 2 + 3 * 2, "PV: +3 per livello e +3 per punto (%d)" % grown.max_hp)
+	check(grown.forza == base.forza + 2, "Forza: +1 per livello")

@@ -201,6 +201,14 @@ func choose_enemy_move(actor: Combatant) -> Dictionary:
 	return {"action": action_id, "target": targets[0]}
 
 
+func total_ghiande() -> int:
+	var total := 0
+	for c in combatants:
+		if c.side == Combatant.Side.ENEMIES:
+			total += c.ghiande
+	return total
+
+
 func total_xp() -> int:
 	var total := 0
 	for c in combatants:

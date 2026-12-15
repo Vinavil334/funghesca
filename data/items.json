@@ -1,7 +1,65 @@
 {
-	"_nota": "Oggetti dello zaino. bersaglio come nelle azioni. effetti come nelle azioni, più danno (fisso). fuori_battaglia = si può usare anche sulla mappa. icona = colonna in art/items/items.png.",
-	"rugiada": {"name": "Goccia di rugiada", "desc": "Recupera 15 PV a un alleato.", "bersaglio": "alleato", "effetti": {"cura": 15}, "fuori_battaglia": true, "icona": 0},
-	"linfa_dolce": {"name": "Linfa dolce", "desc": "Recupera 5 linfa a un alleato.", "bersaglio": "alleato", "effetti": {"linfa_rec": 5}, "fuori_battaglia": true, "icona": 1},
-	"seme_scoppiettante": {"name": "Seme scoppiettante", "desc": "Esplode su un nemico: 12 danni.", "bersaglio": "nemico", "danno": 12, "fuori_battaglia": false, "icona": 2},
-	"muschio_morbido": {"name": "Muschio morbido", "desc": "Toglie il veleno e cura 5 PV.", "bersaglio": "alleato", "effetti": {"cura_veleno": true, "cura": 5}, "fuori_battaglia": true, "icona": 3}
+	"_nota": "Oggetti dello zaino. bersaglio come nelle azioni. effetti come nelle azioni, più danno (fisso). fuori_battaglia = si può usare anche sulla mappa. icona = colonna in art/items/items.png. prezzo = costo in ghiande alla Bottega (assente = non in vendita). fuga = riporta al villaggio tenendo tutto. valuta = non va nello zaino: si raccoglie come ghiande.",
+	"rugiada": {
+		"name": "Goccia di rugiada",
+		"desc": "Recupera 15 PV a un alleato.",
+		"bersaglio": "alleato",
+		"effetti": {
+			"cura": 15
+		},
+		"fuori_battaglia": true,
+		"icona": 0,
+		"prezzo": 12
+	},
+	"linfa_dolce": {
+		"name": "Linfa dolce",
+		"desc": "Recupera 5 linfa a un alleato.",
+		"bersaglio": "alleato",
+		"effetti": {
+			"linfa_rec": 5
+		},
+		"fuori_battaglia": true,
+		"icona": 1,
+		"prezzo": 15
+	},
+	"seme_scoppiettante": {
+		"name": "Seme scoppiettante",
+		"desc": "Esplode su un nemico: 12 danni.",
+		"bersaglio": "nemico",
+		"danno": 12,
+		"fuori_battaglia": false,
+		"icona": 2,
+		"prezzo": 20
+	},
+	"muschio_morbido": {
+		"name": "Muschio morbido",
+		"desc": "Toglie il veleno e cura 5 PV.",
+		"bersaglio": "alleato",
+		"effetti": {
+			"cura_veleno": true,
+			"cura": 5
+		},
+		"fuori_battaglia": true,
+		"icona": 3,
+		"prezzo": 10
+	},
+	"seme_di_ritorno": {
+		"name": "Seme di ritorno",
+		"desc": "Piantato a terra, riporta la squadra al villaggio con tutto lo zaino.",
+		"bersaglio": "sé",
+		"effetti": {
+			"fuga": true
+		},
+		"fuori_battaglia": true,
+		"solo_mappa": true,
+		"icona": 4,
+		"prezzo": 25
+	},
+	"ghiande": {
+		"name": "Ghiande",
+		"desc": "La moneta del bosco: si spende alla Bottega.",
+		"bersaglio": "sé",
+		"valuta": 5,
+		"icona": 5
+	}
 }

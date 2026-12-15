@@ -40,6 +40,8 @@ Il villaggio sorge attorno a un anello delle fate in una radura. Niente combatti
 
 Valute: **ghiande** per comprare, **Spore rare** per le abilità. Le Spore normali restano la risorsa di gruppo in combattimento.
 
+**Implementato (prototipo).** La Radura dell'Anello (`data/village.json`): si cammina con Porcino al seguito. La Bottega vende gli oggetti per ghiande (prezzi in `data/items.json`, si parte con 30 ghiande). All'Anello delle fate si spendono i Nutrienti di ogni eroe (Invio) e si possono riprendere (R). La tana di partenza porta alla Lettiera di foglie. Dispensa, bacheca, Micelio e Serra non ci sono ancora.
+
 ## I dungeon
 
 | Regione | Piani | Carattere |
@@ -78,9 +80,12 @@ Come funziona nel prototipo:
 - **Abilità di Porcino.** Radici (3 linfa, il nemico perde 90 tick: il suo turno slitta), Cappello largo (4 linfa, Cappello +3 a tutta la squadra per 3 turni), Micelio curativo (2 spore, cura 12 PV a un alleato).
 - **Nemici.** Il Lumachino usa Bava (rallenta), il Coleottero Carica (colpo forte e lento).
 - **Stati.** Veleno (danno a inizio turno), Difesa+ (Cappello in più), Lento (turno spinto indietro), Riparo (dimezza il prossimo colpo). Sono mostrati con un'etichetta sotto ogni combattente.
-- **Oggetti.** Goccia di rugiada (+15 PV), Linfa dolce (+5 linfa), Seme scoppiettante (12 danni, solo in battaglia), Muschio morbido (toglie il veleno, +5 PV). Usarne uno costa un turno corto (80). Si trovano sui piani, 3 per piano, e si raccolgono passandoci sopra. Lo zaino si apre anche sulla mappa con I o Tab per curarsi tra uno scontro e l'altro.
+- **Oggetti.** Goccia di rugiada (+15 PV), Linfa dolce (+5 linfa), Seme scoppiettante (12 danni, solo in battaglia), Muschio morbido (toglie il veleno, +5 PV). Usarne uno costa un turno corto (80). Si trovano sui piani (quanti e quali lo dice `data/dungeons.json`), e si raccolgono passandoci sopra. Lo zaino si apre anche sulla mappa con I o Tab per curarsi tra uno scontro e l'altro.
 - **Squadra.** Amanita e Porcino (in `data/combatants.json`). Punti vita e linfa restano tra una battaglia e l'altra; chi cade si rialza con 1 PV dopo una vittoria.
-- **Sconfitta.** Per ora fa ripartire la spedizione dal piano 1; quando ci sarà il villaggio si tornerà lì.
+- **Seme di ritorno.** Oggetto di fuga, solo dalla mappa: si torna al villaggio tenendo tutto.
+- **Ghiande.** I nemici ne lasciano qualcuna e sul piano ci sono mucchietti da raccogliere. Arrivare in fondo alla Lettiera di foglie (5 piani) dà un premio in più.
+- **Compagno.** Porcino segue Amanita sulla mappa, un passo dietro. Camminandogli addosso ci si scambia di posto.
+- **Sconfitta.** Si torna al villaggio perdendo metà delle ghiande raccolte nella spedizione e metà di ogni pila di oggetti nello zaino. Livelli ed esperienza restano.
 
 Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione), campo Umido o Secco, azioni combinate (Simbiosi).
 
@@ -95,7 +100,7 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 | Spora | Potere di stati e abilità speciali |
 | Ifa | Velocità, frequenza dei turni |
 
-- Ogni livello: crescita fissa per specie + 3 punti Nutrienti liberi.
+- Ogni livello: crescita fissa per specie (`crescita` in `data/combatants.json`) + 3 punti Nutrienti liberi. Esperienza per salire: 10 + livello × 8. Un punto vale +3 Vigore, +2 Linfa o +1 nelle altre (logica in `scripts/battle/progression.gd`).
 - Albero del Micelio per personaggio, sbloccato con Spore rare.
 - 2-3 slot di Simbionti al posto dell'equipaggiamento.
 - Ridistribuzione libera all'Anello delle fate.

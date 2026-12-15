@@ -1,0 +1,21 @@
+{
+	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici e oggetti = id da combatants.json e items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione.",
+	"lettiera": {
+		"name": "Lettiera di foglie",
+		"piani": 5,
+		"nemici": [
+			"lumachino",
+			"coleottero"
+		],
+		"nemici_per_piano": 4,
+		"oggetti": [
+			"rugiada",
+			"linfa_dolce",
+			"seme_scoppiettante",
+			"muschio_morbido"
+		],
+		"oggetti_per_piano": 2,
+		"ghiande_per_piano": 2,
+		"premio": 25
+	}
+}
