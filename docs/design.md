@@ -76,10 +76,31 @@ Come funziona nel prototipo:
 - **Linea di iniziativa.** Ogni combattente ha un'attesa; agisce chi arriva prima a zero. Dopo l'azione l'attesa riparte da `costo × 10 / Ifa`: con Ifa doppia si agisce circa il doppio delle volte. In alto si vedono i prossimi 8 turni.
 - **Comandi.** Attacca, Abilità, Oggetti, Riparo. Danno = Forza × potenza × (0,85–1,15) − Cappello/2, minimo 1. Tutti i numeri stanno in `data/actions.json` e `data/items.json`.
 - **Spore.** Risorsa della squadra, massimo 5: ogni Attacca (e Colpo pesante) ne dà una, le abilità più forti le spendono.
-- **Abilità di Amanita.** Colpo pesante (3 linfa, danno ×1,8, turno dopo più lontano), Spore velenose (4 linfa, veleno: 3 danni per 3 turni), Pioggia di spore (3 spore, colpisce tutti i nemici).
-- **Abilità di Porcino.** Radici (3 linfa, il nemico perde 90 tick: il suo turno slitta), Cappello largo (4 linfa, Cappello +3 a tutta la squadra per 3 turni), Micelio curativo (2 spore, cura 12 PV a un alleato).
-- **Nemici.** Il Lumachino usa Bava (rallenta), il Coleottero Carica (colpo forte e lento).
-- **Stati.** Veleno (danno a inizio turno), Difesa+ (Cappello in più), Lento (turno spinto indietro), Riparo (dimezza il prossimo colpo). Sono mostrati con un'etichetta sotto ogni combattente.
+- **Abilità.** Ogni eroe ne impara sei salendo di livello e ne porta al massimo quattro in battaglia, scelte all'Anello delle fate (le nuove entrano da sole se c'è posto). Le abilità "di spore" fanno danno con la Spora invece che con la Forza. Elenco completo in `data/actions.json`.
+
+| Livello | Amanita (attacco, veleno) | Porcino (difesa, supporto) |
+| --- | --- | --- |
+| 1 | Colpo pesante: danno ×1,8, turno dopo più lontano | Radici: il turno del nemico slitta (75 + Spora×2 tick) |
+| 1 | Spore velenose: veleno per 3 turni | Cappello largo: Cappello +3 a tutta la squadra |
+| 2 | Pioggia di spore: 3 spore, colpisce tutti i nemici | Micelio curativo: 2 spore, cura un alleato |
+| 3 | Ardore: Forza +3 per 3 turni, turno rapido | Odore di tartufo: Esca per 3 turni, i nemici colpiscono solo lui |
+| 5 | Infestazione: avvelena tutti i nemici | Terra smossa: poco danno a tutti e turni che slittano |
+| 7 | Fioritura tossica: danno doppio su chi è avvelenato | Rete micelica: 3 spore, cura tutta la squadra |
+
+- **Nemici.** Hanno un livello che sale con i piani (Lettiera: dal livello 1 al 3), con statistiche, esperienza e ghiande che crescono. Le specie entrano in gioco piano dopo piano.
+
+| Nemico | Da piano | Carattere |
+| --- | --- | --- |
+| Lumachino | 1 | Lento e coriaceo, Bava che rallenta |
+| Coleottero | 1 | Veloce, Carica forte |
+| Ragnetto | 2 | Velocissimo, Morso velenoso |
+| Lombrico | 3 | Tanti PV, si Rintana (si cura e para) quando è ferito |
+| Muffina grigia | 4 | Spora alta, Nube di muffa che avvelena tutta la squadra |
+
+- **IA dei nemici.** Si curano quando sono sotto metà vita, non ripetono un potenziamento già attivo, avvelenano chi non lo è ancora, rispettano l'Esca; altrimenti colpiscono l'eroe con meno vita.
+- **Mini-boss e boss.** Ogni dungeon ha i suoi guardiani (`guardiani` in `data/dungeons.json`): stanno fermi, hanno un livello in più, un alone dorato sulla mappa e una seconda fase sotto metà vita (mosse nuove, potenziamento, linfa piena). Nella Lettiera di foglie il **Cervo volante** fa la guardia al piano 3 nella stanza più lontana e lascia un bottino; la **Madre Muffa** blocca la scala del piano 5 con due Muffine di scorta e, in seconda fase, scatena la Pioggia grigia.
+- **Recupero.** Dopo ogni vittoria +2 linfa; scendendo di piano si recupera un quarto dei PV e metà della linfa.
+- **Stati.** Veleno (danno a inizio turno), Difesa+ (Cappello in più), Forza+ (Forza in più), Esca (attira i colpi dei nemici), Lento (turno spinto indietro), Riparo (dimezza il prossimo colpo). Sono mostrati con un'etichetta sotto ogni combattente.
 - **Oggetti.** Goccia di rugiada (+15 PV), Linfa dolce (+5 linfa), Seme scoppiettante (12 danni, solo in battaglia), Muschio morbido (toglie il veleno, +5 PV). Usarne uno costa un turno corto (80). Si trovano sui piani (quanti e quali lo dice `data/dungeons.json`), e si raccolgono passandoci sopra. Lo zaino si apre anche sulla mappa con I o Tab per curarsi tra uno scontro e l'altro.
 - **Squadra.** Amanita e Porcino (in `data/combatants.json`). Punti vita e linfa restano tra una battaglia e l'altra; chi cade si rialza con 1 PV dopo una vittoria.
 - **Seme di ritorno.** Oggetto di fuga, solo dalla mappa: si torna al villaggio tenendo tutto.
@@ -97,10 +118,11 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 | Linfa | Energia per le abilità personali |
 | Forza | Danno fisico |
 | Cappello | Difesa |
-| Spora | Potere di stati e abilità speciali |
+| Spora | Danno delle abilità di spore; rinforza veleno (+Spora/4), cure (+Spora/2), difese (+Spora/6), Forza+ (+Spora/5) e rallentamenti (+Spora×2). Gli oggetti non ne dipendono |
 | Ifa | Velocità, frequenza dei turni |
 
-- Ogni livello: crescita fissa per specie (`crescita` in `data/combatants.json`) + 3 punti Nutrienti liberi. Esperienza per salire: 10 + livello × 8. Un punto vale +3 Vigore, +2 Linfa o +1 nelle altre (logica in `scripts/battle/progression.gd`).
+- Ogni livello: crescita fissa per specie (`crescita` in `data/combatants.json`, anche decimale) + 3 punti Nutrienti liberi. Esperienza per salire: 10 + livello × 8. Un punto vale +3 Vigore, +2 Linfa o +1 nelle altre (logica in `scripts/battle/progression.gd`).
+- **Bilanciamento (simulato, 300 spedizioni con scelte semi casuali).** Alla prima spedizione il Cervo volante cade nel 68% dei casi e la Madre Muffa nel 51%; alla seconda quasi tutte le squadre arrivano in fondo. A fine prima spedizione si è intorno al livello 4-5. I dungeon successivi partiranno da un `livello_base` più alto.
 - Albero del Micelio per personaggio, sbloccato con Spore rare.
 - 2-3 slot di Simbionti al posto dell'equipaggiamento.
 - Ridistribuzione libera all'Anello delle fate.

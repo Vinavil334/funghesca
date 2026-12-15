@@ -14,19 +14,31 @@ var max_linfa: int
 var linfa: int
 var forza: int
 var cappello: int
+## Spora: potenza di stati, cure e abilità di spore.
+var spora: int
 var ifa: int
 var action_ids: Array[String] = []
 var xp: int = 0
 var ghiande: int = 0
 var level: int = 1
+## "" per i nemici normali, "mini" o "boss" per i guardiani.
+var rank := ""
+## Probabilità di usare una mossa speciale invece di Attacca (solo nemici).
+var aggressiveness := 0.35
+## Seconda fase dei guardiani: {soglia, effetti, mosse, messaggio}. Vuoto = nessuna.
+var phase2: Dictionary = {}
+var phase2_done := false
 ## Tick mancanti al prossimo turno: agisce chi arriva per primo a zero.
 var wait: float = 0.0
 ## Riparo attivo: dimezza il prossimo danno ricevuto.
 var guarding := false
-## Stati attivi: nome -> {"turni": int, ...}. Nomi: "veleno" (danno), "difesa" (valore), "lento".
+## Stati attivi: nome -> {"turni": int, ...}. Nomi: "veleno" (danno), "difesa" (valore),
+## "forza_su" (valore), "esca" (attira i colpi dei nemici), "lento".
 var statuses: Dictionary = {}
 
 
+## Crea un combattente dai dati. Per gli eroi `progress` è il progresso completo (vedi Progression);
+## per i nemici basta {"level": n}: statistiche, esperienza e ghiande crescono con il livello.
 static func from_data(entry_id: String, data: Dictionary, entry_side: int, progress: Dictionary = {}) -> Combatant:
 	var c := Combatant.new()
 	var stats := {}
@@ -42,12 +54,19 @@ static func from_data(entry_id: String, data: Dictionary, entry_side: int, progr
 	c.linfa = c.max_linfa
 	c.forza = stats["forza"]
 	c.cappello = stats["cappello"]
+	c.spora = stats["spora"]
 	c.ifa = maxi(1, stats["ifa"])
 	c.level = int(progress.get("level", 1))
-	c.ghiande = int(data.get("ghiande", 0))
-	for a in data.get("actions", ["attacca"]):
-		c.action_ids.append(String(a))
-	c.xp = int(data.get("xp", 0))
+	c.ghiande = Progression.enemy_ghiande(data, c.level)
+	c.xp = Progression.enemy_xp(data, c.level)
+	c.rank = String(data.get("rango", ""))
+	c.aggressiveness = float(data.get("aggressivita", 0.35))
+	c.phase2 = data.get("fase2", {})
+	if data.has("abilita"):
+		c.action_ids = Progression.equipped(data, progress)
+	else:
+		for a in data.get("actions", ["attacca"]):
+			c.action_ids.append(String(a))
 	return c
 
 
@@ -58,6 +77,13 @@ func is_alive() -> bool:
 ## Cappello con i bonus degli stati.
 func defense() -> int:
 	return cappello + int(statuses.get("difesa", {}).get("valore", 0))
+
+
+## La statistica che fa il danno di un'azione: "forza" (di base) o "spora", con i bonus degli stati.
+func attack_stat(scale: String) -> int:
+	if scale == "spora":
+		return spora
+	return forza + int(statuses.get("forza_su", {}).get("valore", 0))
 
 
 func heal(amount: int) -> int:

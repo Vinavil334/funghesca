@@ -2,19 +2,22 @@ class_name VillagePanel
 extends Control
 ## Pannelli dei luoghi del villaggio:
 ## - "bottega": compra oggetti con le ghiande (Invio compra, Esc chiude);
-## - "anello": livelli e punti Nutrienti (sinistra/destra = eroe, su/giù = statistica,
-##   Invio = spendi un punto, R = ridistribuisci tutto);
+## - "anello": livelli, punti Nutrienti e abilità (Q/E = eroe, sinistra/destra = colonna,
+##   su/giù = riga; Invio = spendi un punto o equipaggia/togli un'abilità, R = ridistribuisci i punti);
 ## - "partenza": conferma la spedizione (Invio parte, Esc resta).
 
 signal depart_requested
 
 const ICON := 24
 const ITEMS_TEX := preload("res://art/items/items.png")
-const STAT_NAMES := {"vigore": "Vigore (PV)", "linfa": "Linfa", "forza": "Forza", "cappello": "Cappello (difesa)", "ifa": "Ifa (velocità)"}
+const STAT_NAMES := {"vigore": "Vigore (PV)", "linfa": "Linfa", "forza": "Forza", "cappello": "Cappello (difesa)", "spora": "Spora (stati, cure)", "ifa": "Ifa (velocità)"}
 
 var place := ""
 var _index := 0
 var _hero_index := 0
+## Anello: 0 = colonna delle statistiche, 1 = colonna delle abilità.
+var _column := 0
+var _skill_index := 0
 var _note := ""
 
 
@@ -27,6 +30,8 @@ func open(which: String) -> void:
 	place = which
 	_index = 0
 	_hero_index = 0
+	_column = 0
+	_skill_index = 0
 	_note = ""
 	visible = true
 	queue_redraw()
@@ -58,21 +63,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			return
 	elif place == "anello":
-		var party := GameState.party_ids()
-		if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
-			_hero_index = (_hero_index + 1) % party.size()
-		elif up or down:
-			_index = (_index + (1 if down else -1) + Progression.STATS.size()) % Progression.STATS.size()
-		elif accept:
-			var progress := GameState.hero_progress(party[_hero_index])
-			if Progression.spend_point(progress, Progression.STATS[_index]):
-				_note = "Punto speso."
-			else:
-				_note = "Non ci sono punti Nutrienti da spendere."
-		elif event is InputEventKey and event.pressed and event.physical_keycode == KEY_R:
-			Progression.refund(GameState.hero_progress(party[_hero_index]))
-			_note = "Punti ridistribuiti: spendili di nuovo come preferisci."
-		else:
+		if not _ring_input(event, up, down, accept):
 			return
 	elif place == "partenza":
 		if accept:
@@ -82,6 +73,42 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	get_viewport().set_input_as_handled()
 	queue_redraw()
+
+
+func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
+	var party := GameState.party_ids()
+	var id: String = party[_hero_index]
+	var data: Dictionary = GameData.combatants()["heroes"][id]
+	var progress := GameState.hero_progress(id)
+	var skills: Array = data["abilita"].keys()
+	var key := event as InputEventKey
+	var pressed := key != null and key.pressed and not key.echo
+	if pressed and key.physical_keycode in [KEY_Q, KEY_E]:
+		_hero_index = (_hero_index + (1 if key.physical_keycode == KEY_E else party.size() - 1)) % party.size()
+		_skill_index = 0
+		_note = ""
+	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
+		_column = 1 - _column
+	elif up or down:
+		var step := 1 if down else -1
+		if _column == 0:
+			_index = (_index + step + Progression.STATS.size()) % Progression.STATS.size()
+		else:
+			_skill_index = (_skill_index + step + skills.size()) % skills.size()
+	elif accept and _column == 0:
+		if Progression.spend_point(progress, Progression.STATS[_index]):
+			_note = "Punto speso."
+		else:
+			_note = "Non ci sono punti Nutrienti da spendere."
+	elif accept:
+		var skill: String = skills[_skill_index]
+		_note = "%s: %s" % [GameData.actions()[skill]["name"], Progression.toggle_equip(data, progress, skill)]
+	elif pressed and key.physical_keycode == KEY_R:
+		Progression.refund(progress)
+		_note = "Punti ridistribuiti: spendili di nuovo come preferisci."
+	else:
+		return false
+	return true
 
 
 func _buy(id: String) -> void:
@@ -113,7 +140,7 @@ func _draw() -> void:
 		"partenza":
 			_draw_depart(font)
 	if _note != "":
-		_text(font, Vector2(56, 300), _note, 12, Palette.GERMOGLIO)
+		_text(font, Vector2(56, 308), _note, 12, Palette.GERMOGLIO)
 
 
 func _draw_shop(font: Font) -> void:
@@ -141,33 +168,68 @@ func _draw_ring(font: Font) -> void:
 	var id: String = party[_hero_index]
 	var data: Dictionary = GameData.combatants()["heroes"][id]
 	var progress := GameState.hero_progress(id)
+	var level := int(progress["level"])
 	for i in party.size():
 		var name: String = GameData.combatants()["heroes"][party[i]]["name"]
 		var x := 260 + i * 110
 		if i == _hero_index:
 			draw_rect(Rect2(x - 6, 40, 100, 22), Palette.PRUGNA)
 		_text(font, Vector2(x, 56), name, 14, Palette.AVENA)
-	_text(font, Vector2(56, 84), "Livello %d   ·   esperienza %d/%d" % [int(progress["level"]), int(progress["xp"]), Progression.xp_to_next(int(progress["level"]))], 13, Palette.LILLA_GRIGIO)
-	_text(font, Vector2(56, 104), "Punti Nutrienti da spendere: %d" % int(progress["nutrienti"]), 14, Palette.ROSA_PALLIDO if int(progress["nutrienti"]) > 0 else Palette.TOPINA)
+	_text(font, Vector2(56, 82), "Livello %d   ·   esperienza %d/%d" % [level, int(progress["xp"]), Progression.xp_to_next(level)], 13, Palette.LILLA_GRIGIO)
+	_text(font, Vector2(56, 100), "Punti Nutrienti: %d" % int(progress["nutrienti"]), 13, Palette.ROSA_PALLIDO if int(progress["nutrienti"]) > 0 else Palette.TOPINA)
+	# statistiche
 	for i in Progression.STATS.size():
 		var stat: String = Progression.STATS[i]
-		var y := 120 + i * 30
-		if i == _index:
-			draw_rect(Rect2(50, y - 2, 330, 26), Palette.PRUGNA)
-		_text(font, Vector2(60, y + 16), STAT_NAMES[stat], 14, Palette.AVENA)
-		_text(font, Vector2(240, y + 16), str(Progression.stat_value(data, progress, stat)), 14, Palette.AVENA)
+		var y := 112 + i * 26
+		if _column == 0 and i == _index:
+			draw_rect(Rect2(50, y - 1, 266, 24), Palette.PRUGNA)
+		_text(font, Vector2(58, y + 16), STAT_NAMES[stat], 13, Palette.AVENA)
+		_text(font, Vector2(186, y + 16), str(Progression.stat_value(data, progress, stat)), 14, Palette.AVENA)
 		var spent := int(progress["bonus"].get(stat, 0))
 		if spent > 0:
-			_text(font, Vector2(280, y + 16), "+%d punti" % spent, 11, Palette.GERMOGLIO)
-		_text(font, Vector2(400, y + 16), "+%d per punto" % int(Progression.POINT_VALUE[stat]), 11, Palette.TOPINA)
-	_text(font, Vector2(56, 318), "Sinistra/destra: eroe   Invio: spendi un punto   R: ridistribuisci   Esc: esci", 11, Palette.TOPINA)
+			_text(font, Vector2(214, y + 16), "+%d" % spent, 11, Palette.GERMOGLIO)
+		_text(font, Vector2(246, y + 16), "+%d/punto" % int(Progression.POINT_VALUE[stat]), 10, Palette.TOPINA)
+	# abilità
+	var actions := GameData.actions()
+	var table: Dictionary = data["abilita"]
+	var skills: Array = table.keys()
+	var equipped := Progression.equipped(data, progress)
+	draw_rect(Rect2(326, 76, 2, 184), Palette.PRUGNA)
+	_text(font, Vector2(340, 96), "Abilità in battaglia: %d su %d" % [equipped.size(), Progression.MAX_EQUIPPED], 13, Palette.MIELE)
+	for i in skills.size():
+		var skill: String = skills[i]
+		var y := 112 + i * 24
+		var known := int(table[skill]) <= level
+		if _column == 1 and i == _skill_index:
+			draw_rect(Rect2(334, y - 1, 258, 22), Palette.PRUGNA)
+		var mark := "●" if skill in equipped else ("○" if known else "")
+		_text(font, Vector2(342, y + 15), mark, 12, Palette.GERMOGLIO)
+		_text(font, Vector2(358, y + 15), actions[skill]["name"], 13, Palette.AVENA if known else Palette.PRUGNA_CHIARA)
+		var cost := "Lv %d" % int(table[skill])
+		if known:
+			cost = "%d spore" % int(actions[skill]["spore"]) if actions[skill].has("spore") else "%d linfa" % int(actions[skill].get("linfa", 0))
+		_text(font, Vector2(522, y + 15), cost, 11, Palette.RUGIADA if known else Palette.PRUGNA_CHIARA)
+	# descrizione della riga scelta
+	var desc := ""
+	if _column == 1:
+		var skill: String = skills[_skill_index]
+		desc = actions[skill]["desc"]
+		if int(table[skill]) > level:
+			desc = "Si impara al livello %d. %s" % [int(table[skill]), desc]
+	else:
+		desc = {"vigore": "Punti vita.", "linfa": "Energia per le abilità personali.", "forza": "Danno di Attacca e delle abilità fisiche.",
+			"cappello": "Difesa: riduce i colpi ricevuti.", "spora": "Danno delle abilità di spore; rinforza veleno, cure, difese e rallentamenti.",
+			"ifa": "Velocità: più è alta, più spesso tocca a te."}[Progression.STATS[_index]]
+	draw_multiline_string(font, Vector2(56, 276), desc, HORIZONTAL_ALIGNMENT_LEFT, 530, 12, -1, Palette.LILLA_GRIGIO)
+	_text(font, Vector2(56, 322), "Q/E: eroe   Sinistra/destra: colonna   Invio: spendi o equipaggia   R: ridistribuisci   Esc: esci", 10, Palette.TOPINA)
 
 
 func _draw_depart(font: Font) -> void:
 	var dungeon: Dictionary = GameData.dungeons()["lettiera"]
 	_text(font, Vector2(56, 60), dungeon["name"], 20, Palette.MIELE)
 	var lines := [
-		"%d piani. Nemici: %s." % [int(dungeon["piani"]), ", ".join(PackedStringArray(dungeon["nemici"].map(func(e: String) -> String: return GameData.combatants()["enemies"][e]["name"])))],
+		"%d piani. Nemici dal livello %d al %d." % [int(dungeon["piani"]), Progression.enemy_level(dungeon, 1), Progression.enemy_level(dungeon, int(dungeon["piani"]))],
+		"Ci vivono: %s." % ", ".join(PackedStringArray(dungeon["nemici"].keys().map(func(e: String) -> String: return GameData.combatants()["enemies"][e]["name"]))),
 		"In fondo all'ultimo piano c'è un premio di %d ghiande." % int(dungeon["premio"]),
 		"Se la squadra si ritira perdi metà delle ghiande trovate e metà dello zaino.",
 		"Un Seme di ritorno ti riporta qui con tutto lo zaino.",

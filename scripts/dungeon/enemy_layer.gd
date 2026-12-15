@@ -53,6 +53,11 @@ func _draw() -> void:
 		var p: Vector2 = _shown.get(e, Vector2(e.cell * TILE))
 		p = p.round()
 		draw_rect(Rect2(p + Vector2(-9, 8), Vector2(18, 3)), shadow)
+		if e.is_guardian():
+			# alone dorato che pulsa sotto i guardiani
+			var glow := Palette.MIELE
+			glow.a = 0.35 + 0.2 * sin(_time * 4.0)
+			draw_rect(Rect2(p + Vector2(-11, 7), Vector2(22, 5)), glow)
 		var tex := _texture_for(e.kind)
 		var frame := int(_time * 2.5 + e.cell.x) % 2
 		var region := Rect2(frame * SPRITE, 0, SPRITE, SPRITE)

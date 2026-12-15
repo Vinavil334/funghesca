@@ -13,7 +13,7 @@ var floor_number: int = 1
 var ghiande: int = 0
 ## Ghiande raccolte nella spedizione in corso (metà si perdono se si viene sconfitti).
 var expedition_ghiande: int = 0
-## Progresso di ogni eroe: id -> {level, xp, nutrienti, bonus} (vedi Progression).
+## Progresso di ogni eroe: id -> {level, xp, nutrienti, bonus, equip} (vedi Progression).
 var progress: Dictionary = {}
 ## Punti vita e linfa della squadra durante la spedizione: id -> {hp, linfa}.
 ## Vuoto = squadra in piena forma (al villaggio ci si riposa).
@@ -117,21 +117,42 @@ func build_party() -> Array[Combatant]:
 	return party
 
 
-## Salva PV e linfa della squadra. Chi è a terra si rialza con 1 PV.
+## Salva PV e linfa della squadra dopo una battaglia vinta. Chi è a terra si rialza con 1 PV;
+## tutti riprendono un po' di linfa (recupero.linfa_dopo_battaglia in combatants.json).
 func store_party(party: Array) -> void:
+	var bonus := int(GameData.combatants().get("recupero", {}).get("linfa_dopo_battaglia", 0))
 	for c in party:
-		party_status[c.id] = {"hp": maxi(1, c.hp), "linfa": c.linfa}
+		party_status[c.id] = {"hp": maxi(1, c.hp), "linfa": mini(c.max_linfa, c.linfa + bonus)}
 
 
-## Ricompense di una battaglia vinta. Restituisce i messaggi di salita di livello.
+## Scendendo di piano la squadra riprende fiato: una parte di PV e linfa massimi.
+func rest_between_floors() -> void:
+	var rest: Dictionary = GameData.combatants().get("recupero", {})
+	for c in build_party():
+		var hp := mini(c.max_hp, c.hp + int(c.max_hp * float(rest.get("pv_nuovo_piano", 0.0))))
+		var linfa := mini(c.max_linfa, c.linfa + int(c.max_linfa * float(rest.get("linfa_nuovo_piano", 0.0))))
+		party_status[c.id] = {"hp": hp, "linfa": linfa}
+
+
+## Ricompense di una battaglia vinta. Restituisce i messaggi di salita di livello
+## e delle abilità imparate (che entrano in battaglia da sole se c'è posto).
 func reward(xp: int, acorns: int) -> Array[String]:
 	ghiande += acorns
 	expedition_ghiande += acorns
 	var messages: Array[String] = []
 	var data := GameData.combatants()
+	var actions := GameData.actions()
 	for id in party_ids():
-		if Progression.add_xp(hero_progress(id), xp) > 0:
-			messages.append("%s sale al livello %d!" % [data["heroes"][id]["name"], hero_progress(id)["level"]])
+		var hero: Dictionary = data["heroes"][id]
+		var progress := hero_progress(id)
+		var before := int(progress["level"])
+		if Progression.add_xp(progress, xp) == 0:
+			continue
+		messages.append("%s sale al livello %d!" % [hero["name"], progress["level"]])
+		var learned := Progression.newly_learned(hero, before, int(progress["level"]))
+		Progression.auto_equip(hero, progress, learned)
+		for a in learned:
+			messages.append("%s impara %s!" % [hero["name"], actions[a]["name"]])
 	return messages
 
 

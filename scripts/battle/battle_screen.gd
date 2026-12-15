@@ -20,7 +20,7 @@ const GROUND_Y := 226
 const PANEL_Y := 282
 const ROOT_COMMANDS := ["Attacca", "Abilità", "Oggetti", "Riparo"]
 const ITEMS_TEX := preload("res://art/items/items.png")
-const STATUS_LABELS := {"veleno": "Veleno", "difesa": "Difesa+", "lento": "Lento"}
+const STATUS_LABELS := {"veleno": "Veleno", "difesa": "Difesa+", "lento": "Lento", "forza_su": "Forza+", "esca": "Esca"}
 
 ## Se vero gli eroi scelgono da soli (per le registrazioni di prova).
 var autoplay := false
@@ -57,6 +57,11 @@ func setup(battle: BattleState) -> void:
 	state = battle
 	var hi := 0
 	var ei := 0
+	# un guardiano sta nel posto centrale, la scorta ai lati
+	var enemy_slots := [0, 1, 2]
+	var foes := state.combatants.filter(func(c: Combatant) -> bool: return c.side == Combatant.Side.ENEMIES)
+	if not foes.is_empty() and foes[0].rank != "":
+		enemy_slots = [1, 0, 2]
 	for c in state.combatants:
 		if not textures.has(c.sprite_path):
 			textures[c.sprite_path] = load(c.sprite_path)
@@ -64,7 +69,7 @@ func setup(battle: BattleState) -> void:
 			positions[c] = Vector2(HERO_X[hi], GROUND_Y)
 			hi += 1
 		else:
-			positions[c] = Vector2(ENEMY_X[ei], GROUND_Y)
+			positions[c] = Vector2(ENEMY_X[enemy_slots[ei]], GROUND_Y)
 			ei += 1
 		lunge[c] = 0.0
 		hop[c] = 0.0
@@ -78,7 +83,16 @@ func setup(battle: BattleState) -> void:
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_say("Uno scontro nel sottobosco!")
+	var leader: Combatant = null
+	for c in state.combatants:
+		if c.rank != "":
+			leader = c
+	if leader == null:
+		_say("Uno scontro nel sottobosco!")
+	elif leader.rank == "boss":
+		_say("%s vi sbarra la strada!" % leader.name)
+	else:
+		_say("Un guardiano: %s!" % leader.name)
 	_run.call_deferred()
 
 
@@ -153,20 +167,39 @@ func _auto_move(hero: Combatant) -> Dictionary:
 	for a in allies:
 		if a.hp * weakest.max_hp < weakest.hp * a.max_hp:
 			weakest = a
+	var ready := func(id: String) -> bool: return id in hero.action_ids and state.can_use(hero, id)
 	if weakest.hp * 3 < weakest.max_hp and int(state.inventory.get("rugiada", 0)) > 0:
 		return {"kind": "item", "id": "rugiada", "target": weakest}
+	var poisoned: Combatant = null
+	var clean: Combatant = null
+	for f in foes:
+		if f.statuses.has("veleno"):
+			poisoned = f
+		elif clean == null:
+			clean = f
 	if hero.id == "amanita":
-		if state.can_use(hero, "pioggia_di_spore") and foes.size() > 1:
+		if ready.call("ardore") and not hero.statuses.has("forza_su"):
+			return {"kind": "action", "id": "ardore", "target": hero}
+		if ready.call("infestazione") and foes.size() > 1 and clean != null:
+			return {"kind": "action", "id": "infestazione", "target": null}
+		if ready.call("pioggia_di_spore") and foes.size() > 1:
 			return {"kind": "action", "id": "pioggia_di_spore", "target": null}
-		for f in foes:
-			if not f.statuses.has("veleno") and state.can_use(hero, "spore_velenose"):
-				return {"kind": "action", "id": "spore_velenose", "target": f}
+		if ready.call("fioritura_tossica") and poisoned != null:
+			return {"kind": "action", "id": "fioritura_tossica", "target": poisoned}
+		if ready.call("spore_velenose") and clean != null:
+			return {"kind": "action", "id": "spore_velenose", "target": clean}
 	else:
-		if weakest.hp * 2 < weakest.max_hp and state.can_use(hero, "micelio_curativo"):
+		if ready.call("rete_micelica") and weakest.hp * 2 < weakest.max_hp:
+			return {"kind": "action", "id": "rete_micelica", "target": null}
+		if ready.call("micelio_curativo") and weakest.hp * 2 < weakest.max_hp:
 			return {"kind": "action", "id": "micelio_curativo", "target": weakest}
-		if not hero.statuses.has("difesa") and state.can_use(hero, "cappello_largo"):
+		if ready.call("odore_di_tartufo") and not hero.statuses.has("esca") and weakest != hero:
+			return {"kind": "action", "id": "odore_di_tartufo", "target": hero}
+		if ready.call("cappello_largo") and not hero.statuses.has("difesa"):
 			return {"kind": "action", "id": "cappello_largo", "target": null}
-		if state.can_use(hero, "radici"):
+		if ready.call("terra_smossa") and foes.size() > 1:
+			return {"kind": "action", "id": "terra_smossa", "target": null}
+		if ready.call("radici"):
 			var fastest := foes[0]
 			for f in foes:
 				if f.ifa > fastest.ifa:
@@ -200,7 +233,8 @@ func _play(move: Dictionary) -> void:
 		events = state.use_item(actor, move["id"], move["target"])
 	else:
 		events = state.perform(actor, move["id"], move["target"])
-		if int(state.actions[move["id"]].get("spore", 0)) > 0 or move["id"] == "spore_velenose":
+		var used: Dictionary = state.actions[move["id"]]
+		if int(used.get("spore", 0)) > 0 or used.get("scala", "") == "spora" or used.get("effetti", {}).has("veleno"):
 			_spore_cloud(actor, events)
 	tween = create_tween()
 	if offensive:
@@ -219,7 +253,7 @@ func _show_events(events: Array[Dictionary]) -> void:
 		if not e.has("target"):
 			continue
 		var t: Combatant = e["target"]
-		var head: Vector2 = positions[t] + Vector2(0, -84)
+		var head: Vector2 = positions[t] + Vector2(0, -SPRITE * _scale_of(t) - 12)
 		match e["type"]:
 			"damage":
 				blink[t] = 0.35
@@ -250,6 +284,14 @@ func _show_events(events: Array[Dictionary]) -> void:
 			"defeated":
 				_say("%s è fuori combattimento." % t.name)
 				_burst(positions[t] + Vector2(0, -30), [Palette.TOPINA, Palette.LILLA_GRIGIO, Palette.AVENA], 22, 90.0)
+			"phase":
+				_say(String(e["text"]))
+				shake = 8.0
+				blink[t] = 0.6
+				action_banner = "Seconda fase!"
+				action_banner_t = 1.4
+				_burst(positions[t] + Vector2(0, -48), [Palette.LILLA_GRIGIO, Palette.CORALLO, Palette.LUCCIOLA], 40, 170.0)
+				await get_tree().create_timer(0.6).timeout
 			"expired":
 				if e["status"] == "veleno":
 					_float(head + Vector2(0, 18), "Veleno finito", Palette.TOPINA, 12)
@@ -553,17 +595,17 @@ func _draw_combatant(c: Combatant, font: Font) -> void:
 		glow.a = 0.25 + 0.1 * sin(_time * 5.0)
 		draw_rect(Rect2(positions[c].x - 32, positions[c].y - 5, 64, 10), glow)
 	var shown: bool = blink[c] <= 0.0 or int(blink[c] * 20) % 2 == 0
-	var size := SPRITE * SCALE
+	var size := SPRITE * _scale_of(c)
 	var top_left := base - Vector2(size / 2.0, size - 6)
 	if not c.is_alive():
 		var faded := Color.WHITE
 		faded.a = fade[c] * 0.6
 		top_left.y += (1.0 - fade[c]) * 12.0
-		_draw_frame(c, top_left, SCALE, 0, faded)
+		_draw_frame(c, top_left, _scale_of(c), 0, faded)
 		return
 	if shown:
 		var frame := int(_time * 2.0 + positions[c].x) % 2
-		_draw_frame(c, top_left, SCALE, frame, Color.WHITE)
+		_draw_frame(c, top_left, _scale_of(c), frame, Color.WHITE)
 	if mode == "target" and c == targets[target_index]:
 		var tip := base + Vector2(0, -size - 4 + sin(_time * 8.0) * 2)
 		draw_colored_polygon(PackedVector2Array([tip + Vector2(-8, -11), tip + Vector2(8, -11), tip]), Palette.ROSA_CANINA)
@@ -572,7 +614,7 @@ func _draw_combatant(c: Combatant, font: Font) -> void:
 	for name in c.statuses:
 		var label: String = STATUS_LABELS.get(name, name)
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 8
-		var bg: Color = {"veleno": Palette.PRUGNA_CHIARA, "difesa": Palette.MIELE_SCURO, "lento": Palette.STAGNO}.get(name, Palette.PRUGNA)
+		var bg: Color = {"veleno": Palette.PRUGNA_CHIARA, "difesa": Palette.MIELE_SCURO, "lento": Palette.STAGNO, "forza_su": Palette.CORALLO, "esca": Palette.CORTECCIA}.get(name, Palette.PRUGNA)
 		draw_rect(Rect2(tag_x, positions[c].y + 4, w, 12), bg)
 		_text(font, Vector2(tag_x + 4, positions[c].y + 14), label, 10, Palette.PANNA)
 		tag_x += w + 3
@@ -581,7 +623,10 @@ func _draw_combatant(c: Combatant, font: Font) -> void:
 		_text(font, Vector2(tag_x + 4, positions[c].y + 14), "Riparo", 10, Palette.PANNA)
 	# nome e barre
 	var bx: float = positions[c].x - 34
-	_text(font, Vector2(bx, positions[c].y + 28), c.name, 12, Palette.AVENA)
+	# nomi lunghi più piccoli, per non invadere il vicino; il livello va sulla riga dei PV
+	var name_size := 12 if font.get_string_size(c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= 80 else 10
+	_text(font, Vector2(bx, positions[c].y + 28), c.name, name_size, Palette.MIELE if c.rank != "" else Palette.AVENA)
+	_text(font, Vector2(bx + 48, positions[c].y + 49), "Lv%d" % c.level, 10, Palette.MIELE, HORIZONTAL_ALIGNMENT_RIGHT, 30)
 	var ratio := float(c.hp) / c.max_hp
 	var shown_ratio: float = hp_shown[c] / c.max_hp
 	_draw_bar(Rect2(bx, positions[c].y + 33, 68, 5), ratio, shown_ratio, Palette.GERMOGLIO if c.hp * 3 > c.max_hp else Palette.CORALLO)
@@ -648,6 +693,11 @@ func _draw_bottom_panel(font: Font) -> void:
 	if mode == "target":
 		desc = "Scegli il bersaglio con le frecce, Invio per confermare, Esc per tornare."
 	draw_multiline_string(font, Vector2(412, PANEL_Y + 20), desc, HORIZONTAL_ALIGNMENT_LEFT, 220, 12, -1, Palette.LILLA_GRIGIO)
+
+
+## I guardiani sono disegnati più grandi.
+func _scale_of(c: Combatant) -> int:
+	return SCALE + 1 if c.rank != "" else SCALE
 
 
 func _draw_frame(c: Combatant, top_left: Vector2, scale: int, frame: int, tint: Color) -> void:

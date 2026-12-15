@@ -6,7 +6,7 @@ extends RefCounted
 ## Stesso seme, stesse scelte: stessa battaglia.
 ##
 ## Ogni azione restituisce una lista di eventi (Dictionary con "type") che la grafica
-## mette in scena: damage, heal, linfa, status, delay, guard, defeated, expired.
+## mette in scena: damage, heal, linfa, status, delay, guard, defeated, expired, phase.
 
 const MAX_SPORE := 5
 
@@ -42,11 +42,14 @@ static func from_ids(party_ids: Array, enemy_ids: Array, seed_value: int) -> Bat
 
 
 ## Come from_ids, ma con una squadra già pronta (PV e linfa attuali).
-static func with_party(heroes: Array[Combatant], enemy_ids: Array, seed_value: int) -> BattleState:
+## `enemy_level` = livello dei nemici (cresce con i piani del dungeon); `leader_bonus` = livelli in più
+## solo per il primo nemico (il guardiano, quando c'è: la scorta resta al livello del piano).
+static func with_party(heroes: Array[Combatant], enemy_ids: Array, seed_value: int, enemy_level: int = 1, leader_bonus: int = 0) -> BattleState:
 	var data := GameData.combatants()
 	var enemies: Array[Combatant] = []
-	for id in enemy_ids:
-		enemies.append(Combatant.from_data(id, data["enemies"][id], Combatant.Side.ENEMIES))
+	for i in enemy_ids.size():
+		var lv := enemy_level + (leader_bonus if i == 0 else 0)
+		enemies.append(Combatant.from_data(enemy_ids[i], data["enemies"][enemy_ids[i]], Combatant.Side.ENEMIES, {"level": lv}))
 	return BattleState.new(heroes, enemies, seed_value)
 
 
@@ -95,6 +98,7 @@ func start_turn(actor: Combatant) -> Array[Dictionary]:
 		events.append({"type": "damage", "target": actor, "amount": dmg, "source": "veleno"})
 		if not actor.is_alive():
 			events.append({"type": "defeated", "target": actor})
+		events.append_array(_check_phase(actor))
 	for name in actor.statuses.keys():
 		var st: Dictionary = actor.statuses[name]
 		st["turni"] = int(st["turni"]) - 1
@@ -156,9 +160,12 @@ func perform(actor: Combatant, action_id: String, target: Combatant) -> Array[Di
 	else:
 		for t in _resolve_targets(actor, String(action["bersaglio"]), target):
 			if float(action.get("potenza", 0.0)) > 0.0:
-				events.append_array(_hit(actor, t, float(action["potenza"])))
+				var power := float(action["potenza"])
+				if t.statuses.has("veleno"):
+					power *= float(action.get("contro_veleno", 1.0))
+				events.append_array(_hit(actor, t, power, String(action.get("scala", "forza"))))
 			if t.is_alive():
-				events.append_array(_apply_effects(t, action.get("effetti", {})))
+				events.append_array(_apply_effects(t, action.get("effetti", {}), actor))
 	if actor.side == Combatant.Side.HEROES and action.has("spore_gain"):
 		spore = mini(MAX_SPORE, spore + int(action["spore_gain"]))
 	actor.wait += actor.delay_for(float(action["costo"]))
@@ -184,21 +191,51 @@ func use_item(actor: Combatant, item_id: String, target: Combatant) -> Array[Dic
 
 ## Effetti di un oggetto fuori dalla battaglia (sulla mappa): solo cure e linfa.
 static func apply_item_outside(item: Dictionary, target: Combatant) -> Array[Dictionary]:
-	return _apply_effects(target, item.get("effetti", {}))
+	return _apply_effects(target, item.get("effetti", {}), null)
 
 
-## Scelta dei nemici: colpiscono l'eroe con meno vita; a volte usano un'altra mossa che conoscono.
+## Scelta dei nemici:
+## - chi ha una mossa che lo cura la usa quando è sotto metà vita;
+## - le mosse di veleno cercano un bersaglio non ancora avvelenato, i potenziamenti chi non li ha;
+## - se un eroe ha "esca", i colpi singoli vanno su di lui; altrimenti sull'eroe con meno vita;
+## - a volte (35%, i guardiani di più) usano una mossa speciale invece di Attacca.
 func choose_enemy_move(actor: Combatant) -> Dictionary:
-	var targets := alive(opponents_of(actor))
-	targets.sort_custom(func(a: Combatant, b: Combatant) -> bool: return a.hp < b.hp)
+	var heroes := alive(opponents_of(actor))
+	heroes.sort_custom(func(a: Combatant, b: Combatant) -> bool: return a.hp < b.hp)
+	var target: Combatant = heroes[0]
+	for h in heroes:
+		if h.statuses.has("esca"):
+			target = h
+			break
 	var options: Array[String] = []
 	for id in actor.action_ids:
-		if id != "attacca" and can_use(actor, id):
-			options.append(id)
-	var action_id := "attacca"
-	if not options.is_empty() and rng.randf() < 0.35:
-		action_id = options[rng.randi_range(0, options.size() - 1)]
-	return {"action": action_id, "target": targets[0]}
+		if id == "attacca" or not can_use(actor, id):
+			continue
+		var action: Dictionary = actions[id]
+		var effects: Dictionary = action.get("effetti", {})
+		if effects.has("cura") and String(action["bersaglio"]) in ["sé", "alleato", "tutti_alleati"]:
+			if actor.hp * 2 < actor.max_hp and rng.randf() < 0.7:
+				return {"action": id, "target": actor}
+			continue
+		var buff := ""
+		for b in ["difesa", "forza_su"]:
+			if effects.has(b):
+				buff = b
+		if buff != "" and actor.statuses.has(buff):
+			continue
+		options.append(id)
+	if options.is_empty() or rng.randf() >= actor.aggressiveness:
+		return {"action": "attacca", "target": target}
+	var action_id := options[rng.randi_range(0, options.size() - 1)]
+	var chosen: Dictionary = actions[action_id]
+	if chosen.get("effetti", {}).has("veleno") and String(chosen["bersaglio"]) == "nemico" and target.statuses.has("veleno"):
+		for h in heroes:
+			if not h.statuses.has("veleno"):
+				target = h
+				break
+	if String(chosen["bersaglio"]) in ["sé", "alleato", "tutti_alleati"]:
+		target = actor
+	return {"action": action_id, "target": target}
 
 
 func total_ghiande() -> int:
@@ -229,8 +266,8 @@ func _resolve_targets(actor: Combatant, kind: String, target: Combatant) -> Arra
 			return [target] as Array[Combatant]
 
 
-func _hit(actor: Combatant, target: Combatant, power: float) -> Array[Dictionary]:
-	var raw := actor.forza * power * rng.randf_range(0.85, 1.15) - target.defense() * 0.5
+func _hit(actor: Combatant, target: Combatant, power: float, scale: String = "forza") -> Array[Dictionary]:
+	var raw := actor.attack_stat(scale) * power * rng.randf_range(0.85, 1.15) - target.defense() * 0.5
 	var damage := maxi(1, roundi(raw))
 	if target.guarding:
 		damage = maxi(1, damage / 2)
@@ -244,26 +281,58 @@ func _raw_damage(target: Combatant, damage: int) -> Array[Dictionary]:
 	if not target.is_alive():
 		target.statuses.clear()
 		events.append({"type": "defeated", "target": target})
+	events.append_array(_check_phase(target))
 	return events
 
 
-static func _apply_effects(target: Combatant, effects: Dictionary) -> Array[Dictionary]:
+## Seconda fase di un guardiano: scatta una volta, quando i PV scendono sotto la soglia.
+## Potenzia il guardiano con i suoi effetti e gli dà mosse nuove.
+func _check_phase(c: Combatant) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
+	if c.phase2.is_empty() or c.phase2_done or not c.is_alive():
+		return events
+	if c.hp > c.max_hp * float(c.phase2.get("soglia", 0.5)):
+		return events
+	c.phase2_done = true
+	events.append({"type": "phase", "target": c, "text": String(c.phase2.get("messaggio", ""))})
+	for id in c.phase2.get("mosse", []):
+		if not String(id) in c.action_ids:
+			c.action_ids.append(String(id))
+	c.linfa = c.max_linfa
+	events.append_array(_apply_effects(c, c.phase2.get("effetti", {})))
+	return events
+
+
+## Applica gli effetti di un'azione o di un oggetto. Con un `caster` (chi agisce) la sua Spora
+## rinforza veleno, cure, difese, potenziamenti e rallentamenti; gli oggetti (caster null) no.
+static func _apply_effects(target: Combatant, effects: Dictionary, caster: Combatant = null) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	var sp := caster.spora if caster != null else 0
 	if effects.has("cura_veleno") and target.statuses.has("veleno"):
 		target.statuses.erase("veleno")
 		events.append({"type": "expired", "target": target, "status": "veleno"})
 	if effects.has("cura"):
-		events.append({"type": "heal", "target": target, "amount": target.heal(int(effects["cura"]))})
+		events.append({"type": "heal", "target": target, "amount": target.heal(int(effects["cura"]) + sp / 2)})
 	if effects.has("linfa_rec"):
 		events.append({"type": "linfa", "target": target, "amount": target.restore_linfa(int(effects["linfa_rec"]))})
 	if effects.has("veleno"):
-		target.statuses["veleno"] = {"turni": int(effects["veleno"]["turni"]), "danno": int(effects["veleno"]["danno"])}
+		target.statuses["veleno"] = {"turni": int(effects["veleno"]["turni"]), "danno": int(effects["veleno"]["danno"]) + sp / 4}
 		events.append({"type": "status", "target": target, "status": "veleno"})
 	if effects.has("difesa"):
-		target.statuses["difesa"] = {"turni": int(effects["difesa"]["turni"]), "valore": int(effects["difesa"]["valore"])}
+		target.statuses["difesa"] = {"turni": int(effects["difesa"]["turni"]), "valore": int(effects["difesa"]["valore"]) + sp / 6}
 		events.append({"type": "status", "target": target, "status": "difesa"})
+	if effects.has("forza_su"):
+		target.statuses["forza_su"] = {"turni": int(effects["forza_su"]["turni"]), "valore": int(effects["forza_su"]["valore"]) + sp / 5}
+		events.append({"type": "status", "target": target, "status": "forza_su"})
+	if effects.has("esca"):
+		target.statuses["esca"] = {"turni": int(effects["esca"])}
+		events.append({"type": "status", "target": target, "status": "esca"})
+	if effects.has("riparo"):
+		target.guarding = true
+		events.append({"type": "guard", "target": target})
 	if effects.has("ritardo"):
-		target.wait += float(effects["ritardo"])
+		var amount := float(effects["ritardo"]) + sp * 2
+		target.wait += amount
 		target.statuses["lento"] = {"turni": 1}
-		events.append({"type": "delay", "target": target, "amount": float(effects["ritardo"])})
+		events.append({"type": "delay", "target": target, "amount": amount})
 	return events

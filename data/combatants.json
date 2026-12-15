@@ -1,5 +1,5 @@
 {
-	"_nota": "Statistiche di base. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, ifa = velocità (più alta, più turni). actions = abilità oltre ad Attacca e Riparo (per i nemici: tutte le mosse). crescita = statistiche guadagnate a ogni livello. ghiande = quante ne lascia un nemico sconfitto.",
+	"_nota": "Statistiche al livello 1. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, spora = potenza di veleno, cure, difese, rallentamenti e abilità di spore, ifa = velocità (più alta, più turni). crescita = statistiche guadagnate a ogni livello (anche decimali: si arrotonda per difetto). Eroi: abilita = {id: livello in cui si impara}, se ne portano al massimo 4 in battaglia. Nemici: actions = tutte le mosse; il livello dipende dal piano (dungeons.json); xp e ghiande crescono con il livello. Guardiani (mini-boss e boss): rango = mini o boss (sprite più grande, nome in oro); aggressivita = probabilità di usare una mossa speciale (di base 0.35); fase2 = {soglia: frazione di PV, effetti, mosse aggiunte, messaggio}: scatta una volta sola quando i PV scendono sotto la soglia.",
 	"heroes": {
 		"amanita": {
 			"name": "Amanita",
@@ -8,18 +8,23 @@
 			"linfa": 10,
 			"forza": 7,
 			"cappello": 2,
+			"spora": 6,
 			"ifa": 10,
-			"actions": [
-				"colpo_pesante",
-				"spore_velenose",
-				"pioggia_di_spore"
-			],
 			"crescita": {
 				"vigore": 3,
 				"linfa": 1,
 				"forza": 1,
 				"cappello": 0,
-				"ifa": 0
+				"spora": 1,
+				"ifa": 0.3
+			},
+			"abilita": {
+				"colpo_pesante": 1,
+				"spore_velenose": 1,
+				"pioggia_di_spore": 2,
+				"ardore": 3,
+				"infestazione": 5,
+				"fioritura_tossica": 7
 			}
 		},
 		"porcino": {
@@ -29,18 +34,23 @@
 			"linfa": 6,
 			"forza": 5,
 			"cappello": 4,
+			"spora": 4,
 			"ifa": 7,
-			"actions": [
-				"radici",
-				"cappello_largo",
-				"micelio_curativo"
-			],
 			"crescita": {
 				"vigore": 4,
 				"linfa": 1,
 				"forza": 1,
 				"cappello": 1,
-				"ifa": 0
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"abilita": {
+				"radici": 1,
+				"cappello_largo": 1,
+				"micelio_curativo": 2,
+				"odore_di_tartufo": 3,
+				"terra_smossa": 5,
+				"rete_micelica": 7
 			}
 		}
 	},
@@ -52,7 +62,15 @@
 			"linfa": 6,
 			"forza": 5,
 			"cappello": 4,
+			"spora": 3,
 			"ifa": 5,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5
+			},
 			"actions": [
 				"attacca",
 				"bava"
@@ -67,13 +85,170 @@
 			"linfa": 6,
 			"forza": 6,
 			"cappello": 1,
+			"spora": 1,
 			"ifa": 12,
+			"crescita": {
+				"vigore": 2,
+				"linfa": 1,
+				"forza": 1.2,
+				"cappello": 0.3,
+				"ifa": 0.3
+			},
 			"actions": [
 				"attacca",
 				"carica"
 			],
 			"xp": 5,
 			"ghiande": 4
+		},
+		"ragnetto": {
+			"name": "Ragnetto",
+			"sprite": "res://art/characters/ragnetto.png",
+			"vigore": 10,
+			"linfa": 8,
+			"forza": 4,
+			"cappello": 1,
+			"spora": 5,
+			"ifa": 14,
+			"crescita": {
+				"vigore": 2,
+				"linfa": 1,
+				"forza": 0.7,
+				"spora": 1,
+				"ifa": 0.3
+			},
+			"actions": [
+				"attacca",
+				"morso_velenoso"
+			],
+			"xp": 5,
+			"ghiande": 4
+		},
+		"lombrico": {
+			"name": "Lombrico",
+			"sprite": "res://art/characters/lombrico.png",
+			"vigore": 26,
+			"linfa": 8,
+			"forza": 6,
+			"cappello": 3,
+			"spora": 4,
+			"ifa": 4,
+			"crescita": {
+				"vigore": 4,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5
+			},
+			"actions": [
+				"attacca",
+				"rintanarsi"
+			],
+			"xp": 7,
+			"ghiande": 5
+		},
+		"muffina": {
+			"name": "Muffina grigia",
+			"sprite": "res://art/characters/muffina.png",
+			"vigore": 18,
+			"linfa": 10,
+			"forza": 5,
+			"cappello": 2,
+			"spora": 7,
+			"ifa": 8,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 0.8,
+				"spora": 1,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"nube_di_muffa"
+			],
+			"xp": 8,
+			"ghiande": 6
+		},
+		"cervo_volante": {
+			"name": "Cervo volante",
+			"sprite": "res://art/characters/cervo_volante.png",
+			"vigore": 38,
+			"linfa": 14,
+			"forza": 7,
+			"cappello": 4,
+			"spora": 3,
+			"ifa": 9,
+			"crescita": {
+				"vigore": 6,
+				"linfa": 1,
+				"forza": 1.2,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"tenaglie",
+				"corazza"
+			],
+			"xp": 16,
+			"ghiande": 15,
+			"rango": "mini",
+			"aggressivita": 0.5,
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"forza_su": {
+						"valore": 2,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"volo_in_picchiata"
+				],
+				"messaggio": "Il Cervo volante apre le ali e si infuria!"
+			}
+		},
+		"madre_muffa": {
+			"name": "Madre Muffa",
+			"sprite": "res://art/characters/madre_muffa.png",
+			"vigore": 64,
+			"linfa": 24,
+			"forza": 7,
+			"cappello": 3,
+			"spora": 8,
+			"ifa": 7,
+			"crescita": {
+				"vigore": 8,
+				"linfa": 2,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 1.2,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"nube_di_muffa",
+				"radici_di_muffa"
+			],
+			"xp": 30,
+			"ghiande": 40,
+			"rango": "boss",
+			"aggressivita": 0.55,
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"difesa": {
+						"valore": 3,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"pioggia_grigia"
+				],
+				"messaggio": "La Madre Muffa si gonfia di spore grigie!"
+			}
 		}
 	},
 	"party": [
@@ -85,5 +260,11 @@
 		"seme_scoppiettante": 1,
 		"seme_di_ritorno": 1
 	},
-	"starting_ghiande": 30
+	"starting_ghiande": 30,
+	"recupero": {
+		"_nota": "Recupero della squadra durante la spedizione: linfa dopo ogni battaglia vinta, frazione di PV e linfa massimi quando si scende di piano.",
+		"linfa_dopo_battaglia": 2,
+		"pv_nuovo_piano": 0.25,
+		"linfa_nuovo_piano": 0.5
+	}
 }

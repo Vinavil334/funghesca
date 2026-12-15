@@ -26,6 +26,17 @@ func _initialize() -> void:
 	test_levels_and_nutrienti()
 	test_progress_changes_stats()
 	test_enemies_chase_player_in_view()
+	test_skills_learned_by_level()
+	test_equip_limit()
+	test_spora_strengthens_effects()
+	test_enemy_level_scaling()
+	test_bait_draws_enemy_attacks()
+	test_hurt_enemy_heals_itself()
+	test_poison_bonus_damage()
+	test_data_is_consistent()
+	test_guardian_second_phase()
+	test_guardian_on_stairs_stays_put()
+	test_guardian_fights_with_escort()
 	print("OK" if failures == 0 else "FALLITI: %d" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -194,6 +205,11 @@ func _damage_in(events: Array) -> int:
 	return total
 
 
+## L'autoload GameState senza nominarne il tipo (gli script --script si compilano prima degli autoload).
+func _game_state() -> Node:
+	return root.get_node("GameState")
+
+
 func _pair(seed_value: int) -> BattleState:
 	return BattleState.from_ids(["amanita", "porcino"], ["lumachino", "coleottero"], seed_value)
 
@@ -245,7 +261,8 @@ func test_roots_push_enemy_turn_back() -> void:
 	var beetle := state.combatants[3]
 	var before := beetle.wait
 	state.perform(porcino, "radici", beetle)
-	check(beetle.wait >= before + 90.0, "Radici aggiungono 90 tick all'attesa del nemico")
+	var expected := 75.0 + porcino.spora * 2
+	check(beetle.wait >= before + expected, "Radici aggiungono 75 tick + Spora×2 all'attesa del nemico")
 
 
 func test_items_are_consumed_and_heal() -> void:
@@ -293,3 +310,190 @@ func test_progress_changes_stats() -> void:
 	var grown := Combatant.from_data("amanita", data, Combatant.Side.HEROES, progress)
 	check(grown.max_hp == base.max_hp + 3 * 2 + 3 * 2, "PV: +3 per livello e +3 per punto (%d)" % grown.max_hp)
 	check(grown.forza == base.forza + 2, "Forza: +1 per livello")
+
+
+func test_skills_learned_by_level() -> void:
+	var data: Dictionary = GameData.combatants()["heroes"]["amanita"]
+	var lv1 := Progression.learned(data, 1)
+	check(lv1.size() == 2 and "colpo_pesante" in lv1, "al livello 1 Amanita sa due abilità")
+	var fresh := Progression.newly_learned(data, 1, 3)
+	check(Array(fresh) == ["pioggia_di_spore", "ardore"], "salendo al 3 impara Pioggia di spore e Ardore (%s)" % [fresh])
+	var hero := Combatant.from_data("amanita", data, Combatant.Side.HEROES, {"level": 1})
+	check(not "pioggia_di_spore" in hero.action_ids, "un'abilità non imparata non compare in battaglia")
+	var gs = _game_state()
+	gs.new_game()
+	var messages: Array = gs.reward(Progression.xp_to_next(1), 0)
+	check("Amanita impara Pioggia di spore!" in messages, "il level up annuncia l'abilità nuova (%s)" % [messages])
+	var party: Array = gs.build_party()
+	check("pioggia_di_spore" in party[0].action_ids, "l'abilità nuova entra in battaglia da sola")
+
+
+func test_equip_limit() -> void:
+	var data: Dictionary = GameData.combatants()["heroes"]["porcino"]
+	var progress := Progression.new_progress()
+	progress["level"] = 7
+	var equipped := Progression.equipped(data, progress)
+	check(equipped.size() == Progression.MAX_EQUIPPED, "al massimo %d abilità equipaggiate" % Progression.MAX_EQUIPPED)
+	var extra: String = "rete_micelica"
+	check(not extra in equipped, "la sesta abilità resta fuori")
+	Progression.toggle_equip(data, progress, extra)
+	check(not extra in Progression.equipped(data, progress), "con gli slot pieni non si equipaggia")
+	Progression.toggle_equip(data, progress, "radici")
+	Progression.toggle_equip(data, progress, extra)
+	var now := Progression.equipped(data, progress)
+	check(extra in now and not "radici" in now, "togliendone una si fa posto (%s)" % [now])
+	var hero := Combatant.from_data("porcino", data, Combatant.Side.HEROES, progress)
+	check(hero.action_ids == now, "in battaglia ci sono le abilità scelte")
+	progress["level"] = 1
+	check(Progression.toggle_equip(data, progress, "rete_micelica") == "Non ancora imparata.", "non si equipaggia ciò che non si conosce")
+
+
+func test_spora_strengthens_effects() -> void:
+	var weak := Combatant.new()
+	weak.spora = 0
+	var strong := Combatant.new()
+	strong.spora = 8
+	var t1 := Combatant.new()
+	t1.max_hp = 100
+	t1.hp = 10
+	var t2 := Combatant.new()
+	t2.max_hp = 100
+	t2.hp = 10
+	BattleState._apply_effects(t1, {"cura": 10, "veleno": {"turni": 3, "danno": 2}}, weak)
+	BattleState._apply_effects(t2, {"cura": 10, "veleno": {"turni": 3, "danno": 2}}, strong)
+	check(t1.hp == 20 and t2.hp == 24, "la Spora aumenta le cure (+metà) (%d, %d)" % [t1.hp, t2.hp])
+	check(int(t2.statuses["veleno"]["danno"]) == 4, "la Spora aumenta il veleno (+un quarto)")
+	var rugiada: Dictionary = GameData.items()["rugiada"]
+	var t3 := Combatant.new()
+	t3.max_hp = 100
+	t3.hp = 10
+	BattleState.apply_item_outside(rugiada, t3)
+	check(t3.hp == 10 + int(rugiada["effetti"]["cura"]), "gli oggetti non dipendono dalla Spora")
+
+
+func test_enemy_level_scaling() -> void:
+	var data: Dictionary = GameData.combatants()["enemies"]["lumachino"]
+	var lv1 := Combatant.from_data("lumachino", data, Combatant.Side.ENEMIES, {"level": 1})
+	var lv4 := Combatant.from_data("lumachino", data, Combatant.Side.ENEMIES, {"level": 4})
+	check(lv4.max_hp == lv1.max_hp + 9, "un nemico di livello 4 ha più PV (%d)" % lv4.max_hp)
+	check(lv4.forza > lv1.forza and lv4.xp > lv1.xp and lv4.ghiande >= lv1.ghiande, "e più forza, esperienza e ghiande")
+	check(lv4.level == 4, "il livello si vede")
+	var dungeon: Dictionary = GameData.dungeons()["lettiera"]
+	check(Progression.enemy_level(dungeon, 1) == 1 and Progression.enemy_level(dungeon, 5) == 3, "Lettiera: dal livello 1 al 3")
+	check(not "muffina" in Progression.enemy_kinds(dungeon, 1) and "muffina" in Progression.enemy_kinds(dungeon, 4), "la Muffina compare solo dal piano 4")
+	var party: Array[Combatant] = []
+	party.assign(_game_state().build_party())
+	var state := BattleState.with_party(party, ["coleottero"], 1, 3)
+	check(state.combatants[2].level == 3, "la battaglia usa il livello del piano")
+
+
+func test_bait_draws_enemy_attacks() -> void:
+	var state := _pair(11)
+	var amanita := state.combatants[0]
+	var porcino := state.combatants[1]
+	amanita.hp = 3
+	state.perform(porcino, "odore_di_tartufo", porcino)
+	check(porcino.statuses.has("esca"), "Odore di tartufo dà lo stato Esca")
+	var all_on_porcino := true
+	for i in 20:
+		var move := state.choose_enemy_move(state.combatants[2])
+		if move["target"] != porcino and state.actions[move["action"]]["bersaglio"] == "nemico":
+			all_on_porcino = false
+	check(all_on_porcino, "con l'esca i nemici colpiscono Porcino anche se Amanita è più debole")
+
+
+func test_hurt_enemy_heals_itself() -> void:
+	var heroes: Array[Combatant] = []
+	heroes.assign(_game_state().build_party())
+	var state := BattleState.with_party(heroes, ["lombrico"], 12)
+	var worm := state.combatants[2]
+	worm.hp = 3
+	var healed := false
+	for i in 10:
+		if state.choose_enemy_move(worm)["action"] == "rintanarsi":
+			healed = true
+	check(healed, "il Lombrico ferito si rintana")
+	var before := worm.hp
+	state.perform(worm, "rintanarsi", worm)
+	check(worm.hp > before and worm.guarding, "Rintanarsi cura e para il prossimo colpo")
+
+
+func test_poison_bonus_damage() -> void:
+	var a := _pair(13)
+	var b := _pair(13)
+	var foe_a := a.combatants[2]
+	var foe_b := b.combatants[2]
+	foe_a.max_hp = 999
+	foe_a.hp = 999
+	foe_b.max_hp = 999
+	foe_b.hp = 999
+	foe_b.statuses["veleno"] = {"turni": 3, "danno": 1}
+	a.perform(a.combatants[0], "fioritura_tossica", foe_a)
+	b.perform(b.combatants[0], "fioritura_tossica", foe_b)
+	check(999 - foe_b.hp > (999 - foe_a.hp) * 3 / 2, "Fioritura tossica fa molto più danno su chi è avvelenato")
+
+
+func test_data_is_consistent() -> void:
+	var actions := GameData.actions()
+	var data := GameData.combatants()
+	for id in data["heroes"]:
+		for a in data["heroes"][id]["abilita"]:
+			check(actions.has(a), "abilità %s di %s esiste in actions.json" % [a, id])
+	for id in data["enemies"]:
+		for a in data["enemies"][id]["actions"]:
+			check(actions.has(a), "mossa %s di %s esiste in actions.json" % [a, id])
+		check(ResourceLoader.exists(data["enemies"][id]["sprite"]), "lo sprite di %s esiste" % id)
+	for d in GameData.dungeons().values():
+		if d is Dictionary:
+			for e in d["nemici"]:
+				check(data["enemies"].has(e), "il nemico %s del dungeon esiste" % e)
+			for g in d.get("guardiani", []):
+				check(data["enemies"].has(g["nemico"]), "il guardiano %s esiste" % g["nemico"])
+				for item_id in g.get("bottino", {}):
+					check(GameData.items().has(item_id), "il bottino %s esiste" % item_id)
+	for id in data["enemies"]:
+		for a in data["enemies"][id].get("fase2", {}).get("mosse", []):
+			check(actions.has(a), "mossa di seconda fase %s esiste" % a)
+
+
+func test_guardian_second_phase() -> void:
+	var party: Array[Combatant] = []
+	party.assign(_game_state().build_party())
+	var state := BattleState.with_party(party, ["madre_muffa"], 21, 3)
+	var boss := state.combatants[2]
+	check(boss.rank == "boss", "la Madre Muffa è un boss")
+	check(not "pioggia_grigia" in boss.action_ids, "all'inizio non sa la Pioggia grigia")
+	var events := state._raw_damage(boss, boss.max_hp / 4)
+	check(not boss.phase2_done, "sopra metà vita niente seconda fase")
+	events = state._raw_damage(boss, boss.max_hp / 3)
+	var phases := events.filter(func(e: Dictionary) -> bool: return e["type"] == "phase")
+	check(phases.size() == 1 and boss.phase2_done, "sotto metà vita scatta la seconda fase")
+	check("pioggia_grigia" in boss.action_ids and boss.statuses.has("difesa"), "in seconda fase ha mosse nuove e più difesa")
+	events = state._raw_damage(boss, 1)
+	check(events.filter(func(e: Dictionary) -> bool: return e["type"] == "phase").is_empty(), "la seconda fase scatta una volta sola")
+
+
+func test_guardian_on_stairs_stays_put() -> void:
+	var level := DungeonGenerator.new().generate(31)
+	var foes := FloorEnemies.new(level, 31, ["lumachino"] as Array[String], 3)
+	var dungeon: Dictionary = GameData.dungeons()["lettiera"]
+	var boss := foes.place_guardian(Progression.guardian(dungeon, 5))
+	check(boss.cell == level.stairs, "il boss sta sulla scala")
+	var mini := FloorEnemies.new(level, 31, ["lumachino"] as Array[String], 0).place_guardian(Progression.guardian(dungeon, 3))
+	check(level.room_at(mini.cell) != level.room_at(level.start), "il mini-boss non sta nella stanza di partenza")
+	for i in 10:
+		foes.take_turn(level.start)
+	check(boss.cell == level.stairs, "il boss non si muove")
+	check(not boss in foes.near(level.stairs, 30), "il boss non si unisce alle battaglie degli altri")
+	check(Progression.guardian(dungeon, 2).is_empty(), "al piano 2 non ci sono guardiani")
+
+
+func test_guardian_fights_with_escort() -> void:
+	var party: Array[Combatant] = []
+	party.assign(_game_state().build_party())
+	var info: Dictionary = Progression.guardian(GameData.dungeons()["lettiera"], 5)
+	var kinds: Array = [info["nemico"]]
+	kinds.append_array(info["scorta"])
+	var state := BattleState.with_party(party, kinds, 5, 3, int(info["livelli_extra"]))
+	check(state.combatants.size() == 5, "boss e due di scorta")
+	check(state.combatants[2].level == 4 and state.combatants[3].level == 3, "il boss ha un livello in più della scorta")

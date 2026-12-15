@@ -3,6 +3,8 @@ extends SceneTree
 ## da solo fino alla scala e ogni fotogramma viene salvato come PNG.
 ## Serve un display (anche virtuale):
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/capture.gd -- /cartella/output 1234
+## Opzioni dopo il seme: "villaggio" (giro del villaggio), "piano=N" (parti dal piano N),
+## "livello=N" (eroi già al livello N, con i punti spesi).
 ## Poi: python3 tools/frames_to_gif.py /cartella/output anteprima.gif
 
 var out_dir := "/tmp/funghesca_frames"
@@ -28,6 +30,7 @@ func _run() -> void:
 		return
 	var game_state := root.get_node("GameState")
 	game_state.start_expedition(seed_value)
+	_apply_options(game_state)
 	var run: Node2D = load("res://scenes/dungeon_run.tscn").instantiate()
 	run.set("autoplay_battles", true)
 	root.add_child(run)
@@ -70,6 +73,7 @@ func _run() -> void:
 func _run_village() -> void:
 	var game_state := root.get_node("GameState")
 	game_state.call("new_game")
+	_apply_options(game_state)
 	game_state.get("progress")["amanita"]["nutrienti"] = 3
 	var village: Node2D = load("res://scenes/village.tscn").instantiate()
 	root.add_child(village)
@@ -84,9 +88,33 @@ func _run_village() -> void:
 				await _capture()
 		for i in 40:
 			await _capture()
+		if target == "anello":
+			# colonna delle abilità: si scorre fino a una non ancora imparata
+			panel.set("_column", 1)
+			for row in 6:
+				panel.set("_skill_index", row)
+				panel.queue_redraw()
+				for i in 10:
+					await _capture()
 		panel.set("visible", false)
 	print("fotogrammi: ", frame_index)
 	quit()
+
+
+func _apply_options(game_state: Node) -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("piano="):
+			game_state.set("floor_number", int(arg.substr(6)))
+		elif arg.begins_with("livello="):
+			var level := int(arg.substr(8))
+			var data: Dictionary = GameData.combatants()["heroes"]
+			for id in game_state.call("party_ids"):
+				var progress: Dictionary = game_state.call("hero_progress", id)
+				progress["level"] = level
+				progress["nutrienti"] = 0
+				progress["bonus"] = {"vigore": level - 1, "forza": level - 1, "spora": level - 1}
+				progress["equip"] = []
+				Progression.auto_equip(data[id], progress, Progression.learned(data[id], level))
 
 
 func _village_path(village: Node2D, place: String) -> Array[Vector2i]:

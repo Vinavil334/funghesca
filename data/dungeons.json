@@ -1,12 +1,15 @@
 {
-	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici e oggetti = id da combatants.json e items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione.",
+	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano).",
 	"lettiera": {
 		"name": "Lettiera di foglie",
 		"piani": 5,
-		"nemici": [
-			"lumachino",
-			"coleottero"
-		],
+		"nemici": {
+			"lumachino": 1,
+			"coleottero": 1,
+			"ragnetto": 2,
+			"lombrico": 3,
+			"muffina": 4
+		},
 		"nemici_per_piano": 4,
 		"oggetti": [
 			"rugiada",
@@ -16,6 +19,34 @@
 		],
 		"oggetti_per_piano": 2,
 		"ghiande_per_piano": 2,
-		"premio": 25
+		"premio": 25,
+		"livello_base": 1,
+		"livello_per_piano": 0.5,
+		"guardiani": [
+			{
+				"piano": 3,
+				"nemico": "cervo_volante",
+				"scorta": [],
+				"livelli_extra": 1,
+				"sulla_scala": false,
+				"bottino": {
+					"rugiada": 2,
+					"linfa_dolce": 1
+				},
+				"annuncio": "Qualcosa di grosso fa la guardia a questo piano..."
+			},
+			{
+				"piano": 5,
+				"nemico": "madre_muffa",
+				"scorta": [
+					"muffina",
+					"muffina"
+				],
+				"livelli_extra": 1,
+				"sulla_scala": true,
+				"bottino": {},
+				"annuncio": "La Madre Muffa blocca la scala!"
+			}
+		]
 	}
 }

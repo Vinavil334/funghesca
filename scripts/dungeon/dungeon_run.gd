@@ -69,8 +69,7 @@ func new_floor() -> void:
 	floor_view.show_floor(level)
 	minimap.level = level
 	var dungeon := GameState.current_dungeon()
-	var enemy_kinds: Array[String] = []
-	enemy_kinds.assign(dungeon["nemici"])
+	var enemy_kinds := Progression.enemy_kinds(dungeon, GameState.floor_number)
 	foes = FloorEnemies.new(level, hash([GameState.floor_seed(), "nemici"]), enemy_kinds, int(dungeon["nemici_per_piano"]))
 	var item_ids: Array[String] = []
 	item_ids.assign(dungeon["oggetti"])
@@ -79,6 +78,9 @@ func new_floor() -> void:
 	for c in acorns.items:
 		if not loot.items.has(c):
 			loot.items[c] = "ghiande"
+	var guardian_info := Progression.guardian(dungeon, GameState.floor_number)
+	if not guardian_info.is_empty():
+		foes.place_guardian(guardian_info)
 	enemy_layer.foes = foes
 	enemy_layer.loot = loot
 	enemy_layer.floor_view = floor_view
@@ -86,6 +88,8 @@ func new_floor() -> void:
 	_look_around()
 	floor_label.text = "%s · P%d" % [dungeon["name"], GameState.floor_number]
 	floor_changed.emit(GameState.floor_number)
+	if not guardian_info.is_empty():
+		toast.show_message(String(guardian_info.get("annuncio", "")))
 
 
 func _process(_delta: float) -> void:
@@ -158,8 +162,10 @@ func try_step(dir: Vector2i) -> bool:
 			finish("completata")
 			return true
 		GameState.floor_number += 1
+		GameState.rest_between_floors()
 		new_floor()
-		toast.show_message("Piano %d" % GameState.floor_number)
+		if Progression.guardian(GameState.current_dungeon(), GameState.floor_number).is_empty():
+			toast.show_message("Piano %d" % GameState.floor_number)
 	elif touching != null:
 		start_battle(touching)
 	return true
@@ -168,13 +174,19 @@ func try_step(dir: Vector2i) -> bool:
 ## Apre la schermata di battaglia con il nemico toccato e quelli vicini (al massimo 3).
 func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	var group: Array[FloorEnemies.MapEnemy] = [touched]
-	for e in foes.near(touched.cell, 3):
-		if e != touched and group.size() < 3:
-			group.append(e)
-	var kinds: Array = []
-	for e in group:
-		kinds.append(e.kind)
-	var state := BattleState.with_party(GameState.build_party(), kinds, GameState.next_battle_seed())
+	var kinds: Array = [touched.kind]
+	var level_bonus := 0
+	if touched.is_guardian():
+		# il guardiano combatte con la sua scorta, più forte di un livello o due
+		kinds.append_array(touched.guardian.get("scorta", []))
+		level_bonus = int(touched.guardian.get("livelli_extra", 0))
+	else:
+		for e in foes.near(touched.cell, 3):
+			if e != touched and group.size() < 3:
+				group.append(e)
+				kinds.append(e.kind)
+	var state := BattleState.with_party(GameState.build_party(), kinds, GameState.next_battle_seed(),
+			Progression.enemy_level(GameState.current_dungeon(), GameState.floor_number), level_bonus)
 	state.inventory = GameState.inventory
 	battle = BATTLE_SCENE.instantiate()
 	battle.autoplay = autoplay_battles
@@ -188,6 +200,13 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	if outcome == "win":
 		var messages := GameState.reward(int(result[1]), state.total_ghiande())
 		messages.push_front("+%d ghiande" % state.total_ghiande())
+		if touched.is_guardian():
+			var loot_given: Dictionary = touched.guardian.get("bottino", {})
+			for item_id in loot_given:
+				GameState.add_item(item_id, int(loot_given[item_id]))
+				messages.append("%s ×%d" % [GameData.items()[item_id]["name"], int(loot_given[item_id])])
+			if touched.guardian.get("sulla_scala", false):
+				messages.append("La scala è libera!")
 		toast.show_message("   ".join(messages))
 		for e in group:
 			foes.remove(e)
