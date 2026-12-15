@@ -7,6 +7,7 @@ const TILE := FloorView.TILE
 const BOTTEGA := preload("res://art/village/bottega.png")
 const INGRESSO := preload("res://art/village/ingresso.png")
 const DECOS := preload("res://art/dungeon/decorations.png")
+const MORCHELLA := preload("res://art/characters/morchella.png")
 
 var buildings := {}
 var places := {}
@@ -50,7 +51,13 @@ func _draw() -> void:
 	if buildings.has("ingresso"):
 		var top_left := Vector2(buildings["ingresso"] * TILE)
 		draw_texture(INGRESSO, top_left)
-		_sign(font, top_left + Vector2(24, -2), "Lettiera di foglie")
+		_sign(font, top_left + Vector2(24, -2), "Spedizioni")
+	if buildings.has("morchella"):
+		var c := Vector2(buildings["morchella"] * TILE) + Vector2(TILE, TILE) / 2.0
+		draw_rect(Rect2(c + Vector2(-9, 9), Vector2(18, 2)), shadow)
+		var bob := roundf(sin(_time * 2.0) * 0.6)  # sta ferma, ma respira
+		draw_texture_rect_region(MORCHELLA, Rect2(c + Vector2(-12, -14 + bob), Vector2(TILE, TILE)), Rect2(0, 0, TILE, TILE))
+		_sign(font, c + Vector2(0, -16), "Nonna Morchella")
 	# lucciole sopra la radura
 	for i in 10:
 		var p := Vector2(80 + (i * 137) % 480, 70 + (i * 71) % 220) + Vector2(sin(_time * 0.8 + i) * 10, cos(_time * 0.6 + i * 2) * 6)

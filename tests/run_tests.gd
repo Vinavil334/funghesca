@@ -37,6 +37,11 @@ func _initialize() -> void:
 	test_guardian_second_phase()
 	test_guardian_on_stairs_stays_put()
 	test_guardian_fights_with_escort()
+	test_follower_trail()
+	test_story_unlocks_heroes_and_dungeons()
+	test_party_choice()
+	test_multi_hit_drain_and_fire()
+	test_burn_speed_and_haste()
 	print("OK" if failures == 0 else "FALLITI: %d" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -294,8 +299,8 @@ func test_items_spawn_and_are_picked_up() -> void:
 func test_levels_and_nutrienti() -> void:
 	var progress := Progression.new_progress()
 	check(Progression.add_xp(progress, 5) == 0, "5 punti esperienza non bastano per salire")
-	var gained := Progression.add_xp(progress, 40)
-	check(gained == 2, "45 punti esperienza danno 2 livelli (%d)" % gained)
+	var gained := Progression.add_xp(progress, Progression.xp_to_next(1) + Progression.xp_to_next(2) - 5)
+	check(gained == 2, "l'esperienza dei primi due livelli dà 2 livelli (%d)" % gained)
 	check(progress["level"] == 3 and progress["nutrienti"] == 6, "livello 3 con 6 punti Nutrienti")
 	check(Progression.spend_point(progress, "forza"), "si può spendere un punto")
 	check(progress["nutrienti"] == 5 and progress["bonus"]["forza"] == 1, "il punto va in Forza")
@@ -495,5 +500,103 @@ func test_guardian_fights_with_escort() -> void:
 	var kinds: Array = [info["nemico"]]
 	kinds.append_array(info["scorta"])
 	var state := BattleState.with_party(party, kinds, 5, 3, int(info["livelli_extra"]))
-	check(state.combatants.size() == 5, "boss e due di scorta")
+	check(state.combatants.size() == 2 + 1 + info["scorta"].size(), "il boss combatte con la sua scorta")
 	check(state.combatants[2].level == 4 and state.combatants[3].level == 3, "il boss ha un livello in più della scorta")
+
+
+func test_follower_trail() -> void:
+	var level := DungeonGenerator.new().generate(41)
+	var trail := FollowerTrail.new()
+	trail.place(level, level.start, 2)
+	check(trail.cells.size() == 2 and not level.start in trail.cells, "due compagni accanto al capo")
+	check(trail.cells[0] != trail.cells[1], "i compagni stanno su caselle diverse")
+	trail.cells = [Vector2i(4, 5), Vector2i(3, 5)] as Array[Vector2i]
+	trail.advance(Vector2i(5, 5), Vector2i(6, 5))
+	check(Array(trail.cells) == [Vector2i(5, 5), Vector2i(4, 5)], "la fila avanza di una casella")
+	# il capo torna indietro addosso al primo compagno: si scambiano, il secondo resta fermo
+	trail.advance(Vector2i(6, 5), Vector2i(5, 5))
+	check(trail.cells[0] == Vector2i(6, 5) and trail.cells[1] == Vector2i(4, 5), "scambio con il primo compagno (%s)" % [trail.cells])
+
+
+func test_story_unlocks_heroes_and_dungeons() -> void:
+	var gs = _game_state()
+	gs.new_game()
+	check(Array(gs.available_dungeons()) == ["lettiera"], "all'inizio solo la Lettiera")
+	var first: Dictionary = gs.next_story()
+	check(first.get("id", "") == "inizio", "la storia comincia con Nonna Morchella")
+	check(gs.next_story().is_empty(), "poi non c'è altro da raccontare")
+	gs.dungeon_id = "lettiera"
+	gs.end_expedition("completata")
+	check("chiodino" in gs.recruited and "chiodino" in gs.party_ids(), "dopo la Lettiera arriva Chiodino ed entra in squadra")
+	check(int(gs.hero_progress("chiodino")["level"]) == 4, "Chiodino arriva al livello 4")
+	check("ceppo" in gs.available_dungeons() and not "torbiera" in gs.available_dungeons(), "si apre il Ceppo cavo, non ancora la Torbiera")
+	check(gs.next_story().get("id", "") == "dopo_lettiera", "c'è un nuovo momento da raccontare")
+	gs.end_expedition("completata")
+	check(gs.story_pending.is_empty(), "un momento si racconta una volta sola")
+	gs.dungeon_id = "ceppo"
+	gs.end_expedition("completata")
+	check("esca" in gs.recruited and not "esca" in gs.party_ids(), "il Fungo dell'esca arriva, ma la squadra è piena")
+	check("torbiera" in gs.available_dungeons(), "si apre la Torbiera")
+	check(gs.current_hint() == GameData.story()["consigli"]["torbiera"], "il consiglio parla della Torbiera")
+
+
+func test_party_choice() -> void:
+	var gs = _game_state()
+	gs.new_game()
+	gs.recruit("chiodino")
+	gs.recruit("esca")
+	check(gs.party_ids().size() == 3, "la squadra arriva a tre")
+	gs.toggle_party("amanita")
+	check("amanita" in gs.party_ids(), "Amanita non si toglie")
+	gs.toggle_party("porcino")
+	gs.toggle_party("esca")
+	check(gs.party_ids() == ["amanita", "chiodino", "esca"], "Porcino resta al villaggio, entra l'Esca (%s)" % [gs.party_ids()])
+	var before: int = gs.hero_progress("porcino")["xp"]
+	gs.reward(10, 0)
+	check(int(gs.hero_progress("porcino")["xp"]) == before + 5, "chi resta al villaggio prende metà esperienza")
+	var party: Array = gs.build_party()
+	check(party.size() == 3, "in battaglia vanno in tre")
+
+
+func test_multi_hit_drain_and_fire() -> void:
+	var data := GameData.combatants()
+	var hero := Combatant.from_data("chiodino", data["heroes"]["chiodino"], Combatant.Side.HEROES, {"level": 7})
+	var foe := Combatant.from_data("formica", data["enemies"]["formica"], Combatant.Side.ENEMIES, {"level": 1})
+	foe.max_hp = 999
+	foe.hp = 999
+	var state := BattleState.new([hero] as Array[Combatant], [foe] as Array[Combatant], 3)
+	var events := state.perform(hero, "assalto_del_grappolo", foe)
+	check(events.filter(func(e: Dictionary) -> bool: return e["type"] == "damage").size() == 4, "Assalto del grappolo colpisce quattro volte")
+	var leech := Combatant.from_data("sanguisuga", data["enemies"]["sanguisuga"], Combatant.Side.ENEMIES, {"level": 1})
+	leech.hp = 5
+	var s2 := BattleState.new([hero] as Array[Combatant], [leech] as Array[Combatant], 4)
+	s2.perform(leech, "succhiare", hero)
+	check(leech.hp > 5, "Succhiare restituisce vita alla sanguisuga")
+	var esca := Combatant.from_data("esca", data["heroes"]["esca"], Combatant.Side.HEROES, {"level": 7})
+	var mold := Combatant.from_data("muffina", data["enemies"]["muffina"], Combatant.Side.ENEMIES, {"level": 1})
+	var frog := Combatant.from_data("rana", data["enemies"]["rana"], Combatant.Side.ENEMIES, {"level": 1})
+	for c in [mold, frog]:
+		c.max_hp = 999
+		c.hp = 999
+		c.cappello = 0
+	var s3 := BattleState.new([esca] as Array[Combatant], [mold, frog] as Array[Combatant], 5)
+	s3.perform(esca, "vampata", null)
+	check(999 - mold.hp > (999 - frog.hp) * 2, "il fuoco fa molto più male alla muffa che alla rana (%d contro %d)" % [999 - mold.hp, 999 - frog.hp])
+
+
+func test_burn_speed_and_haste() -> void:
+	var state := _pair(51)
+	var amanita := state.combatants[0]
+	var snail := state.combatants[2]
+	BattleState._apply_effects(snail, {"brucia": {"turni": 2, "danno": 3}})
+	var hp := snail.hp
+	state.start_turn(snail)
+	check(snail.hp == hp - 3, "la bruciatura fa danno a inizio turno")
+	BattleState._apply_effects(snail, {"cura_veleno": true})
+	check(not snail.statuses.has("brucia"), "Ricucire toglie anche le bruciature")
+	var slow := amanita.delay_for(100)
+	BattleState._apply_effects(amanita, {"ifa_su": {"valore": 5, "turni": 2}})
+	check(amanita.delay_for(100) < slow, "Ifa+ accorcia l'attesa tra i turni")
+	amanita.wait = 50.0
+	BattleState._apply_effects(amanita, {"anticipo": 30})
+	check(is_equal_approx(amanita.wait, 20.0), "Anticipo avvicina il turno")

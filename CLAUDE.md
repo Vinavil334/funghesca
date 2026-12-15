@@ -2,7 +2,7 @@
 
 RPG pixel art a tema funghi e sottobosco, in Godot 4.6 con GDScript. Progetto personale di Giulio, pensato per poter uscire su Steam.
 
-Il design sta in `docs/design.md`: leggilo prima di aggiungere meccaniche, e aggiornalo quando una decisione cambia.
+Il design sta in `docs/design.md`, la storia in `docs/storia.md`: leggili prima di aggiungere meccaniche o contenuti, e aggiornali quando una decisione cambia.
 
 ## Comandi
 
@@ -12,9 +12,9 @@ Il binario di Godot si chiama `godot` in questi esempi; usa il percorso locale s
 - Import degli asset (dopo un clone o nuovi file): `godot --headless --path . --import`
 - Avviare il gioco: `godot --path .`
 - Rigenerare la grafica segnaposto: `python3 tools/make_art.py` (Pillow)
-- Vedere il gioco senza editor (serve un display, anche `xvfb-run`): `godot --path . --rendering-driver opengl3 --script res://tools/capture.gd -- /tmp/frames 1234`, poi `python3 tools/frames_to_gif.py /tmp/frames anteprima.gif 3`. Usalo per controllare a occhio le modifiche visive. Aggiungendo `villaggio` dopo il seme registra un giro nel villaggio invece della spedizione; `piano=N` parte dal piano N (5 = boss), `livello=N` porta gli eroi al livello N.
+- Vedere il gioco senza editor (serve un display, anche `xvfb-run`): `godot --path . --rendering-driver opengl3 --script res://tools/capture.gd -- /tmp/frames 1234`, poi `python3 tools/frames_to_gif.py /tmp/frames anteprima.gif 3`. Usalo per controllare a occhio le modifiche visive. Opzioni dopo il seme: `villaggio` (giro del villaggio invece della spedizione), `dungeon=ceppo`, `piano=N` (l'ultimo piano ha il boss), `livello=N` (eroi al livello N), `completati=lettiera,ceppo` (storia avanti: arrivano i compagni).
 
-Esegui i test dopo ogni modifica alla logica in `scripts/`. Quando cambi numeri di nemici, abilità o crescita, controlla il bilanciamento con `godot --headless --path . --script res://tools/balance_sim.gd -- 1` (e `-- 2` per la seconda spedizione) e confronta con la sezione Bilanciamento di `docs/design.md`.
+Esegui i test dopo ogni modifica alla logica in `scripts/`. Quando cambi numeri di nemici, abilità o crescita, controlla il bilanciamento con `godot --headless --path . --script res://tools/balance_sim.gd -- 200` (gioca 200 campagne intere, una decina di secondi) e confronta con la sezione Bilanciamento di `docs/design.md`.
 
 ## Struttura
 
@@ -23,11 +23,12 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`. Quando cambi numeri 
 - `scripts/battle/`: battaglia (`BattleState`, `Combatant` = logica; `BattleScreen` = grafica e input; `GameData` = lettura di `data/*.json`)
 - `scripts/dungeon/floor_enemies.gd`: nemici sulla mappa (logica), disegnati da `EnemyLayer`
 - `scripts/dungeon/floor_items.gd`: oggetti sul piano (logica)
-- `scripts/ui/`: interfaccia sulla mappa (`Toast`, `InventoryPanel`)
+- `scripts/ui/`: interfaccia sulla mappa (`Toast`, `InventoryPanel`, `DialoguePanel` per i dialoghi con ritratto)
+- `scripts/dungeon/follower_trail.gd`: la fila dei compagni sulla mappa (logica pura, usata da spedizione e villaggio)
 - `scripts/village/`: villaggio, scena principale (`Village`, `VillageLayer` disegna anello ed edifici, `VillagePanel` bottega/anello/partenza)
 - `scripts/battle/progression.gd`: livelli, esperienza, punti Nutrienti, abilità imparate ed equipaggiate, livello dei nemici e guardiani per piano (logica pura)
 - `scripts/autoload/game_state.gd`: stato della partita tra villaggio e spedizioni (ghiande, zaino, progressi, esito)
-- `data/`: statistiche di eroi e nemici (`combatants.json`), abilità (`actions.json`), oggetti (`items.json`), dungeon (`dungeons.json`: piani, nemici per piano, livelli, guardiani, oggetti, premio), mappa del villaggio (`village.json`). Una nuova abilità o un nuovo oggetto si aggiunge qui; gli effetti possibili sono elencati nel campo `_nota` e applicati in `BattleState._apply_effects`
+- `data/`: statistiche di eroi e nemici (`combatants.json`), abilità (`actions.json`), oggetti (`items.json`), dungeon (`dungeons.json`: piani, nemici per piano, livelli, guardiani, oggetti, premio), mappa del villaggio (`village.json`), storia (`storia.json`: momenti con battute, chi si unisce, consigli di Nonna Morchella). Una nuova abilità o un nuovo oggetto si aggiunge qui; gli effetti possibili sono elencati nel campo `_nota` e applicati in `BattleState._apply_effects`
 - `art/dungeon/`, `art/characters/`, `art/items/`: grafica segnaposto generata da `tools/make_art.py`
 - `tools/`: script di supporto (grafica, registrazione dell'anteprima)
 - `scenes/`: scene `.tscn`

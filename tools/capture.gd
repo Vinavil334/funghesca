@@ -4,7 +4,8 @@ extends SceneTree
 ## Serve un display (anche virtuale):
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/capture.gd -- /cartella/output 1234
 ## Opzioni dopo il seme: "villaggio" (giro del villaggio), "piano=N" (parti dal piano N),
-## "livello=N" (eroi già al livello N, con i punti spesi).
+## "livello=N" (eroi già al livello N, con i punti spesi), "completati=lettiera,ceppo" (dungeon già
+## finiti: arrivano i compagni e la storia va avanti), "dungeon=ID" (spedizione in quel dungeon).
 ## Poi: python3 tools/frames_to_gif.py /cartella/output anteprima.gif
 
 var out_dir := "/tmp/funghesca_frames"
@@ -29,8 +30,10 @@ func _run() -> void:
 		await _run_village()
 		return
 	var game_state := root.get_node("GameState")
-	game_state.start_expedition(seed_value)
+	game_state.call("new_game")
 	_apply_options(game_state)
+	game_state.start_expedition(seed_value, _option("dungeon", "lettiera"))
+	game_state.set("floor_number", maxi(1, int(_option("piano", "1"))))
 	var run: Node2D = load("res://scenes/dungeon_run.tscn").instantiate()
 	run.set("autoplay_battles", true)
 	root.add_child(run)
@@ -79,6 +82,15 @@ func _run_village() -> void:
 	root.add_child(village)
 	for i in 20:
 		await _capture()
+	# la storia in attesa: si legge una battuta ogni mezzo secondo circa
+	var dialogue: Control = village.get("dialogue")
+	while dialogue.visible:
+		for i in 26:
+			await _capture()
+		dialogue.call("next")
+		await process_frame
+	for i in 30:
+		await _capture()
 	var panel: Control = village.get_node("Hud/VillagePanel")
 	for target in ["bottega", "anello", "partenza"]:
 		var path := _village_path(village, target)
@@ -101,10 +113,25 @@ func _run_village() -> void:
 	quit()
 
 
+func _option(name: String, default: String) -> String:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with(name + "="):
+			return arg.substr(name.length() + 1)
+	return default
+
+
 func _apply_options(game_state: Node) -> void:
 	for arg in OS.get_cmdline_user_args():
-		if arg.begins_with("piano="):
-			game_state.set("floor_number", int(arg.substr(6)))
+		if arg.begins_with("completati="):
+			game_state.get("story_pending").clear()
+			for id in arg.substr(11).split(","):
+				game_state.set("dungeon_id", id)
+				game_state.call("end_expedition", "completata")
+			game_state.set("return_message", "")
+			# si racconta solo l'ultimo momento
+			var pending: Array = game_state.get("story_pending")
+			while pending.size() > 1:
+				pending.pop_front()
 		elif arg.begins_with("livello="):
 			var level := int(arg.substr(8))
 			var data: Dictionary = GameData.combatants()["heroes"]
@@ -115,6 +142,11 @@ func _apply_options(game_state: Node) -> void:
 				progress["bonus"] = {"vigore": level - 1, "forza": level - 1, "spora": level - 1}
 				progress["equip"] = []
 				Progression.auto_equip(data[id], progress, Progression.learned(data[id], level))
+			for id in game_state.get("recruited"):
+				var progress: Dictionary = game_state.call("hero_progress", id)
+				if int(progress["level"]) < level:
+					progress["level"] = level
+					progress["equip"] = []
 
 
 func _village_path(village: Node2D, place: String) -> Array[Vector2i]:

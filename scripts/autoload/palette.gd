@@ -42,3 +42,9 @@ const BIGLIETTO := Color("#f6ddb0")
 const STAGNO_NOTTE := Color("#2c3e52")
 const STAGNO := Color("#4f7487")
 const RUGIADA := Color("#8fbfc4")
+
+
+## Un colore della palette dal suo nome (es. "STAGNO_NOTTE"), per i dati in JSON.
+func named(color_name: String) -> Color:
+	var colors: Dictionary = get_script().get_script_constant_map()
+	return colors.get(color_name, INCHIOSTRO_PROFONDO)

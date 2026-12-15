@@ -28,12 +28,14 @@ var aggressiveness := 0.35
 ## Seconda fase dei guardiani: {soglia, effetti, mosse, messaggio}. Vuoto = nessuna.
 var phase2: Dictionary = {}
 var phase2_done := false
+## Moltiplicatori del danno per elemento: {"fuoco": 1.5} = prende il 50% in più dal fuoco.
+var weaknesses: Dictionary = {}
 ## Tick mancanti al prossimo turno: agisce chi arriva per primo a zero.
 var wait: float = 0.0
 ## Riparo attivo: dimezza il prossimo danno ricevuto.
 var guarding := false
 ## Stati attivi: nome -> {"turni": int, ...}. Nomi: "veleno" (danno), "difesa" (valore),
-## "forza_su" (valore), "esca" (attira i colpi dei nemici), "lento".
+## "forza_su" (valore), "ifa_su" (valore), "brucia" (danno), "esca" (attira i colpi dei nemici), "lento".
 var statuses: Dictionary = {}
 
 
@@ -62,6 +64,7 @@ static func from_data(entry_id: String, data: Dictionary, entry_side: int, progr
 	c.rank = String(data.get("rango", ""))
 	c.aggressiveness = float(data.get("aggressivita", 0.35))
 	c.phase2 = data.get("fase2", {})
+	c.weaknesses = data.get("debolezze", {})
 	if data.has("abilita"):
 		c.action_ids = Progression.equipped(data, progress)
 	else:
@@ -100,4 +103,9 @@ func restore_linfa(amount: int) -> int:
 
 ## Tick che un'azione di costo `cost` aggiunge prima del prossimo turno.
 func delay_for(cost: float) -> float:
-	return cost * 10.0 / ifa
+	return cost * 10.0 / maxi(1, ifa + int(statuses.get("ifa_su", {}).get("valore", 0)))
+
+
+## Moltiplicatore del danno di un elemento ("" = nessun elemento).
+func weakness(element: String) -> float:
+	return float(weaknesses.get(element, 1.0)) if element != "" else 1.0

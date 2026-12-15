@@ -15,12 +15,14 @@ const SPRITE := 24
 const SCALE := 3
 const TIMELINE_SLOTS := 9
 const HERO_X := [150, 245]
+## Con tre eroi la squadra si stringe.
+const HERO_X_3 := [88, 172, 256]
 const ENEMY_X := [415, 500, 585]
 const GROUND_Y := 226
 const PANEL_Y := 282
 const ROOT_COMMANDS := ["Attacca", "Abilità", "Oggetti", "Riparo"]
 const ITEMS_TEX := preload("res://art/items/items.png")
-const STATUS_LABELS := {"veleno": "Veleno", "difesa": "Difesa+", "lento": "Lento", "forza_su": "Forza+", "esca": "Esca"}
+const STATUS_LABELS := {"veleno": "Veleno", "brucia": "Brucia", "difesa": "Difesa+", "lento": "Lento", "forza_su": "Forza+", "ifa_su": "Ifa+", "esca": "Esca", "anticipo": "Anticipo"}
 
 ## Se vero gli eroi scelgono da soli (per le registrazioni di prova).
 var autoplay := false
@@ -62,11 +64,13 @@ func setup(battle: BattleState) -> void:
 	var foes := state.combatants.filter(func(c: Combatant) -> bool: return c.side == Combatant.Side.ENEMIES)
 	if not foes.is_empty() and foes[0].rank != "":
 		enemy_slots = [1, 0, 2]
+	var hero_count := state.combatants.filter(func(c: Combatant) -> bool: return c.side == Combatant.Side.HEROES).size()
+	var hero_x: Array = HERO_X_3 if hero_count > 2 else HERO_X
 	for c in state.combatants:
 		if not textures.has(c.sprite_path):
 			textures[c.sprite_path] = load(c.sprite_path)
 		if c.side == Combatant.Side.HEROES:
-			positions[c] = Vector2(HERO_X[hi], GROUND_Y)
+			positions[c] = Vector2(hero_x[hi], GROUND_Y)
 			hi += 1
 		else:
 			positions[c] = Vector2(ENEMY_X[enemy_slots[ei]], GROUND_Y)
@@ -188,6 +192,16 @@ func _auto_move(hero: Combatant) -> Dictionary:
 			return {"kind": "action", "id": "fioritura_tossica", "target": poisoned}
 		if ready.call("spore_velenose") and clean != null:
 			return {"kind": "action", "id": "spore_velenose", "target": clean}
+	elif hero.id in ["chiodino", "esca"]:
+		var options: Array[String] = []
+		for id in hero.action_ids:
+			if ready.call(id):
+				options.append(id)
+		if not options.is_empty() and _fx_rng.randf() < 0.65:
+			var id: String = options[_fx_rng.randi_range(0, options.size() - 1)]
+			var kind: String = state.actions[id]["bersaglio"]
+			var target: Combatant = foes[0] if kind == "nemico" else (weakest if kind == "alleato" else hero)
+			return {"kind": "action", "id": id, "target": target}
 	else:
 		if ready.call("rete_micelica") and weakest.hp * 2 < weakest.max_hp:
 			return {"kind": "action", "id": "rete_micelica", "target": null}
@@ -257,12 +271,14 @@ func _show_events(events: Array[Dictionary]) -> void:
 		match e["type"]:
 			"damage":
 				blink[t] = 0.35
-				var poison: bool = e.get("source", "") == "veleno"
+				var poison: bool = e.get("source", "") in ["veleno", "brucia"]
 				shake = 2.0 if poison else 5.0
 				var colors := [Palette.PANNA, Palette.CORALLO, Palette.ROSA_CANINA]
 				if poison:
 					colors = [Palette.PRUGNA_CHIARA, Palette.LILLA_GRIGIO, Palette.ROSA_PALLIDO]
-					_say("%s soffre per il veleno." % t.name)
+					if e["source"] == "brucia":
+						colors = [Palette.MIELE, Palette.CORALLO, Palette.LUCCIOLA]
+					_say("%s %s." % [t.name, "soffre per il veleno" if e["source"] == "veleno" else "brucia"])
 				_burst(positions[t] + Vector2(0, -36), colors, 14, 120.0)
 				_float(head, str(e["amount"]), Palette.LUCCIOLA, 20)
 			"heal":
@@ -273,7 +289,11 @@ func _show_events(events: Array[Dictionary]) -> void:
 				_float(head, "+%d linfa" % int(e["amount"]), Palette.RUGIADA, 14)
 			"status":
 				var color := Palette.ROSA_PALLIDO if e["status"] == "veleno" else Palette.MIELE
-				_float(head + Vector2(0, 18), STATUS_LABELS.get(e["status"], e["status"]), color, 13)
+				_float(head + Vector2(0, 18), _status_label(t, e["status"]), color, 13)
+				if e["status"] == "brucia":
+					_burst(positions[t] + Vector2(0, -30), [Palette.MIELE, Palette.CORALLO, Palette.LUCCIOLA], 18, 110.0)
+				if e["status"] in ["ifa_su", "anticipo"]:
+					_sparkle(t, [Palette.RUGIADA, Palette.LICHENE])
 				if e["status"] == "difesa":
 					_sparkle(t, [Palette.MIELE, Palette.LUCCIOLA])
 			"delay":
@@ -612,9 +632,9 @@ func _draw_combatant(c: Combatant, font: Font) -> void:
 	# stati sotto i piedi, prima del nome
 	var tag_x: float = positions[c].x - 34
 	for name in c.statuses:
-		var label: String = STATUS_LABELS.get(name, name)
+		var label := _status_label(c, name)
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 8
-		var bg: Color = {"veleno": Palette.PRUGNA_CHIARA, "difesa": Palette.MIELE_SCURO, "lento": Palette.STAGNO, "forza_su": Palette.CORALLO, "esca": Palette.CORTECCIA}.get(name, Palette.PRUGNA)
+		var bg: Color = {"veleno": Palette.PRUGNA_CHIARA, "brucia": Palette.ROSA_CANINA, "difesa": Palette.MIELE_SCURO, "lento": Palette.STAGNO, "forza_su": Palette.CORALLO, "ifa_su": Palette.STAGNO, "esca": Palette.CORTECCIA}.get(name, Palette.PRUGNA)
 		draw_rect(Rect2(tag_x, positions[c].y + 4, w, 12), bg)
 		_text(font, Vector2(tag_x + 4, positions[c].y + 14), label, 10, Palette.PANNA)
 		tag_x += w + 3
@@ -630,7 +650,9 @@ func _draw_combatant(c: Combatant, font: Font) -> void:
 	var ratio := float(c.hp) / c.max_hp
 	var shown_ratio: float = hp_shown[c] / c.max_hp
 	_draw_bar(Rect2(bx, positions[c].y + 33, 68, 5), ratio, shown_ratio, Palette.GERMOGLIO if c.hp * 3 > c.max_hp else Palette.CORALLO)
-	_text(font, Vector2(bx, positions[c].y + 49), "PV %d/%d" % [c.hp, c.max_hp], 11, Palette.LILLA_GRIGIO)
+	# con tre cifre il prefisso "PV" non ci sta accanto al livello
+	var hp_text := ("%d/%d" if c.max_hp >= 100 else "PV %d/%d") % [c.hp, c.max_hp]
+	_text(font, Vector2(bx, positions[c].y + 49), hp_text, 11, Palette.LILLA_GRIGIO)
 	if c.side == Combatant.Side.HEROES and c.max_linfa > 0:
 		var lr := float(c.linfa) / c.max_linfa
 		_draw_bar(Rect2(bx, positions[c].y + 53, 68, 3), lr, lr, Palette.RUGIADA)
@@ -693,6 +715,13 @@ func _draw_bottom_panel(font: Font) -> void:
 	if mode == "target":
 		desc = "Scegli il bersaglio con le frecce, Invio per confermare, Esc per tornare."
 	draw_multiline_string(font, Vector2(412, PANEL_Y + 20), desc, HORIZONTAL_ALIGNMENT_LEFT, 220, 12, -1, Palette.LILLA_GRIGIO)
+
+
+## Etichetta di uno stato: la difesa abbassata (Rosicchiare) si legge "Difesa-".
+func _status_label(c: Combatant, status: String) -> String:
+	if status == "difesa" and int(c.statuses.get("difesa", {}).get("valore", 0)) < 0:
+		return "Difesa-"
+	return STATUS_LABELS.get(status, status)
 
 
 ## I guardiani sono disegnati più grandi.

@@ -21,7 +21,7 @@ static func new_progress() -> Dictionary:
 
 ## Esperienza che serve per passare dal livello `level` al successivo.
 static func xp_to_next(level: int) -> int:
-	return 10 + level * 8
+	return 10 + level * 8 + level * level
 
 
 ## Aggiunge esperienza; restituisce quanti livelli sono stati guadagnati.

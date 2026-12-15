@@ -34,6 +34,19 @@ static func dungeons() -> Dictionary:
 	return load_json("res://data/dungeons.json")
 
 
+static func story() -> Dictionary:
+	return load_json("res://data/storia.json")
+
+
+## Gli id dei dungeon, nell'ordine di dungeons.json (senza le note).
+static func dungeon_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for id in dungeons():
+		if not String(id).begins_with("_"):
+			ids.append(String(id))
+	return ids
+
+
 static func village() -> Dictionary:
 	return load_json("res://data/village.json")
 

@@ -139,6 +139,26 @@ def meadow_tile(seed):
     return img
 
 
+def recolor(img, mapping):
+    """Ricolora un tile: ogni colore della palette in `mapping` diventa un altro colore della palette."""
+    out = img.copy()
+    lookup = {C[a]: C[b] for a, b in mapping.items()}
+    for y in range(out.height):
+        for x in range(out.width):
+            c = out.getpixel((x, y))
+            if c in lookup:
+                out.putpixel((x, y), lookup[c])
+    return out
+
+
+CEPPO_FLOOR = {"muschio_scuro": "corteccia", "muschio_profondo": "humus", "muschio": "nocciola", "felce": "corteccia_chiara",
+               "rosa_canina": "miele_scuro"}
+CEPPO_WALL = {"humus": "inchiostro", "prugna_notte": "prugna_notte", "corteccia": "humus", "nocciola": "corteccia", "corteccia_chiara": "nocciola"}
+TORBA_FLOOR = {"muschio_scuro": "muschio_profondo", "muschio_profondo": "stagno_notte", "muschio": "muschio_scuro", "felce": "stagno",
+               "humus": "muschio_profondo", "corteccia": "muschio_scuro", "rosa_canina": "lilla_grigio"}
+TORBA_WALL = {"humus": "muschio_profondo", "corteccia": "muschio_scuro", "nocciola": "felce", "corteccia_chiara": "germoglio"}
+
+
 def stairs_tile():
     """Ceppo cavo con gradini di radice che scendono al piano di sotto."""
     img = floor_tile(77)
@@ -163,6 +183,9 @@ def stairs_tile():
 
 AMANITA = {"cap": "rosa_canina", "shade": "amanita_scura", "light": "corallo", "dots": "panna"}
 PORCINO = {"cap": "corteccia", "shade": "humus", "light": "nocciola", "dots": None}
+CHIODINO = {"cap": "miele", "shade": "miele_scuro", "light": "lucciola", "dots": "ambra"}
+ESCA = {"cap": "topina", "shade": "corteccia", "light": "lilla_grigio", "dots": None, "band": "nocciola", "ember": True}
+MORCHELLA = {"cap": "nocciola", "shade": "corteccia", "light": "biglietto", "dots": "humus", "tall": True}
 
 
 def body_pixels(direction, frame, look=AMANITA):
@@ -198,6 +221,19 @@ def body_pixels(direction, frame, look=AMANITA):
         for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
             if (x + dx, y + dy + bob) in p and p[(x + dx, y + dy + bob)] != look["shade"]:
                 p[(x + dx, y + dy + bob)] = look["dots"]
+    if look.get("band"):  # fascia del fungo a mensola
+        for (x, y), c in list(p.items()):
+            if y - bob in (7, 8) and c != look["shade"]:
+                p[(x, y)] = look["band"]
+    if look.get("tall"):  # cappello alto a cupola (morchella): qualche alveolo in più sopra
+        for x in range(7, 17):
+            if (x - 11.5) ** 2 / 25 + 1 <= 1.2:
+                p[(x, 1 + bob)] = look["cap"]
+        for (x, y) in ((8, 3), (12, 2), (15, 4), (10, 6), (14, 8), (6, 8)):
+            if (x, y + bob) in p:
+                p[(x, y + bob)] = look["dots"]
+    if look.get("ember"):  # la brace che non si spegne, in cima
+        p[(11, 1 + bob)] = "corallo"; p[(12, 1 + bob)] = "miele"; p[(11, 0 + bob)] = "lucciola"; p[(12, 2 + bob)] = "rosa_canina"
     # gambo arrotondato, con luce a sinistra e ombra a destra
     for y in range(12, 20):
         inset = 1 if y == 19 else 0
@@ -460,6 +496,171 @@ def mother_mold_pixels(frame):
     return p
 
 
+def ant_pixels(frame, body="ruggine", dark="amanita_scura", crown=False):
+    """Formica: tre segmenti (testa a sinistra, torace, addome grosso), zampe e antenne."""
+    p = {}
+    def blob(cx, cy, rx, ry, main, shade, light):
+        for y in range(24):
+            for x in range(24):
+                d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
+                if d <= 1:
+                    p[(x, y)] = light if (y < cy - ry * 0.35 and x < cx) else (shade if y > cy + ry * 0.4 else main)
+    blob(17, 13, 5.2 if not crown else 6, 4.6 if not crown else 5.4, body, dark, "rosa_canina")
+    blob(10.5, 14, 2.6, 2.4, body, dark, "rosa_canina")
+    blob(5, 12, 3.2, 3, dark, "prugna_notte", body)
+    p[(4, 11)] = "lucciola"
+    for (x, y) in ((3, 8), (2, 7), (1, 6), (5, 8), (5, 7), (6, 6)):  # antenne
+        p[(x, y - (frame if x < 4 else 0))] = "humus"
+    p[(2, 14)] = "panna"; p[(1, 14)] = "panna"  # mandibole
+    for i, x in enumerate((8, 11, 14)):
+        up = frame if i % 2 == 0 else 1 - frame
+        for (lx, ly) in ((x, 17), (x - 1, 18 - up), (x - 2, 19), (x - 2, 20)):
+            p[(lx, ly)] = "humus"
+    if crown:
+        for (x, y) in ((3, 8), (4, 7), (5, 8), (6, 7), (7, 8)):
+            p[(x, y)] = "miele"
+        p[(5, 9)] = "lucciola"
+        for x in range(13, 22):
+            p[(x, 11)] = "miele_scuro"
+    return p
+
+
+def millipede_pixels(frame):
+    """Millepiedi: corpo lungo a segmenti alternati, tante zampette che ondeggiano."""
+    p = {}
+    for i in range(7):
+        cx = 3 + i * 3
+        cy = 14 + (1 if (i + frame) % 2 else 0)
+        for y in range(cy - 3, cy + 3):
+            for x in range(cx - 2, cx + 2):
+                p[(x, y)] = ("corteccia" if i % 2 else "nocciola") if y < cy + 2 else "humus"
+        p[(cx - 1, cy - 3)] = "corteccia_chiara"
+        lift = (i + frame) % 2
+        p[(cx - 1, cy + 3 + lift)] = "ambra"; p[(cx, cy + 3 + lift)] = "ambra"; p[(cx - 1, cy + 4)] = "ambra"
+    p[(2, 13)] = "lucciola"
+    p[(1, 10)] = "ambra"; p[(0, 9)] = "ambra"; p[(3, 10)] = "ambra"; p[(3, 9)] = "ambra"
+    return p
+
+
+def larva_pixels(frame, main="avena", shade="corteccia_chiara", head="nocciola", spots=None, eyes="prugna_notte"):
+    """Tarlo: larva a C, segmenti chiari e testa scura; con macchie grigie se è l'Antico."""
+    p = {}
+    wob = frame
+    for a in range(0, 200):
+        t = a / 200 * math.pi * 1.25 + 0.3
+        cx, cy = 13 + math.cos(t) * 6, 13 + math.sin(t) * 6 * 0.8 + wob * 0.5
+        r = 3.6 - a / 200 * 1.2
+        for y in range(int(cy - r), int(cy + r) + 1):
+            for x in range(int(cx - r), int(cx + r) + 1):
+                if (x - cx) ** 2 + (y - cy) ** 2 <= r * r:
+                    p[(x, y)] = shade if y > cy + r * 0.3 else main
+    for k in range(4):  # solchi tra i segmenti
+        t = 0.6 + k * 0.75
+        x, y = int(13 + math.cos(t) * 6), int(13 + math.sin(t) * 4.8 + wob * 0.5)
+        p[(x, y)] = shade; p[(x, y + 1)] = shade
+    for y in range(6, 13):  # testa in alto a sinistra
+        for x in range(3, 10):
+            if (x - 6) ** 2 + (y - 9) ** 2 <= 9:
+                p[(x, y)] = head
+    p[(4, 8)] = eyes; p[(5, 11)] = "panna"; p[(3, 11)] = "panna"
+    if spots:
+        for (x, y) in ((14, 7), (18, 11), (16, 17), (11, 19), (19, 15)):
+            if (x, y) in p:
+                p[(x, y)] = spots; p[(x + 1, y)] = spots
+        p[(4, 8)] = "corallo"; p[(6, 8)] = "corallo"
+    return p
+
+
+def frog_pixels(frame, main="felce", dark="muschio", belly="germoglio", warts=None, eye="lucciola"):
+    """Rana: corpo accovacciato, occhio grande in alto, zampa posteriore piegata."""
+    p = {}
+    hop = frame
+    for y in range(24):
+        for x in range(24):
+            dx, dy = (x - 12.5) / 9, (y - 15 - hop * 0.5) / 6
+            if dx * dx + dy * dy <= 1:
+                p[(x, y)] = belly if (dy > 0.3 and dx < 0.2) else (dark if dy > 0.55 else main)
+    for y in range(8, 14):  # testa e occhio
+        for x in range(3, 11):
+            if (x - 7) ** 2 / 16 + (y - 12) ** 2 / 9 <= 1:
+                p[(x, y)] = main
+    for (x, y) in ((6, 8), (7, 8), (6, 9), (7, 9), (8, 9)):
+        p[(x, y)] = eye
+    p[(7, 9)] = "prugna_notte"
+    for x in range(3, 9):
+        p[(x, 13)] = dark  # bocca
+    for (x, y) in ((17, 19), (18, 20), (19, 21), (20, 21), (14, 21), (13, 21), (6, 20), (5, 21), (7, 21)):
+        p[(x, y)] = dark
+    if warts:
+        for (x, y) in ((12, 11), (16, 12), (19, 14), (14, 15), (9, 15), (17, 17)):
+            p[(x, y)] = warts
+    return p
+
+
+def mosquito_pixels(frame):
+    """Zanzara: corpo sottile, ali chiare che battono, zampe lunghe e proboscide."""
+    p = {}
+    for x in range(8, 20):  # addome
+        for y in range(11, 14):
+            p[(x, y)] = "prugna_chiara" if (x // 2) % 2 else "prugna"
+    for y in range(9, 14):  # torace
+        for x in range(6, 10):
+            p[(x, y)] = "prugna"
+    p[(4, 10)] = "prugna"; p[(5, 10)] = "prugna"; p[(5, 9)] = "prugna"; p[(4, 9)] = "corallo"
+    for x in range(0, 4):
+        p[(x, 11)] = "topina"  # proboscide
+    wing_up = frame == 0
+    for (x, y) in ((9, 8), (10, 7), (11, 6), (12, 5), (11, 7), (12, 6), (13, 6), (12, 7), (10, 8), (13, 5)):
+        p[(x, y if wing_up else y + 3)] = "lilla_grigio" if wing_up else "lichene"
+    for (x0, dx) in ((7, -1), (9, 0), (11, 1)):  # zampe lunghe
+        for k in range(1, 9):
+            p[(x0 + dx * (k // 3), 13 + k)] = "inchiostro" if k < 8 else "prugna"
+    return p
+
+
+def leech_pixels(frame):
+    """Sanguisuga: corpo molle che si allunga e si accorcia, ventosa corallo in testa."""
+    p = {}
+    stretch = frame
+    for x in range(3, 22 - stretch * 2):
+        h = 3 + int(2 * math.sin((x - 3) / (19 - stretch * 2) * math.pi)) + stretch
+        top = 18 - h
+        for y in range(top, 20):
+            p[(x, y)] = "stagno_notte" if y > top + 1 else "stagno"
+        if x % 3 == 0:
+            p[(x, top + 2)] = "prugna"
+    for y in range(14 - stretch, 20):
+        p[(2, y)] = "corallo"; p[(3, y)] = "rosa_canina"
+    p[(5, 16 - stretch)] = "lucciola"
+    return p
+
+
+def gray_heart_pixels(frame):
+    """Il Grigiore: una massa di nebbia grigia con filamenti che colano e due occhi tristi."""
+    p = {}
+    puff = frame
+    blobs = ((12, 12, 9.5), (6, 9 - puff, 5), (18, 8 + puff, 5), (12, 5, 5))
+    for y in range(24):
+        for x in range(24):
+            for (cx, cy, r) in blobs:
+                d = ((x - cx) ** 2 + (y - cy) ** 2) / (r * r)
+                if d <= 1 and y <= 19:
+                    c = "prugna_chiara" if y > cy + r * 0.3 else ("lilla_grigio" if d < 0.3 and y < cy else "topina")
+                    if (x, y) not in p or c == "lilla_grigio":
+                        p[(x, y)] = c
+    for i, x in enumerate(range(3, 22, 3)):  # filamenti che colano
+        length = 2 + (i + puff) % 3
+        for y in range(19, 19 + length):
+            p[(x, y)] = "prugna_chiara" if y < 19 + length - 1 else "prugna"
+    for (x, y) in ((8, 11), (9, 11), (8, 12), (9, 12), (14, 11), (15, 11), (14, 12), (15, 12)):
+        p[(x, y)] = "prugna_notte"
+    p[(9, 11)] = "lucciola"; p[(15, 11)] = "lucciola"
+    p[(8, 13)] = "rugiada"  # una lacrima
+    for x in range(10, 15):
+        p[(x, 16 - (1 if x in (11, 12, 13) else 0))] = "prugna"
+    return p
+
+
 # ---------------------------------------------------------------- oggetti (icone 24x24, disegno al centro)
 
 def drop_pixels(main, light, dark):
@@ -676,6 +877,9 @@ def main():
     tiles = [floor_tile(1), floor_tile(2), floor_tile(3), floor_tile(4, mushroom=True),
              wall_top(5), wall_face(6), stairs_tile(),
              bush_top(7), bush_face(8), meadow_tile(9), meadow_tile(10), meadow_tile(11)]
+    for floor_map, wall_map in ((CEPPO_FLOOR, CEPPO_WALL), (TORBA_FLOOR, TORBA_WALL)):  # colonne 12-17 e 18-23
+        tiles += [recolor(floor_tile(i), floor_map) for i in (21, 22, 23)]
+        tiles += [recolor(floor_tile(24, mushroom=True), floor_map), recolor(wall_top(25), wall_map), recolor(wall_face(26), wall_map)]
     atlas = Image.new("RGBA", (T * len(tiles), T), (0, 0, 0, 0))
     for i, t in enumerate(tiles):
         atlas.paste(t, (i * T, 0))
@@ -694,10 +898,22 @@ def main():
         for frame in range(3):
             sheet.paste(sprite(direction, frame, PORCINO), (frame * T, row * T))
     sheet.save(out / "porcino.png")
+    for name, look in (("chiodino", CHIODINO), ("esca", ESCA), ("morchella", MORCHELLA)):
+        sheet = Image.new("RGBA", (T * 3, T * 4), (0, 0, 0, 0))
+        for row, direction in enumerate(("down", "up", "left", "right")):
+            for frame in range(3):
+                sheet.paste(sprite(direction, frame, look), (frame * T, row * T))
+        sheet.save(out / f"{name}.png")
 
     for name, fn in (("lumachino", snail_pixels), ("coleottero", beetle_pixels), ("ragnetto", spider_pixels),
                      ("lombrico", worm_pixels), ("muffina", mold_pixels), ("cervo_volante", stag_pixels),
-                     ("madre_muffa", mother_mold_pixels)):
+                     ("madre_muffa", mother_mold_pixels), ("formica", ant_pixels),
+                     ("capitana_formica", lambda f: ant_pixels(f, "amanita_scura", "ruggine", crown=True)),
+                     ("millepiedi", millipede_pixels), ("tarlo", larva_pixels),
+                     ("tarlo_antico", lambda f: larva_pixels(f, "corteccia_chiara", "topina", "corteccia", spots="prugna_chiara")),
+                     ("rana", frog_pixels), ("zanzara", mosquito_pixels), ("sanguisuga", leech_pixels),
+                     ("rospo_grigio", lambda f: frog_pixels(f, "topina", "prugna_chiara", "lilla_grigio", warts="prugna", eye="corallo")),
+                     ("grigiore", gray_heart_pixels)):
         sheet = Image.new("RGBA", (T * 2, T), (0, 0, 0, 0))
         for frame in range(2):
             sheet.paste(outlined(fn(frame)), (frame * T, 0))

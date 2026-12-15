@@ -44,13 +44,17 @@ Valute: **ghiande** per comprare, **Spore rare** per le abilità. Le Spore norma
 
 ## I dungeon
 
-| Regione | Piani | Carattere |
-| --- | --- | --- |
-| Lettiera di foglie | 5 | Introduzione, nemici insetto |
-| Tronco cavo | 8 | Corridoi stretti, nemici che ritardano i turni |
-| Stagno | 8 | Campo sempre Umido, nemici d'acqua |
-| Radici antiche | 10 | Piani grandi, muffe che si propagano |
-| Grotta bioluminescente | 12 | Buio: si vede solo vicino alle lucciole |
+Quelli nel gioco (la storia che li lega è in `docs/storia.md`), uno sblocca il successivo:
+
+| Dungeon | Piani | Livelli nemici | Nemici | Mini-boss | Boss |
+| --- | --- | --- | --- | --- | --- |
+| Lettiera di foglie | 5 | 1-3 | Lumachino, Coleottero, Ragnetto, Lombrico, Muffina grigia | Cervo volante (piano 3) | Madre Muffa (piano 5, con una Muffina) |
+| Ceppo cavo | 6 | 5-7 | Formica soldato, Tarlo, Ragnetto, Millepiedi, Coleottero | Capitana Formica (piano 3) | Tarlo Antico (piano 6, con due Tarli) |
+| Torbiera nebbiosa | 7 | 9-12 | Rana di torba, Zanzara, Muffina grigia, Sanguisuga, Lombrico | Rospo Grigio (piano 4) | Il Grigiore (piano 7, con due Muffine) |
+
+Ogni dungeon ha il suo aspetto (colonne dell'atlante dei tile e colore di sfondo in `aspetto`). Le muffe temono il fuoco (×1,5), le rane e le sanguisughe gli resistono.
+
+Idee per dopo il finale: Radici profonde (piani grandi, muffe che si propagano), Grotta bioluminescente (buio: si vede solo vicino alle lucciole), Cima del faggio.
 
 Regole delle spedizioni:
 
@@ -102,10 +106,10 @@ Come funziona nel prototipo:
 - **Recupero.** Dopo ogni vittoria +2 linfa; scendendo di piano si recupera un quarto dei PV e metà della linfa.
 - **Stati.** Veleno (danno a inizio turno), Difesa+ (Cappello in più), Forza+ (Forza in più), Esca (attira i colpi dei nemici), Lento (turno spinto indietro), Riparo (dimezza il prossimo colpo). Sono mostrati con un'etichetta sotto ogni combattente.
 - **Oggetti.** Goccia di rugiada (+15 PV), Linfa dolce (+5 linfa), Seme scoppiettante (12 danni, solo in battaglia), Muschio morbido (toglie il veleno, +5 PV). Usarne uno costa un turno corto (80). Si trovano sui piani (quanti e quali lo dice `data/dungeons.json`), e si raccolgono passandoci sopra. Lo zaino si apre anche sulla mappa con I o Tab per curarsi tra uno scontro e l'altro.
-- **Squadra.** Amanita e Porcino (in `data/combatants.json`). Punti vita e linfa restano tra una battaglia e l'altra; chi cade si rialza con 1 PV dopo una vittoria.
+- **Squadra.** Fino a tre eroi, scelti all'Anello (T). Amanita guida sempre. Chiodino si unisce dopo la Lettiera, il Fungo dell'esca dopo il Ceppo cavo, al loro livello iniziale o a quello medio della squadra se è più alto. Chi resta al villaggio prende metà esperienza. Punti vita e linfa restano tra una battaglia e l'altra; chi cade si rialza con 1 PV dopo una vittoria.
 - **Seme di ritorno.** Oggetto di fuga, solo dalla mappa: si torna al villaggio tenendo tutto.
-- **Ghiande.** I nemici ne lasciano qualcuna e sul piano ci sono mucchietti da raccogliere. Arrivare in fondo alla Lettiera di foglie (5 piani) dà un premio in più.
-- **Compagno.** Porcino segue Amanita sulla mappa, un passo dietro. Camminandogli addosso ci si scambia di posto.
+- **Ghiande.** I nemici ne lasciano qualcuna e sul piano ci sono mucchietti da raccogliere. Arrivare in fondo a un dungeon dà un premio (25, 50, 100).
+- **Compagni.** Gli altri della squadra seguono Amanita in fila sulla mappa (`FollowerTrail`). Camminando addosso al primo ci si scambia di posto.
 - **Sconfitta.** Si torna al villaggio perdendo metà delle ghiande raccolte nella spedizione e metà di ogni pila di oggetti nello zaino. Livelli ed esperienza restano.
 
 Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione), campo Umido o Secco, azioni combinate (Simbiosi).
@@ -121,14 +125,25 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 | Spora | Danno delle abilità di spore; rinforza veleno (+Spora/4), cure (+Spora/2), difese (+Spora/6), Forza+ (+Spora/5) e rallentamenti (+Spora×2). Gli oggetti non ne dipendono |
 | Ifa | Velocità, frequenza dei turni |
 
-- Ogni livello: crescita fissa per specie (`crescita` in `data/combatants.json`, anche decimale) + 3 punti Nutrienti liberi. Esperienza per salire: 10 + livello × 8. Un punto vale +3 Vigore, +2 Linfa o +1 nelle altre (logica in `scripts/battle/progression.gd`).
-- **Bilanciamento (simulato, 300 spedizioni con scelte semi casuali).** Alla prima spedizione il Cervo volante cade nel 68% dei casi e la Madre Muffa nel 51%; alla seconda quasi tutte le squadre arrivano in fondo. A fine prima spedizione si è intorno al livello 4-5. I dungeon successivi partiranno da un `livello_base` più alto.
+- Ogni livello: crescita fissa per specie (`crescita` in `data/combatants.json`, anche decimale) + 3 punti Nutrienti liberi. Esperienza per salire: 10 + livello × 8 + livello². Un punto vale +3 Vigore, +2 Linfa o +1 nelle altre (logica in `scripts/battle/progression.gd`).
+- **Bilanciamento (simulato con `tools/balance_sim.gd`, 200 campagne con scelte semi casuali, ritentando finché un dungeon non è completato).** Tentativi medi: Lettiera 1,9, Ceppo 1,3, Torbiera 1,6. Livello medio della squadra a fine dungeon: 7, 11, 17. Al primo incontro cadono: Cervo volante 69%, Madre Muffa 53%, Capitana Formica 94%, Tarlo Antico 81%, Rospo Grigio 92%, Grigiore 46%. Un giocatore vero sceglie meglio, quindi questi numeri sono un tetto di difficoltà.
 - Albero del Micelio per personaggio, sbloccato con Spore rare.
 - 2-3 slot di Simbionti al posto dell'equipaggiamento.
 - Ridistribuzione libera all'Anello delle fate.
 
 ## Personaggi e mondo
 
-Specie giocabili: Amanita (attacco, veleno), Porcino (difesa), Chiodino (supporto, micelio), Fungo dell'esca (fuoco, area). Minaccia: una muffa grigia o una siccità che secca il bosco.
+Storia, personaggi e arco dei dungeon: `docs/storia.md` (canovaccio). In breve: il Micelio di Valdombra si strappa dopo la caduta della Vecchia Quercia e il Grigiore, una muffa grigia, avanza dove la rete tace.
 
-Domande aperte: protagonista, durata (5, 10 o 20 ore), nemici visibili o casuali.
+| Eroe | Ruolo | Abilità (livello) |
+| --- | --- | --- |
+| Amanita | Attacco, veleno | Colpo pesante, Spore velenose (1), Pioggia di spore (2), Ardore (3), Infestazione (5), Fioritura tossica (7) |
+| Porcino | Difesa, supporto | Radici, Cappello largo (1), Micelio curativo (2), Odore di tartufo (3), Terra smossa (5), Rete micelica (7) |
+| Chiodino | Supporto: linfa, velocità, turni | Filo di linfa, Spinta del micelio (1), Grappolo (2), Corsa svelta (3), Ricucire (5), Assalto del grappolo (7, quattro colpi) |
+| Fungo dell'esca | Fuoco, area | Brace, Vampata (1), Fumo (2), Rogo (4), Brace eterna (6), Incendio (8) |
+
+Nemici nuovi con meccaniche proprie: colpi multipli (Millepiedi), risucchio di vita (Zanzara, Sanguisuga), difesa abbassata (Tarlo), potenziamenti di gruppo (Formiche).
+
+Al villaggio **Nonna Morchella** racconta la storia: al ritorno da un dungeon completato il nuovo momento parte da solo, poi parlandole (urtandola) dà un consiglio sul prossimo dungeon. Testi in `data/storia.json`.
+
+Domande aperte: durata (5, 10 o 20 ore), salvataggio della partita, scene dei boss prima della battaglia.

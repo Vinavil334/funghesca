@@ -1,12 +1,12 @@
 {
-	"_nota": "Il villaggio, disegnato a mano. # = alberi e cespugli (non si passa), . = prato, B = Bottega (3x3, angolo in alto a sinistra), b = porta della Bottega, A = centro dell'Anello delle fate, E = ingresso del dungeon (2x2), e = casella che fa partire la spedizione, S = partenza.",
+	"_nota": "Il villaggio, disegnato a mano. # = alberi e cespugli (non si passa), . = prato, B = Bottega (3x3, angolo in alto a sinistra), b = porta della Bottega, A = centro dell'Anello delle fate, E = ingresso del dungeon (2x2), e = casella che fa partire la spedizione, M = Nonna Morchella (ci si parla urtandola), S = partenza.",
 	"name": "Radura dell'Anello",
 	"layout": [
 		"##########################",
 		"##########################",
 		"###......####.......######",
 		"##........##.........#####",
-		"##..BBB...............####",
+		"##..BBB..........M....####",
 		"##..BBB.......A........###",
 		"##..BBB................###",
 		"##...b.................###",

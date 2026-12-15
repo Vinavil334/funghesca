@@ -91,14 +91,18 @@ func next_actor() -> Combatant:
 ## Effetti di inizio turno (veleno, stati che scadono). Può mettere fuori combattimento.
 func start_turn(actor: Combatant) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
-	if actor.statuses.has("veleno"):
-		var poison: Dictionary = actor.statuses["veleno"]
-		var dmg := mini(actor.hp, int(poison["danno"]))
+	for dot in ["veleno", "brucia"]:
+		if not actor.statuses.has(dot) or not actor.is_alive():
+			continue
+		var dmg := mini(actor.hp, int(actor.statuses[dot]["danno"]))
 		actor.hp -= dmg
-		events.append({"type": "damage", "target": actor, "amount": dmg, "source": "veleno"})
+		events.append({"type": "damage", "target": actor, "amount": dmg, "source": dot})
 		if not actor.is_alive():
+			actor.statuses.clear()
 			events.append({"type": "defeated", "target": actor})
 		events.append_array(_check_phase(actor))
+	if not actor.is_alive():
+		return events
 	for name in actor.statuses.keys():
 		var st: Dictionary = actor.statuses[name]
 		st["turni"] = int(st["turni"]) - 1
@@ -160,10 +164,24 @@ func perform(actor: Combatant, action_id: String, target: Combatant) -> Array[Di
 	else:
 		for t in _resolve_targets(actor, String(action["bersaglio"]), target):
 			if float(action.get("potenza", 0.0)) > 0.0:
-				var power := float(action["potenza"])
-				if t.statuses.has("veleno"):
-					power *= float(action.get("contro_veleno", 1.0))
-				events.append_array(_hit(actor, t, power, String(action.get("scala", "forza"))))
+				var power := float(action["potenza"]) * t.weakness(String(action.get("elemento", "")))
+				var bonus: Dictionary = action.get("contro", {})
+				for st in bonus:
+					if t.statuses.has(st):
+						power *= float(bonus[st])
+				for hit in int(action.get("colpi", 1)):
+					if not t.is_alive():
+						break
+					var hit_events := _hit(actor, t, power, String(action.get("scala", "forza")))
+					events.append_array(hit_events)
+					if action.has("assorbe"):
+						var dealt := 0
+						for e in hit_events:
+							if e["type"] == "damage":
+								dealt += int(e["amount"])
+						var gain := actor.heal(roundi(dealt * float(action["assorbe"])))
+						if gain > 0:
+							events.append({"type": "heal", "target": actor, "amount": gain})
 			if t.is_alive():
 				events.append_array(_apply_effects(t, action.get("effetti", {}), actor))
 	if actor.side == Combatant.Side.HEROES and action.has("spore_gain"):
@@ -308,9 +326,11 @@ func _check_phase(c: Combatant) -> Array[Dictionary]:
 static func _apply_effects(target: Combatant, effects: Dictionary, caster: Combatant = null) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	var sp := caster.spora if caster != null else 0
-	if effects.has("cura_veleno") and target.statuses.has("veleno"):
-		target.statuses.erase("veleno")
-		events.append({"type": "expired", "target": target, "status": "veleno"})
+	if effects.has("cura_veleno"):
+		for dot in ["veleno", "brucia"]:
+			if target.statuses.has(dot):
+				target.statuses.erase(dot)
+				events.append({"type": "expired", "target": target, "status": dot})
 	if effects.has("cura"):
 		events.append({"type": "heal", "target": target, "amount": target.heal(int(effects["cura"]) + sp / 2)})
 	if effects.has("linfa_rec"):
@@ -318,8 +338,20 @@ static func _apply_effects(target: Combatant, effects: Dictionary, caster: Comba
 	if effects.has("veleno"):
 		target.statuses["veleno"] = {"turni": int(effects["veleno"]["turni"]), "danno": int(effects["veleno"]["danno"]) + sp / 4}
 		events.append({"type": "status", "target": target, "status": "veleno"})
+	if effects.has("brucia"):
+		target.statuses["brucia"] = {"turni": int(effects["brucia"]["turni"]), "danno": int(effects["brucia"]["danno"]) + sp / 4}
+		events.append({"type": "status", "target": target, "status": "brucia"})
+	if effects.has("ifa_su"):
+		target.statuses["ifa_su"] = {"turni": int(effects["ifa_su"]["turni"]), "valore": int(effects["ifa_su"]["valore"]) + sp / 6}
+		events.append({"type": "status", "target": target, "status": "ifa_su"})
+	if effects.has("anticipo"):
+		var amount := float(effects["anticipo"]) + sp * 2
+		target.wait = maxf(0.0, target.wait - amount)
+		events.append({"type": "status", "target": target, "status": "anticipo"})
 	if effects.has("difesa"):
-		target.statuses["difesa"] = {"turni": int(effects["difesa"]["turni"]), "valore": int(effects["difesa"]["valore"]) + sp / 6}
+		var value := int(effects["difesa"]["valore"])
+		value += sp / 6 if value > 0 else -sp / 6
+		target.statuses["difesa"] = {"turni": int(effects["difesa"]["turni"]), "valore": value}
 		events.append({"type": "status", "target": target, "status": "difesa"})
 	if effects.has("forza_su"):
 		target.statuses["forza_su"] = {"turni": int(effects["forza_su"]["turni"]), "valore": int(effects["forza_su"]["valore"]) + sp / 5}

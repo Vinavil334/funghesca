@@ -1,5 +1,5 @@
 {
-	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano).",
+	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano). richiede = dungeon da completare prima (vuoto = aperto dall'inizio). aspetto = colonne dell'atlante dei tile (pavimento, speciale, muro_sopra, muro_fronte) e colore di sfondo (un nome della Palette).",
 	"lettiera": {
 		"name": "Lettiera di foglie",
 		"piani": 5,
@@ -39,7 +39,6 @@
 				"piano": 5,
 				"nemico": "madre_muffa",
 				"scorta": [
-					"muffina",
 					"muffina"
 				],
 				"livelli_extra": 1,
@@ -47,6 +46,147 @@
 				"bottino": {},
 				"annuncio": "La Madre Muffa blocca la scala!"
 			}
-		]
+		],
+		"richiede": "",
+		"descrizione": "Foglie secche, funghetti e le prime macchie di Grigiore.",
+		"aspetto": {
+			"pavimento": [
+				0,
+				1,
+				2
+			],
+			"speciale": 3,
+			"muro_sopra": 4,
+			"muro_fronte": 5,
+			"sfondo": "INCHIOSTRO_PROFONDO"
+		}
+	},
+	"ceppo": {
+		"name": "Ceppo cavo",
+		"richiede": "lettiera",
+		"descrizione": "Dentro il ceppo della Vecchia Quercia: gallerie di formiche e legno che si sbriciola.",
+		"piani": 6,
+		"nemici": {
+			"formica": 1,
+			"tarlo": 1,
+			"ragnetto": 1,
+			"millepiedi": 2,
+			"coleottero": 3
+		},
+		"nemici_per_piano": 5,
+		"livello_base": 5,
+		"livello_per_piano": 0.5,
+		"oggetti": [
+			"rugiada",
+			"linfa_dolce",
+			"seme_scoppiettante",
+			"muschio_morbido"
+		],
+		"oggetti_per_piano": 2,
+		"ghiande_per_piano": 2,
+		"premio": 50,
+		"guardiani": [
+			{
+				"piano": 3,
+				"nemico": "capitana_formica",
+				"scorta": [
+					"formica"
+				],
+				"livelli_extra": 1,
+				"sulla_scala": false,
+				"bottino": {
+					"rugiada": 2,
+					"seme_scoppiettante": 2
+				},
+				"annuncio": "Le gallerie sono sbarrate: la Capitana Formica fa la guardia."
+			},
+			{
+				"piano": 6,
+				"nemico": "tarlo_antico",
+				"scorta": [
+					"tarlo",
+					"tarlo"
+				],
+				"livelli_extra": 1,
+				"sulla_scala": true,
+				"bottino": {},
+				"annuncio": "Si sente rosicchiare sotto la scala... il Tarlo Antico."
+			}
+		],
+		"aspetto": {
+			"pavimento": [
+				12,
+				13,
+				14
+			],
+			"speciale": 15,
+			"muro_sopra": 16,
+			"muro_fronte": 17,
+			"sfondo": "INCHIOSTRO_PROFONDO"
+		}
+	},
+	"torbiera": {
+		"name": "Torbiera nebbiosa",
+		"richiede": "ceppo",
+		"descrizione": "Acqua scura, muschi e nebbia: qui batte il cuore del Grigiore.",
+		"piani": 7,
+		"nemici": {
+			"rana": 1,
+			"zanzara": 1,
+			"muffina": 1,
+			"sanguisuga": 2,
+			"lombrico": 3
+		},
+		"nemici_per_piano": 5,
+		"livello_base": 9,
+		"livello_per_piano": 0.5,
+		"oggetti": [
+			"rugiada",
+			"linfa_dolce",
+			"seme_scoppiettante",
+			"muschio_morbido"
+		],
+		"oggetti_per_piano": 3,
+		"ghiande_per_piano": 2,
+		"premio": 100,
+		"guardiani": [
+			{
+				"piano": 4,
+				"nemico": "rospo_grigio",
+				"scorta": [
+					"rana"
+				],
+				"livelli_extra": 1,
+				"sulla_scala": false,
+				"bottino": {
+					"rugiada": 3,
+					"linfa_dolce": 2
+				},
+				"annuncio": "Un gracidare enorme rimbomba nella nebbia..."
+			},
+			{
+				"piano": 7,
+				"nemico": "grigiore",
+				"scorta": [
+					"muffina",
+					"muffina"
+				],
+				"livelli_extra": 1,
+				"sulla_scala": true,
+				"bottino": {},
+				"annuncio": "La nebbia è grigia e respira. Il Grigiore è qui."
+			}
+		],
+		"aspetto": {
+			"pavimento": [
+				18,
+				19,
+				20
+			],
+			"speciale": 21,
+			"muro_sopra": 22,
+			"muro_fronte": 23,
+			"sfondo": "STAGNO_NOTTE"
+		}
 	}
 }

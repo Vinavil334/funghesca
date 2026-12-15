@@ -1,0 +1,125 @@
+{
+	"_nota": "Momenti della storia. quando = inizio, oppure completato:<id dungeon>. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato).",
+	"momenti": [
+		{
+			"id": "inizio",
+			"quando": "inizio",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"Amanita, Porcino, avvicinatevi all'Anello. Le mie radici sentono una cosa brutta."
+				],
+				[
+					"Nonna Morchella",
+					"Il Micelio, la rete che ci tiene insieme, si sta strappando. E dove tace, arriva il Grigiore."
+				],
+				[
+					"Amanita",
+					"Quella macchia grigia al bordo della radura? Ci penso io!"
+				],
+				[
+					"Porcino",
+					"Ci pensiamo noi. E ci portiamo qualche goccia di rugiada."
+				],
+				[
+					"Nonna Morchella",
+					"Partite dalla Lettiera di foglie. Scoprite da dove viene il grigio, e tornate interi."
+				]
+			]
+		},
+		{
+			"id": "dopo_lettiera",
+			"quando": "completato:lettiera",
+			"unisce": "chiodino",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"La Madre Muffa si è sciolta, e la lettiera respira di nuovo. Bravi."
+				],
+				[
+					"Chiodino",
+					"Permesso! Siamo Chiodino, corriere del Micelio. Abbiamo corso tutta la notte!"
+				],
+				[
+					"Chiodino",
+					"La rete è tagliata al Ceppo cavo, dentro quello che resta della Vecchia Quercia. Qualcuno rosicchia le radici."
+				],
+				[
+					"Amanita",
+					"Allora andiamo lì. Vieni con noi?"
+				],
+				[
+					"Chiodino",
+					"Veniamo, veniamo! Il grappolo non lascia mai un lavoro a metà."
+				],
+				[
+					"Nonna Morchella",
+					"All'Anello potete scegliere chi parte: in tre si va più lontano."
+				]
+			]
+		},
+		{
+			"id": "dopo_ceppo",
+			"quando": "completato:ceppo",
+			"unisce": "esca",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"Il Tarlo Antico dorme. Aveva solo fame, povera bestia: il Grigiore gliel'aveva fatta diventare infinita."
+				],
+				[
+					"Fungo dell'esca",
+					"Hm. Ho vissuto cent'anni su quella Quercia. Nessuno l'aveva mai lasciata così sola."
+				],
+				[
+					"Fungo dell'esca",
+					"Ho una brace che non si spegne. Il Grigiore odia il fuoco."
+				],
+				[
+					"Fungo dell'esca",
+					"Il suo cuore sta nella Torbiera nebbiosa, dove l'acqua ristagna e la rete non arriva. Ci vengo anch'io."
+				],
+				[
+					"Nonna Morchella",
+					"L'ultima strada. Fuoco per indebolirlo, e il Micelio per calmarlo."
+				]
+			]
+		},
+		{
+			"id": "finale",
+			"quando": "completato:torbiera",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"Lo sentite? Il Micelio canta di nuovo, da un capo all'altro del bosco."
+				],
+				[
+					"Amanita",
+					"Il Grigiore... non è sparito. È diventato piccolo, tra le foglie."
+				],
+				[
+					"Nonna Morchella",
+					"Deve restare. Senza di lui le foglie non tornerebbero terra. Doveva solo tornare al suo posto."
+				],
+				[
+					"Porcino",
+					"Allora abbiamo finito?"
+				],
+				[
+					"Nonna Morchella",
+					"Avete finito di salvare il bosco. Io pianterò una ghianda nel Ceppo cavo: una Quercia nuova, tra cento anni."
+				],
+				[
+					"Chiodino",
+					"E noi la terremo d'occhio! Tutti noi!"
+				]
+			]
+		}
+	],
+	"consigli": {
+		"lettiera": "Il grigio arriva dalla Lettiera di foglie. Spendete i Nutrienti all'Anello prima di partire.",
+		"ceppo": "Al Ceppo cavo le formiche viaggiano in gruppo. Un attacco su tutti aiuta, e la Spinta di Chiodino vi dà tempo.",
+		"torbiera": "Nella Torbiera le muffe temono il fuoco, ma le rane no. Ricucire toglie il veleno a tutti.",
+		"fine": "Il bosco è salvo. Le spedizioni restano aperte, se volete allenarvi."
+	}
+}

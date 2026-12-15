@@ -24,6 +24,14 @@ var inventory: Dictionary = {}
 var battles_fought: int = 0
 ## Messaggio da mostrare al villaggio al ritorno (esito della spedizione).
 var return_message := ""
+## Eroi che si sono uniti (id), e quelli che partono in spedizione (al massimo max_squadra, il capo sempre).
+var recruited: Array = []
+var party: Array = []
+## Dungeon completati almeno una volta: id -> true.
+var completed: Dictionary = {}
+## Momenti della storia già visti, e quelli da raccontare al prossimo ritorno al villaggio.
+var story_seen: Dictionary = {}
+var story_pending: Array = []
 
 
 func new_game() -> void:
@@ -32,9 +40,15 @@ func new_game() -> void:
 	inventory = data.get("starting_inventory", {}).duplicate()
 	ghiande = int(data.get("starting_ghiande", 0))
 	progress.clear()
-	for id in party_ids():
+	recruited = data["party"].duplicate()
+	party = data["party"].duplicate()
+	for id in party:
 		progress[id] = Progression.new_progress()
 	party_status.clear()
+	completed.clear()
+	story_seen.clear()
+	story_pending.clear()
+	_trigger_story("inizio")
 
 
 func ensure_started() -> void:
@@ -60,6 +74,8 @@ func end_expedition(how: String) -> void:
 			var prize := int(dungeon.get("premio", 0))
 			ghiande += prize
 			return_message = "%s completata! Premio: %d ghiande." % [dungeon["name"], prize]
+			completed[dungeon_id] = true
+			_trigger_story("completato:" + dungeon_id)
 		"fuga":
 			return_message = "Siete tornati al villaggio con tutto lo zaino."
 		_:
@@ -95,7 +111,84 @@ func next_battle_seed() -> int:
 
 
 func party_ids() -> Array:
-	return GameData.combatants()["party"]
+	if party.is_empty():
+		return GameData.combatants()["party"]
+	return party
+
+
+## Dungeon che si possono scegliere alla partenza: quelli senza requisito o con il requisito completato.
+func available_dungeons() -> Array[String]:
+	var result: Array[String] = []
+	for id in GameData.dungeon_ids():
+		var needs := String(GameData.dungeons()[id].get("richiede", ""))
+		if needs == "" or completed.has(needs):
+			result.append(id)
+	return result
+
+
+## Un eroe si unisce: parte dal suo livello iniziale, con le abilità di quel livello, ed entra in squadra se c'è posto.
+func recruit(id: String) -> void:
+	if id in recruited:
+		return
+	var data: Dictionary = GameData.combatants()["heroes"][id]
+	recruited.append(id)
+	var p := Progression.new_progress()
+	# arriva al suo livello iniziale, o a quello medio della squadra se è più alto
+	var total := 0
+	for h in party_ids():
+		total += int(hero_progress(h)["level"])
+	var start := maxi(int(data.get("livello_iniziale", 1)), total / maxi(1, party_ids().size()))
+	p["level"] = start
+	p["nutrienti"] = (start - 1) * Progression.NUTRIENTI_PER_LEVEL
+	Progression.auto_equip(data, p, Progression.learned(data, start))
+	progress[id] = p
+	if party.size() < int(GameData.combatants().get("max_squadra", 3)):
+		party.append(id)
+
+
+## Mette o toglie un eroe dalla squadra. Il capo (Amanita) resta sempre. Restituisce un messaggio.
+func toggle_party(id: String) -> String:
+	var data: Dictionary = GameData.combatants()["heroes"][id]
+	if data.get("capo", false):
+		return "%s guida la squadra: resta sempre." % data["name"]
+	if id in party:
+		if party.size() <= 1:
+			return "Serve almeno un eroe."
+		party.erase(id)
+		return "%s resta al villaggio." % data["name"]
+	if party.size() >= int(GameData.combatants().get("max_squadra", 3)):
+		return "La squadra è piena: al massimo %d." % int(GameData.combatants().get("max_squadra", 3))
+	party.append(id)
+	return "%s entra in squadra." % data["name"]
+
+
+## Il prossimo momento della storia da raccontare, tolto dalla coda ({} se non ce ne sono).
+func next_story() -> Dictionary:
+	if story_pending.is_empty():
+		return {}
+	var id: String = story_pending.pop_front()
+	for m in GameData.story()["momenti"]:
+		if m["id"] == id:
+			return m
+	return {}
+
+
+## Il consiglio di Nonna Morchella: per il primo dungeon non ancora completato.
+func current_hint() -> String:
+	var hints: Dictionary = GameData.story()["consigli"]
+	for id in GameData.dungeon_ids():
+		if not completed.has(id):
+			return String(hints.get(id, ""))
+	return String(hints.get("fine", ""))
+
+
+func _trigger_story(when: String) -> void:
+	for m in GameData.story()["momenti"]:
+		if m["quando"] == when and not story_seen.has(m["id"]):
+			story_seen[m["id"]] = true
+			story_pending.append(m["id"])
+			if m.has("unisce"):
+				recruit(String(m["unisce"]))
 
 
 func hero_progress(id: String) -> Dictionary:
@@ -142,11 +235,13 @@ func reward(xp: int, acorns: int) -> Array[String]:
 	var messages: Array[String] = []
 	var data := GameData.combatants()
 	var actions := GameData.actions()
-	for id in party_ids():
+	for id in recruited:
 		var hero: Dictionary = data["heroes"][id]
 		var progress := hero_progress(id)
 		var before := int(progress["level"])
-		if Progression.add_xp(progress, xp) == 0:
+		# chi è rimasto al villaggio impara lo stesso qualcosa dai racconti: metà esperienza
+		var share := xp if id in party_ids() else xp / 2
+		if Progression.add_xp(progress, share) == 0:
 			continue
 		messages.append("%s sale al livello %d!" % [hero["name"], progress["level"]])
 		var learned := Progression.newly_learned(hero, before, int(progress["level"]))

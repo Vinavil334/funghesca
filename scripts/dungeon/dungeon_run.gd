@@ -30,8 +30,9 @@ const VILLAGE_SCENE := "res://scenes/village.tscn"
 var generator := DungeonGenerator.new()
 var level: DungeonFloor
 var cell := Vector2i.ZERO
-## Casella del compagno: segue il giocatore occupando la casella che ha appena lasciato.
-var partner_cell := Vector2i.ZERO
+## I compagni che seguono il capo (il primo è il nodo Partner, gli altri si creano qui).
+var trail := FollowerTrail.new()
+var followers: Array[PlayerAvatar] = []
 var turns := 0
 var moving := false
 var foes: FloorEnemies
@@ -48,6 +49,7 @@ func _ready() -> void:
 	if GameState.expedition_seed == 0:
 		GameState.start_expedition()
 	inventory_panel.escape_requested.connect(func() -> void: finish("fuga"))
+	followers = make_followers(self, partner)
 	new_floor()
 
 
@@ -55,17 +57,17 @@ func new_floor() -> void:
 	level = generator.generate(GameState.floor_seed())
 	cell = level.start
 	player.position = _cell_center(cell)
-	partner_cell = cell
-	for d in DungeonFloor.DIRECTIONS:
-		if level.get_tile(cell + d) == DungeonFloor.FLOOR:
-			partner_cell = cell + d
-			break
-	partner.position = _cell_center(partner_cell)
+	trail.place(level, cell, followers.size())
+	for i in followers.size():
+		followers[i].position = _cell_center(trail.cells[i])
 	camera.limit_left = 0
 	camera.limit_top = 0
 	camera.limit_right = level.width * TILE
 	camera.limit_bottom = level.height * TILE
 	camera.reset_smoothing()
+	var look: Dictionary = GameState.current_dungeon().get("aspetto", {})
+	floor_view.use_dungeon_look(look)
+	RenderingServer.set_default_clear_color(Palette.named(String(look.get("sfondo", "INCHIOSTRO_PROFONDO"))))
 	floor_view.show_floor(level)
 	minimap.level = level
 	var dungeon := GameState.current_dungeon()
@@ -115,9 +117,6 @@ func try_step(dir: Vector2i) -> bool:
 		return false
 	player.face(dir)
 	var target := cell + dir
-	if target == partner_cell:
-		# si scambia di posto con il compagno, come nei roguelike a squadra
-		partner_cell = cell
 	var bumped := foes.at(target)
 	if bumped != null:
 		start_battle(bumped)
@@ -127,23 +126,18 @@ func try_step(dir: Vector2i) -> bool:
 	moving = true
 	var previous := cell
 	cell = target
-	if partner_cell != previous and partner_cell != cell:
-		var pdir := previous - partner_cell
-		if absi(pdir.x) + absi(pdir.y) == 1:
-			partner.face(pdir)
-		partner_cell = previous
-	elif partner_cell == previous:
-		partner.face(-dir)
+	var before := trail.cells.duplicate()
+	trail.advance(previous, cell)
 	turns += 1
 	player.set_walking(true)
-	var touching := foes.take_turn(cell, partner_cell)
-	partner.set_walking(true)
+	var touching := foes.take_turn(cell, trail.cells)
 	var tween := create_tween().set_parallel()
 	tween.tween_property(player, "position", _cell_center(cell), STEP_TIME)
-	tween.tween_property(partner, "position", _cell_center(partner_cell), STEP_TIME)
+	walk_followers(followers, before, trail.cells, cell, tween, _cell_center)
 	await tween.finished
 	player.set_walking(false)
-	partner.set_walking(false)
+	for f in followers:
+		f.set_walking(false)
 	_look_around()
 	var found := loot.pick_up(cell)
 	if found != "":
@@ -224,6 +218,37 @@ func finish(how: String) -> void:
 	expedition_finished.emit(how)
 	if get_tree().current_scene == self:
 		get_tree().change_scene_to_file(VILLAGE_SCENE)
+
+
+## Crea i compagni della squadra (dal secondo in poi): `first` è il nodo già nella scena.
+## Statico perché lo usa anche il villaggio.
+static func make_followers(owner: Node2D, first: PlayerAvatar) -> Array[PlayerAvatar]:
+	var result: Array[PlayerAvatar] = []
+	var heroes: Dictionary = GameData.combatants()["heroes"]
+	var others: Array = GameState.party_ids().filter(func(id: String) -> bool: return not heroes[id].get("capo", false))
+	for i in others.size():
+		var f: PlayerAvatar = first if i == 0 else PlayerAvatar.new()
+		f.sheet = load(heroes[others[i]]["sprite"])
+		if i > 0:
+			owner.add_child(f)
+			owner.move_child(f, first.get_index())
+		result.append(f)
+	first.visible = not others.is_empty()
+	return result
+
+
+## Anima i compagni da `before` a `after`, girandoli nella direzione del passo.
+static func walk_followers(list: Array[PlayerAvatar], before: Array[Vector2i], after: Array[Vector2i], leader: Vector2i, tween: Tween, to_pos: Callable) -> void:
+	for i in list.size():
+		var moved := after[i] - before[i]
+		if absi(moved.x) + absi(moved.y) == 1:
+			list[i].face(moved)
+			list[i].set_walking(true)
+		else:
+			var look := (leader if i == 0 else after[i - 1]) - after[i]
+			if absi(look.x) + absi(look.y) == 1:
+				list[i].face(look)
+		tween.tween_property(list[i], "position", to_pos.call(after[i]), STEP_TIME)
 
 
 func _look_around() -> void:

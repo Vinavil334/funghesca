@@ -122,6 +122,17 @@ func _view_rect_in_cells() -> Rect2i:
 
 
 ## Aspetto del villaggio: prato chiaro, cespugli al posto delle pareti di terra.
+## Aspetto di un dungeon (campo "aspetto" di dungeons.json): colonne dell'atlante per pavimento e muri.
+func use_dungeon_look(look: Dictionary) -> void:
+	if look.is_empty():
+		return
+	floor_variants.assign(look.get("pavimento", floor_variants))
+	floor_special = int(look.get("speciale", floor_special))
+	wall_top = int(look.get("muro_sopra", wall_top))
+	wall_face = int(look.get("muro_fronte", wall_face))
+	queue_redraw()
+
+
 func use_village_look() -> void:
 	floor_variants = [9, 10, 11]
 	floor_special = 10

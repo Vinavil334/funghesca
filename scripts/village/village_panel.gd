@@ -2,11 +2,13 @@ class_name VillagePanel
 extends Control
 ## Pannelli dei luoghi del villaggio:
 ## - "bottega": compra oggetti con le ghiande (Invio compra, Esc chiude);
-## - "anello": livelli, punti Nutrienti e abilità (Q/E = eroe, sinistra/destra = colonna,
-##   su/giù = riga; Invio = spendi un punto o equipaggia/togli un'abilità, R = ridistribuisci i punti);
-## - "partenza": conferma la spedizione (Invio parte, Esc resta).
+## - "anello": squadra, livelli, punti Nutrienti e abilità (Q/E = eroe, T = in squadra o al villaggio,
+##   sinistra/destra = colonna, su/giù = riga; Invio = spendi un punto o equipaggia/togli un'abilità,
+##   R = ridistribuisci i punti);
+## - "partenza": scelta del dungeon tra quelli aperti (su/giù), Invio parte, Esc resta.
 
-signal depart_requested
+signal depart_requested(dungeon_id: String)
+signal party_changed
 
 const ICON := 24
 const ITEMS_TEX := preload("res://art/items/items.png")
@@ -66,9 +68,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not _ring_input(event, up, down, accept):
 			return
 	elif place == "partenza":
-		if accept:
+		var ids := GameState.available_dungeons()
+		if up or down:
+			_index = (_index + (1 if down else -1) + ids.size()) % ids.size()
+		elif accept:
 			visible = false
-			depart_requested.emit()
+			depart_requested.emit(ids[_index])
 		else:
 			return
 	get_viewport().set_input_as_handled()
@@ -76,7 +81,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
-	var party := GameState.party_ids()
+	var party: Array = GameState.recruited
 	var id: String = party[_hero_index]
 	var data: Dictionary = GameData.combatants()["heroes"][id]
 	var progress := GameState.hero_progress(id)
@@ -87,6 +92,9 @@ func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
 		_hero_index = (_hero_index + (1 if key.physical_keycode == KEY_E else party.size() - 1)) % party.size()
 		_skill_index = 0
 		_note = ""
+	elif pressed and key.physical_keycode == KEY_T:
+		_note = GameState.toggle_party(id)
+		party_changed.emit()
 	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 		_column = 1 - _column
 	elif up or down:
@@ -164,17 +172,18 @@ func _draw_shop(font: Font) -> void:
 
 func _draw_ring(font: Font) -> void:
 	_text(font, Vector2(56, 56), "Anello delle fate", 18, Palette.MIELE)
-	var party := GameState.party_ids()
+	var party: Array = GameState.recruited
 	var id: String = party[_hero_index]
 	var data: Dictionary = GameData.combatants()["heroes"][id]
 	var progress := GameState.hero_progress(id)
 	var level := int(progress["level"])
 	for i in party.size():
 		var name: String = GameData.combatants()["heroes"][party[i]]["name"]
-		var x := 260 + i * 110
+		var x := 214 + i * 96
 		if i == _hero_index:
-			draw_rect(Rect2(x - 6, 40, 100, 22), Palette.PRUGNA)
-		_text(font, Vector2(x, 56), name, 14, Palette.AVENA)
+			draw_rect(Rect2(x - 4, 40, 92, 22), Palette.PRUGNA)
+		var in_party: bool = party[i] in GameState.party_ids()
+		_text(font, Vector2(x, 56), ("● " if in_party else "○ ") + name, 11 if name.length() > 10 else 13, Palette.AVENA if in_party else Palette.TOPINA)
 	_text(font, Vector2(56, 82), "Livello %d   ·   esperienza %d/%d" % [level, int(progress["xp"]), Progression.xp_to_next(level)], 13, Palette.LILLA_GRIGIO)
 	_text(font, Vector2(56, 100), "Punti Nutrienti: %d" % int(progress["nutrienti"]), 13, Palette.ROSA_PALLIDO if int(progress["nutrienti"]) > 0 else Palette.TOPINA)
 	# statistiche
@@ -221,23 +230,40 @@ func _draw_ring(font: Font) -> void:
 			"cappello": "Difesa: riduce i colpi ricevuti.", "spora": "Danno delle abilità di spore; rinforza veleno, cure, difese e rallentamenti.",
 			"ifa": "Velocità: più è alta, più spesso tocca a te."}[Progression.STATS[_index]]
 	draw_multiline_string(font, Vector2(56, 276), desc, HORIZONTAL_ALIGNMENT_LEFT, 530, 12, -1, Palette.LILLA_GRIGIO)
-	_text(font, Vector2(56, 322), "Q/E: eroe   Sinistra/destra: colonna   Invio: spendi o equipaggia   R: ridistribuisci   Esc: esci", 10, Palette.TOPINA)
+	_text(font, Vector2(56, 322), "Q/E: eroe   T: in squadra (max %d)   Sinistra/destra: colonna   Invio: spendi o equipaggia   R: ridistribuisci   Esc: esci" % int(GameData.combatants().get("max_squadra", 3)), 9, Palette.TOPINA)
 
 
 func _draw_depart(font: Font) -> void:
-	var dungeon: Dictionary = GameData.dungeons()["lettiera"]
-	_text(font, Vector2(56, 60), dungeon["name"], 20, Palette.MIELE)
+	_text(font, Vector2(56, 56), "Spedizioni", 18, Palette.MIELE)
+	var ids := GameState.available_dungeons()
+	_index = clampi(_index, 0, ids.size() - 1)
+	for i in ids.size():
+		var d: Dictionary = GameData.dungeons()[ids[i]]
+		var y := 74 + i * 30
+		if i == _index:
+			draw_rect(Rect2(50, y - 2, 200, 26), Palette.PRUGNA)
+		_text(font, Vector2(58, y + 16), d["name"], 14, Palette.AVENA)
+		if GameState.completed.has(ids[i]):
+			_text(font, Vector2(214, y + 16), "✓", 13, Palette.GERMOGLIO)
+	var locked := GameData.dungeon_ids().size() - ids.size()
+	if locked > 0:
+		_text(font, Vector2(58, 74 + ids.size() * 30 + 16), "%d ancora nascost%s..." % [locked, "o" if locked == 1 else "i"], 11, Palette.TOPINA)
+	var dungeon: Dictionary = GameData.dungeons()[ids[_index]]
+	draw_rect(Rect2(262, 70, 2, 200), Palette.PRUGNA)
+	draw_multiline_string(font, Vector2(278, 88), String(dungeon.get("descrizione", "")), HORIZONTAL_ALIGNMENT_LEFT, 300, 13, -1, Palette.AVENA)
+	var names := PackedStringArray(dungeon["nemici"].keys().map(func(e: String) -> String: return GameData.combatants()["enemies"][e]["name"]))
 	var lines := [
-		"%d piani. Nemici dal livello %d al %d." % [int(dungeon["piani"]), Progression.enemy_level(dungeon, 1), Progression.enemy_level(dungeon, int(dungeon["piani"]))],
-		"Ci vivono: %s." % ", ".join(PackedStringArray(dungeon["nemici"].keys().map(func(e: String) -> String: return GameData.combatants()["enemies"][e]["name"]))),
-		"In fondo all'ultimo piano c'è un premio di %d ghiande." % int(dungeon["premio"]),
-		"Se la squadra si ritira perdi metà delle ghiande trovate e metà dello zaino.",
-		"Un Seme di ritorno ti riporta qui con tutto lo zaino.",
+		"%d piani · nemici dal livello %d al %d" % [int(dungeon["piani"]), Progression.enemy_level(dungeon, 1), Progression.enemy_level(dungeon, int(dungeon["piani"]))],
+		"Ci vivono: %s." % ", ".join(names),
+		"Premio in fondo: %d ghiande." % int(dungeon["premio"]),
+		"Squadra: %s." % ", ".join(PackedStringArray(GameState.party_ids().map(func(h: String) -> String: return GameData.combatants()["heroes"][h]["name"]))),
 	]
-	for i in lines.size():
-		_text(font, Vector2(56, 100 + i * 24), lines[i], 13, Palette.LILLA_GRIGIO)
-	_text(font, Vector2(56, 230), "Partire?", 16, Palette.AVENA)
-	_text(font, Vector2(56, 318), "Invio: parti   Esc: resta al villaggio", 11, Palette.TOPINA)
+	var y := 150
+	for line in lines:
+		draw_multiline_string(font, Vector2(278, y), line, HORIZONTAL_ALIGNMENT_LEFT, 300, 12, -1, Palette.LILLA_GRIGIO)
+		y += 34 if font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > 300 else 20
+	_text(font, Vector2(56, 300), "Se la squadra si ritira perdi metà delle ghiande trovate e metà dello zaino.", 11, Palette.TOPINA)
+	_text(font, Vector2(56, 318), "Su/giù: scegli   Invio: parti   Esc: resta al villaggio", 11, Palette.TOPINA)
 
 
 func _text(font: Font, pos: Vector2, text: String, size: int, color: Color) -> void:
