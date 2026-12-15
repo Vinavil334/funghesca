@@ -10,6 +10,8 @@ extends Control
 
 signal finished(outcome: String, xp: int)
 signal _choice_made(move: Dictionary)
+## Invio premuto mentre si legge (azione nemica, fine battaglia, riepilogo).
+signal _confirmed
 
 const SPRITE := 24
 const SCALE := 3
@@ -47,7 +49,12 @@ var effects: Array[Dictionary] = []
 var squash := {}
 var fireflies: Array[Dictionary] = []
 var log_lines: Array[String] = []
-var mode := "wait" # wait, root, skills, items, target, end
+var mode := "wait" # wait, root, skills, items, target, read, end, summary, swap
+## Riepilogo di fine battaglia (livelli, abilità imparate) e abilità da scambiare.
+var summary_lines: Array[String] = []
+var swap_hero := ""
+var swap_skill := ""
+var swap_index := 0
 var current: Combatant
 var root_index := 0
 var list_index := 0
@@ -152,6 +159,8 @@ func _run() -> void:
 			var m := state.choose_enemy_move(current)
 			move = {"kind": "action", "id": m["action"], "target": m["target"]}
 		await _play(move)
+		if current.side == Combatant.Side.ENEMIES:
+			await _confirm()
 	current = null
 	mode = "end"
 	var outcome := state.outcome()
@@ -159,8 +168,50 @@ func _run() -> void:
 	if outcome == "win":
 		_say("Avete guadagnato %d punti esperienza e %d ghiande." % [state.total_xp(), state.total_ghiande()])
 		_burst(Vector2(320, 150), [Palette.LUCCIOLA, Palette.MIELE, Palette.PANNA], 40, 160.0)
-	await get_tree().create_timer(1.8).timeout
+	await get_tree().create_timer(0.8).timeout
+	await _confirm("end")
 	finished.emit(outcome, state.total_xp() if outcome == "win" else 0)
+
+
+## Aspetta Invio prima di andare avanti, così si legge cosa è successo (non nelle registrazioni).
+func _confirm(read_mode := "read") -> void:
+	if autoplay:
+		await get_tree().create_timer(0.5).timeout
+		return
+	mode = read_mode
+	await _confirmed
+	mode = "wait" if read_mode == "read" else read_mode
+
+
+## Dopo la vittoria: riepilogo (livelli, abilità imparate) e, per ogni abilità nuova che non
+## ci sta, la scelta di quale vecchia togliere. `swaps` sono coppie [eroe, abilità].
+func show_summary(lines: Array[String], swaps: Array) -> void:
+	banner = ""
+	if lines.is_empty() and swaps.is_empty():
+		return
+	summary_lines = lines
+	await _confirm("summary")
+	for pair in swaps:
+		swap_hero = pair[0]
+		swap_skill = pair[1]
+		swap_index = 0
+		if autoplay:
+			continue
+		mode = "swap"
+		await _confirmed
+		var options := _swap_options()
+		if swap_index < options.size() - 1:
+			var data: Dictionary = GameData.combatants()["heroes"][swap_hero]
+			Progression.replace_equip(data, GameState.hero_progress(swap_hero), options[swap_index], swap_skill)
+	mode = "end"
+
+
+## Le abilità equipaggiate dell'eroe, più "tieni quelle che ho" in fondo.
+func _swap_options() -> Array[String]:
+	var data: Dictionary = GameData.combatants()["heroes"][swap_hero]
+	var options := Progression.equipped(data, GameState.hero_progress(swap_hero))
+	options.append("")
+	return options
 
 
 func _hero_choice() -> Dictionary:
@@ -467,13 +518,26 @@ func _spore_cloud(actor: Combatant, events: Array[Dictionary]) -> void:
 # ------------------------------------------------------------------ input
 
 func _unhandled_input(event: InputEvent) -> void:
-	if mode in ["wait", "end"]:
+	if mode == "wait":
 		return
 	var up := event.is_action_pressed("ui_up")
 	var down := event.is_action_pressed("ui_down")
 	var accept := event.is_action_pressed("ui_accept")
 	var cancel := event.is_action_pressed("ui_cancel")
 	match mode:
+		"read", "end", "summary":
+			if accept:
+				_confirmed.emit()
+			else:
+				return
+		"swap":
+			var n := _swap_options().size()
+			if up or down:
+				swap_index = (swap_index + (1 if down else -1) + n) % n
+			elif accept:
+				_confirmed.emit()
+			else:
+				return
 		"root":
 			if up or down:
 				root_index = (root_index + (1 if down else -1) + ROOT_COMMANDS.size()) % ROOT_COMMANDS.size()
@@ -602,11 +666,48 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 129, 640, 1), Palette.MIELE)
 		draw_rect(Rect2(0, 172, 640, 1), Palette.MIELE)
 		UiFont.draw(self, Vector2(0, 164), banner, 32, Palette.MIELE, HORIZONTAL_ALIGNMENT_CENTER, 640)
+	if mode in ["read", "end"]:
+		var blink_color := Palette.MIELE
+		blink_color.a = 0.5 + 0.5 * sin(_time * 6.0)
+		UiDraw.arrow(self, Vector2(620, 348), Vector2i.DOWN, blink_color)
+	if mode == "summary":
+		_draw_summary()
+	elif mode == "swap":
+		_draw_swap()
 	if intro > 0.0:
 		# tendine che si aprono all'inizio dello scontro
 		for i in 12:
 			var h := 30.0 * intro
 			draw_rect(Rect2(0, i * 30 + (30 - h) / 2, 640, h), Palette.INCHIOSTRO_PROFONDO)
+
+
+func _draw_summary() -> void:
+	UiDraw.veil(self, 0.5)
+	var h := 60 + summary_lines.size() * 18
+	var r := Rect2(150, roundf(160 - h / 2.0), 340, h)
+	UiDraw.panel(self, r, "Fine battaglia")
+	for i in summary_lines.size():
+		UiFont.draw(self, Vector2(r.position.x + 20, r.position.y + 34 + i * 18), summary_lines[i], 13, Palette.AVENA)
+	UiDraw.hints(self, Vector2(r.position.x + 20, r.end.y - 10), [["Invio", "continua"]])
+
+
+func _draw_swap() -> void:
+	UiDraw.veil(self, 0.5)
+	var data: Dictionary = GameData.combatants()["heroes"][swap_hero]
+	var options := _swap_options()
+	var r := Rect2(120, 60, 400, 230)
+	UiDraw.panel(self, r, "Abilità nuova")
+	var new_action: Dictionary = GameData.actions()[swap_skill]
+	UiFont.draw(self, Vector2(r.position.x + 20, r.position.y + 34), "%s ha imparato %s, ma porta già %d abilità." % [data["name"], new_action["name"], Progression.MAX_EQUIPPED], 13, Palette.MIELE)
+	UiFont.draw_multiline(self, Vector2(r.position.x + 20, r.position.y + 52), new_action["desc"], 360, 11, Palette.LILLA_GRIGIO, 2)
+	UiFont.draw(self, Vector2(r.position.x + 20, r.position.y + 90), "Al posto di quale?", 13, Palette.AVENA)
+	for i in options.size():
+		var y := r.position.y + 98 + i * 20
+		if i == swap_index:
+			UiDraw.selection(self, Rect2(r.position.x + 16, y, 368, 18), _time)
+		var label := "Nessuna: tengo quelle che ho (si cambia all'Anello)" if options[i] == "" else String(GameData.actions()[options[i]]["name"])
+		UiFont.draw(self, Vector2(r.position.x + 28, y + 14), label, 13, Palette.AVENA if i == swap_index else Palette.LILLA_GRIGIO)
+	UiDraw.hints(self, Vector2(r.position.x + 20, r.end.y - 10), [["↑/↓", "scegli"], ["Invio", "conferma"]])
 
 
 func _draw_background() -> void:
@@ -741,20 +842,25 @@ func _draw_combatant(c: Combatant, font: Font) -> void:
 		draw_rect(Rect2(tag_x, positions[c].y + 4, 40, 12), Palette.CORTECCIA)
 		_text(font, Vector2(tag_x + 4, positions[c].y + 14), "Riparo", 10, Palette.PANNA)
 	# nome e barre
-	var bx: float = positions[c].x - 34
+	# gli eroi hanno anche la linfa: riga un po' più larga
+	var bar_w := 80.0 if c.side == Combatant.Side.HEROES else 68.0
+	var bx: float = positions[c].x - bar_w / 2.0
 	# nomi lunghi più piccoli, per non invadere il vicino; il livello va sulla riga dei PV
-	var name_size := 12 if UiFont.width(c.name, 12) <= 80 else 10
+	var name_size := 12 if UiFont.width(c.name, 12) <= 56 else 10
 	_text(font, Vector2(bx, positions[c].y + 28), c.name, name_size, Palette.MIELE if c.rank != "" else Palette.AVENA)
-	_text(font, Vector2(bx + 48, positions[c].y + 49), "Lv%d" % c.level, 10, Palette.MIELE, HORIZONTAL_ALIGNMENT_RIGHT, 30)
+	_text(font, Vector2(bx + UiFont.width(c.name, name_size) + 4, positions[c].y + 28), "Lv%d" % c.level, 10, Palette.MIELE)
 	var ratio := float(c.hp) / c.max_hp
 	var shown_ratio: float = hp_shown[c] / c.max_hp
-	_draw_bar(Rect2(bx, positions[c].y + 33, 68, 5), ratio, shown_ratio, Palette.GERMOGLIO if c.hp * 3 > c.max_hp else Palette.CORALLO)
+	_draw_bar(Rect2(bx, positions[c].y + 31, bar_w, 4), ratio, shown_ratio, Palette.GERMOGLIO if c.hp * 3 > c.max_hp else Palette.CORALLO)
+	var heroes_bar := c.side == Combatant.Side.HEROES and c.max_linfa > 0
+	if heroes_bar:
+		var lr := float(c.linfa) / c.max_linfa
+		_draw_bar(Rect2(bx, positions[c].y + 36, bar_w, 3), lr, lr, Palette.RUGIADA)
 	# con tre cifre il prefisso "PV" non ci sta accanto al livello
 	var hp_text := ("%d/%d" if c.max_hp >= 100 else "PV %d/%d") % [c.hp, c.max_hp]
-	_text(font, Vector2(bx, positions[c].y + 49), hp_text, 11, Palette.LILLA_GRIGIO)
-	if c.side == Combatant.Side.HEROES and c.max_linfa > 0:
-		var lr := float(c.linfa) / c.max_linfa
-		_draw_bar(Rect2(bx, positions[c].y + 53, 68, 3), lr, lr, Palette.RUGIADA)
+	_text(font, Vector2(bx, positions[c].y + 50), hp_text, 11, Palette.LILLA_GRIGIO)
+	if heroes_bar:
+		_text(font, Vector2(bx, positions[c].y + 50), "L %d" % c.linfa, 11, Palette.RUGIADA, HORIZONTAL_ALIGNMENT_RIGHT, bar_w)
 
 
 func _draw_bottom_panel(font: Font) -> void:

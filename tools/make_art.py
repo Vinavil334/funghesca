@@ -1296,6 +1296,93 @@ def mycelium_node():
     return add_outline(img)
 
 
+def fairy_ring():
+    """Anello delle fate, il cuore del villaggio: un cerchio d'erba scura con dodici funghetti
+    di grandezze diverse (i davanti più grandi), una pietra con la runa del Micelio al centro e
+    qualche fiore. 120x120 (5x5 caselle), centrato sulla casella dell'Anello."""
+    W = 120
+    cx, cy = 60, 62
+    rnd = random.Random(77)
+    img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    # prato fitto dentro il cerchio, bordo sfumato a ciuffi
+    for y in range(W):
+        for x in range(W):
+            d = math.hypot((x - cx) / 1.0, (y - cy) / 0.82)
+            if d < 50 + rnd.random() * 4:
+                c = "muschio"
+                if 40 < d < 47:
+                    c = "muschio_scuro"  # l'anello d'erba scura dove crescono i funghi
+                elif d < 18:
+                    c = "felce" if rnd.random() < 0.3 else "muschio"
+                elif rnd.random() < 0.12:
+                    c = "felce"
+                elif rnd.random() < 0.05:
+                    c = "muschio_scuro"
+                img.putpixel((x, y), C[c])
+    # fili d'erba
+    for _ in range(70):
+        a = rnd.random() * math.tau
+        r = rnd.random() * 48
+        x, y = int(cx + math.cos(a) * r), int(cy + math.sin(a) * r * 0.82)
+        for k in range(rnd.randrange(2, 4)):
+            px(img, x, y - k, "germoglio" if k == 0 else "felce")
+    # fiorellini
+    for _ in range(9):
+        a = rnd.random() * math.tau
+        r = 22 + rnd.random() * 14
+        x, y = int(cx + math.cos(a) * r), int(cy + math.sin(a) * r * 0.82)
+        col = rnd.choice(["panna", "rosa_pallido", "lucciola"])
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            px(img, x + dx, y + dy, col)
+        px(img, x, y, "miele")
+    base = img
+    img = Image.new("RGBA", (W, W), (0, 0, 0, 0))  # pietra e funghi, con il contorno
+    # pietra al centro con la runa
+    for y in range(-5, 6):
+        for x in range(-9, 10):
+            if (x / 9.5) ** 2 + (y / 5.5) ** 2 <= 1:
+                c = "topina"
+                if y <= -3:
+                    c = "lilla_grigio"
+                elif y >= 3:
+                    c = "prugna_chiara"
+                px(img, cx + x, cy + y, c)
+    for x, y in ((-4, 0), (-3, -1), (-2, 0), (-1, 1), (0, 0), (1, -1), (2, 0), (3, 1), (4, 0), (0, -2), (0, 2)):
+        px(img, cx + x, cy + y, "lichene")
+    # funghetti sull'anello, dal fondo al davanti
+    caps = []
+    for k in range(12):
+        a = math.tau * k / 12 + 0.13
+        x, y = cx + math.cos(a) * 43, cy + math.sin(a) * 43 * 0.82
+        size = 3 + int((math.sin(a) + 1) * 1.6) + (k % 3 == 0)
+        caps.append((y, x, size, k))
+    caps.sort()
+    for y, x, size, k in caps:
+        x, y = int(x), int(y)
+        red = k % 4 != 1
+        cap, shade, dot = ("rosa_canina", "amanita_scura", "panna") if red else ("nocciola", "corteccia", "biglietto")
+        stem_h = size + 1
+        # ombra
+        for dx in range(-size, size + 1):
+            px(img, x + dx, y + 1, "muschio_scuro")
+        # gambo
+        for yy in range(y - stem_h, y + 1):
+            for xx in range(x - max(1, size // 3), x + max(1, size // 3) + 1):
+                px(img, xx, yy, "panna" if xx < x + 1 else "corteccia_chiara")
+        # cappello a cupola
+        top = y - stem_h
+        for yy in range(top - size, top + 2):
+            for xx in range(x - size - 1, x + size + 2):
+                if ((xx - x) / (size + 1.5)) ** 2 + ((yy - top - 1) / (size + 0.5)) ** 2 <= 1 and yy <= top + 1:
+                    px(img, xx, yy, shade if yy >= top or xx > x + size // 2 else cap)
+        px(img, x - size // 2, top - size // 2, dot)
+        if size >= 4:
+            px(img, x + 1, top - size + 1, dot)
+            px(img, x + size // 2 + 1, top - 1, dot)
+        px(img, x - size // 2 - 1, top - size // 2 - 1, "corallo")
+    return Image.alpha_composite(base, add_outline(img))
+
+
 def mushroom_house(cap="rosa_canina", shade="amanita_scura", dots="panna"):
     """Casetta-fungo: tetto a cappello con pois, muro di gambo con porta e finestra tonda. 48x48."""
     W = 48
@@ -1435,6 +1522,7 @@ def main():
     burrow_entrance().save(out / "ingresso.png")
     mycelium_node().save(out / "nodo.png")
     mushroom_house().save(out / "casa.png")
+    fairy_ring().save(out / "anello.png")
     ground = [path_tile(31), path_tile(32), path_tile(33), plaza_tile(34), plaza_tile(35)]
     atlas = Image.new("RGBA", (T * len(ground), T), (0, 0, 0, 0))
     for i, t in enumerate(ground):

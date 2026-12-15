@@ -1,9 +1,15 @@
 class_name DialoguePanel
 extends Control
 ## Riquadro dei dialoghi in basso: ritratto di chi parla, nome e battuta.
-## Invio, Spazio o Esc per andare avanti. Le battute sono coppie [chi parla, testo].
+## Il testo si scrive lettera per lettera (veloce); Invio, Spazio o Esc lo mostrano tutto,
+## poi passano alla battuta dopo. Le battute sono coppie [chi parla, testo].
 
 signal finished
+## Una battuta nuova comincia (serve alle scene: chi deve camminare, cammina).
+signal line_started(index: int)
+
+## Caratteri al secondo.
+const TYPE_SPEED := 60.0
 
 const SIZE := 24
 ## Ritratti di chi non è un eroe della squadra.
@@ -13,6 +19,8 @@ var lines: Array = []
 var index := 0
 var _textures := {}
 var _time := 0.0
+## Caratteri già scritti della battuta corrente.
+var _typed := 0.0
 
 
 func _ready() -> void:
@@ -27,13 +35,21 @@ func play(new_lines: Array) -> void:
 		return
 	lines = new_lines
 	index = 0
+	_typed = 0.0
 	visible = true
+	line_started.emit(0)
 	queue_redraw()
+
+
+## Vero se la battuta corrente è scritta tutta.
+func line_complete() -> bool:
+	return index >= lines.size() or _typed >= String(lines[index][1]).length()
 
 
 func _process(delta: float) -> void:
 	if visible:
 		_time += delta
+		_typed += delta * TYPE_SPEED
 		queue_redraw()
 
 
@@ -45,11 +61,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Invio: se la battuta si sta ancora scrivendo la mostra tutta, altrimenti passa alla dopo.
 func next() -> void:
+	if not line_complete():
+		_typed = String(lines[index][1]).length()
+		queue_redraw()
+		return
 	index += 1
+	_typed = 0.0
 	if index >= lines.size():
 		visible = false
 		finished.emit()
+	else:
+		line_started.emit(index)
 	queue_redraw()
 
 
@@ -82,7 +106,9 @@ func _draw() -> void:
 		var bob := roundf(sin(_time * 4.0))
 		draw_texture_rect_region(tex, Rect2(frame.position + Vector2(1, 1 + bob), Vector2(SIZE, SIZE) * 3), Rect2(0, 0, SIZE, SIZE))
 	UiDraw.title_tab(self, Vector2(108, 240), speaker)
-	UiFont.draw_multiline(self, Vector2(116, 286), text, 494, 17, Palette.AVENA)
+	UiFont.draw_typed(self, Vector2(116, 286), text, 494, 17, Palette.AVENA, int(_typed))
+	if not line_complete():
+		return
 	var blink := Palette.LILLA_GRIGIO
 	blink.a = 0.5 + 0.5 * sin(_time * 6.0)
 	if index < lines.size() - 1:

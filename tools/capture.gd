@@ -109,10 +109,12 @@ func _run_village() -> void:
 		await _capture()
 	# la storia in attesa: si legge una battuta ogni mezzo secondo circa
 	var dialogue: Control = village.get("dialogue")
-	while dialogue.visible:
+	# la scena: chi arriva cammina, poi si parla (Invio ogni mezzo secondo circa)
+	while dialogue.visible or village.get("moving"):
 		for i in 26:
 			await _capture()
-		dialogue.call("next")
+		if dialogue.visible:
+			dialogue.call("next")
 		await process_frame
 	for i in 30:
 		await _capture()

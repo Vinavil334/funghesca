@@ -35,6 +35,12 @@ var story_pending: Array = []
 ## Missioni del Nodo del Micelio (vedi Missions) e abitanti arrivati al villaggio grazie a loro.
 var missions: Dictionary = {}
 var villagers: Array = []
+## Chiacchierate con ogni abitante, per variare le battute (non si salvano).
+var _talks := {}
+var _last_newest := {}
+## Abilità appena imparate che non sono entrate in battaglia (posti pieni): [eroe, abilità].
+## Le riempie `reward`; la schermata di fine battaglia chiede se scambiarle con una vecchia.
+var last_swaps: Array = []
 ## Falso nelle registrazioni di prova (tools/capture.gd): non toccano il salvataggio vero.
 var autosave := true
 
@@ -235,11 +241,31 @@ func present_villagers() -> Array[String]:
 
 ## La battuta attuale di un abitante: l'ultima la cui condizione è vera.
 func villager_line(id: String) -> String:
-	var line := ""
+	var pool := villager_lines(id)
+	if pool.is_empty():
+		return ""
+	var count := int(_talks.get(id, 0))
+	_talks[id] = count + 1
+	return pool[count % pool.size()]
+
+
+## Le battute di un abitante adesso valide, dalle più nuove alle più vecchie.
+## Se c'è una battuta nuova, la prossima chiacchierata ricomincia da lì.
+func villager_lines(id: String) -> Array[String]:
+	var pool: Array[String] = []
 	for b in GameData.villagers()[id]["battute"]:
-		if condition_met(String(b["quando"])):
-			line = String(b["testo"])
-	return line
+		if not condition_met(String(b["quando"])):
+			continue
+		var texts: Array = b["testo"] if b["testo"] is Array else [b["testo"]]
+		var fresh: Array[String] = []
+		for t in texts:
+			fresh.append(String(t))
+		fresh.append_array(pool)
+		pool = fresh
+	if not pool.is_empty() and _last_newest.get(id, "") != pool[0]:
+		_last_newest[id] = pool[0]
+		_talks[id] = 0
+	return pool
 
 
 ## Missioni: eventi dal dungeon. Restituiscono i titoli delle missioni appena compiute.
@@ -349,6 +375,7 @@ func reward(xp: int, acorns: int) -> Array[String]:
 	ghiande += acorns
 	expedition_ghiande += acorns
 	var messages: Array[String] = []
+	last_swaps.clear()
 	var data := GameData.combatants()
 	var actions := GameData.actions()
 	for id in recruited:
@@ -362,8 +389,11 @@ func reward(xp: int, acorns: int) -> Array[String]:
 		messages.append("%s sale al livello %d!" % [hero["name"], progress["level"]])
 		var learned := Progression.newly_learned(hero, before, int(progress["level"]))
 		Progression.auto_equip(hero, progress, learned)
+		var now := Progression.equipped(hero, progress)
 		for a in learned:
 			messages.append("%s impara %s!" % [hero["name"], actions[a]["name"]])
+			if not a in now:
+				last_swaps.append([id, a])
 	return messages
 
 

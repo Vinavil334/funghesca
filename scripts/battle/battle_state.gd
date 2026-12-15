@@ -19,6 +19,12 @@ var turn_count := 0
 var spore := 0
 ## Zaino della squadra: id oggetto -> quantità. Condiviso con GameState: lo modifichiamo direttamente.
 var inventory: Dictionary = {}
+## Minaccia di ogni eroe agli occhi dei nemici: danni fatti e cure date in questa battaglia.
+var threat: Dictionary = {}
+## Quanta parte del Cappello (difesa) del bersaglio si toglie da ogni colpo.
+const DEFENSE_SHARE := 0.6
+## Chi ha colpito per ultimo ogni nemico (il nemico tende a rispondergli).
+var last_hit_by: Dictionary = {}
 
 
 func _init(heroes: Array[Combatant], enemies: Array[Combatant], seed_value: int, action_data: Dictionary = {}, item_data: Dictionary = {}) -> void:
@@ -49,7 +55,17 @@ static func with_party(heroes: Array[Combatant], enemy_ids: Array, seed_value: i
 	var enemies: Array[Combatant] = []
 	for i in enemy_ids.size():
 		var lv := enemy_level + (leader_bonus if i == 0 else 0)
-		enemies.append(Combatant.from_data(enemy_ids[i], data["enemies"][enemy_ids[i]], Combatant.Side.ENEMIES, {"level": lv}))
+		var foe := Combatant.from_data(enemy_ids[i], data["enemies"][enemy_ids[i]], Combatant.Side.ENEMIES, {"level": lv})
+		# difficoltà generale dei nemici (combatants.json, "nemici"): moltiplica vita, forza e spora;
+		# entra piano piano, del tutto dal livello "pieno_dal_livello" (la Lettiera resta gentile)
+		var tuning: Dictionary = data.get("nemici", {})
+		var ramp := clampf(float(lv) / float(tuning.get("pieno_dal_livello", 1)), 0.0, 1.0)
+		var scale := func(stat: String) -> float: return 1.0 + (float(tuning.get(stat, 1.0)) - 1.0) * ramp
+		foe.max_hp = roundi(foe.max_hp * scale.call("vigore"))
+		foe.hp = foe.max_hp
+		foe.forza = roundi(foe.forza * scale.call("forza"))
+		foe.spora = roundi(foe.spora * scale.call("spora"))
+		enemies.append(foe)
 	return BattleState.new(heroes, enemies, seed_value)
 
 
@@ -187,7 +203,23 @@ func perform(actor: Combatant, action_id: String, target: Combatant) -> Array[Di
 	if actor.side == Combatant.Side.HEROES and action.has("spore_gain"):
 		spore = mini(MAX_SPORE, spore + int(action["spore_gain"]))
 	actor.wait += actor.delay_for(float(action["costo"]))
+	_note_threat(actor, events)
 	return events
+
+
+## Tiene il conto di chi fa male ai nemici (o cura gli amici): i nemici se ne ricordano.
+func _note_threat(actor: Combatant, events: Array[Dictionary]) -> void:
+	if actor.side != Combatant.Side.HEROES:
+		return
+	for e in events:
+		if not e.has("target") or not e.has("amount"):
+			continue
+		var t: Combatant = e["target"]
+		if e["type"] == "damage" and t.side == Combatant.Side.ENEMIES:
+			threat[actor] = int(threat.get(actor, 0)) + int(e["amount"])
+			last_hit_by[t] = actor
+		elif e["type"] == "heal" and t.side == Combatant.Side.HEROES:
+			threat[actor] = int(threat.get(actor, 0)) + int(e["amount"]) / 2
 
 
 ## Usa un oggetto dello zaino. Consuma l'oggetto e un turno corto.
@@ -215,16 +247,13 @@ static func apply_item_outside(item: Dictionary, target: Combatant) -> Array[Dic
 ## Scelta dei nemici:
 ## - chi ha una mossa che lo cura la usa quando è sotto metà vita;
 ## - le mosse di veleno cercano un bersaglio non ancora avvelenato, i potenziamenti chi non li ha;
-## - se un eroe ha "esca", i colpi singoli vanno su di lui; altrimenti sull'eroe con meno vita;
+## - se un eroe ha "esca", i colpi singoli vanno su di lui; altrimenti il bersaglio si sceglie
+##   a caso, pesato: chi fa più danni (o cura di più), chi ha appena colpito questo nemico e chi
+##   è quasi a terra attirano di più, ma nessuno viene ignorato (vedi `pick_target`);
 ## - a volte (35%, i guardiani di più) usano una mossa speciale invece di Attacca.
 func choose_enemy_move(actor: Combatant) -> Dictionary:
 	var heroes := alive(opponents_of(actor))
-	heroes.sort_custom(func(a: Combatant, b: Combatant) -> bool: return a.hp < b.hp)
-	var target: Combatant = heroes[0]
-	for h in heroes:
-		if h.statuses.has("esca"):
-			target = h
-			break
+	var target := pick_target(actor, heroes)
 	var options: Array[String] = []
 	for id in actor.action_ids:
 		if id == "attacca" or not can_use(actor, id):
@@ -256,6 +285,36 @@ func choose_enemy_move(actor: Combatant) -> Dictionary:
 	return {"action": action_id, "target": target}
 
 
+## Bersaglio di un nemico tra gli eroi in piedi. Chi ha "esca" attira tutti i colpi singoli.
+func pick_target(actor: Combatant, heroes: Array[Combatant]) -> Combatant:
+	for h in heroes:
+		if h.statuses.has("esca"):
+			return h
+	var total_threat := 0
+	for h in heroes:
+		total_threat += int(threat.get(h, 0))
+	var weights: Array[float] = []
+	var sum := 0.0
+	for h in heroes:
+		var w := 1.0
+		if total_threat > 0:
+			w += 2.5 * float(threat.get(h, 0)) / total_threat
+		if last_hit_by.get(actor) == h:
+			w += 0.8
+		if h.hp * 3 < h.max_hp:
+			w += 1.5  # quasi a terra: va finito
+		if h.guarding:
+			w *= 0.5  # chi è al riparo non conviene
+		weights.append(w)
+		sum += w
+	var roll := rng.randf() * sum
+	for i in heroes.size():
+		roll -= weights[i]
+		if roll <= 0.0:
+			return heroes[i]
+	return heroes[heroes.size() - 1]
+
+
 func total_ghiande() -> int:
 	var total := 0
 	for c in combatants:
@@ -285,7 +344,7 @@ func _resolve_targets(actor: Combatant, kind: String, target: Combatant) -> Arra
 
 
 func _hit(actor: Combatant, target: Combatant, power: float, scale: String = "forza") -> Array[Dictionary]:
-	var raw := actor.attack_stat(scale) * power * rng.randf_range(0.85, 1.15) - target.defense() * 0.5
+	var raw := actor.attack_stat(scale) * power * rng.randf_range(0.85, 1.15) - target.defense() * DEFENSE_SHARE
 	var damage := maxi(1, roundi(raw))
 	if target.guarding:
 		damage = maxi(1, damage / 2)

@@ -70,3 +70,35 @@ static func draw(ci: CanvasItem, pos: Vector2, s: String, size: int, color: Colo
 static func draw_multiline(ci: CanvasItem, pos: Vector2, s: String, w: float, size: int, color: Color, max_lines := -1) -> void:
 	var f: Array = pick(size)
 	ci.draw_multiline_string(f[0], pos.round(), s, HORIZONTAL_ALIGNMENT_LEFT, w, f[1], max_lines, color)
+
+
+## Divide il testo in righe larghe al massimo `w` (a capo tra le parole).
+static func wrap_lines(s: String, w: float, size: int) -> PackedStringArray:
+	var lines := PackedStringArray()
+	for paragraph in s.split("\n"):
+		var line := ""
+		for word in paragraph.split(" ", false):
+			var attempt := word if line == "" else line + " " + word
+			if line != "" and width(attempt, size) > w:
+				lines.append(line)
+				line = word
+			else:
+				line = attempt
+		lines.append(line)
+	return lines
+
+
+## Come draw_multiline, ma mostra solo i primi `count` caratteri: le righe sono già quelle
+## finali, così le parole non saltano a capo mentre si scrivono.
+static func draw_typed(ci: CanvasItem, pos: Vector2, s: String, w: float, size: int, color: Color, count: int) -> void:
+	var f: Array = pick(size)
+	var font: Font = f[0]
+	var line_h := font.get_height(f[1])
+	var left := count
+	var y := 0.0
+	for line in wrap_lines(s, w, size):
+		if left <= 0:
+			break
+		ci.draw_string(font, (pos + Vector2(0, y)).round(), line.substr(0, left), HORIZONTAL_ALIGNMENT_LEFT, -1, f[1], color)
+		left -= line.length() + 1
+		y += line_h

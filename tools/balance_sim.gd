@@ -7,13 +7,23 @@ extends SceneTree
 ## L'argomento è il numero di campagne simulate; dopo si può aggiungere salta=grotta,... per
 ## lasciare fuori i dungeon facoltativi e vedere la campagna principale da sola. Stampa, per ogni dungeon, i tentativi medi,
 ## quante volte cade ogni guardiano al primo incontro e il livello medio della squadra alla fine.
+## Con punti=forza (o un'altra statistica) tutti i Nutrienti vanno lì: è il giocatore che fa
+## "min-maxing", e serve a controllare che puntare tutto su una statistica non rompa il gioco.
+## Con "bravo" gli eroi scelgono le mosse come un giocatore esperto.
 
 const MAX_TRIES := 8
 
 var rng := RandomNumberGenerator.new()
+## Dove vanno i Nutrienti: "" = a caso, altrimenti tutti su quella statistica.
+var all_in := ""
+## Con "bravo" gli eroi giocano come un giocatore esperto: curano in tempo e usano la mossa che
+## fa più danni sul nemico più debole.
+var smart := false
 
 
 func hero_move(state: BattleState, hero: Combatant) -> Dictionary:
+	if smart:
+		return smart_move(state, hero)
 	var foes := state.alive(Combatant.Side.ENEMIES)
 	var allies := state.alive(Combatant.Side.HEROES)
 	var weakest := allies[0]
@@ -46,6 +56,45 @@ func hero_move(state: BattleState, hero: Combatant) -> Dictionary:
 	if not others.is_empty() and rng.randf() < 0.6:
 		return _move(state, hero, others[rng.randi_range(0, others.size() - 1)], foes, weakest)
 	return {"kind": "action", "id": "attacca", "target": foes[0]}
+
+
+## Il giocatore esperto: cura chi è sotto il 40%, altrimenti la mossa con più danno atteso
+## (contando i colpi e i bersagli multipli) sul nemico con meno vita.
+func smart_move(state: BattleState, hero: Combatant) -> Dictionary:
+	var foes := state.alive(Combatant.Side.ENEMIES)
+	var allies := state.alive(Combatant.Side.HEROES)
+	var weakest := allies[0]
+	for a in allies:
+		if a.hp * weakest.max_hp < weakest.hp * a.max_hp:
+			weakest = a
+	var low_foe := foes[0]
+	for f in foes:
+		if f.hp < low_foe.hp:
+			low_foe = f
+	if weakest.hp * 5 < weakest.max_hp * 2:
+		for id in hero.action_ids:
+			if state.can_use(hero, id) and state.actions[id].get("effetti", {}).has("cura"):
+				return _move(state, hero, id, foes, weakest)
+		if int(state.inventory.get("rugiada", 0)) > 0:
+			return {"kind": "item", "id": "rugiada", "target": weakest}
+	var best := "attacca"
+	var best_value := 0.0
+	for id in hero.action_ids + ["attacca"]:
+		if not state.can_use(hero, id):
+			continue
+		var action: Dictionary = state.actions[id]
+		var power := float(action.get("potenza", 0.0))
+		if power <= 0.0:
+			continue
+		var value := hero.attack_stat(String(action.get("scala", "forza"))) * power * int(action.get("colpi", 1))
+		if String(action["bersaglio"]) == "tutti_nemici":
+			value *= foes.size()
+		value /= float(action.get("costo", 1.0))
+		if value > best_value:
+			best_value = value
+			best = id
+	var kind: String = state.actions[best]["bersaglio"]
+	return {"kind": "action", "id": best, "target": low_foe if kind == "nemico" else null}
 
 
 func _move(state: BattleState, hero: Combatant, id: String, foes: Array[Combatant], weakest: Combatant) -> Dictionary:
@@ -134,7 +183,8 @@ func prepare(gs: Node) -> void:
 	for hid in gs.recruited:
 		var pr: Dictionary = gs.hero_progress(hid)
 		while int(pr["nutrienti"]) > 0:
-			Progression.spend_point(pr, ["vigore", "forza", "cappello", "spora", "linfa"][rng.randi_range(0, 4)])
+			var stat: String = all_in if all_in != "" else ["vigore", "forza", "cappello", "spora", "linfa"][rng.randi_range(0, 4)]
+			Progression.spend_point(pr, stat)
 	var price := int(GameData.items()["rugiada"]["prezzo"])
 	while int(gs.inventory.get("rugiada", 0)) < 4 and gs.ghiande >= price:
 		gs.ghiande -= price
@@ -148,6 +198,10 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("salta="):
 			skip = arg.substr(6).split(",")
+		if arg.begins_with("punti="):
+			all_in = arg.substr(6)
+		if arg == "bravo":
+			smart = true
 	var stats := {}
 	var guardians := {}
 	for r in runs:

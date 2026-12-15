@@ -1207,7 +1207,7 @@
 		"gambero_grigio": {
 			"name": "Gambero grigio",
 			"sprite": "res://art/characters/gambero_grigio.png",
-			"vigore": 85,
+			"vigore": 75,
 			"linfa": 26,
 			"forza": 10,
 			"cappello": 8,
@@ -1264,6 +1264,13 @@
 		"linfa_dopo_battaglia": 2,
 		"pv_nuovo_piano": 0.25,
 		"linfa_nuovo_piano": 0.5
+	},
+	"nemici": {
+		"_nota": "Difficoltà generale: moltiplicatori della vita, della forza e della spora di tutti i nemici in battaglia (dopo livello e crescita). Entrano gradualmente: al livello 1 quasi niente, pieni dal livello pieno_dal_livello.",
+		"vigore": 1.4,
+		"forza": 1.2,
+		"spora": 1.1,
+		"pieno_dal_livello": 8
 	},
 	"max_squadra": 3
 }

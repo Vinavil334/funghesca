@@ -58,10 +58,23 @@ static func refund(progress: Dictionary) -> void:
 ## Valore di una statistica: base + crescita per livello + punti Nutrienti.
 ## Per i nemici `progress` è solo {"level": n}.
 static func stat_value(data: Dictionary, progress: Dictionary, stat: String) -> int:
+	var level := int(progress.get("level", 1))
 	var base := int(data.get(stat, 0))
-	var growth := float(data.get("crescita", {}).get(stat, 0)) * (int(progress.get("level", 1)) - 1)
-	var bonus := int(progress.get("bonus", {}).get(stat, 0)) * int(POINT_VALUE[stat])
+	var growth := float(data.get("crescita", {}).get(stat, 0)) * (level - 1)
+	var bonus := int(effective_points(int(progress.get("bonus", {}).get(stat, 0)), level) * int(POINT_VALUE[stat]))
 	return base + int(growth) + bonus
+
+
+## Rendimenti decrescenti contro il "tutto su una statistica": in ogni statistica i punti valgono
+## pieni fino a uno per livello, quelli oltre valgono un terzo. Chi divide i punti tra tre
+## statistiche (3 a livello) li usa tutti pieni.
+const FULL_POINTS_PER_LEVEL := 1
+const EXTRA_POINT_SHARE := 1.0 / 3.0
+
+
+static func effective_points(points: int, level: int) -> float:
+	var full := mini(points, level * FULL_POINTS_PER_LEVEL)
+	return full + (points - full) * EXTRA_POINT_SHARE
 
 
 # ------------------------------------------------------------------ abilità
@@ -117,6 +130,16 @@ static func toggle_equip(data: Dictionary, progress: Dictionary, id: String) -> 
 	current.append(id)
 	progress["equip"] = current
 	return "Equipaggiata."
+
+
+## Mette `new_id` (imparata) al posto di `old_id` (equipaggiata), nella stessa posizione.
+static func replace_equip(data: Dictionary, progress: Dictionary, old_id: String, new_id: String) -> bool:
+	var current := equipped(data, progress)
+	if not old_id in current or new_id in current or not new_id in learned(data, int(progress.get("level", 1))):
+		return false
+	current[current.find(old_id)] = new_id
+	progress["equip"] = current
+	return true
 
 
 ## Dopo un level up: le abilità nuove entrano da sole se c'è posto.

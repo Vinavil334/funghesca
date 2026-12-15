@@ -1,0 +1,155 @@
+class_name PartyPanel
+extends Control
+## La squadra, sulla mappa (Tab, anche in spedizione): per ogni eroe PV, linfa, esperienza,
+## statistiche e abilità. Sinistra/destra cambiano eroe, su/giù scorrono le abilità imparate,
+## Invio ne mette o toglie una tra le 4 in battaglia. Esc o Tab chiudono.
+
+const SPRITE := 24
+
+var _party: Array[Combatant] = []
+var _hero := 0
+var _index := 0
+var _note := ""
+var _time := 0.0
+var _textures := {}
+
+
+func _ready() -> void:
+	visible = false
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+
+
+func open() -> void:
+	_party = GameState.build_party()
+	_hero = clampi(_hero, 0, _party.size() - 1)
+	_index = 0
+	_note = ""
+	visible = true
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if visible:
+		_time += delta
+		queue_redraw()
+
+
+func _data() -> Dictionary:
+	return GameData.combatants()["heroes"][_party[_hero].id]
+
+
+func _progress() -> Dictionary:
+	return GameState.hero_progress(_party[_hero].id)
+
+
+## Tutte le abilità che l'eroe impara, in ordine di livello.
+func _skills() -> Array[String]:
+	var table: Dictionary = _data().get("abilita", {})
+	var ids: Array[String] = []
+	for id in table:
+		ids.append(String(id))
+	ids.sort_custom(func(a: String, b: String) -> bool: return int(table[a]) < int(table[b]))
+	return ids
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
+	var close_key: bool = event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_TAB
+	var skills := _skills()
+	if event.is_action_pressed("ui_cancel") or close_key:
+		visible = false
+	elif event.is_action_pressed("ui_right") or event.is_action_pressed("ui_left"):
+		var step := 1 if event.is_action_pressed("ui_right") else -1
+		_hero = (_hero + step + _party.size()) % _party.size()
+		_index = 0
+		_note = ""
+	elif event.is_action_pressed("ui_down") and not skills.is_empty():
+		_index = (_index + 1) % skills.size()
+	elif event.is_action_pressed("ui_up") and not skills.is_empty():
+		_index = (_index - 1 + skills.size()) % skills.size()
+	elif event.is_action_pressed("ui_accept") and not skills.is_empty():
+		_note = Progression.toggle_equip(_data(), _progress(), skills[_index])
+		_party = GameState.build_party()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+	queue_redraw()
+
+
+func _draw() -> void:
+	UiDraw.veil(self)
+	var r := Rect2(30, 24, 580, 312)
+	UiDraw.panel(self, r, "Squadra")
+	if _party.is_empty():
+		return
+	# linguette degli eroi
+	var x := 200.0
+	for i in _party.size():
+		var c := _party[i]
+		var w := UiFont.width(c.name, 11) + 30
+		var tab := Rect2(x, 30, w, 20)
+		draw_rect(tab, Palette.PRUGNA if i == _hero else Palette.INCHIOSTRO)
+		if i == _hero:
+			draw_rect(Rect2(tab.position.x, tab.end.y - 2, w, 2), Palette.MIELE)
+		_draw_face(c, Vector2(x + 3, 32), 0.66)
+		UiFont.draw(self, Vector2(x + 24, 45), c.name, 11, Palette.AVENA if i == _hero else Palette.TOPINA)
+		x += w + 4
+	var c := _party[_hero]
+	var progress := _progress()
+	# a sinistra: ritratto, barre, statistiche
+	var face := Rect2(46, 62, 54, 54)
+	draw_rect(face, Palette.MUSCHIO_SCURO)
+	draw_rect(face, Palette.CORTECCIA, false, 2.0)
+	_draw_face(c, face.position + Vector2(3, 3 + roundf(sin(_time * 4.0))), 2.0)
+	UiFont.draw(self, Vector2(112, 76), "%s · livello %d" % [c.name, c.level], 13, Palette.MIELE)
+	var need := Progression.xp_to_next(c.level)
+	UiFont.draw(self, Vector2(112, 92), "esperienza %d/%d" % [int(progress.get("xp", 0)), need], 11, Palette.TOPINA)
+	UiDraw.bar(self, Rect2(112, 98, 160, 4), float(progress.get("xp", 0)) / maxf(1.0, need), Palette.MIELE)
+	UiFont.draw(self, Vector2(112, 116), "PV %d/%d" % [c.hp, c.max_hp], 11, Palette.LILLA_GRIGIO)
+	UiDraw.bar(self, Rect2(170, 110, 102, 4), float(c.hp) / c.max_hp, Palette.GERMOGLIO)
+	UiFont.draw(self, Vector2(112, 130), "Linfa %d/%d" % [c.linfa, c.max_linfa], 11, Palette.LILLA_GRIGIO)
+	UiDraw.bar(self, Rect2(170, 124, 102, 4), float(c.linfa) / maxf(1.0, c.max_linfa), Palette.RUGIADA)
+	var stats := [["Forza", c.forza], ["Cappello (difesa)", c.cappello], ["Spora (stati, cure)", c.spora], ["Ifa (velocità)", c.ifa]]
+	for i in stats.size():
+		var y := 156 + i * 20
+		UiFont.draw(self, Vector2(50, y), stats[i][0], 13, Palette.LILLA_GRIGIO)
+		UiFont.draw(self, Vector2(230, y), str(stats[i][1]), 13, Palette.AVENA, HORIZONTAL_ALIGNMENT_RIGHT, 40)
+	UiFont.draw(self, Vector2(50, 246), "Punti Nutrienti da spendere: %d" % int(progress.get("nutrienti", 0)), 11, Palette.MIELE if int(progress.get("nutrienti", 0)) > 0 else Palette.TOPINA)
+	UiFont.draw_multiline(self, Vector2(50, 262), "I punti si spendono all'Anello delle fate, al villaggio.", 230, 11, Palette.TOPINA)
+	UiDraw.divider(self, 290, 62, 290)
+	# a destra: abilità
+	var skills := _skills()
+	var equipped := Progression.equipped(_data(), progress)
+	var table: Dictionary = _data().get("abilita", {})
+	UiFont.draw(self, Vector2(304, 72), "In battaglia: %d su %d" % [equipped.size(), Progression.MAX_EQUIPPED], 11, Palette.MIELE)
+	var desc := ""
+	for i in skills.size():
+		var id := skills[i]
+		var action: Dictionary = GameData.actions()[id]
+		var known := int(table[id]) <= c.level
+		var y := 80 + i * 17
+		if i == _index:
+			UiDraw.selection(self, Rect2(300, y, 296, 16), _time)
+			desc = String(action["desc"]) if known else "Si impara al livello %d. %s" % [int(table[id]), action["desc"]]
+		if id in equipped:
+			draw_rect(Rect2(306, y + 5, 7, 7), Palette.GERMOGLIO)
+		elif known:
+			draw_rect(Rect2(306, y + 5, 7, 7), Palette.GERMOGLIO, false, 1.0)
+		var color := Palette.AVENA if known else Palette.PRUGNA_CHIARA
+		UiFont.draw(self, Vector2(320, y + 13), String(action["name"]), 12, color)
+		if action.has("esplorazione"):
+			UiDraw.sparkle(self, Vector2(326 + UiFont.width(String(action["name"]), 12), y + 8), color)
+		var cost := "Lv %d" % int(table[id])
+		if known:
+			cost = "%d linfa" % int(action.get("linfa", 0)) if int(action.get("spore", 0)) == 0 else "%d spore" % int(action["spore"])
+		UiFont.draw(self, Vector2(520, y + 13), cost, 11, Palette.RUGIADA if known else Palette.PRUGNA_CHIARA, HORIZONTAL_ALIGNMENT_RIGHT, 70)
+	draw_rect(Rect2(300, 286, 296, 1), Palette.PRUGNA_CHIARA)
+	UiFont.draw_multiline(self, Vector2(304, 298), desc if _note == "" else _note, 290, 11, Palette.LILLA_GRIGIO, 2)
+	UiDraw.hints(self, Vector2(46, 326), [["←/→", "eroe"], ["↑/↓", "abilità"], ["Invio", "metti o togli"], ["Tab", "chiudi"]], 10)
+
+
+func _draw_face(c: Combatant, at: Vector2, scale: float) -> void:
+	if not _textures.has(c.sprite_path):
+		_textures[c.sprite_path] = load(c.sprite_path)
+	draw_texture_rect_region(_textures[c.sprite_path], Rect2(at, Vector2(SPRITE, SPRITE) * scale), Rect2(0, 0, SPRITE, SPRITE))

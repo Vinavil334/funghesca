@@ -1,7 +1,7 @@
 class_name InventoryPanel
 extends Control
 ## Zaino sulla mappa: elenco degli oggetti con descrizione; quelli curativi si usano
-## su un membro della squadra. I o Tab per aprire, su/giù per scegliere, Invio per usare,
+## su un membro della squadra. I per aprire, su/giù per scegliere, Invio per usare,
 ## Esc (o di nuovo I) per chiudere.
 
 signal escape_requested
@@ -45,7 +45,7 @@ func _refresh() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	var close_key: bool = event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_I, KEY_TAB]
+	var close_key: bool = event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_I
 	if event.is_action_pressed("ui_cancel") or close_key:
 		if _choosing_target:
 			_choosing_target = false

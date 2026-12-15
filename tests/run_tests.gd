@@ -54,6 +54,9 @@ func _initialize() -> void:
 	test_every_dungeon_is_reachable()
 	test_save_roundtrip()
 	test_village_layout()
+	test_points_have_diminishing_returns()
+	test_new_skill_can_replace_old()
+	test_enemies_spread_their_attacks()
 	print("OK" if failures == 0 else "FALLITI: %d" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -693,6 +696,11 @@ func test_villagers_and_their_lines() -> void:
 	gs.deliver_mission("cugino_smarrito")
 	check("prataiolo" in gs.present_villagers(), "soccorso, Prataiolo si trasferisce")
 	check(gs.villager_line("vescia") != first, "Zia Vescia ringrazia")
+	check(gs.villager_line("vescia").contains("Prataiolo"), "dopo la novità si parla della novità")
+	var said := {}
+	for i in 6:
+		said[gs.villager_line("mazza")] = true
+	check(said.size() >= 3, "Mazza di tamburo non dice sempre la stessa cosa")
 	check(gs.condition_met("missione:cugino_smarrito") and not gs.condition_met("missione:prime_spore"), "condizioni sulle missioni")
 
 
@@ -850,3 +858,46 @@ func test_village_layout() -> void:
 	for id in GameData.villagers():
 		var letter: String = GameData.villagers()[id]["lettera"]
 		check(rows.any(func(r: String) -> bool: return r.contains(letter)), "villaggio: manca %s" % id)
+
+
+func test_points_have_diminishing_returns() -> void:
+	check(Progression.effective_points(5, 10) == 5.0, "fino a un punto per livello valgono pieni")
+	check(is_equal_approx(Progression.effective_points(30, 10), 10.0 + 20.0 / 3.0), "oltre valgono un terzo")
+	var data: Dictionary = GameData.combatants()["heroes"]["amanita"]
+	var all_in := {"level": 10, "bonus": {"forza": 27}}
+	var gain_all := Progression.stat_value(data, all_in, "forza") - Progression.stat_value(data, {"level": 10}, "forza")
+	check(gain_all < 27 and gain_all > 9, "tutto su forza rende, ma meno di 27")
+
+
+func test_new_skill_can_replace_old() -> void:
+	var gs = _game_state()
+	gs.new_game()
+	var data: Dictionary = GameData.combatants()["heroes"]["amanita"]
+	var pr: Dictionary = gs.hero_progress("amanita")
+	pr["level"] = 7
+	pr["equip"] = []
+	var full := Progression.equipped(data, pr)
+	check(full.size() == Progression.MAX_EQUIPPED, "al livello 7 Amanita ha 4 abilità in battaglia")
+	gs.reward(Progression.xp_to_next(7) + Progression.xp_to_next(8) + Progression.xp_to_next(9), 0)
+	check(not gs.last_swaps.is_empty(), "un'abilità nuova senza posto va proposta come scambio")
+	var pair: Array = gs.last_swaps[0]
+	check(Progression.replace_equip(data, pr, full[0], pair[1]), "lo scambio riesce")
+	var now := Progression.equipped(data, pr)
+	check(now[0] == pair[1] and not full[0] in now and now.size() == Progression.MAX_EQUIPPED, "la nuova prende il posto della vecchia")
+	gs.new_game()
+
+
+func test_enemies_spread_their_attacks() -> void:
+	var state := _pair(7)
+	var foe: Combatant = state.alive(Combatant.Side.ENEMIES)[0]
+	var hit := {}
+	for i in 60:
+		hit[state.pick_target(foe, state.alive(Combatant.Side.HEROES))] = true
+	check(hit.size() == 2, "i nemici non colpiscono sempre lo stesso eroe")
+	var heroes := state.alive(Combatant.Side.HEROES)
+	state.threat[heroes[0]] = 500
+	var count := 0
+	for i in 200:
+		if state.pick_target(foe, heroes) == heroes[0]:
+			count += 1
+	check(count > 110, "chi fa più danni attira più colpi")

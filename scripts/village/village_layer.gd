@@ -6,9 +6,9 @@ extends Node2D
 const TILE := FloorView.TILE
 const BOTTEGA := preload("res://art/village/bottega.png")
 const INGRESSO := preload("res://art/village/ingresso.png")
-const DECOS := preload("res://art/dungeon/decorations.png")
 const NODO := preload("res://art/village/nodo.png")
 const CASA := preload("res://art/village/casa.png")
+const ANELLO := preload("res://art/village/anello.png")
 ## Sentiero (colonne 0-2) e piazza (3-4), generati da tools/make_art.py.
 const TERRENO := preload("res://art/village/terreno.png")
 
@@ -97,18 +97,20 @@ func _draw() -> void:
 	shadow.a = 0.4
 	if buildings.has("anello"):
 		var center := Vector2(buildings["anello"] * TILE) + Vector2(TILE, TILE) / 2.0
-		var ring := Palette.MUSCHIO_SCURO
-		ring.a = 0.6
-		draw_circle(center, TILE * 1.6, ring)
-		for k in 10:
-			var a := TAU * k / 10.0
-			var p := center + Vector2(cos(a), sin(a) * 0.8) * TILE * 1.7
-			draw_rect(Rect2(p.round() + Vector2(-5, 6), Vector2(10, 2)), shadow)
-			draw_texture_rect_region(DECOS, Rect2(p.round() - Vector2(12, 12), Vector2(TILE, TILE)), Rect2(5 * TILE, 0, TILE, TILE))
+		draw_texture(ANELLO, center - Vector2(60, 62))
+		# la runa della pietra pulsa, e dai funghetti salgono spore luminose
 		var glow := Palette.LUCCIOLA
-		glow.a = 0.25 + 0.15 * sin(_time * 2.0)
-		draw_circle(center, 5.0, glow)
-		_sign(font, center + Vector2(0, -TILE * 2.3), "Anello delle fate")
+		glow.a = 0.18 + 0.14 * sin(_time * 2.0)
+		draw_circle(center + Vector2(0, 0), 7.0, glow)
+		for k in 12:
+			var phase := fmod(_time * 0.35 + k * 0.37, 1.0)
+			var a := TAU * k / 12.0 + 0.13
+			var base := center + Vector2(cos(a) * 43.0, sin(a) * 43.0 * 0.82 - 10.0)
+			var p := base + Vector2(sin(_time * 1.5 + k) * 3.0, -phase * 26.0)
+			var spore := Palette.LUCCIOLA if k % 2 == 0 else Palette.ROSA_PALLIDO
+			spore.a = 0.8 * sin(phase * PI)
+			draw_rect(Rect2(p.round(), Vector2(1, 1)), spore)
+		_sign(font, center + Vector2(0, -TILE * 2.5), "Anello delle fate")
 	if buildings.has("bottega"):
 		var top_left := Vector2(buildings["bottega"] * TILE)
 		draw_rect(Rect2(top_left + Vector2(4, 66), Vector2(64, 6)), shadow)

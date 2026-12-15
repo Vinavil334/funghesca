@@ -138,7 +138,7 @@ Come funziona nel prototipo:
 - **Mini-boss e boss.** Ogni dungeon ha i suoi guardiani (`guardiani` in `data/dungeons.json`): stanno fermi, hanno un livello in più, un alone dorato sulla mappa e una seconda fase sotto metà vita (mosse nuove, potenziamento, linfa piena). Nella Lettiera di foglie il **Cervo volante** fa la guardia al piano 3 nella stanza più lontana e lascia un bottino; la **Madre Muffa** blocca la scala del piano 5 con due Muffine di scorta e, in seconda fase, scatena la Pioggia grigia.
 - **Recupero.** Dopo ogni vittoria +2 linfa; scendendo di piano si recupera un quarto dei PV e metà della linfa.
 - **Stati.** Veleno (danno a inizio turno), Difesa+ (Cappello in più), Forza+ (Forza in più), Esca (attira i colpi dei nemici), Lento (turno spinto indietro), Riparo (dimezza il prossimo colpo). Sono mostrati con un'etichetta sotto ogni combattente.
-- **Oggetti.** Goccia di rugiada (+15 PV), Linfa dolce (+5 linfa), Seme scoppiettante (12 danni, solo in battaglia), Muschio morbido (toglie il veleno, +5 PV). Usarne uno costa un turno corto (80). Si trovano sui piani (quanti e quali lo dice `data/dungeons.json`), e si raccolgono passandoci sopra. Lo zaino si apre anche sulla mappa con I o Tab per curarsi tra uno scontro e l'altro.
+- **Oggetti.** Goccia di rugiada (+15 PV), Linfa dolce (+5 linfa), Seme scoppiettante (12 danni, solo in battaglia), Muschio morbido (toglie il veleno, +5 PV). Usarne uno costa un turno corto (80). Si trovano sui piani (quanti e quali lo dice `data/dungeons.json`), e si raccolgono passandoci sopra. Lo zaino si apre anche sulla mappa con I per curarsi tra uno scontro e l'altro. Con Tab si apre la squadra: PV, linfa, esperienza, statistiche e abilità di ogni eroe, e si possono mettere o togliere abilità anche in spedizione.
 - **Squadra.** Fino a tre eroi, scelti all'Anello (T). Amanita guida sempre. Chiodino si unisce dopo la Lettiera, il Fungo dell'esca dopo il Ceppo cavo, al loro livello iniziale o a quello medio della squadra se è più alto. Chi resta al villaggio prende metà esperienza. Punti vita e linfa restano tra una battaglia e l'altra; chi cade si rialza con 1 PV dopo una vittoria.
 - **Seme di ritorno.** Oggetto di fuga, solo dalla mappa: si torna al villaggio tenendo tutto.
 - **Ghiande.** I nemici ne lasciano qualcuna e sul piano ci sono mucchietti da raccogliere. Arrivare in fondo a un dungeon dà un premio (25, 50, 100).
@@ -160,18 +160,24 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 
 - Ogni livello: crescita fissa per specie (`crescita` in `data/combatants.json`, anche decimale) + 3 punti Nutrienti liberi. Esperienza per salire: 10 + livello × 8 + livello². Un punto vale +3 Vigore, +2 Linfa o +1 nelle altre (logica in `scripts/battle/progression.gd`).
 - **Livelli:** la campagna principale porta la squadra dal livello 1 a circa 30. Ogni eroe impara 9 abilità (Ovolo 7) fino al livello 18 e ne porta 4 in battaglia: più si sale, più le scelte contano.
-- **Bilanciamento (simulato con `tools/balance_sim.gd`, 200 campagne con scelte semi casuali, ritentando finché un dungeon non è completato).** Obiettivo: ogni dungeon tra 1,2 e 2 tentativi medi (né troppo facile né frustrante), mini-boss battuti al primo incontro nell'80-100% dei casi, boss nel 35-75%. Campagna principale (`-- 200 salta=grotta`):
+- **Bilanciamento (simulato con `tools/balance_sim.gd`, 200 campagne, ritentando finché un dungeon non è completato).** Dopo le prime prove vere il gioco era troppo facile (Amanita con tutti i punti in Forza abbatteva quasi tutto in un colpo), quindi:
+  - **Nemici più forti**: vita ×1,4, forza ×1,2, spora ×1,1 (`"nemici"` in `combatants.json`), che entrano piano piano e sono pieni dal livello 8 dei nemici, così la Lettiera resta un tutorial gentile.
+  - **Rendimenti decrescenti sui Nutrienti**: in ogni statistica i punti valgono pieni fino a uno per livello, quelli oltre valgono un terzo (`Progression.effective_points`). Chi divide i punti tra tre statistiche li usa tutti; chi mette tutto su una ne spreca due terzi oltre la soglia.
+  - **Il Cappello conta di più**: ogni colpo perde il 60% della difesa del bersaglio (prima il 50%).
+  - **Nemici meno prevedibili**: non colpiscono sempre l'eroe con meno vita. Scelgono a caso, ma pesato: chi ha fatto più danni (o curato di più) in questa battaglia attira molti più colpi, poi chi li ha appena colpiti e chi è quasi a terra; chi è al riparo attira la metà. Un attaccante di vetro, tutto Forza e niente Vigore, diventa il bersaglio preferito.
 
-  | Dungeon | Tentativi medi | Livello a fine dungeon | Guardiani battuti al primo incontro |
-  | --- | --- | --- | --- |
-  | Lettiera | 1,9 | 7 | Cervo volante 69%, Madre Muffa 53% |
-  | Prato | 1,3 | 10 | Mantide 99%, squadra di Poggio Dorato 74% |
-  | Ceppo | 1,5 | 14 | Capitana Formica 95%, Tarlo Antico 65% |
-  | Ruscello | 1,9 | 20 | Ditisco 86%, Gambero grigio 38% |
-  | Torbiera | 1,8 | 25 | Rospo Grigio 86%, Grigiore 43% |
-  | Radici | 1,6 | 30 | Talpa Anziana 98%, Radice Madre 52% |
+  Tre giocatori simulati: **goffo** (mosse semi casuali, punti a caso), **bravo** (cura sotto il 40%, la mossa con più danno atteso sul nemico più debole) e **bravo tutto in Forza** (`bravo punti=forza`, il min-maxing). Campagna principale (`-- 200 salta=grotta`), tentativi medi per dungeon e guardiani battuti al primo incontro dal giocatore bravo:
 
-  Con la Grotta (dopo il Ceppo, 1,7 tentativi, Falena Regina 46%) il Ruscello diventa facile (1,1): è il premio di un dungeon facoltativo. Un giocatore vero sceglie meglio del simulatore, quindi questi numeri sono un tetto di difficoltà.
+  | Dungeon | Goffo | Bravo | Bravo tutto Forza | Guardiani (bravo) |
+  | --- | --- | --- | --- | --- |
+  | Lettiera | 1,7 | 1,3 | 1,3 | Cervo volante 92%, Madre Muffa 76% |
+  | Prato | 1,4 | 1,5 | 1,6 | Mantide 99%, squadra di Poggio Dorato 46% |
+  | Ceppo | 1,9 | 1,5 | 1,8 | Capitana Formica 73%, Tarlo Antico 79% |
+  | Ruscello | 2,6 | 2,0 | 2,5 | Ditisco 82%, Gambero grigio 33% |
+  | Torbiera | 2,4 | 2,3 | 2,6 | Rospo Grigio 87%, Grigiore 20% |
+  | Radici | 1,8 | 1,7 | 1,6 | Talpa Anziana 96%, Radice Madre 49% |
+
+  Prima di questi cambi il giocatore bravo finiva quasi ogni dungeon al primo tentativo (1,0-1,5) e batteva tutti i guardiani tranne il Grigiore più del 90% delle volte. Ora i boss sono muri veri, soprattutto Gambero grigio e Grigiore: si ritenta con qualche livello in più, oggetti e una squadra pensata. Il min-maxing non conviene più: tutto in Forza va come o peggio di punti divisi. Obiettivo per i prossimi ritocchi: giocatore bravo tra 1,3 e 2,3 tentativi, boss tra il 20% e l'80%.
 - Albero del Micelio per personaggio, sbloccato con Spore rare.
 - 2-3 slot di Simbionti al posto dell'equipaggiamento.
 - Ridistribuzione libera all'Anello delle fate.
@@ -182,8 +188,12 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 - **Font** (licenza OFL, in `art/fonts`): Fredoka (peso medio, con antialiasing) per tutto il testo, a 11, 13 e 15 (dialoghi); Jersey 10, pixel, per titoli e targhette (19, 28 e 56 per il titolo del gioco). `UiFont` sceglie font e dimensione. Il primo giro con soli font pixel (Jersey 15, Pixelify Sans) disegnati a 640×360 si leggeva male. Le frecce dei tasti e i simboli (spunta, stellina) si disegnano con `UiDraw`, perché i font non li hanno.
 - **Pannelli** (`UiDraw`): cornice di corteccia con le venature e due cappellini agli angoli, titolo su una targhetta di carta, riga scelta con la barretta miele e la freccina che pulsa, tasti dei comandi disegnati come tasti veri.
 - **Bacheca del Nodo del Micelio**: le missioni sono bigliettini appuntati con una puntina colorata (rossa nuova, azzurra in corso, verde fatta); quella scelta si legge come una lettera, con la firma di chi la manda e un timbro.
-- **Dialoghi**: ritratto su erba in una cornice di legno, nome su una targhetta.
-- **Battaglia**: ogni azione ha un effetto animato (fendente, colpo, fiamma, spore, cura, scudo, frecce di potenziamento, spirale di rallentamento, terra, acqua) da `art/fx/fx.png`; chi attacca si carica schiacciandosi e scatta, chi è colpito arretra; spore, brace e acqua volano come globi verso i bersagli.
+- **Dialoghi**: ritratto su erba in una cornice di legno, nome su una targhetta. Il testo si scrive lettera per lettera (60 al secondo); Invio lo mostra tutto, poi passa alla battuta dopo.
+- **Scene** (`"scena"` nei momenti di `storia.json`): quando c'è una storia da raccontare si comincia accanto a Nonna Morchella; chi arriva (un compagno nuovo, i rivali di Poggio Dorato) entra camminando dalla tana delle spedizioni e si ferma vicino alla squadra; gli ospiti alla fine se ne vanno da dove sono venuti, anche a metà dialogo (`"escono"`).
+- **Camminata**: un passo ogni 0,24 secondi, con Maiusc si corre (0,12). Così non si finisce addosso a un nemico per sbaglio.
+- **Squadra** (Tab, `PartyPanel`): statistiche, barre e abilità di ogni eroe, anche in spedizione; Invio mette o toglie un'abilità.
+- **Comandi**: una pagina nel menu di pausa.
+- **Battaglia**: dopo ogni mossa dei nemici si aspetta Invio, così due mosse di fila si leggono tutte e due. Gli eroi mostrano PV e linfa (numero e barra). A fine battaglia un riepilogo (esperienza, ghiande, livelli, abilità imparate, missioni) aspetta Invio; se un eroe impara un'abilità e ne porta già 4, si sceglie quale togliere (o si tengono quelle che ha). Ogni azione ha un effetto animato (fendente, colpo, fiamma, spore, cura, scudo, frecce di potenziamento, spirale di rallentamento, terra, acqua) da `art/fx/fx.png`; chi attacca si carica schiacciandosi e scatta, chi è colpito arretra; spore, brace e acqua volano come globi verso i bersagli.
 
 - **Titolo** (`scenes/title.tscn`, `TitleScreen`): la prima schermata, con la squadra che cammina sul sentiero. Continua (se c'è un salvataggio), Nuova partita (chiede conferma se cancella un salvataggio), Schermo intero, Esci.
 - **Pausa** (Esc sulla mappa, `PauseMenu`): Riprendi, Schermo intero, Torna al titolo, Esci.

@@ -1,5 +1,5 @@
 {
-	"_nota": "Abitanti del villaggio. lettera = dove stanno nella mappa (village.json). richiede = abitante sbloccato da una missione (vuoto = c'è dall'inizio). battute = {quando, testo}: si usa l'ultima la cui condizione è vera. quando: sempre, completato:<dungeon>, missione:<id consegnata>.",
+	"_nota": "Abitanti del villaggio. lettera = dove stanno nella mappa (village.json). richiede = abitante sbloccato da una missione (vuoto = c'è dall'inizio). battute = {quando, testo}: testo è una frase o un elenco di frasi. Contano tutte le battute la cui condizione è vera: la prima volta che si parla a un abitante dopo una novità dice la battuta più nuova, poi a ogni chiacchierata passa alla successiva, dalle più nuove alle più vecchie, così non ripete sempre la stessa. quando: sempre, completato:<dungeon>, missione:<id consegnata>, livello:<N di Amanita>.",
 	"abitanti": {
 		"vescia": {
 			"name": "Zia Vescia",
@@ -9,15 +9,48 @@
 			"battute": [
 				{
 					"quando": "sempre",
-					"testo": "Benvenuti alla bottega! Ghiande alla mano, e niente spinte: se mi arrabbio sbuffo."
+					"testo": [
+						"Benvenuti alla bottega! Ghiande alla mano, e niente spinte: se mi arrabbio sbuffo.",
+						"La linfa dolce la spremo io, goccia per goccia. Per questo costa quel che costa.",
+						"Un consiglio gratis: in spedizione, una Goccia di rugiada in più non pesa mai.",
+						"Il Seme di ritorno è il mio preferito. Non serve a niente finché non serve a tutto."
+					]
 				},
 				{
 					"quando": "completato:lettiera",
-					"testo": "La lettiera è tornata pulita. Il mio naso lo sente: sa di foglie bagnate, non di grigio."
+					"testo": [
+						"La lettiera è tornata pulita. Il mio naso lo sente: sa di foglie bagnate, non di grigio.",
+						"Chiodino è passato a comprare tre Gocce di rugiada e ne ha bevute due sulla porta. Tenetelo d'occhio."
+					]
 				},
 				{
 					"quando": "missione:cugino_smarrito",
-					"testo": "Grazie per avermi riportato Prataiolo. Da oggi in bottega c'è anche il suo pane di ghianda!"
+					"testo": [
+						"Grazie per avermi riportato Prataiolo. Da oggi in bottega c'è anche il suo pane di ghianda!",
+						"Prataiolo dice che si era addormentato sotto una foglia per esplorarla meglio. Io dico che è come suo padre."
+					]
+				},
+				{
+					"quando": "completato:prato",
+					"testo": [
+						"Quelli di Poggio Dorato pagano in ghiande d'oro... che poi sono ghiande normali dipinte. Me ne sono accorta dopo.",
+						"Ovolo è passato in bottega e ha chiesto se vendo specchi. Gli ho venduto una pozzanghera."
+					]
+				},
+				{
+					"quando": "completato:ceppo",
+					"testo": "Il Ceppo cavo libero! Mia nonna diceva che dentro c'era una sala da ballo per i tarli. Speriamo abbiano ballato abbastanza."
+				},
+				{
+					"quando": "completato:ruscello",
+					"testo": "Con il ruscello pulito torna l'acqua buona: la linfa dolce viene più dolce. Assaggiate, assaggiate."
+				},
+				{
+					"quando": "completato:torbiera",
+					"testo": [
+						"Il Micelio canta e io sbuffo spore di gioia. Scusate, sbuffo anche quando sono contenta.",
+						"Alla festa di Poggio Dorato porto le mie frittelle di muschio. Le hanno chieste. Più o meno."
+					]
 				}
 			]
 		},
@@ -29,19 +62,41 @@
 			"battute": [
 				{
 					"quando": "sempre",
-					"testo": "Io ascolto il Nodo del Micelio: chi ha bisogno d'aiuto ci lascia un messaggio. Passaci sopra per leggerli."
+					"testo": [
+						"Io ascolto il Nodo del Micelio: chi ha bisogno d'aiuto ci lascia un messaggio. Guardalo e premi Invio per leggerli.",
+						"Ogni filo del Micelio è una voce. Adesso molte tacciono, e il silenzio fa più paura del rumore.",
+						"Le missioni non scappano, ma chi le scrive a volte sì. Non aspettate troppo.",
+						"Una missione consegnata fa felice due funghi: chi l'ha chiesta e me, che non devo più sentirla."
+					]
 				},
 				{
-					"quando": "completato:ceppo",
-					"testo": "Da quando il Tarlo dorme i messaggi arrivano più chiari. Il bosco ha tante cose da chiedere."
-				},
-				{
-					"quando": "completato:torbiera",
-					"testo": "Il Micelio canta! Non lo sentivo così da quando ero una sporetta."
+					"quando": "completato:lettiera",
+					"testo": "Dopo la Lettiera i messaggi sono raddoppiati. Brutto segno o buon segno? Il Micelio non lo dice."
 				},
 				{
 					"quando": "completato:prato",
-					"testo": "Il Micelio ora porta anche i messaggi di Poggio Dorato. Più voci, più guai, più missioni!"
+					"testo": [
+						"Il Micelio ora porta anche i messaggi di Poggio Dorato. Più voci, più guai, più missioni!",
+						"Russola ha lasciato un messaggio nel Nodo solo per dire che è più veloce di voi. L'ho archiviato con cura."
+					]
+				},
+				{
+					"quando": "completato:ceppo",
+					"testo": [
+						"Da quando il Tarlo dorme i messaggi arrivano più chiari. Il bosco ha tante cose da chiedere.",
+						"Sento un filo che viene dal ruscello: acqua, freddo, paura. Qualcuno là sotto ha bisogno di voi."
+					]
+				},
+				{
+					"quando": "completato:ruscello",
+					"testo": "Poggio Dorato e la Radura sullo stesso filo del Micelio. Mai successo da quando ero una sporetta."
+				},
+				{
+					"quando": "completato:torbiera",
+					"testo": [
+						"Il Micelio canta! Non lo sentivo così da quando ero una sporetta.",
+						"Però sotto il canto c'è una nota bassa, dalle radici. Nonna Morchella la sente anche lei."
+					]
 				}
 			]
 		},
@@ -53,15 +108,53 @@
 			"battute": [
 				{
 					"quando": "sempre",
-					"testo": "Faccio la guardia alla tana delle spedizioni. Da quassù vedo tutto. Quasi tutto."
+					"testo": [
+						"Faccio la guardia alla tana delle spedizioni. Da quassù vedo tutto. Quasi tutto.",
+						"Il trucco della guardia è stare dritti. Il difficile è stare dritti tutto il giorno.",
+						"Chi parte, torna. È la regola della tana. Se non tornate mi rovinate la regola.",
+						"Ho un cappello piatto apposta: ci posso appoggiare la merenda."
+					]
+				},
+				{
+					"quando": "completato:lettiera",
+					"testo": [
+						"Siete tornati tutti interi dalla Lettiera. Brava squadra. Segno sul mio registro: un punto per la Radura.",
+						"Una volta avevo una lanterna, per le guardie di notte. L'ho persa nel Ceppo cavo. Se la vedete..."
+					]
 				},
 				{
 					"quando": "missione:lanterna_perduta",
-					"testo": "Con la lanterna di nuovo accesa ho visto le lucciole: tornano verso la loro grotta. Ora potete seguirle."
+					"testo": [
+						"Con la lanterna di nuovo accesa ho visto le lucciole: tornano verso la loro grotta. Ora potete seguirle.",
+						"La mia lanterna fa una luce calda. Le falene ci girano intorno tutta la notte. Io faccio finta di niente."
+					]
+				},
+				{
+					"quando": "completato:prato",
+					"testo": "Ho visto passare quelli di Poggio Dorato, al ritorno dal Prato. Ovolo camminava come se avesse vinto. Non aveva vinto."
+				},
+				{
+					"quando": "completato:ceppo",
+					"testo": "Adesso dalla tana parte una strada in più, verso il ruscello. Ve la tengo libera io."
 				},
 				{
 					"quando": "missione:fino_in_fondo",
 					"testo": "Una luce che non si spegne... era la Falena Regina? O qualcosa di più vecchio? Il bosco ha ancora segreti."
+				},
+				{
+					"quando": "completato:ruscello",
+					"testo": "Cinque in squadra e tre per volta in spedizione. Scegliete bene all'Anello: io conto chi esce e chi entra."
+				},
+				{
+					"quando": "completato:torbiera",
+					"testo": [
+						"La nebbia della Torbiera non arriva più fin qui. Vedo tutto. Adesso davvero tutto.",
+						"Sotto la tana sento qualcosa che scava. Radici, credo. Radici che non dormono."
+					]
+				},
+				{
+					"quando": "completato:radici",
+					"testo": "Il registro dice: tutte le spedizioni tornate. Non ho mai scritto una pagina più bella."
 				}
 			]
 		},
@@ -73,11 +166,23 @@
 			"battute": [
 				{
 					"quando": "sempre",
-					"testo": "Non mi ero perso: stavo esplorando molto a lungo. Comunque grazie. Il pane è in bottega."
+					"testo": [
+						"Non mi ero perso: stavo esplorando molto a lungo. Comunque grazie. Il pane è in bottega.",
+						"Il pane di ghianda si fa con pazienza: si aspetta che la ghianda smetta di essere testarda.",
+						"Zia Vescia dice che sono distratto. Io dico che osservo cose che gli altri non vedono. Tipo il soffitto."
+					]
+				},
+				{
+					"quando": "completato:prato",
+					"testo": "Nel Prato delle ortiche c'è un'erba che sa di menta. La metterei nel pane, se non pungesse."
 				},
 				{
 					"quando": "missione:ampolla_di_torba",
 					"testo": "L'acqua di torba è ferma, senza Micelio. Il Grigiore ama i posti dove nessuno parla con nessuno."
+				},
+				{
+					"quando": "completato:torbiera",
+					"testo": "Per la festa ho fatto il pane grande, quello con il buco in mezzo. Il buco è la parte che preferisco."
 				}
 			]
 		},
@@ -89,7 +194,15 @@
 			"battute": [
 				{
 					"quando": "sempre",
-					"testo": "Siamo di nuovo tutti! Cioè, quasi tutti: Chiodino è sempre in giro con voi."
+					"testo": [
+						"Siamo di nuovo tutti! Cioè, quasi tutti: Chiodino è sempre in giro con voi.",
+						"Chiodino dice che è il più veloce della squadra. Io dico che è il più veloce a scappare. Ma glielo dico piano.",
+						"Nella Torbiera ho avuto paura, però ho contato i passi del grigio: novecentoquattro. Poi siete arrivati."
+					]
+				},
+				{
+					"quando": "completato:radici",
+					"testo": "Da grande voglio fare la guardia come Mazza di tamburo. Mi manca solo il cappello piatto. E l'altezza."
 				}
 			]
 		},
@@ -101,11 +214,18 @@
 			"battute": [
 				{
 					"quando": "sempre",
-					"testo": "Mi trasferisco qui per un po'. A Poggio Dorato tutti parlano di cappelli; qui almeno si parla di cena."
+					"testo": [
+						"Mi trasferisco qui per un po'. A Poggio Dorato tutti parlano di cappelli; qui almeno si parla di cena.",
+						"Il mio latte cura i graffi, non l'orgoglio. Per quello di Ovolo ci vorrebbe un secchio.",
+						"Russola corre, Ovolo comanda, io raccolgo i pezzi. Funziona, più o meno."
+					]
 				},
 				{
 					"quando": "completato:ruscello",
-					"testo": "Ovolo dice che è venuto con voi per il suo villaggio. Io dico che è venuto per non restare indietro. Tutti e due abbiamo ragione."
+					"testo": [
+						"Ovolo dice che è venuto con voi per il suo villaggio. Io dico che è venuto per non restare indietro. Tutti e due abbiamo ragione.",
+						"Poggio Dorato è all'asciutto. Le case puzzano di pesce per una settimana, ma sono in piedi."
+					]
 				},
 				{
 					"quando": "completato:torbiera",

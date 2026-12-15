@@ -135,4 +135,6 @@ Il Micelio collega tutti i funghi, quindi chi ha bisogno d'aiuto ci lascia un me
 - Nonna Morchella al villaggio: racconta l'inizio e ogni svolta (`data/storia.json`).
 - Chiodino e il Fungo dell'esca si uniscono dopo i boss; all'Anello si sceglie la squadra di tre (Amanita guida sempre).
 
-Da fare (prossimi passi sui dialoghi): dialoghi dei boss prima e dopo la battaglia, scene con più personaggi in movimento, battute di squadra durante le spedizioni, la festa di Poggio Dorato come scena giocabile, scena finale vera. `storia.json` è già pensato per crescere: ogni momento è una lista di battute con condizioni (`quando`, `richiede`).
+Scene in movimento: con `"scena"` in `storia.json` i compagni nuovi arrivano camminando e i rivali di Poggio Dorato se ne vanno a metà dialogo. Gli abitanti hanno più battute per ogni momento della storia e le alternano.
+
+Da fare (prossimi passi sui dialoghi): dialoghi dei boss prima e dopo la battaglia, battute di squadra durante le spedizioni, la festa di Poggio Dorato come scena giocabile, scena finale vera. `storia.json` è già pensato per crescere: ogni momento è una lista di battute con condizioni (`quando`, `richiede`).

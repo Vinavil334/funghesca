@@ -13,7 +13,10 @@ signal battle_ended(outcome: String)
 signal expedition_finished(how: String)
 
 const TILE := FloorView.TILE
-const STEP_TIME := 0.16
+## Durata di un passo: camminando è più lento, così non si finisce addosso ai nemici per sbaglio;
+## tenendo premuto Maiusc si corre.
+const STEP_TIME := 0.24
+const RUN_STEP_TIME := 0.12
 const BATTLE_SCENE := preload("res://scenes/battle.tscn")
 const VILLAGE_SCENE := "res://scenes/village.tscn"
 
@@ -40,6 +43,7 @@ var loot: FloorItems
 var battle: BattleScreen
 var field_panel := FieldSkillPanel.new()
 var pause_menu := PauseMenu.new()
+var party_panel := PartyPanel.new()
 ## Se vero, le battaglie si giocano da sole (registrazioni di prova).
 var autoplay_battles := false
 
@@ -54,6 +58,7 @@ func _ready() -> void:
 	followers = make_followers(self, partner)
 	$Hud.add_child(field_panel)
 	pause_menu.in_village = false
+	$Hud.add_child(party_panel)
 	$Hud.add_child(pause_menu)
 	field_panel.used.connect(_on_field_skill)
 	new_floor()
@@ -109,7 +114,7 @@ func new_floor() -> void:
 
 
 func _process(_delta: float) -> void:
-	if moving or battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible:
+	if moving or battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
 		return
 	var dir := _held_direction()
 	if dir != Vector2i.ZERO:
@@ -117,14 +122,18 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible:
+	if battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		pause_menu.open()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_I, KEY_TAB]:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_I:
 		inventory_panel.open()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_TAB:
+		party_panel.open()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F:
@@ -170,7 +179,7 @@ func try_step(dir: Vector2i) -> bool:
 	player.set_walking(true)
 	var touching := foes.take_turn(cell, trail.cells)
 	var tween := create_tween().set_parallel()
-	tween.tween_property(player, "position", _cell_center(cell), STEP_TIME)
+	tween.tween_property(player, "position", _cell_center(cell), step_time())
 	walk_followers(followers, before, trail.cells, cell, tween, _cell_center)
 	await tween.finished
 	player.set_walking(false)
@@ -234,27 +243,29 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	battle_started.emit()
 	var result: Array = await battle.finished
 	var outcome: String = result[0]
-	battle.queue_free()
-	battle = null
 	if outcome == "win":
 		var messages := GameState.reward(int(result[1]), state.total_ghiande())
-		messages.push_front("+%d ghiande" % state.total_ghiande())
+		var summary: Array[String] = ["+%d esperienza   +%d ghiande" % [int(result[1]), state.total_ghiande()]]
+		summary.append_array(messages)
 		for c in state.combatants:
 			if c.side == Combatant.Side.ENEMIES:
-				messages.append_array(GameState.mission_defeat(c.id))
+				summary.append_array(GameState.mission_defeat(c.id))
 		if touched.is_guardian():
 			var loot_given: Dictionary = touched.guardian.get("bottino", {})
 			for item_id in loot_given:
 				GameState.add_item(item_id, int(loot_given[item_id]))
-				messages.append("%s ×%d" % [GameData.items()[item_id]["name"], int(loot_given[item_id])])
+				summary.append("Bottino: %s ×%d" % [GameData.items()[item_id]["name"], int(loot_given[item_id])])
 			if touched.guardian.get("sulla_scala", false):
-				messages.append("La scala è libera!")
-		toast.show_message("   ".join(messages))
+				summary.append("La scala è libera!")
+		# riepilogo prima di tornare sulla mappa, con Invio; le abilità nuove si possono scambiare
+		await battle.show_summary(summary, GameState.last_swaps.duplicate())
 		for e in group:
 			foes.remove(e)
 		# chi è finito a terra si rialza con 1 punto vita
 		GameState.store_party(state.combatants.filter(
 			func(c: Combatant) -> bool: return c.side == Combatant.Side.HEROES))
+	battle.queue_free()
+	battle = null
 	battle_ended.emit(outcome)
 	if outcome != "win":
 		finish("sconfitta")
@@ -296,7 +307,12 @@ static func walk_followers(list: Array[PlayerAvatar], before: Array[Vector2i], a
 			var look := (leader if i == 0 else after[i - 1]) - after[i]
 			if absi(look.x) + absi(look.y) == 1:
 				list[i].face(look)
-		tween.tween_property(list[i], "position", to_pos.call(after[i]), STEP_TIME)
+		tween.tween_property(list[i], "position", to_pos.call(after[i]), step_time())
+
+
+## Quanto dura un passo adesso: con Maiusc premuto si corre.
+static func step_time() -> float:
+	return RUN_STEP_TIME if Input.is_physical_key_pressed(KEY_SHIFT) else STEP_TIME
 
 
 ## Oggetti da recuperare e abitanti da soccorrere delle missioni attive: al centro della stanza

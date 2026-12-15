@@ -5,10 +5,9 @@ extends Node2D
 ## botteghe e i vicoli che le uniscono. Nonna Morchella racconta la storia e gli abitanti
 ## (data/abitanti.json) dicono la loro. Si interagisce con Invio (o Spazio, o E) guardando
 ## qualcuno o un edificio, o stando su una casella speciale (porta, Anello, ingresso).
-## Frecce o WASD per muoversi, I o Tab per lo zaino.
+## Frecce o WASD per muoversi (Maiusc per correre), I per lo zaino, Tab per la squadra.
 
 const TILE := FloorView.TILE
-const STEP_TIME := 0.16
 const DUNGEON_SCENE := "res://scenes/dungeon_run.tscn"
 
 @onready var floor_view: FloorView = $FloorView
@@ -40,6 +39,10 @@ var npcs := {}
 var _panel_was_open := false
 var dialogue: DialoguePanel
 var pause_menu: PauseMenu
+## La scena in corso: chi è di passaggio e dopo quale battuta se ne va.
+var _scene_walkers := {}
+var _scene_leaving := {}
+var party_panel: PartyPanel
 
 
 func _ready() -> void:
@@ -54,6 +57,8 @@ func _ready() -> void:
 			all.append(Vector2i(x, y))
 	floor_view.set_visible_cells(all)
 	village_layer.setup(building_cells, places, npcs, ground)
+	if not GameState.story_pending.is_empty():
+		_stand_by_morchella()
 	player.position = _center(cell)
 	followers = DungeonRun.make_followers(self, partner)
 	trail.place(level, cell, followers.size(), blocked)
@@ -67,6 +72,9 @@ func _ready() -> void:
 	panel.party_changed.connect(_refresh_followers)
 	dialogue = DialoguePanel.new()
 	$Hud.add_child(dialogue)
+	dialogue.line_started.connect(_on_scene_line)
+	party_panel = PartyPanel.new()
+	$Hud.add_child(party_panel)
 	pause_menu = PauseMenu.new()
 	$Hud.add_child(pause_menu)
 	for l in [title_label]:
@@ -84,6 +92,18 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		GameState.save_game()
+
+
+## Con una storia da raccontare si comincia accanto a Nonna Morchella, girati verso di lei.
+func _stand_by_morchella() -> void:
+	for c: Vector2i in npcs:
+		if npcs[c] != "morchella":
+			continue
+		for d in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
+			if level.is_walkable(c + d) and not blocked.has(c + d) and not places.has(c + d):
+				cell = c + d
+				player.face(-d)
+				return
 
 
 ## Costruisce la griglia dal disegno in data/village.json.
@@ -157,7 +177,7 @@ func _process(_delta: float) -> void:
 		GameState.save_game()
 		_tell_pending_story()
 	_panel_was_open = panel.visible
-	if moving or panel.visible or inventory_panel.visible or dialogue.visible or pause_menu.visible:
+	if moving or panel.visible or inventory_panel.visible or dialogue.visible or pause_menu.visible or party_panel.visible:
 		village_layer.prompt = ""
 		return
 	var dir := _held_direction()
@@ -169,14 +189,17 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if panel.visible or inventory_panel.visible or dialogue.visible or pause_menu.visible:
+	if panel.visible or inventory_panel.visible or dialogue.visible or pause_menu.visible or party_panel.visible:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		pause_menu.open()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_I, KEY_TAB]:
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_I:
 		inventory_panel.open()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_TAB:
+		party_panel.open()
 		get_viewport().set_input_as_handled()
 	elif not moving and (event.is_action_pressed("ui_accept") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E)):
 		if interact():
@@ -232,7 +255,7 @@ func _step(dir: Vector2i) -> void:
 	trail.advance(previous, cell)
 	player.set_walking(true)
 	var tween := create_tween().set_parallel()
-	tween.tween_property(player, "position", _center(cell), STEP_TIME)
+	tween.tween_property(player, "position", _center(cell), DungeonRun.step_time())
 	DungeonRun.walk_followers(followers, before, trail.cells, cell, tween, _center)
 	await tween.finished
 	player.set_walking(false)
@@ -253,18 +276,181 @@ func talk(who: String = "morchella") -> void:
 
 
 ## Racconta i momenti della storia in attesa, uno dopo l'altro. Chi si unisce compare subito in fila.
+## Con "scena" (data/storia.json) i personaggi arrivano camminando prima di parlare e gli ospiti
+## se ne vanno alla fine (o dopo la battuta indicata in "escono").
 func _tell_pending_story() -> void:
 	var moment := GameState.next_story()
 	if moment.is_empty():
 		return
+	var scene: Dictionary = moment.get("scena", {})
+	moving = true
+	var walkers := {}  # nome -> PlayerAvatar
+	var hidden: Array[PlayerAvatar] = []
+	var heroes: Dictionary = GameData.combatants()["heroes"]
+	for id in scene.get("arrivano", []):
+		var path: String = heroes[id]["sprite"]
+		for f in followers:
+			if f.sheet != null and f.sheet.resource_path == path:
+				f.visible = false
+				hidden.append(f)
+		walkers[id] = _spawn_walker(path)
+	for id in scene.get("ospiti", []):
+		if npcs.values().has(id):
+			continue  # abita già qui: non si duplica
+		walkers[id] = _spawn_walker("res://art/characters/%s.png" % id)
+	if not walkers.is_empty():
+		var spots := _free_spots_near(cell, walkers.size())
+		var k := 0
+		for id in walkers:
+			_walk(walkers[id], _path_to(_entrance(), spots[k]), 0.08 * k)
+			k += 1
+		while _anyone_walking(walkers):
+			await get_tree().process_frame
+		for id in walkers:
+			walkers[id].face(_toward(walkers[id], player.position))
+		player.face(_toward(player, walkers.values()[0].position))
+	moving = false
+	_scene_walkers = walkers
+	_scene_leaving = scene.get("escono", {})
 	dialogue.play(moment["battute"])
 	await dialogue.finished
+	_scene_leaving = {}
+	_scene_walkers = {}
+	for id in walkers:
+		if not is_instance_valid(walkers[id]):
+			continue  # se n'è già andato
+		if id in scene.get("arrivano", []):
+			walkers[id].queue_free()
+		elif not walkers[id].has_meta("leaving"):
+			_leave(walkers[id])
+	for f in hidden:
+		if is_instance_valid(f):
+			f.visible = true
 	GameState.save_game()
 	_refresh_followers()
 	if moment.has("unisce"):
-		var hero: Dictionary = GameData.combatants()["heroes"][moment["unisce"]]
+		var hero: Dictionary = heroes[moment["unisce"]]
 		toast.show_message("%s si unisce alla squadra (livello %d)!" % [hero["name"], int(hero.get("livello_iniziale", 1))])
 	_tell_pending_story()
+
+
+func _anyone_walking(walkers: Dictionary) -> bool:
+	for id in walkers:
+		if is_instance_valid(walkers[id]) and walkers[id].has_meta("walking"):
+			return true
+	return false
+
+
+## Durante una scena, a ogni battuta: chi deve andarsene (campo "escono") se ne va.
+func _on_scene_line(i: int) -> void:
+	for id in _scene_leaving:
+		if int(_scene_leaving[id]) == i and _scene_walkers.has(id) and is_instance_valid(_scene_walkers[id]) and not _scene_walkers[id].has_meta("leaving"):
+			_leave(_scene_walkers[id])
+
+
+## Un personaggio di passaggio, sulla tana delle spedizioni.
+func _spawn_walker(sheet_path: String) -> PlayerAvatar:
+	var w := PlayerAvatar.new()
+	w.sheet = load(sheet_path)
+	add_child(w)
+	move_child(w, player.get_index())
+	w.position = _center(_entrance())
+	return w
+
+
+## La casella davanti alla tana delle spedizioni: di lì arriva e se ne va chi è di passaggio.
+func _entrance() -> Vector2i:
+	for c: Vector2i in places:
+		if places[c] == "partenza":
+			return c
+	return cell
+
+
+## Cammina lungo `path` una casella alla volta; finché cammina ha il metadato "walking".
+func _walk(w: PlayerAvatar, path: Array[Vector2i], delay := 0.0) -> void:
+	w.set_meta("walking", true)
+	if delay > 0.0:
+		await get_tree().create_timer(delay).timeout
+	for c in path:
+		if not is_instance_valid(w):
+			return
+		w.face(_toward(w, _center(c)))
+		w.set_walking(true)
+		var tween := create_tween()
+		tween.tween_property(w, "position", _center(c), 0.16)
+		await tween.finished
+		w.set_walking(false)
+	if is_instance_valid(w):
+		w.remove_meta("walking")
+
+
+## Se ne va verso la tana e sparisce.
+func _leave(w: PlayerAvatar) -> void:
+	w.set_meta("leaving", true)
+	var start := Vector2i((w.position / TILE).floor())
+	await _walk(w, _path_to(start, _entrance()))
+	if is_instance_valid(w):
+		var tween := create_tween()
+		tween.tween_property(w, "modulate:a", 0.0, 0.3)
+		await tween.finished
+		w.queue_free()
+
+
+func _toward(w: Node2D, target: Vector2) -> Vector2i:
+	var d := target - w.position
+	if absf(d.x) > absf(d.y):
+		return Vector2i.RIGHT if d.x > 0 else Vector2i.LEFT
+	return Vector2i.DOWN if d.y > 0 else Vector2i.UP
+
+
+## Caselle libere vicine a `center` (non della squadra, non occupate), dalle più vicine.
+func _free_spots_near(center: Vector2i, count: int) -> Array[Vector2i]:
+	var taken := {center: true}
+	for c in trail.cells:
+		taken[c] = true
+	var result: Array[Vector2i] = []
+	var seen := {center: true}
+	var queue: Array[Vector2i] = [center]
+	var head := 0
+	while head < queue.size() and result.size() < count:
+		var c := queue[head]
+		head += 1
+		# non sulla casella sopra un abitante: lì c'è il suo cartello
+		if not taken.has(c) and not places.has(c) and not npcs.has(c + Vector2i.DOWN):
+			result.append(c)
+		for d in DungeonFloor.DIRECTIONS:
+			var n := c + d
+			if not seen.has(n) and level.is_walkable(n) and not blocked.has(n):
+				seen[n] = true
+				queue.append(n)
+	while result.size() < count:
+		result.append(center)
+	return result
+
+
+## Strada più corta tra due caselle (senza la prima), girando attorno a case e abitanti.
+func _path_to(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var came := {from: from}
+	var queue: Array[Vector2i] = [from]
+	var head := 0
+	while head < queue.size():
+		var c := queue[head]
+		head += 1
+		if c == to:
+			break
+		for d in DungeonFloor.DIRECTIONS:
+			var n := c + d
+			if not came.has(n) and level.is_walkable(n) and (not blocked.has(n) or n == to):
+				came[n] = c
+				queue.append(n)
+	var path: Array[Vector2i] = []
+	if not came.has(to):
+		return path
+	var c := to
+	while c != from:
+		path.push_front(c)
+		c = came[c]
+	return path
 
 
 ## Rimette gli abitanti (qualcuno può essere appena arrivato grazie a una missione).

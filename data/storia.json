@@ -1,5 +1,5 @@
 {
-	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato).",
+	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice dopo quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano.",
 	"momenti": [
 		{
 			"id": "inizio",
@@ -72,7 +72,12 @@
 					"Nonna Morchella",
 					"All'Anello potete scegliere chi parte: in tre si va più lontano."
 				]
-			]
+			],
+			"scena": {
+				"arrivano": [
+					"chiodino"
+				]
+			}
 		},
 		{
 			"id": "dopo_prato",
@@ -110,7 +115,19 @@
 					"Nonna Morchella",
 					"La strada per il Ceppo cavo è libera. Andate."
 				]
-			]
+			],
+			"scena": {
+				"ospiti": [
+					"ovolo",
+					"russola",
+					"lattario"
+				],
+				"escono": {
+					"ovolo": 6,
+					"russola": 6,
+					"lattario": 6
+				}
+			}
 		},
 		{
 			"id": "legame_porcino",
@@ -176,7 +193,12 @@
 					"Nonna Morchella",
 					"Prima riposate e crescete. Il Nodo del Micelio ha sempre qualcuno che chiede aiuto."
 				]
-			]
+			],
+			"scena": {
+				"arrivano": [
+					"esca"
+				]
+			}
 		},
 		{
 			"id": "legame_esca",
@@ -248,7 +270,12 @@
 					"Porcino",
 					"...Ricordo."
 				]
-			]
+			],
+			"scena": {
+				"ospiti": [
+					"lattario"
+				]
+			}
 		},
 		{
 			"id": "dopo_ruscello",
@@ -295,7 +322,16 @@
 					"Fungo dell'esca",
 					"La Torbiera. Acqua ferma e nebbia. Portate la mia brace, ne avrete bisogno."
 				]
-			]
+			],
+			"scena": {
+				"arrivano": [
+					"ovolo"
+				],
+				"ospiti": [
+					"russola",
+					"lattario"
+				]
+			}
 		},
 		{
 			"id": "legame_ovolo",
@@ -342,7 +378,12 @@
 					"Russola",
 					"Ho sentito tutto. Lo sapevo già, comunque."
 				]
-			]
+			],
+			"scena": {
+				"ospiti": [
+					"russola"
+				]
+			}
 		},
 		{
 			"id": "finale",
@@ -483,7 +524,13 @@
 					"Porcino",
 					"Allora è una missione."
 				]
-			]
+			],
+			"scena": {
+				"ospiti": [
+					"russola",
+					"lattario"
+				]
+			}
 		}
 	],
 	"consigli": {

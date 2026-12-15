@@ -1,7 +1,7 @@
 class_name PauseMenu
 extends Control
-## Menu di pausa (Esc quando non è aperto nient'altro): riprendi, schermo intero, torna al
-## titolo, esci. Al villaggio la partita si salva prima di uscire; in spedizione no (si riparte
+## Menu di pausa (Esc quando non è aperto nient'altro): riprendi, comandi, schermo intero,
+## torna al titolo, esci. Al villaggio la partita si salva prima di uscire; in spedizione no (si riparte
 ## dall'ultimo ritorno al villaggio) e il menu lo dice.
 
 const TITLE_SCENE := "res://scenes/title.tscn"
@@ -10,6 +10,26 @@ const TITLE_SCENE := "res://scenes/title.tscn"
 var in_village := true
 var _index := 0
 var _time := 0.0
+## Vero mentre si legge la pagina dei comandi.
+var _commands := false
+
+## La pagina dei comandi: [tasti, cosa fanno]. Una riga vuota separa i gruppi.
+const COMMANDS := [
+	["Frecce o WASD", "camminare (tenendo premuto)"],
+	["Maiusc", "correre"],
+	["Invio, Spazio o E", "parlare, entrare, confermare"],
+	["Esc", "indietro, pausa"],
+	["Tab", "la squadra: statistiche e abilità"],
+	["I", "lo zaino"],
+	["F", "abilità di esplorazione (in spedizione)"],
+	["M", "mappa grande del piano (in spedizione)"],
+	["F11 o Alt+Invio", "schermo intero"],
+	["", ""],
+	["In battaglia", "su/giù sceglie, Invio conferma, Esc torna indietro"],
+	["", "sinistra/destra scelgono il bersaglio"],
+	["", "Invio fa proseguire dopo le mosse dei nemici"],
+	["All'Anello delle fate", "Q/E eroe, T squadra, sinistra/destra colonna, R ridistribuisci"],
+]
 
 
 func _ready() -> void:
@@ -19,13 +39,14 @@ func _ready() -> void:
 
 func open() -> void:
 	_index = 0
+	_commands = false
 	visible = true
 	queue_redraw()
 
 
 func _items() -> Array[String]:
 	var fullscreen: bool = WindowKeys.is_fullscreen()
-	return ["Riprendi", "Schermo intero: %s" % ("sì" if fullscreen else "no"), "Torna al titolo", "Esci dal gioco"]
+	return ["Riprendi", "Comandi", "Schermo intero: %s" % ("sì" if fullscreen else "no"), "Torna al titolo", "Esci dal gioco"]
 
 
 func _process(delta: float) -> void:
@@ -38,6 +59,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	var count := _items().size()
+	if _commands:
+		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept"):
+			_commands = false
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("ui_cancel"):
 		visible = false
 	elif event.is_action_pressed("ui_down"):
@@ -58,12 +84,14 @@ func _choose(i: int) -> void:
 		0:
 			visible = false
 		1:
-			WindowKeys.toggle_fullscreen()
+			_commands = true
 		2:
+			WindowKeys.toggle_fullscreen()
+		3:
 			if in_village:
 				GameState.save_game()
 			get_tree().change_scene_to_file.call_deferred(TITLE_SCENE)
-		3:
+		4:
 			if in_village:
 				GameState.save_game()
 			get_tree().quit()
@@ -71,13 +99,26 @@ func _choose(i: int) -> void:
 
 func _draw() -> void:
 	UiDraw.veil(self)
-	var r := Rect2(200, 92, 240, 176)
+	if _commands:
+		_draw_commands()
+		return
+	var r := Rect2(200, 80, 240, 200)
 	UiDraw.panel(self, r, "Pausa")
 	var items := _items()
 	for i in items.size():
-		var y := 124 + i * 26
+		var y := 112 + i * 26
 		if i == _index:
 			UiDraw.selection(self, Rect2(216, y - 2, 208, 22), _time)
 		UiFont.draw(self, Vector2(228, y + 14), items[i], 13, Palette.AVENA if i == _index else Palette.LILLA_GRIGIO)
 	var note := "La partita è salvata qui al villaggio." if in_village else "La spedizione in corso non si salva: si riparte dall'ultimo ritorno al villaggio."
-	UiFont.draw_multiline(self, Vector2(216, 240), note, 210, 11, Palette.TOPINA)
+	UiFont.draw_multiline(self, Vector2(216, 252), note, 210, 11, Palette.TOPINA)
+
+
+func _draw_commands() -> void:
+	var r := Rect2(40, 24, 560, 312)
+	UiDraw.panel(self, r, "Comandi")
+	for i in COMMANDS.size():
+		var y := 64 + i * 18
+		UiFont.draw(self, Vector2(60, y), COMMANDS[i][0], 13, Palette.MIELE)
+		UiFont.draw(self, Vector2(230, y), COMMANDS[i][1], 13, Palette.AVENA)
+	UiDraw.hints(self, Vector2(60, 324), [["Invio", "indietro"], ["Esc", "indietro"]])
