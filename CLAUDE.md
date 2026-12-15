@@ -11,6 +11,7 @@ Il binario di Godot si chiama `godot` in questi esempi; usa il percorso locale s
 - Test: `godot --headless --path . --script res://tests/run_tests.gd` (esce con 0 se passano)
 - Import degli asset (dopo un clone o nuovi file): `godot --headless --path . --import`
 - Avviare il gioco: `godot --path .`
+- Eseguibile Windows: `godot --headless --path . --export-release "Windows" build/windows/Funghesca.exe` (preset in `export_presets.cfg`, include già `data/*.json`; servono i modelli di esportazione 4.6.3 in `~/.local/share/godot/export_templates/4.6.3.stable/`, basta `windows_release_x86_64.exe`). `build/` non si committa.
 - Rigenerare la grafica segnaposto: `python3 tools/make_art.py` (Pillow)
 - Vedere il gioco senza editor (serve un display, anche `xvfb-run`): `godot --path . --rendering-driver opengl3 --script res://tools/capture.gd -- /tmp/frames 1234`, poi `python3 tools/frames_to_gif.py /tmp/frames anteprima.gif 3`. Usalo per controllare a occhio le modifiche visive. Opzioni dopo il seme: `villaggio` (giro del villaggio invece della spedizione), `dungeon=ceppo`, `piano=N` (l'ultimo piano ha il boss), `livello=N` (eroi al livello N), `completati=lettiera,ceppo` (storia avanti: arrivano i compagni), `missioni=prime_spore` (missioni accettate), `consegnate=cugino_smarrito` (missioni già consegnate), `esplora` (usa le abilità di esplorazione prima di camminare).
 
