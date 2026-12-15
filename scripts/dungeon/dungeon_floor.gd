@@ -1,0 +1,83 @@
+class_name DungeonFloor
+extends RefCounted
+## Un piano di dungeon: la griglia delle caselle più ingresso, scala e stanze.
+
+const WALL := 0
+const FLOOR := 1
+const STAIRS := 2
+
+const DIRECTIONS: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
+
+var width: int
+var height: int
+var tiles: PackedByteArray
+var rooms: Array[Rect2i] = []
+var start := Vector2i.ZERO
+var stairs := Vector2i.ZERO
+
+
+func _init(w: int, h: int) -> void:
+	width = w
+	height = h
+	tiles = PackedByteArray()
+	tiles.resize(w * h)
+	tiles.fill(WALL)
+
+
+func in_bounds(cell: Vector2i) -> bool:
+	return cell.x >= 0 and cell.y >= 0 and cell.x < width and cell.y < height
+
+
+func get_tile(cell: Vector2i) -> int:
+	if not in_bounds(cell):
+		return WALL
+	return tiles[cell.y * width + cell.x]
+
+
+func set_tile(cell: Vector2i, value: int) -> void:
+	if in_bounds(cell):
+		tiles[cell.y * width + cell.x] = value
+
+
+func is_walkable(cell: Vector2i) -> bool:
+	return get_tile(cell) != WALL
+
+
+func carve_rect(rect: Rect2i) -> void:
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			set_tile(Vector2i(x, y), FLOOR)
+
+
+func carve_h(x1: int, x2: int, y: int) -> void:
+	for x in range(mini(x1, x2), maxi(x1, x2) + 1):
+		set_tile(Vector2i(x, y), FLOOR)
+
+
+func carve_v(y1: int, y2: int, x: int) -> void:
+	for y in range(mini(y1, y2), maxi(y1, y2) + 1):
+		set_tile(Vector2i(x, y), FLOOR)
+
+
+## Distanza a piedi (in passi) da `origin` a ogni casella raggiungibile.
+func walk_distances(origin: Vector2i) -> Dictionary:
+	var distances := {origin: 0}
+	var queue: Array[Vector2i] = [origin]
+	var head := 0
+	while head < queue.size():
+		var cell := queue[head]
+		head += 1
+		for dir in DIRECTIONS:
+			var next := cell + dir
+			if is_walkable(next) and not distances.has(next):
+				distances[next] = distances[cell] + 1
+				queue.append(next)
+	return distances
+
+
+func walkable_count() -> int:
+	var count := 0
+	for t in tiles:
+		if t != WALL:
+			count += 1
+	return count

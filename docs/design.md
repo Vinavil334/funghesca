@@ -1,0 +1,90 @@
+# Funghesca · documento di design
+
+Versione di lavoro. Il documento condiviso con le decisioni è "Funghesca · Basi del gioco"; questo file è la copia nel repository, da tenere allineata quando una decisione cambia.
+
+## In una riga
+
+RPG pixel art a tema funghi: si vive in un villaggio sicuro nel sottobosco e si parte per spedizioni in dungeon generati a piani, combattendo a turni e facendo crescere statistiche e abilità.
+
+## Decisioni prese
+
+| Tema | Decisione |
+| --- | --- |
+| Motore | Godot 4.6, GDScript, renderer Compatibility |
+| Risoluzione | 640×360, tile 16px, scala intera |
+| Struttura | Villaggio sicuro + dungeon a piani generati proceduralmente |
+| Combattimento | A turni con linea di iniziativa (da confermare se in schermata separata o sulla mappa) |
+| Progressione | Livelli con punti Nutrienti + albero del Micelio + Simbionti |
+| Palette | 32 colori, `art/palette/funghesca.hex` (23 da Libresca · Sottobosco, 9 aggiunti) |
+| Piattaforme | PC (Windows, macOS, Linux), Steam e Steam Deck tramite GodotSteam |
+
+## Il ciclo di gioco
+
+1. **Villaggio.** Ci si prepara: si comprano oggetti, si sistemano statistiche e abilità, si scelgono richieste dalla bacheca e la squadra.
+2. **Spedizione.** Si sceglie un dungeon e si scende piano dopo piano. Ogni piano è generato: stanze, corridoi, nemici, oggetti, una scala verso il basso.
+3. **Ritorno.** Si torna con il bottino in tre modi: arrivando in fondo, usando un oggetto di fuga, oppure venendo sconfitti.
+4. **Crescita.** Esperienza, oggetti e ghiande trasformano il villaggio e la squadra, e aprono dungeon nuovi.
+
+## Il villaggio (zona sicura)
+
+Il villaggio sorge attorno a un anello delle fate in una radura. Niente combattimenti, niente generazione: è una mappa disegnata a mano che cresce con il gioco.
+
+| Luogo | A cosa serve |
+| --- | --- |
+| Anello delle fate | Ridistribuire Nutrienti e nodi del Micelio, cambiare la squadra |
+| Bottega | Comprare e vendere consumabili e semi, con le ghiande |
+| Dispensa | Deposito: ciò che sta qui non si perde mai |
+| Bacheca delle richieste | Missioni nei dungeon (salvare qualcuno, recuperare un oggetto, raggiungere un piano) con ricompense |
+| Maestro del Micelio | Sblocca i nodi dell'albero del Micelio con le Spore rare |
+| Serra | Coltiva i Simbionti (muschi, licheni, insetti) da equipaggiare |
+
+Valute: **ghiande** per comprare, **Spore rare** per le abilità. Le Spore normali restano la risorsa di gruppo in combattimento.
+
+## I dungeon
+
+| Regione | Piani | Carattere |
+| --- | --- | --- |
+| Lettiera di foglie | 5 | Introduzione, nemici insetto |
+| Tronco cavo | 8 | Corridoi stretti, nemici che ritardano i turni |
+| Stagno | 8 | Campo sempre Umido, nemici d'acqua |
+| Radici antiche | 10 | Piani grandi, muffe che si propagano |
+| Grotta bioluminescente | 12 | Buio: si vede solo vicino alle lucciole |
+
+Regole delle spedizioni:
+
+- **Piani generati.** Stanze e corridoi su griglia con un seme: stesso seme, stesso piano (utile per test e bug). La scala è sempre lontana dall'ingresso.
+- **Un passo, un turno.** Sulla mappa ci si muove a caselle; i nemici si muovono quando ti muovi tu.
+- **Umidità.** Al posto della fame: scende a ogni passo; a zero il fungo si secca e perde vita. Si ricarica con la rugiada. Si lega alla meccanica Umido e Secco del combattimento.
+- **Zaino limitato.** Pochi posti: decidere cosa portare a casa fa parte del gioco.
+- **Punti di riposo.** A metà dei dungeon lunghi un piano sicuro con un piccolo mercante e la possibilità di tornare.
+- **Sconfitta gentile.** Si torna al villaggio, si perdono gli oggetti dello zaino e metà delle ghiande portate, si tengono livelli ed esperienza. La Dispensa è sempre al sicuro.
+
+## Combattimento
+
+Linea di iniziativa: una barra mostra i prossimi 6-8 turni; le azioni pesanti spingono più avanti il turno di chi le usa.
+
+Da decidere: se lo scontro avviene in una schermata separata (toccando un nemico sulla mappa) o direttamente sulla griglia del dungeon.
+
+Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione), campo Umido o Secco, azioni combinate (Simbiosi).
+
+## Statistiche e progressione
+
+| Statistica | Effetto |
+| --- | --- |
+| Vigore | Punti vita |
+| Linfa | Energia per le abilità personali |
+| Forza | Danno fisico |
+| Cappello | Difesa |
+| Spora | Potere di stati e abilità speciali |
+| Ifa | Velocità, frequenza dei turni |
+
+- Ogni livello: crescita fissa per specie + 3 punti Nutrienti liberi.
+- Albero del Micelio per personaggio, sbloccato con Spore rare.
+- 2-3 slot di Simbionti al posto dell'equipaggiamento.
+- Ridistribuzione libera all'Anello delle fate.
+
+## Personaggi e mondo
+
+Specie giocabili: Amanita (attacco, veleno), Porcino (difesa), Chiodino (supporto, micelio), Fungo dell'esca (fuoco, area). Minaccia: una muffa grigia o una siccità che secca il bosco.
+
+Domande aperte: protagonista, durata (5, 10 o 20 ore), nemici visibili o casuali.

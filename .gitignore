@@ -1,0 +1,12 @@
+# Godot
+.godot/
+/android/
+*.translation
+# Export
+/build/
+/export/
+# Steam: mai committare credenziali o file di build di Steamworks
+steam_appid.txt
+# Sistema
+.DS_Store
+Thumbs.db
