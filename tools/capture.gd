@@ -26,15 +26,27 @@ func _run() -> void:
 	var game_state := root.get_node("GameState")
 	game_state.start_expedition(seed_value)
 	var run: Node2D = load("res://scenes/dungeon_run.tscn").instantiate()
+	run.set("autoplay_battles", true)
 	root.add_child(run)
 	for i in 8:
 		await _capture()
 	var path := _path_to_stairs(run.get("level"))
 	var start_floor: int = game_state.floor_number
-	for dir in path:
-		run.call("try_step", dir)
+	var step := 0
+	var guard := 0
+	while step < path.size() and guard < 400:
+		guard += 1
+		run.call("try_step", path[step])
 		while run.get("moving"):
 			await _capture()
+		if run.get("battle") != null:
+			# la battaglia si gioca da sola: registriamo finché non si chiude
+			while run.get("battle") != null:
+				await _capture()
+			path = _path_from(run.get("level"), run.get("cell"))
+			step = 0
+			continue
+		step += 1
 		if game_state.floor_number != start_floor:
 			break
 	for i in 4:
@@ -56,8 +68,12 @@ func _capture() -> void:
 
 ## Percorso più breve fino alla scala, come lista di direzioni.
 func _path_to_stairs(level: DungeonFloor) -> Array[Vector2i]:
-	var came_from := {level.start: level.start}
-	var queue: Array[Vector2i] = [level.start]
+	return _path_from(level, level.start)
+
+
+func _path_from(level: DungeonFloor, origin: Vector2i) -> Array[Vector2i]:
+	var came_from := {origin: origin}
+	var queue: Array[Vector2i] = [origin]
 	var head := 0
 	while head < queue.size():
 		var c := queue[head]
@@ -71,7 +87,7 @@ func _path_to_stairs(level: DungeonFloor) -> Array[Vector2i]:
 				queue.append(n)
 	var dirs: Array[Vector2i] = []
 	var c := level.stairs
-	while c != level.start:
+	while c != origin:
 		var prev: Vector2i = came_from[c]
 		dirs.push_front(c - prev)
 		c = prev

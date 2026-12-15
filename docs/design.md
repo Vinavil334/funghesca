@@ -68,6 +68,14 @@ Linea di iniziativa: una barra mostra i prossimi 6-8 turni; le azioni pesanti sp
 
 Lo scontro avviene in una schermata di battaglia separata: si entra toccando un nemico sulla mappa del dungeon (o venendo toccati), si torna sulla mappa a battaglia finita.
 
+Come funziona nel prototipo:
+
+- **Nemici sulla mappa.** 5 per piano, mai nella stanza di partenza. A ogni tuo passo si muovono di una casella: chi ti vede ti insegue, gli altri vagano. Se uno ti arriva accanto, o lo urti, parte la battaglia. I nemici entro 3 caselle si uniscono (massimo 3).
+- **Linea di iniziativa.** Ogni combattente ha un'attesa; agisce chi arriva prima a zero. Dopo l'azione l'attesa riparte da `costo × 10 / Ifa`: con Ifa doppia si agisce circa il doppio delle volte. In alto si vedono i prossimi 8 turni.
+- **Azioni.** Attacca (costo 100), Colpo pesante (costo 170, danno ×1,8, 3 linfa), Riparo (costo 60, dimezza il prossimo colpo). Danno = Forza × potenza × (0,85–1,15) − Cappello/2, minimo 1.
+- **Squadra.** Amanita e Porcino (in `data/combatants.json`). Punti vita e linfa restano tra una battaglia e l'altra; chi cade si rialza con 1 PV dopo una vittoria.
+- **Sconfitta.** Per ora fa ripartire la spedizione dal piano 1; quando ci sarà il villaggio si tornerà lì.
+
 Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione), campo Umido o Secco, azioni combinate (Simbiosi).
 
 ## Statistiche e progressione

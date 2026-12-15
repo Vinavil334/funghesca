@@ -1,15 +1,19 @@
-[gd_scene load_steps=5 format=3 uid="uid://c4fqdrun0001"]
+[gd_scene load_steps=6 format=3 uid="uid://c4fqdrun0001"]
 
 [ext_resource type="Script" path="res://scripts/dungeon/dungeon_run.gd" id="1_run"]
 [ext_resource type="Script" path="res://scripts/dungeon/floor_view.gd" id="2_floor"]
 [ext_resource type="Script" path="res://scripts/dungeon/player_avatar.gd" id="3_player"]
 [ext_resource type="Script" path="res://scripts/dungeon/minimap.gd" id="4_minimap"]
+[ext_resource type="Script" path="res://scripts/dungeon/enemy_layer.gd" id="5_enemies"]
 
 [node name="DungeonRun" type="Node2D"]
 script = ExtResource("1_run")
 
 [node name="FloorView" type="Node2D" parent="."]
 script = ExtResource("2_floor")
+
+[node name="EnemyLayer" type="Node2D" parent="."]
+script = ExtResource("5_enemies")
 
 [node name="Player" type="Node2D" parent="."]
 script = ExtResource("3_player")
@@ -39,3 +43,6 @@ offset_bottom = 30.0
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 16
 text = "P1"
+
+[node name="BattleLayer" type="CanvasLayer" parent="."]
+layer = 10

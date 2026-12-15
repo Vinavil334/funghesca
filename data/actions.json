@@ -1,0 +1,6 @@
+{
+	"_nota": "costo = quanto spinge avanti il prossimo turno di chi agisce (100 = normale). potenza moltiplica la forza.",
+	"attacca": {"name": "Attacca", "costo": 100, "potenza": 1.0, "linfa": 0, "bersaglio": "nemico"},
+	"colpo_pesante": {"name": "Colpo pesante", "costo": 170, "potenza": 1.8, "linfa": 3, "bersaglio": "nemico"},
+	"riparo": {"name": "Riparo", "costo": 60, "potenza": 0.0, "linfa": 0, "bersaglio": "sé", "riparo": true}
+}

@@ -2,26 +2,36 @@ class_name DungeonRun
 extends Node2D
 ## Una spedizione nel dungeon: piano generato, funghetto che cammina a caselle,
 ## telecamera ravvicinata, minimappa che si scopre, scala verso il piano successivo.
+## I nemici si muovono a ogni passo; se ti raggiungono (o li urti) si apre la battaglia.
 ## Frecce o WASD per muoversi (tenendo premuto si continua a camminare), M per la mappa grande,
 ## R per ricominciare con un nuovo seme.
 
 signal floor_changed(number: int)
 signal stepped(cell: Vector2i)
+signal battle_started
+signal battle_ended(outcome: String)
 
 const TILE := FloorView.TILE
 const STEP_TIME := 0.16
+const BATTLE_SCENE := preload("res://scenes/battle.tscn")
+const ENEMIES_PER_FLOOR := 5
 
 @onready var floor_view: FloorView = $FloorView
 @onready var player: PlayerAvatar = $Player
 @onready var camera: Camera2D = $Player/Camera2D
 @onready var minimap: Minimap = $Hud/Minimap
 @onready var floor_label: Label = $Hud/FloorLabel
+@onready var enemy_layer: EnemyLayer = $EnemyLayer
 
 var generator := DungeonGenerator.new()
 var level: DungeonFloor
 var cell := Vector2i.ZERO
 var turns := 0
 var moving := false
+var foes: FloorEnemies
+var battle: BattleScreen
+## Se vero, le battaglie si giocano da sole (registrazioni di prova).
+var autoplay_battles := false
 
 
 func _ready() -> void:
@@ -44,13 +54,17 @@ func new_floor() -> void:
 	camera.reset_smoothing()
 	floor_view.show_floor(level)
 	minimap.level = level
+	foes = FloorEnemies.new(level, hash([GameState.floor_seed(), "nemici"]), GameData.enemy_ids(), ENEMIES_PER_FLOOR)
+	enemy_layer.foes = foes
+	enemy_layer.floor_view = floor_view
+	enemy_layer.reset()
 	_look_around()
 	floor_label.text = "P%d" % GameState.floor_number
 	floor_changed.emit(GameState.floor_number)
 
 
 func _process(_delta: float) -> void:
-	if moving:
+	if moving or battle != null:
 		return
 	var dir := _held_direction()
 	if dir != Vector2i.ZERO:
@@ -58,6 +72,8 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if battle != null:
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_R:
 		GameState.start_expedition()
 		new_floor()
@@ -65,16 +81,21 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Prova a fare un passo. Un passo è un turno: qui in futuro si muoveranno anche i nemici.
 func try_step(dir: Vector2i) -> bool:
-	if moving:
+	if moving or battle != null:
 		return false
 	player.face(dir)
 	var target := cell + dir
+	var bumped := foes.at(target)
+	if bumped != null:
+		start_battle(bumped)
+		return true
 	if not level.is_walkable(target):
 		return false
 	moving = true
 	cell = target
 	turns += 1
 	player.set_walking(true)
+	var touching := foes.take_turn(cell)
 	var tween := create_tween()
 	tween.tween_property(player, "position", _cell_center(cell), STEP_TIME)
 	await tween.finished
@@ -85,7 +106,47 @@ func try_step(dir: Vector2i) -> bool:
 	if level.get_tile(cell) == DungeonFloor.STAIRS:
 		GameState.floor_number += 1
 		new_floor()
+	elif touching != null:
+		start_battle(touching)
 	return true
+
+
+## Apre la schermata di battaglia con il nemico toccato e quelli vicini (al massimo 3).
+func start_battle(touched: FloorEnemies.MapEnemy) -> void:
+	var group: Array[FloorEnemies.MapEnemy] = [touched]
+	for e in foes.near(touched.cell, 3):
+		if e != touched and group.size() < 3:
+			group.append(e)
+	var kinds: Array = []
+	for e in group:
+		kinds.append(e.kind)
+	var state := BattleState.from_ids(GameState.party_ids(), kinds, GameState.next_battle_seed())
+	for c in state.alive(Combatant.Side.HEROES):
+		if GameState.party_status.has(c.id):
+			c.hp = GameState.party_status[c.id]["hp"]
+			c.linfa = GameState.party_status[c.id]["linfa"]
+	battle = BATTLE_SCENE.instantiate()
+	battle.autoplay = autoplay_battles
+	battle.setup(state)
+	$BattleLayer.add_child(battle)
+	battle_started.emit()
+	var result: Array = await battle.finished
+	var outcome: String = result[0]
+	battle.queue_free()
+	battle = null
+	if outcome == "win":
+		GameState.xp += int(result[1])
+		for e in group:
+			foes.remove(e)
+		for c in state.combatants:
+			if c.side == Combatant.Side.HEROES:
+				# chi è finito a terra si rialza con 1 punto vita
+				GameState.party_status[c.id] = {"hp": maxi(1, c.hp), "linfa": c.linfa}
+	else:
+		# per ora la sconfitta fa ripartire la spedizione; poi si tornerà al villaggio
+		GameState.start_expedition()
+		new_floor()
+	battle_ended.emit(outcome)
 
 
 func _look_around() -> void:

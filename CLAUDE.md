@@ -20,6 +20,9 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`.
 
 - `scripts/autoload/`: singleton globali (`Palette`, `GameState`)
 - `scripts/dungeon/`: logica dei piani (`DungeonGenerator`, `DungeonFloor`) e scena della spedizione (`DungeonRun`, `FloorView`, `PlayerAvatar`, `Minimap`)
+- `scripts/battle/`: battaglia (`BattleState`, `Combatant` = logica; `BattleScreen` = grafica e input; `GameData` = lettura di `data/*.json`)
+- `scripts/dungeon/floor_enemies.gd`: nemici sulla mappa (logica), disegnati da `EnemyLayer`
+- `data/`: statistiche di eroi e nemici, azioni
 - `art/dungeon/`, `art/characters/`: grafica segnaposto generata da `tools/make_art.py`
 - `tools/`: script di supporto (grafica, registrazione dell'anteprima)
 - `scenes/`: scene `.tscn`
@@ -38,4 +41,5 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`.
 - Dati di gioco (nemici, abilità, oggetti) come risorse `.tres` o JSON in `data/`, non scritti nel codice.
 - Gioco originale: meccaniche di genere sì, ma personaggi, nomi, grafica e musica nostri, mai copiati da giochi esistenti.
 - Non committare `.godot/`, build o credenziali Steam.
+- Quando si crea un preset di esportazione, aggiungere `data/*.json` ai file non-risorsa da includere, altrimenti il gioco esportato non trova i dati.
 - Gli script lanciati con `--script` vengono compilati prima degli autoload: lì non usare tipi che dipendono da `GameState` o `Palette` (carica le scene a runtime, senza tipizzarle).

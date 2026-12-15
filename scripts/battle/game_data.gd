@@ -1,0 +1,34 @@
+class_name GameData
+extends RefCounted
+## Lettura dei dati di gioco da data/*.json. Statico e senza autoload,
+## così lo usano anche i test lanciati con --script.
+
+static var _cache: Dictionary = {}
+
+
+static func load_json(path: String) -> Dictionary:
+	if _cache.has(path):
+		return _cache[path]
+	var text := FileAccess.get_file_as_string(path)
+	var parsed: Variant = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("GameData: %s non è un oggetto JSON valido" % path)
+		return {}
+	_cache[path] = parsed
+	return parsed
+
+
+static func combatants() -> Dictionary:
+	return load_json("res://data/combatants.json")
+
+
+static func actions() -> Dictionary:
+	return load_json("res://data/actions.json")
+
+
+static func enemy_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for id in combatants()["enemies"]:
+		ids.append(id)
+	ids.sort()
+	return ids

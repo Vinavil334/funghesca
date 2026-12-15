@@ -7,6 +7,7 @@ Tutti i colori vengono da art/palette/funghesca.hex: niente colori fuori palette
 Grafica segnaposto ma originale, da sostituire con quella disegnata a mano.
 """
 from pathlib import Path
+import math
 import random
 
 from PIL import Image
@@ -114,11 +115,15 @@ def stairs_tile():
 
 # ---------------------------------------------------------------- funghetto
 
-def body_pixels(direction, frame):
+AMANITA = {"cap": "rosa_canina", "shade": "amanita_scura", "light": "corallo", "dots": "panna"}
+PORCINO = {"cap": "corteccia", "shade": "humus", "light": "nocciola", "dots": None}
+
+
+def body_pixels(direction, frame, look=AMANITA):
     """Restituisce {(x, y): colore} del funghetto 24x24, senza contorno."""
     if direction == "right":
         # il profilo destro è lo specchio di quello sinistro
-        return {(T - 1 - x, y): c for (x, y), c in body_pixels("left", frame).items()}
+        return {(T - 1 - x, y): c for (x, y), c in body_pixels("left", frame, look).items()}
     p = {}
     bob = 1 if frame != 0 else 0
     cx = 11.5
@@ -127,21 +132,23 @@ def body_pixels(direction, frame):
         for x in range(T):
             dx, dy = (x - cx) / 10.5, (y - 11.5) / 8.5
             if dx * dx + dy * dy <= 1 and y <= 11:
-                color = "rosa_canina"
+                color = look["cap"]
                 if y >= 10:
-                    color = "amanita_scura"
+                    color = look["shade"]
                 elif dx * dx + dy * dy > 0.72 and dx > 0:
-                    color = "amanita_scura"
+                    color = look["shade"]
                 elif dx < -0.3 and dy < -0.45:
-                    color = "corallo"
+                    color = look["light"]
                 p[(x, y + bob)] = color
     dots = {"down": [(6, 6), (13, 5), (17, 8), (9, 9)],
             "up": [(8, 5), (14, 7), (5, 9), (11, 9), (17, 6)],
             "left": [(5, 7), (11, 5), (15, 8)]}[direction]
+    if look["dots"] is None:
+        dots = []
     for (x, y) in dots:
         for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
             if (x + dx, y + dy + bob) in p:
-                p[(x + dx, y + dy + bob)] = "panna"
+                p[(x + dx, y + dy + bob)] = look["dots"]
     # gambo
     x0, x1 = 8, 15
     for y in range(12, 20):
@@ -169,12 +176,15 @@ def body_pixels(direction, frame):
     return p
 
 
-def sprite(direction, frame):
+def sprite(direction, frame, look=AMANITA):
+    return outlined(body_pixels(direction, frame, look))
+
+
+def outlined(p):
+    """Disegna i pixel e aggiunge il contorno automatico in prugna notte."""
     img = Image.new("RGBA", (T, T), (0, 0, 0, 0))
-    p = body_pixels(direction, frame)
     for (x, y), color in p.items():
         px(img, x, y, color)
-    # contorno automatico in prugna notte: ogni pixel vuoto accanto al corpo
     for y in range(T):
         for x in range(T):
             if (x, y) in p:
@@ -182,6 +192,66 @@ def sprite(direction, frame):
             if any((x + dx, y + dy) in p for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                 px(img, x, y, "prugna_notte")
     return img
+
+
+# ---------------------------------------------------------------- nemici (guardano a sinistra)
+
+def snail_pixels(frame):
+    """Lumachino: guscio a spirale miele, corpo lilla."""
+    p = {}
+    bob = frame
+    for x in range(3, 21):  # corpo
+        for y in range(17, 21):
+            if x < 5 and y < 18:
+                continue
+            p[(x, y)] = "lilla_grigio" if y < 20 else "topina"
+    for y in range(11, 17):  # testa
+        for x in range(3, 7):
+            p[(x, y)] = "lilla_grigio"
+    p[(3, 9)] = "topina"; p[(3, 10)] = "topina"; p[(6, 8)] = "topina"; p[(6, 9)] = "topina"; p[(6, 10)] = "topina"
+    p[(4, 13)] = "prugna_notte"; p[(4, 14)] = "prugna_notte"
+    for y in range(4, 18):  # guscio
+        for x in range(7, 21):
+            dx, dy = (x - 13.5) / 7, (y - 11 + bob) / 7
+            d = dx * dx + dy * dy
+            if d <= 1:
+                p[(x, y)] = "miele"
+                if d > 0.65:
+                    p[(x, y)] = "miele_scuro"
+                # spirale: la striscia scura gira avvicinandosi al centro
+                turn = (math.atan2(dy, dx) / (2 * math.pi)) % 1
+                if d <= 0.65 and (math.sqrt(d) * 2.6 + turn) % 1 < 0.28:
+                    p[(x, y)] = "ambra"
+                if dx < -0.3 and dy < -0.4:
+                    p[(x, y)] = "lucciola"
+    return p
+
+
+def beetle_pixels(frame):
+    """Coleottero: corazza blu stagno con riflesso rugiada, zampette scure."""
+    p = {}
+    for y in range(8, 20):
+        for x in range(6, 22):
+            dx, dy = (x - 14) / 8, (y - 13.5) / 6
+            if dx * dx + dy * dy <= 1:
+                p[(x, y)] = "stagno"
+                if dy > 0.45:
+                    p[(x, y)] = "stagno_notte"
+                if dx < -0.2 and dy < -0.4:
+                    p[(x, y)] = "rugiada"
+    for y in range(9, 19):
+        p[(15, y)] = "stagno_notte"
+    for y in range(11, 17):  # testa
+        for x in range(2, 7):
+            if (x - 4) ** 2 + (y - 14) ** 2 <= 6:
+                p[(x, y)] = "inchiostro"
+    p[(3, 13)] = "lucciola"
+    p[(1, 10)] = "inchiostro"; p[(2, 11)] = "inchiostro"
+    lift = frame
+    for i, x in enumerate((8, 13, 18)):  # zampe
+        up = lift if i % 2 == 0 else 1 - lift
+        p[(x, 20 - up)] = "inchiostro"; p[(x - 1, 21 - up)] = "inchiostro"
+    return p
 
 
 def main():
@@ -199,6 +269,18 @@ def main():
             sheet.paste(sprite(direction, frame), (frame * T, row * T))
     out = ROOT / "art/characters"; out.mkdir(parents=True, exist_ok=True)
     sheet.save(out / "funghetto.png")
+
+    sheet = Image.new("RGBA", (T * 3, T * 4), (0, 0, 0, 0))
+    for row, direction in enumerate(("down", "up", "left", "right")):
+        for frame in range(3):
+            sheet.paste(sprite(direction, frame, PORCINO), (frame * T, row * T))
+    sheet.save(out / "porcino.png")
+
+    for name, fn in (("lumachino", snail_pixels), ("coleottero", beetle_pixels)):
+        sheet = Image.new("RGBA", (T * 2, T), (0, 0, 0, 0))
+        for frame in range(2):
+            sheet.paste(outlined(fn(frame)), (frame * T, 0))
+        sheet.save(out / f"{name}.png")
     print("ok")
 
 
