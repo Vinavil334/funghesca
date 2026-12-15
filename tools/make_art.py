@@ -158,6 +158,12 @@ CEPPO_FLOOR = {"muschio_scuro": "corteccia", "muschio_profondo": "humus", "musch
 CEPPO_WALL = {"humus": "inchiostro", "prugna_notte": "prugna_notte", "corteccia": "humus", "nocciola": "corteccia", "corteccia_chiara": "nocciola"}
 TORBA_FLOOR = {"muschio_scuro": "muschio_profondo", "muschio_profondo": "stagno_notte", "muschio": "muschio_scuro", "felce": "stagno",
                "humus": "muschio_profondo", "corteccia": "muschio_scuro", "rosa_canina": "lilla_grigio"}
+PRATO_FLOOR = {"muschio_scuro": "muschio", "muschio_profondo": "muschio_scuro", "muschio": "felce", "felce": "germoglio",
+               "humus": "muschio_scuro", "corteccia": "muschio_scuro", "rosa_canina": "lucciola", "avena": "panna"}
+PRATO_WALL = {"humus": "muschio_profondo", "corteccia": "muschio_scuro", "nocciola": "muschio", "corteccia_chiara": "felce"}
+RUSCELLO_FLOOR = {"muschio_scuro": "prugna_chiara", "muschio_profondo": "prugna", "muschio": "topina", "felce": "felce",
+                  "humus": "prugna", "corteccia": "muschio", "rosa_canina": "rugiada", "avena": "lichene"}
+RUSCELLO_WALL = {"humus": "stagno_notte", "corteccia": "stagno", "nocciola": "rugiada", "corteccia_chiara": "panna"}
 GROTTA_FLOOR = {"muschio_scuro": "prugna", "muschio_profondo": "inchiostro", "muschio": "prugna_chiara", "felce": "lucciola",
                 "humus": "inchiostro", "corteccia": "prugna_chiara", "rosa_canina": "lucciola", "avena": "lilla_grigio"}
 GROTTA_WALL = {"humus": "inchiostro", "corteccia": "prugna", "nocciola": "prugna_chiara", "corteccia_chiara": "topina"}
@@ -789,6 +795,163 @@ def root_pixels(frame, main="topina", dark="prugna", tip="lilla_grigio", mother=
     return p
 
 
+def grasshopper_pixels(frame, body="felce", dark="muschio", light="germoglio"):
+    """Cavalletta: corpo lungo verde, zampa posteriore grande piegata, antenne lunghe."""
+    p = {}
+    hop = frame
+    for x in range(5, 19):
+        for y in range(11, 15):
+            if ((x - 12) / 7) ** 2 + ((y - 13) / 2.2) ** 2 <= 1:
+                p[(x, y - hop)] = light if y < 12 else (body if y < 14 else dark)
+    for y in range(9, 14):  # testa
+        for x in range(3, 8):
+            if (x - 5) ** 2 + (y - 11.5) ** 2 <= 5:
+                p[(x, y - hop)] = body
+    p[(4, 10 - hop)] = "prugna_notte"; p[(4, 11 - hop)] = "panna"
+    for k in range(6):  # antenne
+        p[(4 - k // 2, 9 - k - hop)] = dark
+    for (x, y) in ((14, 10), (15, 9), (16, 8), (17, 9), (18, 10), (19, 12), (20, 14), (21, 16), (21, 17)):  # zampone
+        p[(x, y - hop)] = dark
+    for (x, y) in ((8, 15), (7, 16), (11, 15), (11, 16), (11, 17)):
+        p[(x, y)] = dark
+    for x in range(8, 17):  # ala
+        p[(x, 11 - hop)] = "muschio"
+    return p
+
+
+def bumblebee_pixels(frame):
+    """Bombo: palla pelosa a strisce gialle e nere, alucce che vibrano."""
+    p = {}
+    for y in range(8, 20):
+        for x in range(4, 20):
+            if ((x - 12) / 7.5) ** 2 + ((y - 14) / 5.5) ** 2 <= 1:
+                band = ((x - 4) // 3) % 2
+                p[(x, y)] = "miele" if band else "inchiostro"
+                if y < 10:
+                    p[(x, y)] = "lucciola" if band else "prugna"
+    for x in range(17, 20):
+        for y in range(12, 17):
+            if (x, y) in p:
+                p[(x, y)] = "panna"  # coda bianca
+    p[(5, 12)] = "panna"; p[(6, 12)] = "prugna_notte"
+    for (x, y) in ((4, 9), (3, 8), (6, 8), (6, 7)):
+        p[(x, y)] = "inchiostro"
+    for x in range(8, 15):  # ali
+        for y in range(4 + frame, 8):
+            if ((x - 11) / 3.5) ** 2 + ((y - 6) / 2.2) ** 2 <= 1:
+                p[(x, y)] = "rugiada" if (x + y) % 3 else "panna"
+    p[(20, 14)] = "prugna_notte"
+    return p
+
+
+def mantis_pixels(frame):
+    """Mantide: corpo sottile e verde in piedi, testa triangolare, zampe a falce piegate davanti."""
+    p = {}
+    sway = frame
+    for y in range(9, 21):  # addome e torace in diagonale
+        x = 13 + (y - 9) // 3
+        for w in range(3 if y > 13 else 2):
+            p[(x + w, y)] = "felce" if w == 0 else "muschio"
+    for (x, y) in ((10, 4), (11, 4), (12, 4), (13, 4), (10, 5), (11, 5), (12, 5), (11, 6), (12, 6), (12, 7)):  # testa
+        p[(x - sway, y)] = "germoglio"
+    p[(10 - sway, 4)] = "miele"; p[(13 - sway, 4)] = "miele"
+    for y in range(7, 10):
+        p[(12, y)] = "felce"
+    for (x, y) in ((11, 9), (10, 10), (9, 11), (8, 10), (7, 9), (7, 8), (8, 7)):  # falci
+        p[(x - sway, y)] = "germoglio"
+    for (x, y) in ((12, 10), (11, 11), (10, 12), (9, 12), (8, 11)):
+        p[(x - sway, y)] = "felce"
+    for (x, y) in ((14, 17), (12, 19), (11, 20), (18, 18), (19, 20), (16, 19)):
+        p[(x, y)] = "muschio"
+    for y in range(11, 18):  # ali chiuse
+        p[(16, y)] = "lichene"
+    return p
+
+
+def strider_pixels(frame):
+    """Gerride: corpo sottile e scuro, zampe lunghissime che toccano l'acqua con un cerchietto."""
+    p = {}
+    for x in range(8, 17):
+        p[(x, 12)] = "corteccia"; p[(x, 13)] = "humus"
+    p[(7, 12)] = "corteccia"; p[(6, 12)] = "nocciola"; p[(6, 11)] = "prugna_notte"
+    s = frame
+    legs = [((10, 13), (4, 17 + s)), ((12, 13), (2, 15 - s)), ((13, 13), (21, 17 - s)), ((15, 13), (22, 14 + s))]
+    for (x0, y0), (x1, y1) in legs:
+        n = max(abs(x1 - x0), abs(y1 - y0))
+        for k in range(n + 1):
+            x = round(x0 + (x1 - x0) * k / n); y = round(y0 + (y1 - y0) * k / n - math.sin(k / n * math.pi) * 3)
+            p[(x, y)] = "corteccia_chiara"
+        for dx in (-1, 0, 1):
+            p[(x1 + dx, y1 + 1)] = "rugiada"
+    return p
+
+
+def tadpole_pixels(frame):
+    """Girino grigio: testa tonda e coda che ondeggia, con macchie di grigio."""
+    p = {}
+    for y in range(9, 18):
+        for x in range(3, 13):
+            if ((x - 8) / 5) ** 2 + ((y - 13) / 4.2) ** 2 <= 1:
+                p[(x, y)] = "topina" if y < 12 else "prugna_chiara"
+    p[(6, 11)] = "panna"; p[(6, 12)] = "prugna_notte"; p[(10, 10)] = "lilla_grigio"
+    for x in range(12, 23):
+        y = 13 + int(round(math.sin(x / 2.0 + frame * math.pi) * 1.5))
+        p[(x, y)] = "prugna_chiara"
+        if x < 18:
+            p[(x, y + 1)] = "topina"
+    return p
+
+
+def diving_beetle_pixels(frame):
+    """Ditisco: scarabeo d'acqua ovale e lucido, scuro con il bordo dorato, zampe a remo."""
+    p = {}
+    for y in range(5, 21):
+        for x in range(4, 21):
+            d = ((x - 12) / 8) ** 2 + ((y - 13) / 7.5) ** 2
+            if d <= 1:
+                c = "stagno_notte"
+                if d > 0.78:
+                    c = "miele_scuro"
+                elif x == 12:
+                    c = "inchiostro"
+                elif x < 10 and y < 10:
+                    c = "stagno"
+                p[(x, y)] = c
+    for (x, y) in ((8, 4), (9, 3), (15, 4), (14, 3)):
+        p[(x, y)] = "miele_scuro"
+    p[(10, 6)] = "panna"; p[(14, 6)] = "panna"
+    r = frame
+    for (x, y) in ((3, 12 - r), (2, 13 - r), (1, 14 - r), (21, 12 + r), (22, 13 + r), (23, 14 + r)):
+        p[(x, y)] = "stagno"
+    return p
+
+
+def crayfish_pixels(frame):
+    """Gambero grigio: corpo a segmenti, due grandi chele alzate, coda a ventaglio."""
+    p = {}
+    for x in range(8, 21):  # corpo a segmenti
+        for y in range(12, 18):
+            if ((x - 14) / 6.5) ** 2 + ((y - 15) / 3) ** 2 <= 1:
+                p[(x, y)] = "topina" if (x % 3) else "prugna_chiara"
+    for (x, y) in ((20, 13), (21, 12), (22, 12), (21, 16), (22, 17), (22, 15), (22, 14)):  # coda
+        p[(x, y)] = "lilla_grigio"
+    open_ = frame
+    for (cx, cy) in ((4, 7), (11, 6)):  # chele
+        for x in range(cx, cx + 5):
+            for y in range(cy, cy + 3):
+                p[(x, y)] = "prugna_chiara" if y > cy else "topina"
+        for x in range(cx, cx + 3):
+            p[(x, cy - 1 - open_)] = "topina"
+        p[(cx + 2, cy + 3)] = "prugna"; p[(cx + 3, cy + 4)] = "prugna"; p[(cx + 4, cy + 5)] = "prugna"
+    p[(8, 11)] = "corallo"; p[(10, 11)] = "corallo"  # occhi su peduncoli
+    p[(8, 12)] = "prugna"; p[(10, 12)] = "prugna"
+    for x in (11, 14, 17):
+        p[(x, 18)] = "prugna"; p[(x - 1, 19)] = "prugna"
+    for (x, y) in ((6, 10), (5, 9)):
+        p[(x, y)] = "lilla_grigio"  # antenna
+    return p
+
+
 # ---------------------------------------------------------------- oggetti (icone 24x24, disegno al centro)
 
 def drop_pixels(main, light, dark):
@@ -905,6 +1068,37 @@ def deco_tiles():
         px(t, p[0], p[1], c)
     tiles.append(t)
     return tiles
+
+
+def honey_jar_pixels():
+    """Barattolo di miele con il coperchio di stoffa legato."""
+    p = {}
+    for y in range(8, 21):
+        for x in range(6, 18):
+            edge = x in (6, 17) or y == 20
+            p[(x, y)] = "miele_scuro" if edge else ("miele" if y > 11 else "lucciola")
+    for x in range(5, 19):
+        p[(x, 6)] = "rosa_canina"; p[(x, 7)] = "amanita_scura" if x % 2 else "rosa_canina"
+    for x in range(7, 17):
+        p[(x, 8)] = "biglietto"
+    p[(8, 13)] = "panna"; p[(8, 14)] = "panna"
+    return p
+
+
+def branch_pixels():
+    """Ramo secco della Quercia con due foglie."""
+    p = {}
+    for k in range(17):
+        x, y = 3 + k, 19 - k // 2 - (k // 6)
+        p[(x, y)] = "corteccia"; p[(x, y + 1)] = "humus"
+    for (x, y) in ((10, 14), (9, 13), (8, 12), (14, 11), (15, 10)):
+        p[(x, y)] = "corteccia"
+    for (cx, cy) in ((7, 10), (16, 7)):
+        for y in range(cy - 2, cy + 3):
+            for x in range(cx - 3, cx + 4):
+                if ((x - cx) / 3.2) ** 2 + ((y - cy) / 2) ** 2 <= 1:
+                    p[(x, y)] = "miele_scuro" if (x + y) % 3 else "ambra"
+    return p
 
 
 def bread_pixels():
@@ -1128,7 +1322,8 @@ def main():
              wall_top(5), wall_face(6), stairs_tile(),
              bush_top(7), bush_face(8), meadow_tile(9), meadow_tile(10), meadow_tile(11)]
     for floor_map, wall_map in ((CEPPO_FLOOR, CEPPO_WALL), (TORBA_FLOOR, TORBA_WALL),  # colonne 12-17 e 18-23
-                                (GROTTA_FLOOR, GROTTA_WALL), (RADICI_FLOOR, RADICI_WALL)):  # 24-29 e 30-35
+                                (GROTTA_FLOOR, GROTTA_WALL), (RADICI_FLOOR, RADICI_WALL),  # 24-29 e 30-35
+                                (PRATO_FLOOR, PRATO_WALL), (RUSCELLO_FLOOR, RUSCELLO_WALL)):  # 36-41 e 42-47
         tiles += [recolor(floor_tile(i), floor_map) for i in (21, 22, 23)]
         tiles += [recolor(floor_tile(24, mushroom=True), floor_map), recolor(wall_top(25), wall_map), recolor(wall_face(26), wall_map)]
     atlas = Image.new("RGBA", (T * len(tiles), T), (0, 0, 0, 0))
@@ -1158,14 +1353,17 @@ def main():
                      ("falena_regina", lambda f: moth_pixels(f, "prugna", "lilla_grigio", "lucciola", big=True)),
                      ("tritone", newt_pixels), ("talpa", mole_pixels),
                      ("talpa_anziana", lambda f: mole_pixels(f, "prugna", "prugna_chiara", "rosa_pallido", old=True)),
-                     ("radice_grigia", root_pixels), ("radice_madre", lambda f: root_pixels(f, "lilla_grigio", "prugna_chiara", "panna", mother=True))):
+                     ("radice_grigia", root_pixels), ("radice_madre", lambda f: root_pixels(f, "lilla_grigio", "prugna_chiara", "panna", mother=True)),
+                     ("cavalletta", grasshopper_pixels), ("bombo", bumblebee_pixels), ("mantide", mantis_pixels),
+                     ("gerride", strider_pixels), ("girino", tadpole_pixels), ("ditisco", diving_beetle_pixels),
+                     ("gambero_grigio", crayfish_pixels)):
         sheet = Image.new("RGBA", (T * 2, T), (0, 0, 0, 0))
         for frame in range(2):
             sheet.paste(outlined(fn(frame)), (frame * T, 0))
         sheet.save(out / f"{name}.png")
     icons = [drop_pixels("rugiada", "panna", "stagno"), drop_pixels("miele", "lucciola", "miele_scuro"),
              seed_pixels(), moss_pixels(), return_seed_pixels(), acorn_pixels(),
-             bread_pixels(), lantern_pixels(), vial_pixels(), oak_seed_pixels()]
+             bread_pixels(), lantern_pixels(), vial_pixels(), oak_seed_pixels(), honey_jar_pixels(), branch_pixels()]
     sheet = Image.new("RGBA", (T * len(icons), T), (0, 0, 0, 0))
     for i, p in enumerate(icons):
         sheet.paste(outlined(p), (i * T, 0))

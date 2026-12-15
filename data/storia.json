@@ -1,5 +1,5 @@
 {
-	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon> oppure missione:<id> (alla consegna). Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato).",
+	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato).",
 	"momenti": [
 		{
 			"id": "inizio",
@@ -50,11 +50,100 @@
 				],
 				[
 					"Chiodino",
-					"Veniamo, veniamo! Il grappolo non lascia mai un lavoro a metà."
+					"Veniamo, veniamo! Ma c'è un'altra cosa. Sul Micelio abbiamo sentito anche quelli di Poggio Dorato."
+				],
+				[
+					"Nonna Morchella",
+					"Il villaggio oltre il ruscello. Lì comanda la famiglia degli Ovoli: cappelli d'oro e nasi all'insù."
+				],
+				[
+					"Chiodino",
+					"Hanno mandato la loro squadra al Ceppo. Dicono che ci pensano loro, che noi della radura siamo troppo piccoli."
+				],
+				[
+					"Amanita",
+					"Ovolo. Mio cugino. Figuriamoci."
+				],
+				[
+					"Porcino",
+					"Per arrivare al Ceppo si passa dal Prato delle ortiche. Se ci sbrighiamo, li raggiungiamo lì."
 				],
 				[
 					"Nonna Morchella",
 					"All'Anello potete scegliere chi parte: in tre si va più lontano."
+				]
+			]
+		},
+		{
+			"id": "dopo_prato",
+			"quando": "completato:prato",
+			"battute": [
+				[
+					"Ovolo",
+					"Va bene, va bene. Avete vinto una volta. Una."
+				],
+				[
+					"Russola",
+					"Due, se conti la volta che sei inciampato nella tua volva."
+				],
+				[
+					"Lattario",
+					"Siete forti, gente della radura. Il Ceppo è vostro... ma state attenti. Là sotto qualcosa ha fame."
+				],
+				[
+					"Amanita",
+					"Potresti venire con noi, Ovolo. Siamo cugini, no?"
+				],
+				[
+					"Ovolo",
+					"Un Ovolo non segue nessuno. Gli Ovoli guidano."
+				],
+				[
+					"Ovolo",
+					"...Ci rivediamo, cugina."
+				],
+				[
+					"Nonna Morchella",
+					"Lasciatelo andare. L'orgoglio è un cappello pesante: prima o poi lo si posa."
+				],
+				[
+					"Nonna Morchella",
+					"La strada per il Ceppo cavo è libera. Andate."
+				]
+			]
+		},
+		{
+			"id": "legame_porcino",
+			"quando": "livello:9",
+			"richiede": "completato:prato",
+			"battute": [
+				[
+					"Porcino",
+					"Amanita, hai un minuto? Sono in dispensa. Conto le ghiande."
+				],
+				[
+					"Amanita",
+					"Di nuovo? Le hai contate ieri."
+				],
+				[
+					"Porcino",
+					"Lo faccio quando ho paura. Nel prato, con la Mantide, ho pensato che non saremmo tornati."
+				],
+				[
+					"Amanita",
+					"Ma siamo tornati. Tu c'eri, davanti a tutti, come sempre."
+				],
+				[
+					"Porcino",
+					"Io sto davanti perché tu corri. Se ti fermassi un attimo prima di saltare, io avrei un po' meno da contare."
+				],
+				[
+					"Amanita",
+					"...Ci provo. Promesso. Però tu continua a stare davanti."
+				],
+				[
+					"Porcino",
+					"Sempre."
 				]
 			]
 		},
@@ -81,7 +170,177 @@
 				],
 				[
 					"Nonna Morchella",
-					"L'ultima strada. Fuoco per indebolirlo, e il Micelio per calmarlo."
+					"La Torbiera è oltre il Ruscello di muschio. E il ruscello, sento, è inquieto."
+				],
+				[
+					"Nonna Morchella",
+					"Prima riposate e crescete. Il Nodo del Micelio ha sempre qualcuno che chiede aiuto."
+				]
+			]
+		},
+		{
+			"id": "legame_esca",
+			"quando": "missione:ramo_della_quercia",
+			"battute": [
+				[
+					"Fungo dell'esca",
+					"Questo ramo. Era il più basso della Quercia: ci passavo le sere d'estate."
+				],
+				[
+					"Chiodino",
+					"Lo piantiamo? Lo pianti? Cresce?"
+				],
+				[
+					"Fungo dell'esca",
+					"No. Lo brucio, piano, un poco per volta. La brace si nutre di quello che ama."
+				],
+				[
+					"Chiodino",
+					"Ma è triste!"
+				],
+				[
+					"Fungo dell'esca",
+					"È il contrario, piccolo. Finché brucia, la Quercia mi scalda ancora."
+				],
+				[
+					"Chiodino",
+					"...Allora stasera ci sediamo tutti vicino a te. Il grappolo intero."
+				],
+				[
+					"Fungo dell'esca",
+					"Hm. Se proprio dovete."
+				]
+			]
+		},
+		{
+			"id": "piena",
+			"quando": "completato:ceppo",
+			"battute": [
+				[
+					"Lattario",
+					"Scusate... Nonna Morchella? Vengo da Poggio Dorato. Ho camminato lungo il ruscello per due giorni."
+				],
+				[
+					"Nonna Morchella",
+					"Lattario. Sei bagnato fino al gambo. Cos'è successo?"
+				],
+				[
+					"Lattario",
+					"Il ruscello è in piena di acqua grigia. Un gambero enorme ha chiuso la diga e il villaggio si allaga."
+				],
+				[
+					"Lattario",
+					"Ovolo è andato da solo a fermarlo. Non è tornato. Non vuole chiedere aiuto... allora lo chiedo io."
+				],
+				[
+					"Amanita",
+					"Andiamo a prenderlo. Testa di cappello d'oro."
+				],
+				[
+					"Porcino",
+					"L'acqua. Tanta acqua."
+				],
+				[
+					"Amanita",
+					"Tu stai davanti, io mi fermo un attimo prima di saltare. Ricordi?"
+				],
+				[
+					"Porcino",
+					"...Ricordo."
+				]
+			]
+		},
+		{
+			"id": "dopo_ruscello",
+			"quando": "completato:ruscello",
+			"unisce": "ovolo",
+			"battute": [
+				[
+					"Ovolo",
+					"Ero quasi riuscito. Quasi. Il gambero aveva trentadue zampe."
+				],
+				[
+					"Russola",
+					"Ne aveva dieci."
+				],
+				[
+					"Ovolo",
+					"Grosse, però."
+				],
+				[
+					"Lattario",
+					"La diga è aperta e Poggio Dorato è all'asciutto. Grazie, gente della radura."
+				],
+				[
+					"Ovolo",
+					"Cugina. Io... Il Micelio dice che il cuore del Grigiore è nella Torbiera. Nessuno di Poggio Dorato ci è mai entrato."
+				],
+				[
+					"Ovolo",
+					"Se volete un Ovolo nella squadra, potrei venire. Non per voi. Per il mio villaggio."
+				],
+				[
+					"Amanita",
+					"Benvenuto, allora. Ma guido io."
+				],
+				[
+					"Ovolo",
+					"...Per adesso."
+				],
+				[
+					"Nonna Morchella",
+					"Ora siete cinque. All'Anello sceglierete i tre giusti per ogni strada."
+				],
+				[
+					"Fungo dell'esca",
+					"La Torbiera. Acqua ferma e nebbia. Portate la mia brace, ne avrete bisogno."
+				]
+			]
+		},
+		{
+			"id": "legame_ovolo",
+			"quando": "livello:17",
+			"richiede": "completato:ruscello",
+			"battute": [
+				[
+					"Ovolo",
+					"Posso dirti una cosa, Amanita? Senza che la racconti a Russola."
+				],
+				[
+					"Amanita",
+					"Dipende da quanto è imbarazzante."
+				],
+				[
+					"Ovolo",
+					"Quando eravamo piccoli, Nonna Morchella scelse te per custodire l'Anello. Non me. Io ero quello d'oro."
+				],
+				[
+					"Ovolo",
+					"Da allora ho sempre voluto arrivare prima di te. Al Ceppo, al Prato, ovunque."
+				],
+				[
+					"Amanita",
+					"Io non sapevo nemmeno che mi avesse scelta. Pensavo solo che fossi antipatico."
+				],
+				[
+					"Ovolo",
+					"Lo ero. Lo sono ancora un po'."
+				],
+				[
+					"Amanita",
+					"Un po' sì. Ma combatti bene. E al ruscello sei andato da solo per il tuo villaggio."
+				],
+				[
+					"Ovolo",
+					"Non dirlo a Russola."
+				],
+				[
+					"Amanita",
+					"Troppo tardi: è dietro di te."
+				],
+				[
+					"Russola",
+					"Ho sentito tutto. Lo sapevo già, comunque."
 				]
 			]
 		},
@@ -92,6 +351,10 @@
 				[
 					"Nonna Morchella",
 					"Lo sentite? Il Micelio canta di nuovo, da un capo all'altro del bosco."
+				],
+				[
+					"Ovolo",
+					"Gli Ovoli racconteranno di questa battaglia per cent'anni. Ovviamente io ero davanti."
 				],
 				[
 					"Amanita",
@@ -194,14 +457,43 @@
 					"Nel frattempo il bosco è grande, e il Micelio ha sempre qualcosa da chiedere. Fine... per ora."
 				]
 			]
+		},
+		{
+			"id": "festa",
+			"quando": "completato:torbiera",
+			"richiede": "missione:sfida_di_russola",
+			"battute": [
+				[
+					"Russola",
+					"Ehi, radura! Poggio Dorato fa festa per il Micelio che canta. Siete invitati. Obbligatorio."
+				],
+				[
+					"Lattario",
+					"C'è il pane di Prataiolo, la musica dei grilli e una gara di salto delle cavallette."
+				],
+				[
+					"Porcino",
+					"C'è da mangiare?"
+				],
+				[
+					"Lattario",
+					"Tantissimo."
+				],
+				[
+					"Porcino",
+					"Allora è una missione."
+				]
+			]
 		}
 	],
 	"consigli": {
 		"lettiera": "Il grigio arriva dalla Lettiera di foglie. Spendete i Nutrienti all'Anello prima di partire.",
-		"ceppo": "Al Ceppo cavo le formiche viaggiano in gruppo. Un attacco su tutti aiuta, e la Spinta di Chiodino vi dà tempo.",
-		"torbiera": "Nella Torbiera le muffe temono il fuoco, ma le rane no. Ricucire toglie il veleno a tutti.",
+		"ceppo": "Al Ceppo cavo le formiche viaggiano in gruppo. Un attacco su tutti aiuta, e la Spinta di Chiodino vi dà tempo. Sulla mappa, il Filo di linfa di Chiodino trova la scala.",
+		"torbiera": "Nella Torbiera le muffe temono il fuoco, ma le rane no. Ricucire toglie il veleno a tutti. Sulla mappa, Ardore di Amanita fa scappare i nemici.",
 		"fine": "Il bosco è salvo. Le spedizioni restano aperte, se volete allenarvi.",
-		"grotta": "Nella Grotta delle lucciole si vede solo a due passi: muovetevi piano e tenete pronta la rugiada.",
-		"radici": "Le Radici profonde sono la prova più dura. Le radici grigie temono il fuoco del Fungo dell'esca."
+		"grotta": "Nella Grotta delle lucciole si vede solo a due passi: la Brace del Fungo dell'esca fa luce anche sulla mappa (tasto F).",
+		"radici": "Le Radici profonde sono la prova più dura. Le radici grigie temono il fuoco del Fungo dell'esca.",
+		"prato": "Nel Prato delle ortiche la Mantide sta ferma finché non sei vicino. Russola è svelta e Lattario cura gli altri: colpite prima lui.",
+		"ruscello": "Nel Ruscello i girini resistono al fuoco. Il Gambero grigio rompe i cappelli: lo Scudo di terra di Porcino aiuta."
 	}
 }

@@ -12,7 +12,7 @@ Il binario di Godot si chiama `godot` in questi esempi; usa il percorso locale s
 - Import degli asset (dopo un clone o nuovi file): `godot --headless --path . --import`
 - Avviare il gioco: `godot --path .`
 - Rigenerare la grafica segnaposto: `python3 tools/make_art.py` (Pillow)
-- Vedere il gioco senza editor (serve un display, anche `xvfb-run`): `godot --path . --rendering-driver opengl3 --script res://tools/capture.gd -- /tmp/frames 1234`, poi `python3 tools/frames_to_gif.py /tmp/frames anteprima.gif 3`. Usalo per controllare a occhio le modifiche visive. Opzioni dopo il seme: `villaggio` (giro del villaggio invece della spedizione), `dungeon=ceppo`, `piano=N` (l'ultimo piano ha il boss), `livello=N` (eroi al livello N), `completati=lettiera,ceppo` (storia avanti: arrivano i compagni), `missioni=prime_spore` (missioni accettate), `consegnate=cugino_smarrito` (missioni già consegnate).
+- Vedere il gioco senza editor (serve un display, anche `xvfb-run`): `godot --path . --rendering-driver opengl3 --script res://tools/capture.gd -- /tmp/frames 1234`, poi `python3 tools/frames_to_gif.py /tmp/frames anteprima.gif 3`. Usalo per controllare a occhio le modifiche visive. Opzioni dopo il seme: `villaggio` (giro del villaggio invece della spedizione), `dungeon=ceppo`, `piano=N` (l'ultimo piano ha il boss), `livello=N` (eroi al livello N), `completati=lettiera,ceppo` (storia avanti: arrivano i compagni), `missioni=prime_spore` (missioni accettate), `consegnate=cugino_smarrito` (missioni già consegnate), `esplora` (usa le abilità di esplorazione prima di camminare).
 
 Esegui i test dopo ogni modifica alla logica in `scripts/`. Quando cambi numeri di nemici, abilità o crescita, controlla il bilanciamento con `godot --headless --path . --script res://tools/balance_sim.gd -- 200` (gioca 200 campagne intere, una decina di secondi) e confronta con la sezione Bilanciamento di `docs/design.md`.
 
@@ -24,6 +24,7 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`. Quando cambi numeri 
 - `scripts/dungeon/floor_enemies.gd`: nemici sulla mappa (logica), disegnati da `EnemyLayer`
 - `scripts/dungeon/floor_items.gd`: oggetti sul piano (logica)
 - `scripts/ui/`: interfaccia sulla mappa (`Toast`, `InventoryPanel`, `DialoguePanel` per i dialoghi con ritratto)
+- `scripts/dungeon/field_skills.gd`: abilità usabili sulla mappa (logica), aperte con F da `FieldSkillPanel` in `scripts/ui/`
 - `scripts/dungeon/follower_trail.gd`: la fila dei compagni sulla mappa (logica pura, usata da spedizione e villaggio)
 - `scripts/village/`: villaggio, scena principale (`Village`, `VillageLayer` disegna anello, edifici, case e abitanti, `VillagePanel` bottega/anello/partenza/Nodo del Micelio)
 - `scripts/village/missions.gd`: missioni del Micelio (logica pura sullo stato `GameState.missions`: accettare, avanzare, consegnare)

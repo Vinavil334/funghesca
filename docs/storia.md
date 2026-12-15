@@ -28,6 +28,16 @@ Avventura tenera con un fondo malinconico. Nessuno è davvero cattivo: anche il 
 | **Chiodino** | Corriere del Micelio: piccolo, svelto, sempre di fretta, vive in grappolo con i fratelli e parla al plurale. Porta la notizia che la rete è tagliata al Ceppo cavo. | Supporto: linfa, velocità, turni anticipati, cure di gruppo | Dopo la Lettiera di foglie |
 | **Fungo dell'esca** | Vecchio fungo a mensola che vive sul tronco della Quercia e custodisce una brace che non si spegne. Burbero, parla poco. Il fuoco è l'unica cosa che il Grigiore teme. | Fuoco: danni ad area, bruciature, colpi lenti e potenti | Dopo il Ceppo cavo |
 
+| **Ovolo** | Cugino di Amanita, di Poggio Dorato: cappello d'oro, naso all'insù, guida la squadra rivale. Invidioso da quando Nonna Morchella scelse Amanita per custodire l'Anello. Orgoglioso ma leale al suo villaggio. | Colpi eleganti e forti, abbagliare, guidare la carica | Dopo il Ruscello di muschio |
+
+### Poggio Dorato, il villaggio rivale
+
+Oltre il ruscello, il villaggio degli Ovoli: cappelli d'oro, case più grandi, l'idea di essere i migliori del bosco. Il Micelio collega anche loro, e quando la rete si strappa partono per conto proprio. Sono la **sottotrama dei rivali**: prima avversari in gara, poi da salvare, poi alleati.
+
+- **Ovolo** guida la squadra (vedi sopra).
+- **Russola.** Rossa, svelta, lingua tagliente: scommette su tutto e prende in giro Ovolo, a cui vuole bene. Lancia le missioni-sfida.
+- **Lattario.** Il cuore buono della squadra: cura gli altri col suo latte. È lui a chiedere aiuto quando Poggio Dorato si allaga, e poi si trasferisce per un po' alla radura.
+
 ### Al villaggio
 
 - **Nonna Morchella.** Custode dell'Anello delle fate, ha la memoria più lunga del bosco. Racconta la storia, assegna i Nutrienti e sblocca le tappe. Alla fine si scopre che sentiva la Quercia attraverso il Micelio e sapeva cosa stava succedendo.
@@ -39,6 +49,10 @@ Avventura tenera con un fondo malinconico. Nessuno è davvero cattivo: anche il 
 
 ### Gli avversari
 
+- **La Mantide** (mini-boss del Prato). Immobile tra le ortiche finché non sei vicino.
+- **La squadra di Poggio Dorato** (boss del Prato): Ovolo, Russola e Lattario. Non è cattiva, solo in gara.
+- **Il Ditisco** (mini-boss del Ruscello). Scarabeo d'acqua che caccia nelle pozze.
+- **Il Gambero grigio** (boss del Ruscello). Ha chiuso la diga con le chele e l'acqua grigia allaga Poggio Dorato.
 - **Madre Muffa** (boss della Lettiera). La prima colonia di Grigiore abbastanza grande da pensare. Dice solo "silenzio": è nata dove la rete si è zittita.
 - **Tarlo Antico** (boss del Ceppo cavo). Un tarlo vecchissimo che ha scavato tra le radici della Quercia finché la rete non si è rotta. Non voleva fare del male: aveva fame, e il Grigiore lo ha reso insaziabile.
 - **Falena Regina** (boss della Grotta delle lucciole). Ha radunato tutte le lucciole nella grotta e spento le luci, per tenerle al sicuro dal grigio. Non è cattiva: ha paura del silenzio come tutti.
@@ -46,31 +60,57 @@ Avventura tenera con un fondo malinconico. Nessuno è davvero cattivo: anche il 
 - **Radice Madre** (boss delle Radici profonde). L'ultima radice del Grigiore, avvolta attorno al seme della Vecchia Quercia che non vuole lasciare.
 - **Il Grigiore** (boss finale, Torbiera nebbiosa). Il cuore della muffa, una massa grigia che respira nella nebbia. In seconda fase si rivela per quello che è: la decomposizione del bosco, spaventata dal silenzio della rete. Battuto, non muore: torna piccolo e al suo posto, a trasformare le foglie in terra.
 
-## Arco in tre atti
+## Arco della storia
 
-### Atto 1 · La Lettiera di foglie (livelli 1-3)
+La trama principale (il Micelio strappato, il Grigiore) resta la spina dorsale. Tra un atto e l'altro ci sono **intermezzi**: la sottotrama dei rivali di Poggio Dorato e i momenti in cui i personaggi parlano tra loro al villaggio. Così la storia dura di più e lascia tempo per crescere di livello e provare le abilità. I momenti dei rapporti arrivano quando Amanita raggiunge un certo livello (`livello:N` in `storia.json`) o con una missione, sempre dopo il punto della storia giusto.
+
+| Tappa | Dungeon | Livelli nemici | Chi arriva |
+| --- | --- | --- | --- |
+| Atto 1 | Lettiera di foglie | 1-3 | Chiodino |
+| Intermezzo · La gara | Prato delle ortiche | 4-6 | |
+| Atto 2 | Ceppo cavo | 9-11 | Fungo dell'esca |
+| (facoltativo) | Grotta delle lucciole | 11-13 | |
+| Intermezzo · La piena | Ruscello di muschio | 11-13 | Ovolo |
+| Atto 3 | Torbiera nebbiosa | 18-21 | |
+| Atto 4 | Radici profonde | 22-25 | |
+
+### Atto 1 · La Lettiera di foglie
 
 Amanita trova una macchia grigia sul bordo della radura. Nonna Morchella le spiega del Micelio e la manda con Porcino a vedere da dove arriva. Nella lettiera incontrano le prime Muffine e, al piano 5, la Madre Muffa. Battuta lei, il Grigiore si ritira dalla lettiera, ma qualcosa più in profondità continua a strappare la rete.
 
-**Sblocca:** arriva Chiodino con la notizia del taglio al Ceppo cavo. Si apre il Ceppo cavo.
+**Sblocca:** arriva Chiodino con la notizia del taglio al Ceppo cavo, e con un'altra: anche la squadra di Poggio Dorato, guidata da Ovolo, il cugino di Amanita, è partita per il Ceppo. Si apre il Prato delle ortiche.
 
-### Atto 2 · Il Ceppo cavo (livelli 4-6)
+### Intermezzo · La gara (Prato delle ortiche)
 
-Dentro il ceppo della Vecchia Quercia: legno marcio, gallerie di formiche, segatura. Le formiche hanno chiuso le gallerie per proteggersi e la Capitana Formica non fa passare nessuno (mini-boss). In fondo, il Tarlo Antico rosicchia le ultime radici. Battuto, si placa e si addormenta.
+Erba alta, cavallette, bombi. Una Mantide fa la guardia a metà prato. In fondo, sulla scala, la squadra di Poggio Dorato: "Arrivate tardi, cugina!". La prima battaglia contro altri funghi: Russola è svelta, Lattario cura, Ovolo in seconda fase "fa sul serio". Battuti, se ne vanno a testa alta. Ovolo rifiuta di unirsi: "Un Ovolo non segue nessuno".
 
-**Sblocca:** il Fungo dell'esca, che viveva sul tronco, si unisce alla squadra. Racconta che il Grigiore ha un cuore, nella torbiera dove l'acqua ristagna e il Micelio non arriva. Si apre la Torbiera nebbiosa.
+**Rapporti:** al livello 9 Porcino confessa ad Amanita che conta le ghiande quando ha paura. Lei promette di fermarsi un attimo prima di saltare.
 
-### Atto 3 · La Torbiera nebbiosa (livelli 7-10)
+### Atto 2 · Il Ceppo cavo
 
-Acqua scura, muschi, nebbia. I nemici sono creature della palude ammalate di grigio. Il Rospo Grigio fa la guardia a metà strada (mini-boss). In fondo, il Grigiore. Il fuoco del Fungo dell'esca lo indebolisce, ma solo ricucendo la rete (Chiodino) lo si calma.
+Dentro il ceppo della Vecchia Quercia: legno marcio, gallerie di formiche, segatura. La Capitana Formica non fa passare nessuno (mini-boss). In fondo, il Tarlo Antico rosicchia le ultime radici. Battuto, si placa e si addormenta.
 
-**Finale:** il Micelio torna a cantare, il Grigiore torna piccolo. Ma Nonna Morchella sente che il Grigiore ha messo radici profonde, e che laggiù c'è ancora qualcosa della Vecchia Quercia. Si aprono le Radici profonde.
+**Sblocca:** il Fungo dell'esca si unisce. Racconta che il cuore del Grigiore è nella Torbiera, oltre il Ruscello di muschio. Subito dopo arriva Lattario, bagnato fino al gambo: il ruscello è in piena di acqua grigia, Poggio Dorato si allaga e Ovolo è andato da solo a fermare il gambero. Si apre il Ruscello.
+
+**Rapporti:** con la missione "Il ramo della Quercia" il Fungo dell'esca racconta a Chiodino perché brucia i rami della sua vecchia casa.
+
+### Intermezzo · La piena (Ruscello di muschio)
+
+Sassi bagnati tra due rive di acqua grigia, gerridi e girini. Porcino ha paura dell'acqua: è lui a stare davanti, come promesso. Il Ditisco caccia in una pozza; in fondo, il Gambero grigio tiene chiusa la diga. Liberata la diga, Ovolo, che era rimasto bloccato, chiede di unirsi: "Non per voi. Per il mio villaggio".
+
+**Rapporti:** al livello 17 Ovolo confessa ad Amanita la vecchia invidia (Nonna Morchella scelse lei). Russola ha sentito tutto.
+
+### Atto 3 · La Torbiera nebbiosa
+
+Acqua scura, muschi, nebbia. Il Rospo Grigio fa la guardia a metà strada (mini-boss). In fondo, il Grigiore. Il fuoco del Fungo dell'esca lo indebolisce, ma solo ricucendo la rete (Chiodino) lo si calma.
+
+**Finale dell'atto:** il Micelio torna a cantare, il Grigiore torna piccolo. Ma Nonna Morchella sente che il Grigiore ha messo radici profonde, e che laggiù c'è ancora qualcosa della Vecchia Quercia. Si aprono le Radici profonde. Se avete accettato la sfida di Russola, Poggio Dorato vi invita alla festa.
 
 ### Facoltativo · La Grotta delle lucciole
 
 Mazza di tamburo ha perso la sua lanterna nel Ceppo cavo (missione). Riaccesa, le lucciole si mettono in fila verso la loro grotta, oltre il ceppo, dove qualcosa ha spento le luci. Dentro è buio pesto: si vede solo a due passi. In fondo la Falena Regina tiene tutte le lucciole per sé, al buio, lontano dal grigio. Battuta, le lucciole tornano a casa.
 
-### Dopo il finale · Le Radici profonde
+### Atto 4 · Le Radici profonde
 
 Sotto il bosco, tra le radici della Quercia: humus, gallerie di talpa, radici grigie che stringono. La Talpa Anziana scava a metà strada; in fondo, la Radice Madre stringe il seme della Quercia. Battuta, si scioglie e il Grigiore non ha più dove nascondersi.
 
@@ -89,9 +129,10 @@ Il Micelio collega tutti i funghi, quindi chi ha bisogno d'aiuto ci lascia un me
 
 ## Cosa c'è già nel gioco
 
-- Cinque dungeon con nemici, mini-boss e boss: tre sulla strada principale, la Grotta facoltativa e le Radici dopo il finale.
-- Il Nodo del Micelio con nove missioni, cinque abitanti al villaggio (due arrivano con le missioni), l'epilogo.
+- Sette dungeon: quattro atti, due intermezzi con i rivali e la Grotta facoltativa.
+- Il Nodo del Micelio con quindici missioni, sei abitanti al villaggio (tre arrivano con le missioni), l'epilogo.
+- Cinque eroi (Ovolo dopo il Ruscello), quattro momenti dei rapporti tra i personaggi.
 - Nonna Morchella al villaggio: racconta l'inizio e ogni svolta (`data/storia.json`).
 - Chiodino e il Fungo dell'esca si uniscono dopo i boss; all'Anello si sceglie la squadra di tre (Amanita guida sempre).
 
-Da fare: dialoghi dei boss prima della battaglia, scena finale vera, missioni che portano nuovi eroi.
+Da fare (prossimi passi sui dialoghi): dialoghi dei boss prima e dopo la battaglia, scene con più personaggi in movimento, battute di squadra durante le spedizioni, la festa di Poggio Dorato come scena giocabile, scena finale vera. `storia.json` è già pensato per crescere: ogni momento è una lista di battute con condizioni (`quando`, `richiede`).

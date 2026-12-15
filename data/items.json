@@ -94,5 +94,19 @@
 		"bersaglio": "sé",
 		"icona": 9,
 		"missione": true
+	},
+	"barattolo_di_miele": {
+		"name": "Barattolo di miele",
+		"desc": "Il miele della dispensa di Porcino, caduto in una galleria. Da riportare al Nodo.",
+		"icona": 10,
+		"missione": true,
+		"bersaglio": "sé"
+	},
+	"ramo_della_quercia": {
+		"name": "Ramo della Quercia",
+		"desc": "Un ramo secco della Vecchia Quercia, per la brace del Fungo dell'esca. Da riportare al Nodo.",
+		"icona": 11,
+		"missione": true,
+		"bersaglio": "sé"
 	}
 }

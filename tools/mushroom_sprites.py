@@ -408,7 +408,105 @@ def mazza(direction, frame):
     return p
 
 
+@mirror
+def ovolo(direction, frame):
+    """Ovolo: cappello liscio arancio-oro senza verruche, lamelle e gambo gialli, grande volva bianca
+    a uovo da cui spunta, sopracciglia altezzose."""
+    p = {}
+    bob = 1 if frame else 0
+    side = direction == "left"
+    cx = 10.5 if side else 11.5
+    def cap(x, y, dx, dy, d):
+        if y > 10 + bob:
+            return None
+        if y >= 9 + bob or (d > 0.7 and dx > 0.1):
+            return "ambra"
+        if dx < -0.2 and dy < -0.35:
+            return "lucciola"
+        return "miele_scuro" if d > 0.45 else "miele"
+    ellipse(p, cx, 10.5 + bob, 9.5 if not side else 9, 8, cap)
+    p[(int(cx) - 3, 4 + bob)] = "panna"; p[(int(cx) - 2, 4 + bob)] = "panna"  # riflesso lucido
+    for x in range(int(cx) - 6, int(cx) + 7):  # lamelle gialle
+        if (x, 10 + bob) in p:
+            p[(x, 11 + bob)] = "lucciola" if x % 2 else "miele"
+    stem(p, 9, 14, 12 + bob, 18, main="lucciola", shade="miele", light="panna")
+    # volva a uovo: grande, bianca, a coppa
+    for y in range(15, 21):
+        half = 5.5 - abs(y - 17.5) * 0.6
+        for x in range(int(cx - half), int(cx + half) + 1):
+            if y >= 16 or x <= cx - 3 or x >= cx + 3:
+                p[(x, y)] = "lilla_grigio" if x > cx + half - 1.5 else "panna"
+    if direction != "up":
+        eyes(p, direction, cx, 13 + bob, brows="ambra")
+        mouth(p, direction, cx, 16 + bob if side else 16, blush=False)
+    arms(p, direction, cx, 14 + bob, frame, 3, color="lucciola", shade="miele")
+    return p
+
+
+@mirror
+def russola(direction, frame):
+    """Russola: cappello basso e piatto, un po' infossato al centro, rosso corallo; lamelle e gambo
+    bianchissimi e dritti; sorriso furbo."""
+    p = {}
+    bob = 1 if frame else 0
+    cx = 11 if direction == "left" else 11.5
+    for i, y in enumerate(range(5 + bob, 10 + bob)):
+        half = 7 + i * 1.0 if i < 3 else 9.5
+        for x in range(int(cx - half), int(cx + half) + 1):
+            c = "corallo"
+            if i == 0 and abs(x - cx) < 3:
+                c = "rosa_canina"  # centro infossato
+            elif i == 0:
+                c = "rosa_pallido"
+            elif x > cx + half - 2 or i == 4:
+                c = "rosa_canina"
+            p[(x, y)] = c
+    for x in range(int(cx - 8), int(cx + 9)):  # lamelle fitte
+        p[(x, 10 + bob)] = "panna" if x % 2 else "lilla_grigio"
+    stem(p, 9, 14, 11 + bob, 19, main="panna", shade="lilla_grigio", light="panna")
+    if direction != "up":
+        eyes(p, direction, cx, 12 + bob)
+        if direction == "down":  # sorriso storto
+            p[(int(cx) - 1, 17)] = "prugna"; p[(int(cx), 17)] = "prugna"; p[(int(cx) + 1, 16)] = "prugna"
+        else:
+            mouth(p, direction, cx, 17)
+    arms(p, direction, cx, 14 + bob, frame, 3, color="panna", shade="lilla_grigio")
+    feet(p, direction, cx, frame, color="lilla_grigio", dark="topina")
+    return p
+
+
+@mirror
+def lattario(direction, frame):
+    """Lattario: cappello a imbuto basso arancio con anelli concentrici e macchie verdi,
+    una goccia di latte che cola dalle lamelle, gambo corto e tozzo."""
+    p = {}
+    bob = 1 if frame else 0
+    cx = 11 if direction == "left" else 11.5
+    for i, y in enumerate(range(5 + bob, 12 + bob)):
+        half = 9.5 - max(0, i - 3) * 1.2
+        for x in range(int(cx - half), int(cx + half) + 1):
+            r = abs(x - cx) + i * 0.6
+            c = "miele_scuro" if int(r) % 3 == 0 else "nocciola"
+            if i == 0:
+                c = "corteccia" if abs(x - cx) < 4 else "nocciola"  # conca al centro
+            if x > cx + half - 1.5:
+                c = "corteccia"
+            p[(x, y)] = c
+    for (x, y) in ((int(cx) - 6, 7), (int(cx) + 4, 9), (int(cx) - 2, 10)):
+        if (x, y + bob) in p:
+            p[(x, y + bob)] = "felce"
+    stem(p, 9, 14, 12 + bob, 19, main="miele", shade="miele_scuro", light="biglietto")
+    p[(int(cx) + 5, 12 + bob)] = "panna"; p[(int(cx) + 5, 13 + bob)] = "panna"  # goccia di latte
+    if direction != "up":
+        eyes(p, direction, cx, 14 + bob, big=False)
+        mouth(p, direction, cx, 17)
+    arms(p, direction, cx, 15 + bob, frame, 3, color="miele", shade="miele_scuro")
+    feet(p, direction, cx, frame, color="miele_scuro", dark="ambra")
+    return p
+
+
 SPECIES = {
     "funghetto": amanita, "porcino": porcino, "chiodino": chiodino, "esca": esca, "morchella": morchella,
     "vescia": vescia, "gallinaccio": gallinaccio, "prataiolo": prataiolo, "mazza": mazza,
+    "ovolo": ovolo, "russola": russola, "lattario": lattario,
 }

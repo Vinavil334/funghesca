@@ -9,7 +9,18 @@ const BIG_CELL := 7
 var level: DungeonFloor
 var player := Vector2i.ZERO
 var big := false
+## Rivelati dalle abilità di esplorazione: oggetti (dalle celle di loot), scala, stanze.
+var loot: FloorItems
+var show_items := false
+var show_stairs := false
+var show_rooms := false
 var _blink := 0.0
+
+
+func reset_reveals() -> void:
+	show_items = false
+	show_stairs = false
+	show_rooms = false
 
 
 func _process(delta: float) -> void:
@@ -41,14 +52,26 @@ func _draw() -> void:
 	for y in level.height:
 		for x in level.width:
 			var cell := Vector2i(x, y)
-			if not level.is_explored(cell) or not level.is_walkable(cell):
+			if not level.is_walkable(cell):
 				continue
 			var r := Rect2(origin + Vector2(cell) * cell_size, Vector2(cell_size, cell_size))
+			if not level.is_explored(cell):
+				if show_stairs and level.get_tile(cell) == DungeonFloor.STAIRS:
+					draw_rect(r.grow(1), Palette.ROSA_CANINA)
+				elif show_rooms and level.room_at(cell).has_area():
+					var faint := Palette.TOPINA
+					faint.a = 0.35
+					draw_rect(r, faint)
+				continue
 			if level.get_tile(cell) == DungeonFloor.STAIRS:
 				draw_rect(r.grow(1), Palette.ROSA_CANINA)
 			else:
 				draw_rect(r, ground)
 
+	if show_items and loot != null:
+		for c in loot.items:
+			var r := Rect2(origin + Vector2(c) * cell_size, Vector2(cell_size, cell_size))
+			draw_rect(r.grow(1 if big else 0), Palette.LUCCIOLA if String(loot.items[c]) != "ghiande" else Palette.MIELE_SCURO)
 	if _blink < 0.55:
 		var p := Rect2(origin + Vector2(player) * cell_size, Vector2(cell_size, cell_size)).grow(1)
 		draw_rect(p, Palette.LUCCIOLA)

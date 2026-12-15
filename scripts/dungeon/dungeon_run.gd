@@ -4,7 +4,7 @@ extends Node2D
 ## telecamera ravvicinata, minimappa che si scopre, scala verso il piano successivo.
 ## I nemici si muovono a ogni passo; se ti raggiungono (o li urti) si apre la battaglia.
 ## Frecce o WASD per muoversi (tenendo premuto si continua a camminare), M per la mappa grande,
-## I o Tab per lo zaino. La scala dell'ultimo piano riporta al villaggio.
+## I o Tab per lo zaino, F per le abilità di esplorazione. La scala dell'ultimo piano riporta al villaggio.
 
 signal floor_changed(number: int)
 signal stepped(cell: Vector2i)
@@ -38,6 +38,7 @@ var moving := false
 var foes: FloorEnemies
 var loot: FloorItems
 var battle: BattleScreen
+var field_panel := FieldSkillPanel.new()
 ## Se vero, le battaglie si giocano da sole (registrazioni di prova).
 var autoplay_battles := false
 
@@ -50,6 +51,8 @@ func _ready() -> void:
 		GameState.start_expedition()
 	inventory_panel.escape_requested.connect(func() -> void: finish("fuga"))
 	followers = make_followers(self, partner)
+	$Hud.add_child(field_panel)
+	field_panel.used.connect(_on_field_skill)
 	new_floor()
 
 
@@ -70,6 +73,8 @@ func new_floor() -> void:
 	RenderingServer.set_default_clear_color(Palette.named(String(look.get("sfondo", "INCHIOSTRO_PROFONDO"))))
 	floor_view.show_floor(level)
 	minimap.level = level
+	minimap.loot = null
+	minimap.reset_reveals()
 	var dungeon := GameState.current_dungeon()
 	var enemy_kinds := Progression.enemy_kinds(dungeon, GameState.floor_number)
 	foes = FloorEnemies.new(level, hash([GameState.floor_seed(), "nemici"]), enemy_kinds, int(dungeon["nemici_per_piano"]))
@@ -87,6 +92,7 @@ func new_floor() -> void:
 		foes.place_guardian(guardian_info)
 	enemy_layer.foes = foes
 	enemy_layer.loot = loot
+	minimap.loot = loot
 	enemy_layer.floor_view = floor_view
 	enemy_layer.reset()
 	_look_around()
@@ -100,7 +106,7 @@ func new_floor() -> void:
 
 
 func _process(_delta: float) -> void:
-	if moving or battle != null or inventory_panel.visible:
+	if moving or battle != null or inventory_panel.visible or field_panel.visible:
 		return
 	var dir := _held_direction()
 	if dir != Vector2i.ZERO:
@@ -108,12 +114,32 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if battle != null or inventory_panel.visible:
+	if battle != null or inventory_panel.visible or field_panel.visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode in [KEY_I, KEY_TAB]:
 		inventory_panel.open()
 		get_viewport().set_input_as_handled()
 		return
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F:
+		field_panel.open()
+		get_viewport().set_input_as_handled()
+		return
+
+
+## Effetto sulla mappa di un'abilità di esplorazione (la linfa e la cura le gestisce FieldSkills).
+func _on_field_skill(option: Dictionary) -> void:
+	match String(option["effect"]):
+		"rivela_oggetti":
+			minimap.show_items = true
+		"rivela_scala":
+			minimap.show_stairs = true
+		"rivela_pianta":
+			minimap.show_rooms = true
+		"luce":
+			level.dark = false
+			_look_around()
+		"intimidire":
+			foes.scared = int(option["steps"])
 
 
 ## Prova a fare un passo. Un passo è un turno: qui in futuro si muoveranno anche i nemici.

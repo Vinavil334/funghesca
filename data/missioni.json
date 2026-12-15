@@ -109,7 +109,7 @@
 			"piano": 3,
 			"richiede": {
 				"completati": [
-					"ceppo"
+					"ruscello"
 				]
 			},
 			"premio": {
@@ -130,7 +130,7 @@
 			"piano": 5,
 			"richiede": {
 				"completati": [
-					"ceppo"
+					"ruscello"
 				]
 			},
 			"premio": {
@@ -180,6 +180,136 @@
 			"premio": {
 				"ghiande": 200,
 				"oggetti": {}
+			}
+		},
+		{
+			"id": "sfida_di_russola",
+			"titolo": "La sfida di Russola",
+			"mittente": "Russola",
+			"testo": "Scommetto che non battete sei cavallette prima che io ne batta sette. Io ho già cominciato. Forse.",
+			"tipo": "sconfiggi",
+			"bersaglio": "cavalletta",
+			"quantita": 6,
+			"richiede": {
+				"completati": [
+					"prato"
+				]
+			},
+			"premio": {
+				"ghiande": 60,
+				"oggetti": {
+					"linfa_dolce": 2
+				}
+			}
+		},
+		{
+			"id": "dispensa_di_porcino",
+			"titolo": "La dispensa di Porcino",
+			"mittente": "Porcino",
+			"testo": "Il barattolo di miele buono è rotolato giù in una galleria del Ceppo, al piano 2. Lo so che è solo miele. Ma è il miele buono.",
+			"tipo": "recupera",
+			"oggetto": "barattolo_di_miele",
+			"dungeon": "ceppo",
+			"piano": 2,
+			"richiede": {
+				"completati": [
+					"prato"
+				]
+			},
+			"premio": {
+				"ghiande": 40,
+				"oggetti": {
+					"linfa_dolce": 2,
+					"rugiada": 2
+				}
+			}
+		},
+		{
+			"id": "ramo_della_quercia",
+			"titolo": "Il ramo della Quercia",
+			"mittente": "Fungo dell'esca",
+			"testo": "Hm. Mi serve un ramo della Quercia, uno vero. Ne è rimasto uno al piano 5 del Ceppo cavo. Non chiedete perché.",
+			"tipo": "recupera",
+			"oggetto": "ramo_della_quercia",
+			"dungeon": "ceppo",
+			"piano": 5,
+			"richiede": {
+				"completati": [
+					"ceppo"
+				]
+			},
+			"premio": {
+				"ghiande": 70,
+				"oggetti": {
+					"seme_scoppiettante": 3
+				}
+			}
+		},
+		{
+			"id": "pattinatori",
+			"titolo": "Pattinatori sul grigio",
+			"mittente": "Lattario",
+			"testo": "I gerridi scivolano sull'acqua grigia e la portano fino alle nostre case. Fermatene cinque.",
+			"tipo": "sconfiggi",
+			"bersaglio": "gerride",
+			"quantita": 5,
+			"richiede": {
+				"completati": [
+					"ceppo"
+				]
+			},
+			"premio": {
+				"ghiande": 90,
+				"oggetti": {
+					"pane_di_ghianda": 2
+				}
+			}
+		},
+		{
+			"id": "lattario_smarrito",
+			"titolo": "Lattario nella piena",
+			"mittente": "Russola",
+			"testo": "Lattario è tornato al ruscello a cercare Ovolo, da solo. Piano 4. Quei due mi faranno impazzire.",
+			"tipo": "soccorri",
+			"abitante": "lattario",
+			"dungeon": "ruscello",
+			"piano": 4,
+			"richiede": {
+				"completati": [
+					"ceppo"
+				]
+			},
+			"premio": {
+				"ghiande": 100,
+				"oggetti": {
+					"linfa_dolce": 2
+				}
+			},
+			"sblocca": {
+				"abitante": "lattario"
+			}
+		},
+		{
+			"id": "corsa_al_buio",
+			"titolo": "Corsa al buio",
+			"mittente": "Russola",
+			"testo": "Nuova scommessa: chi arriva prima al piano 4 della Grotta delle lucciole. Al buio. Io parto domani. Forse oggi.",
+			"tipo": "raggiungi",
+			"dungeon": "grotta",
+			"piano": 4,
+			"richiede": {
+				"missioni": [
+					"lanterna_perduta"
+				],
+				"completati": [
+					"prato"
+				]
+			},
+			"premio": {
+				"ghiande": 80,
+				"oggetti": {
+					"seme_di_ritorno": 1
+				}
 			}
 		}
 	]

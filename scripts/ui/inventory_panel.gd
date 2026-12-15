@@ -89,7 +89,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _use(item_id: String, target: Combatant) -> void:
 	var item: Dictionary = GameData.items()[item_id]
 	BattleState.apply_item_outside(item, target)
-	GameState.store_party(_party)
+	GameState.store_party(_party, false)
 	GameState.inventory[item_id] = int(GameState.inventory[item_id]) - 1
 	if GameState.inventory[item_id] <= 0:
 		GameState.inventory.erase(item_id)

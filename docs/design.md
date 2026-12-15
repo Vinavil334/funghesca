@@ -71,15 +71,17 @@ Le missioni compaiono quando i loro requisiti sono soddisfatti (dungeon completa
 
 ## I dungeon
 
-Quelli nel gioco (la storia che li lega è in `docs/storia.md`). La strada principale va dalla Lettiera alla Torbiera, poi le Radici dopo il finale; la Grotta è facoltativa e si apre con una missione:
+Quelli nel gioco (la storia che li lega è in `docs/storia.md`). La strada principale va dalla Lettiera alle Radici passando per due intermezzi con i rivali di Poggio Dorato (Prato e Ruscello); la Grotta è facoltativa e si apre con una missione:
 
 | Dungeon | Piani | Livelli nemici | Nemici | Mini-boss | Boss |
 | --- | --- | --- | --- | --- | --- |
 | Lettiera di foglie | 5 | 1-3 | Lumachino, Coleottero, Ragnetto, Lombrico, Muffina grigia | Cervo volante (piano 3) | Madre Muffa (piano 5, con una Muffina) |
-| Ceppo cavo | 6 | 5-7 | Formica soldato, Tarlo, Ragnetto, Millepiedi, Coleottero | Capitana Formica (piano 3) | Tarlo Antico (piano 6, con due Tarli) |
-| Grotta delle lucciole (facoltativa, dopo la Lanterna perduta) | 5 | 8-10 | Lucciola selvatica, Falena, Ragnetto, Millepiedi, Tritone di grotta | | Falena Regina (piano 5, con due Falene) |
-| Torbiera nebbiosa | 7 | 9-12 | Rana di torba, Zanzara, Muffina grigia, Sanguisuga, Lombrico | Rospo Grigio (piano 4) | Il Grigiore (piano 7, con due Muffine) |
-| Radici profonde (dopo il finale) | 8 | 15-18 | Talpa, Radice grigia, Millepiedi, Tarlo, Sanguisuga, Muffina grigia | Talpa Anziana (piano 4) | Radice Madre (piano 8, con due Radici grigie) |
+| Prato delle ortiche (intermezzo) | 5 | 4-6 | Cavalletta, Lumachino, Coleottero, Bombo, Formica | Mantide (piano 3, con una Cavalletta) | La squadra di Poggio Dorato: Ovolo con Russola e Lattario (piano 5) |
+| Ceppo cavo | 6 | 9-11 | Formica soldato, Tarlo, Ragnetto, Millepiedi, Coleottero | Capitana Formica (piano 3) | Tarlo Antico (piano 6, con due Tarli) |
+| Grotta delle lucciole (facoltativa, dopo la Lanterna perduta) | 5 | 11-13 | Lucciola selvatica, Falena, Ragnetto, Millepiedi, Tritone di grotta | | Falena Regina (piano 5, con due Falene) |
+| Ruscello di muschio (intermezzo) | 6 | 11-13 | Gerride, Girino grigio, Rana, Sanguisuga, Zanzara | Ditisco (piano 3, con un Gerride) | Gambero grigio (piano 6, con due Girini) |
+| Torbiera nebbiosa | 7 | 18-21 | Rana di torba, Zanzara, Muffina grigia, Sanguisuga, Lombrico | Rospo Grigio (piano 4) | Il Grigiore (piano 7, con due Muffine) |
+| Radici profonde (atto 4) | 8 | 22-25 | Talpa, Radice grigia, Millepiedi, Tarlo, Sanguisuga, Muffina grigia | Talpa Anziana (piano 4) | Radice Madre (piano 8, con due Radici grigie) |
 
 La **Grotta** è buia (`"buio": true`): anche nelle stanze si vede solo a due caselle, come nei corridoi. Le lucciole abbagliano (ritardano il turno), le falene spargono polvere che rallenta, il tritone si rigenera. Nelle **Radici** le talpe scavano e tornano più forti, le radici grigie stringono e avvelenano.
 
@@ -157,7 +159,19 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 | Ifa | Velocità, frequenza dei turni |
 
 - Ogni livello: crescita fissa per specie (`crescita` in `data/combatants.json`, anche decimale) + 3 punti Nutrienti liberi. Esperienza per salire: 10 + livello × 8 + livello². Un punto vale +3 Vigore, +2 Linfa o +1 nelle altre (logica in `scripts/battle/progression.gd`).
-- **Bilanciamento (simulato con `tools/balance_sim.gd`, 200 campagne con scelte semi casuali, ritentando finché un dungeon non è completato).** Tentativi medi: Lettiera 1,9, Ceppo 1,3, Torbiera 1,6. Livello medio della squadra a fine dungeon: 7, 11, 17. Al primo incontro cadono: Cervo volante 69%, Madre Muffa 53%, Capitana Formica 94%, Tarlo Antico 81%, Rospo Grigio 92%, Grigiore 46%. Un giocatore vero sceglie meglio, quindi questi numeri sono un tetto di difficoltà. Campagna principale senza la Grotta (`-- 200 salta=grotta`): le Radici si finiscono in 1,6 tentativi, livello medio 23; Talpa Anziana 95%, Radice Madre 50%. Con la Grotta (dopo il Ceppo): 1,6 tentativi, livello 15 alla fine, Falena Regina 47% al primo incontro; poi la Torbiera diventa facile (Grigiore quasi sempre battuto), il prezzo di un dungeon facoltativo che dà esperienza.
+- **Livelli:** la campagna principale porta la squadra dal livello 1 a circa 30. Ogni eroe impara 9 abilità (Ovolo 7) fino al livello 18 e ne porta 4 in battaglia: più si sale, più le scelte contano.
+- **Bilanciamento (simulato con `tools/balance_sim.gd`, 200 campagne con scelte semi casuali, ritentando finché un dungeon non è completato).** Obiettivo: ogni dungeon tra 1,2 e 2 tentativi medi (né troppo facile né frustrante), mini-boss battuti al primo incontro nell'80-100% dei casi, boss nel 35-75%. Campagna principale (`-- 200 salta=grotta`):
+
+  | Dungeon | Tentativi medi | Livello a fine dungeon | Guardiani battuti al primo incontro |
+  | --- | --- | --- | --- |
+  | Lettiera | 1,9 | 7 | Cervo volante 69%, Madre Muffa 53% |
+  | Prato | 1,3 | 10 | Mantide 99%, squadra di Poggio Dorato 74% |
+  | Ceppo | 1,5 | 14 | Capitana Formica 95%, Tarlo Antico 65% |
+  | Ruscello | 1,9 | 20 | Ditisco 86%, Gambero grigio 38% |
+  | Torbiera | 1,8 | 25 | Rospo Grigio 86%, Grigiore 43% |
+  | Radici | 1,6 | 30 | Talpa Anziana 98%, Radice Madre 52% |
+
+  Con la Grotta (dopo il Ceppo, 1,7 tentativi, Falena Regina 46%) il Ruscello diventa facile (1,1): è il premio di un dungeon facoltativo. Un giocatore vero sceglie meglio del simulatore, quindi questi numeri sono un tetto di difficoltà.
 - Albero del Micelio per personaggio, sbloccato con Spore rare.
 - 2-3 slot di Simbionti al posto dell'equipaggiamento.
 - Ridistribuzione libera all'Anello delle fate.
@@ -172,8 +186,26 @@ Storia, personaggi e arco dei dungeon: `docs/storia.md` (canovaccio). In breve: 
 | Porcino | Difesa, supporto | Radici, Cappello largo (1), Micelio curativo (2), Odore di tartufo (3), Terra smossa (5), Rete micelica (7) |
 | Chiodino | Supporto: linfa, velocità, turni | Filo di linfa, Spinta del micelio (1), Grappolo (2), Corsa svelta (3), Ricucire (5), Assalto del grappolo (7, quattro colpi) |
 | Fungo dell'esca | Fuoco, area | Brace, Vampata (1), Fumo (2), Rogo (4), Brace eterna (6), Incendio (8) |
+| Ovolo | Colpi forti, controllo, guida | Fendente dorato, Portamento (1), Doppio inchino (3), Riflesso dorato (5), Guscio d'uovo (8), Corona d'oro (12), Trionfo (16) |
 
-Nemici nuovi con meccaniche proprie: colpi multipli (Millepiedi), risucchio di vita (Zanzara, Sanguisuga), difesa abbassata (Tarlo), potenziamenti di gruppo (Formiche).
+Abilità dei livelli alti: Amanita Volva vorace (10, risucchio), Nube letale (14), Cuore di spora (18); Porcino Scudo di terra (10, difesa a tutti), Rete della vita (14, cura e pulisce tutti), Frana (18); Chiodino Mille fili (10), Spore lucenti (14, rallenta e abbassa la difesa a tutti), Grappolo infinito (18, sei colpi); Fungo dell'esca Calore del focolare (11), Fuoco fatuo (14), Cuore della quercia (18).
+
+### Abilità fuori dal combattimento
+
+Alcune abilità servono anche sulla mappa del dungeon (tasto **F**): le usa chi le ha imparate, anche se non è tra le 4 portate in battaglia, pagando la sua linfa. Così la linfa diventa una scelta anche tra una battaglia e l'altra.
+
+| Abilità | Eroe | Sulla mappa |
+| --- | --- | --- |
+| Ardore | Amanita | Per 15 passi i nemici scappano invece di inseguire (si possono ancora affrontare urtandoli) |
+| Micelio curativo | Porcino | Cura tutta la squadra (12 + Spora/2), 4 linfa |
+| Odore di tartufo | Porcino | Segna gli oggetti del piano sulla minimappa |
+| Filo di linfa | Chiodino | Segna la scala sulla minimappa |
+| Brace | Fungo dell'esca | Fa luce: niente buio per tutto il piano (Grotta) |
+| Riflesso dorato | Ovolo | Segna le stanze del piano sulla minimappa |
+
+Logica in `scripts/dungeon/field_skills.gd`, dati nel campo `esplorazione` di `data/actions.json`. Idee per dopo: abilità che aprono passaggi (la brace che brucia una macchia di muffa, le radici di Porcino che fanno da ponte).
+
+Nemici con meccaniche proprie: la squadra rivale (Lattario cura, Russola rallenta), il Gambero grigio rompe i cappelli, colpi multipli (Millepiedi), risucchio di vita (Zanzara, Sanguisuga), difesa abbassata (Tarlo), potenziamenti di gruppo (Formiche).
 
 Al villaggio **Nonna Morchella** racconta la storia: al ritorno da un dungeon completato il nuovo momento parte da solo, poi parlandole (urtandola) dà un consiglio sul prossimo dungeon. Testi in `data/storia.json`.
 

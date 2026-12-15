@@ -48,6 +48,10 @@ func _initialize() -> void:
 	test_villagers_and_their_lines()
 	test_dark_floor_shows_only_nearby()
 	test_new_data_is_consistent()
+	test_relationship_moments_wait_for_level()
+	test_field_skills()
+	test_scared_enemies_keep_away()
+	test_every_dungeon_is_reachable()
 	print("OK" if failures == 0 else "FALLITI: %d" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -535,15 +539,25 @@ func test_story_unlocks_heroes_and_dungeons() -> void:
 	gs.end_expedition("completata")
 	check("chiodino" in gs.recruited and "chiodino" in gs.party_ids(), "dopo la Lettiera arriva Chiodino ed entra in squadra")
 	check(int(gs.hero_progress("chiodino")["level"]) == 4, "Chiodino arriva al livello 4")
-	check("ceppo" in gs.available_dungeons() and not "torbiera" in gs.available_dungeons(), "si apre il Ceppo cavo, non ancora la Torbiera")
+	check("prato" in gs.available_dungeons() and not "ceppo" in gs.available_dungeons(), "si apre il Prato delle ortiche, non ancora il Ceppo")
 	check(gs.next_story().get("id", "") == "dopo_lettiera", "c'è un nuovo momento da raccontare")
 	gs.end_expedition("completata")
 	check(gs.story_pending.is_empty(), "un momento si racconta una volta sola")
+	gs.dungeon_id = "prato"
+	gs.end_expedition("completata")
+	check(gs.next_story().get("id", "") == "dopo_prato", "dopo il Prato si parla dei rivali")
+	check("ceppo" in gs.available_dungeons() and not "torbiera" in gs.available_dungeons(), "si apre il Ceppo cavo, non ancora la Torbiera")
 	gs.dungeon_id = "ceppo"
 	gs.end_expedition("completata")
 	check("esca" in gs.recruited and not "esca" in gs.party_ids(), "il Fungo dell'esca arriva, ma la squadra è piena")
+	check(Array(gs.story_pending) == ["dopo_ceppo", "piena"], "dopo il Ceppo arriva Lattario a chiedere aiuto (%s)" % [gs.story_pending])
+	check("ruscello" in gs.available_dungeons() and not "torbiera" in gs.available_dungeons(), "si apre il Ruscello")
+	check(gs.current_hint() == GameData.story()["consigli"]["ruscello"], "il consiglio parla del Ruscello")
+	gs.dungeon_id = "ruscello"
+	gs.end_expedition("completata")
+	check("ovolo" in gs.recruited, "dopo il Ruscello Ovolo si unisce")
+	check(int(gs.hero_progress("ovolo")["level"]) >= 14, "Ovolo arriva almeno al livello 14")
 	check("torbiera" in gs.available_dungeons(), "si apre la Torbiera")
-	check(gs.current_hint() == GameData.story()["consigli"]["torbiera"], "il consiglio parla della Torbiera")
 
 
 func test_party_choice() -> void:
@@ -650,10 +664,9 @@ func test_mission_unlocks_dungeon_and_story() -> void:
 	var gs = _game_state()
 	gs.new_game()
 	gs.next_story()
-	gs.dungeon_id = "lettiera"
-	gs.end_expedition("completata")
-	gs.dungeon_id = "ceppo"
-	gs.end_expedition("completata")
+	for d in ["lettiera", "prato", "ceppo"]:
+		gs.dungeon_id = d
+		gs.end_expedition("completata")
 	while not gs.next_story().is_empty():
 		pass
 	check(not "grotta" in gs.available_dungeons(), "la Grotta è chiusa senza la lanterna")
@@ -703,3 +716,67 @@ func test_new_data_is_consistent() -> void:
 			check(dungeons.has(m["sblocca"]["dungeon"]), "missione %s: dungeon sconosciuto" % m["id"])
 	for id in GameData.villagers():
 		check(ResourceLoader.exists(GameData.villagers()[id]["sprite"]), "abitante %s: sprite mancante" % id)
+
+
+func test_relationship_moments_wait_for_level() -> void:
+	var gs = _game_state()
+	gs.new_game()
+	for d in ["lettiera", "prato"]:
+		gs.dungeon_id = d
+		gs.end_expedition("completata")
+	check(not "legame_porcino" in gs.story_pending, "il momento di Porcino aspetta il livello 9")
+	gs.hero_progress("amanita")["level"] = 9
+	gs.end_expedition("fuga")
+	check("legame_porcino" in gs.story_pending, "al livello 9, tornati al villaggio, Porcino parla con Amanita")
+	check(gs.condition_met("livello:9") and not gs.condition_met("livello:10"), "condizione sul livello di Amanita")
+
+
+func test_field_skills() -> void:
+	var gs = _game_state()
+	gs.new_game()
+	var party: Array[Combatant] = []
+	party.assign(gs.build_party())
+	gs.hero_progress("porcino")["level"] = 3
+	var options := FieldSkills.options(party, gs.learned_by_hero())
+	var effects: Array = options.map(func(o: Dictionary) -> String: return String(o["effect"]))
+	check("cura" in effects and "rivela_oggetti" in effects, "Porcino al livello 3 cura e fiuta sulla mappa (%s)" % [effects])
+	check(not "intimidire" in effects, "Ardore di Amanita arriva al livello 3, non ancora")
+	var heal: Dictionary = options[effects.find("cura")]
+	party[0].hp = 5
+	var porcino: Combatant = heal["hero"]
+	var linfa_before := porcino.linfa
+	FieldSkills.use(heal, party)
+	check(party[0].hp > 5 and porcino.linfa == linfa_before - int(heal["linfa"]), "la cura sulla mappa costa linfa e cura la squadra")
+	porcino.linfa = 0
+	check(not FieldSkills.can_use(heal), "senza linfa non si usa")
+
+
+func test_scared_enemies_keep_away() -> void:
+	var level := DungeonGenerator.new().generate(7)
+	var room := level.rooms[0]
+	var foes := FloorEnemies.new(level, 3, ["muffina"] as Array[String], 0)
+	var player := room.get_center()
+	var e := FloorEnemies.MapEnemy.new("muffina", player + Vector2i(2, 0))
+	if level.get_tile(e.cell) != DungeonFloor.FLOOR:
+		e.cell = player + Vector2i(-2, 0)
+	foes.enemies.append(e)
+	foes.scared = 3
+	var touching := foes.take_turn(player)
+	check(touching == null and absi(e.cell.x - player.x) + absi(e.cell.y - player.y) >= 2, "un nemico spaventato non si avvicina")
+	check(foes.scared == 2, "la paura dura un passo in meno")
+
+
+func test_every_dungeon_is_reachable() -> void:
+	var dungeons := GameData.dungeons()
+	var ids := GameData.dungeon_ids()
+	for id in ids:
+		var d: Dictionary = dungeons[id]
+		var needs := String(d.get("richiede", ""))
+		check(needs == "" or ids.find(needs) < ids.find(id), "%s richiede un dungeon che viene prima" % id)
+		var cols: Array = d["aspetto"]["pavimento"]
+		check(int(d["aspetto"]["muro_fronte"]) < 48 and cols.size() == 3, "%s: colonne dei tile valide" % id)
+		for g in d.get("guardiani", []):
+			check(GameData.combatants()["enemies"].has(g["nemico"]), "%s: guardiano %s sconosciuto" % [id, g["nemico"]])
+	for m in GameData.story()["momenti"]:
+		for who in m["battute"]:
+			check(who.size() == 2, "momento %s: battuta malformata" % m["id"])

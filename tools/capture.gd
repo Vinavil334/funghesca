@@ -6,7 +6,8 @@ extends SceneTree
 ## Opzioni dopo il seme: "villaggio" (giro del villaggio), "piano=N" (parti dal piano N),
 ## "livello=N" (eroi già al livello N, con i punti spesi), "completati=lettiera,ceppo" (dungeon già
 ## finiti: arrivano i compagni e la storia va avanti), "dungeon=ID" (spedizione in quel dungeon),
-## "missioni=a,b" (missioni accettate), "consegnate=a,b" (missioni già consegnate).
+## "missioni=a,b" (missioni accettate), "consegnate=a,b" (missioni già consegnate),
+## "esplora" (prima di camminare usa tutte le abilità di esplorazione, tasto F).
 ## Poi: python3 tools/frames_to_gif.py /cartella/output anteprima.gif
 
 var out_dir := "/tmp/funghesca_frames"
@@ -40,6 +41,23 @@ func _run() -> void:
 	root.add_child(run)
 	for i in 8:
 		await _capture()
+	if "esplora" in OS.get_cmdline_user_args():
+		# abilità di esplorazione: si aprono con F e si usano tutte, una dopo l'altra
+		var panel: Control = run.get("field_panel")
+		panel.call("open")
+		for i in 20:
+			await _capture()
+		for k in panel.get("_options").size():
+			panel.set("_index", k)
+			panel.call("use", k)
+			panel.queue_redraw()
+			for i in 24:
+				await _capture()
+		panel.set("visible", false)
+		run.get_node("Hud/Minimap").set("big", true)
+		for i in 30:
+			await _capture()
+		run.get_node("Hud/Minimap").set("big", false)
 	var path := _path_to_stairs(run.get("level"))
 	var start_floor: int = game_state.floor_number
 	var step := 0

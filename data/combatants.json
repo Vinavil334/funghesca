@@ -24,7 +24,10 @@
 				"pioggia_di_spore": 2,
 				"ardore": 3,
 				"infestazione": 5,
-				"fioritura_tossica": 7
+				"fioritura_tossica": 7,
+				"volva_vorace": 10,
+				"nube_letale": 14,
+				"cuore_di_spora": 18
 			},
 			"capo": true
 		},
@@ -51,7 +54,10 @@
 				"micelio_curativo": 2,
 				"odore_di_tartufo": 3,
 				"terra_smossa": 5,
-				"rete_micelica": 7
+				"rete_micelica": 7,
+				"scudo_di_terra": 10,
+				"rete_della_vita": 14,
+				"frana": 18
 			}
 		},
 		"chiodino": {
@@ -77,7 +83,10 @@
 				"grappolo": 2,
 				"corsa_svelta": 3,
 				"ricucire": 5,
-				"assalto_del_grappolo": 7
+				"assalto_del_grappolo": 7,
+				"mille_fili": 10,
+				"spore_lucenti": 14,
+				"grappolo_infinito": 18
 			},
 			"livello_iniziale": 4
 		},
@@ -104,9 +113,40 @@
 				"fumo": 2,
 				"rogo": 4,
 				"brace_eterna": 6,
-				"incendio": 8
+				"incendio": 8,
+				"calore_del_focolare": 11,
+				"fuoco_fatuo": 14,
+				"cuore_della_quercia": 18
 			},
 			"livello_iniziale": 7
+		},
+		"ovolo": {
+			"name": "Ovolo",
+			"sprite": "res://art/characters/ovolo.png",
+			"vigore": 34,
+			"linfa": 10,
+			"forza": 9,
+			"cappello": 3,
+			"spora": 4,
+			"ifa": 11,
+			"crescita": {
+				"vigore": 3.2,
+				"linfa": 1,
+				"forza": 1.1,
+				"cappello": 0.5,
+				"spora": 0.6,
+				"ifa": 0.35
+			},
+			"abilita": {
+				"fendente_dorato": 1,
+				"portamento": 1,
+				"doppio_inchino": 3,
+				"riflesso_dorato": 5,
+				"guscio_d_uovo": 8,
+				"corona_d_oro": 12,
+				"trionfo": 16
+			},
+			"livello_iniziale": 14
 		}
 	},
 	"enemies": {
@@ -890,6 +930,322 @@
 					"pioggia_grigia"
 				],
 				"messaggio": "L'ultima radice del Grigiore si contorce: non vuole lasciare il seme!"
+			}
+		},
+		"cavalletta": {
+			"name": "Cavalletta",
+			"sprite": "res://art/characters/cavalletta.png",
+			"vigore": 14,
+			"linfa": 6,
+			"forza": 5,
+			"cappello": 1,
+			"spora": 2,
+			"ifa": 13,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"salto_d_erba"
+			],
+			"xp": 5,
+			"ghiande": 4
+		},
+		"bombo": {
+			"name": "Bombo",
+			"sprite": "res://art/characters/bombo.png",
+			"vigore": 20,
+			"linfa": 8,
+			"forza": 5,
+			"cappello": 3,
+			"spora": 4,
+			"ifa": 8,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"ronzio",
+				"pungiglione"
+			],
+			"xp": 6,
+			"ghiande": 5
+		},
+		"mantide": {
+			"name": "Mantide",
+			"sprite": "res://art/characters/mantide.png",
+			"vigore": 75,
+			"linfa": 14,
+			"forza": 10,
+			"cappello": 4,
+			"spora": 4,
+			"ifa": 10,
+			"crescita": {
+				"vigore": 6,
+				"linfa": 1,
+				"forza": 1.2,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.25
+			},
+			"actions": [
+				"attacca",
+				"falce",
+				"preghiera"
+			],
+			"xp": 22,
+			"ghiande": 30,
+			"rango": "mini",
+			"aggressivita": 0.55,
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"ifa_su": {
+						"valore": 4,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"volo_in_picchiata"
+				],
+				"messaggio": "La Mantide apre le ali e si alza sull'erba!"
+			}
+		},
+		"ovolo_rivale": {
+			"name": "Ovolo",
+			"sprite": "res://art/characters/ovolo.png",
+			"vigore": 70,
+			"linfa": 20,
+			"forza": 9,
+			"cappello": 4,
+			"spora": 4,
+			"ifa": 11,
+			"crescita": {
+				"vigore": 6,
+				"linfa": 1,
+				"forza": 1.1,
+				"cappello": 0.5,
+				"spora": 0.6,
+				"ifa": 0.3
+			},
+			"actions": [
+				"attacca",
+				"fendente_dorato",
+				"portamento",
+				"riflesso_dorato"
+			],
+			"xp": 30,
+			"ghiande": 40,
+			"rango": "boss",
+			"aggressivita": 0.55,
+			"fase2": {
+				"soglia": 0.4,
+				"effetti": {
+					"forza_su": {
+						"valore": 3,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"doppio_inchino"
+				],
+				"messaggio": "Ovolo si toglie la polvere dal cappello: «Adesso faccio sul serio!»"
+			}
+		},
+		"russola": {
+			"name": "Russola",
+			"sprite": "res://art/characters/russola.png",
+			"vigore": 24,
+			"linfa": 10,
+			"forza": 6,
+			"cappello": 2,
+			"spora": 4,
+			"ifa": 14,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"sgambetto"
+			],
+			"xp": 8,
+			"ghiande": 6
+		},
+		"lattario": {
+			"name": "Lattario",
+			"sprite": "res://art/characters/lattario.png",
+			"vigore": 28,
+			"linfa": 12,
+			"forza": 4,
+			"cappello": 3,
+			"spora": 7,
+			"ifa": 8,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"latte_amaro"
+			],
+			"xp": 8,
+			"ghiande": 6
+		},
+		"gerride": {
+			"name": "Gerride",
+			"sprite": "res://art/characters/gerride.png",
+			"vigore": 22,
+			"linfa": 8,
+			"forza": 8,
+			"cappello": 2,
+			"spora": 3,
+			"ifa": 14,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"pattinare"
+			],
+			"xp": 8,
+			"ghiande": 6
+		},
+		"girino": {
+			"name": "Girino grigio",
+			"sprite": "res://art/characters/girino.png",
+			"vigore": 18,
+			"linfa": 8,
+			"forza": 6,
+			"cappello": 2,
+			"spora": 5,
+			"ifa": 10,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"schizzo"
+			],
+			"xp": 7,
+			"ghiande": 5,
+			"debolezze": {
+				"fuoco": 0.7
+			}
+		},
+		"ditisco": {
+			"name": "Ditisco",
+			"sprite": "res://art/characters/ditisco.png",
+			"vigore": 100,
+			"linfa": 16,
+			"forza": 13,
+			"cappello": 7,
+			"spora": 4,
+			"ifa": 9,
+			"crescita": {
+				"vigore": 7,
+				"linfa": 1,
+				"forza": 1.2,
+				"cappello": 0.6,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"tuffo",
+				"corazza"
+			],
+			"xp": 34,
+			"ghiande": 45,
+			"rango": "mini",
+			"aggressivita": 0.55,
+			"debolezze": {
+				"fuoco": 0.8
+			},
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"difesa": {
+						"valore": 3,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"schizzo"
+				],
+				"messaggio": "Il Ditisco si chiude nella corazza lucida!"
+			}
+		},
+		"gambero_grigio": {
+			"name": "Gambero grigio",
+			"sprite": "res://art/characters/gambero_grigio.png",
+			"vigore": 85,
+			"linfa": 26,
+			"forza": 10,
+			"cappello": 8,
+			"spora": 8,
+			"ifa": 8,
+			"crescita": {
+				"vigore": 9,
+				"linfa": 2,
+				"forza": 1.2,
+				"cappello": 0.6,
+				"spora": 1.0,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"chela",
+				"piena",
+				"corazza"
+			],
+			"xp": 60,
+			"ghiande": 90,
+			"rango": "boss",
+			"aggressivita": 0.6,
+			"debolezze": {
+				"fuoco": 1.2
+			},
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"forza_su": {
+						"valore": 3,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"tenaglie"
+				],
+				"messaggio": "Il Gambero grigio fa schioccare le chele: l'acqua diventa torbida!"
 			}
 		}
 	},

@@ -61,9 +61,73 @@
 			"sfondo": "INCHIOSTRO_PROFONDO"
 		}
 	},
+	"prato": {
+		"name": "Prato delle ortiche",
+		"richiede": "lettiera",
+		"descrizione": "Erba alta, ortiche e fiori di campo tra la radura e il Ceppo. La squadra di Poggio Dorato è già partita.",
+		"piani": 5,
+		"nemici": {
+			"cavalletta": 1,
+			"lumachino": 1,
+			"coleottero": 1,
+			"bombo": 2,
+			"formica": 3
+		},
+		"nemici_per_piano": 5,
+		"livello_base": 4,
+		"livello_per_piano": 0.5,
+		"oggetti": [
+			"rugiada",
+			"linfa_dolce",
+			"seme_scoppiettante",
+			"muschio_morbido"
+		],
+		"oggetti_per_piano": 2,
+		"ghiande_per_piano": 2,
+		"premio": 40,
+		"guardiani": [
+			{
+				"piano": 3,
+				"nemico": "mantide",
+				"scorta": [
+					"cavalletta"
+				],
+				"livelli_extra": 1,
+				"sulla_scala": false,
+				"bottino": {
+					"rugiada": 2,
+					"linfa_dolce": 1
+				},
+				"annuncio": "Tra le ortiche qualcosa resta immobile. Troppo immobile."
+			},
+			{
+				"piano": 5,
+				"nemico": "ovolo_rivale",
+				"scorta": [
+					"russola",
+					"lattario"
+				],
+				"livelli_extra": 1,
+				"sulla_scala": true,
+				"bottino": {},
+				"annuncio": "«Arrivate tardi, cugina!» La squadra di Poggio Dorato sbarra la scala."
+			}
+		],
+		"aspetto": {
+			"pavimento": [
+				36,
+				37,
+				38
+			],
+			"speciale": 39,
+			"muro_sopra": 40,
+			"muro_fronte": 41,
+			"sfondo": "INCHIOSTRO_PROFONDO"
+		}
+	},
 	"ceppo": {
 		"name": "Ceppo cavo",
-		"richiede": "lettiera",
+		"richiede": "prato",
 		"descrizione": "Dentro il ceppo della Vecchia Quercia: gallerie di formiche e legno che si sbriciola.",
 		"piani": 6,
 		"nemici": {
@@ -74,7 +138,7 @@
 			"coleottero": 3
 		},
 		"nemici_per_piano": 5,
-		"livello_base": 5,
+		"livello_base": 9,
 		"livello_per_piano": 0.5,
 		"oggetti": [
 			"rugiada",
@@ -140,7 +204,7 @@
 			"tritone": 2
 		},
 		"nemici_per_piano": 5,
-		"livello_base": 8,
+		"livello_base": 11,
 		"livello_per_piano": 0.5,
 		"oggetti": [
 			"rugiada",
@@ -177,9 +241,74 @@
 			"sfondo": "INCHIOSTRO_PROFONDO"
 		}
 	},
+	"ruscello": {
+		"name": "Ruscello di muschio",
+		"richiede": "ceppo",
+		"descrizione": "Il ruscello che porta a Poggio Dorato è in piena di acqua grigia. Sassi, muschio bagnato e correnti.",
+		"piani": 6,
+		"nemici": {
+			"gerride": 1,
+			"girino": 1,
+			"rana": 1,
+			"sanguisuga": 2,
+			"zanzara": 3
+		},
+		"nemici_per_piano": 5,
+		"livello_base": 11,
+		"livello_per_piano": 0.5,
+		"oggetti": [
+			"rugiada",
+			"linfa_dolce",
+			"seme_scoppiettante",
+			"muschio_morbido",
+			"pane_di_ghianda"
+		],
+		"oggetti_per_piano": 2,
+		"ghiande_per_piano": 2,
+		"premio": 90,
+		"guardiani": [
+			{
+				"piano": 3,
+				"nemico": "ditisco",
+				"scorta": [
+					"gerride"
+				],
+				"livelli_extra": 1,
+				"sulla_scala": false,
+				"bottino": {
+					"rugiada": 3,
+					"linfa_dolce": 2
+				},
+				"annuncio": "Bolle sotto il muschio: un Ditisco caccia in questa pozza."
+			},
+			{
+				"piano": 6,
+				"nemico": "gambero_grigio",
+				"scorta": [
+					"girino",
+					"girino"
+				],
+				"livelli_extra": 1,
+				"sulla_scala": true,
+				"bottino": {},
+				"annuncio": "Dove il ruscello si ferma, un Gambero grigio tiene chiusa la diga."
+			}
+		],
+		"aspetto": {
+			"pavimento": [
+				42,
+				43,
+				44
+			],
+			"speciale": 45,
+			"muro_sopra": 46,
+			"muro_fronte": 47,
+			"sfondo": "STAGNO_NOTTE"
+		}
+	},
 	"torbiera": {
 		"name": "Torbiera nebbiosa",
-		"richiede": "ceppo",
+		"richiede": "ruscello",
 		"descrizione": "Acqua scura, muschi e nebbia: qui batte il cuore del Grigiore.",
 		"piani": 7,
 		"nemici": {
@@ -190,7 +319,7 @@
 			"lombrico": 3
 		},
 		"nemici_per_piano": 5,
-		"livello_base": 9,
+		"livello_base": 18,
 		"livello_per_piano": 0.5,
 		"oggetti": [
 			"rugiada",
@@ -255,7 +384,7 @@
 			"muffina": 4
 		},
 		"nemici_per_piano": 6,
-		"livello_base": 15,
+		"livello_base": 22,
 		"livello_per_piano": 0.5,
 		"oggetti": [
 			"rugiada",

@@ -53,7 +53,7 @@ func new_game() -> void:
 	story_pending.clear()
 	missions.clear()
 	villagers.clear()
-	_trigger_story("inizio")
+	check_story()
 
 
 func ensure_started() -> void:
@@ -80,7 +80,6 @@ func end_expedition(how: String) -> void:
 			ghiande += prize
 			return_message = "%s completata! Premio: %d ghiande." % [dungeon["name"], prize]
 			completed[dungeon_id] = true
-			_trigger_story("completato:" + dungeon_id)
 		"fuga":
 			return_message = "Siete tornati al villaggio con tutto lo zaino."
 		_:
@@ -95,6 +94,7 @@ func end_expedition(how: String) -> void:
 					inventory.erase(id)
 			return_message = "La squadra si è ritirata: perse %d ghiande e %d oggetti." % [lost, lost_items]
 	party_status.clear()
+	check_story()
 
 
 func current_dungeon() -> Dictionary:
@@ -193,10 +193,12 @@ func current_hint() -> String:
 
 
 ## Vera se la condizione di una battuta o di un momento è soddisfatta:
-## "sempre", "completato:<dungeon>", "missione:<id consegnata>".
+## "sempre", "inizio", "completato:<dungeon>", "missione:<id consegnata>", "livello:<N>" (livello di Amanita).
 func condition_met(when: String) -> bool:
-	if when == "sempre":
+	if when == "sempre" or when == "inizio":
 		return true
+	if when.begins_with("livello:"):
+		return int(hero_progress(String(GameData.combatants()["party"][0]))["level"]) >= int(when.substr(8))
 	if when.begins_with("completato:"):
 		return completed.has(when.substr(11))
 	if when.begins_with("missione:"):
@@ -253,7 +255,7 @@ func deliver_mission(id: String) -> String:
 		parts.append("%s si trasferisce al villaggio" % GameData.villagers()[unlocks["abitante"]]["name"])
 	if unlocks.has("dungeon"):
 		parts.append("si apre %s" % GameData.dungeons()[unlocks["dungeon"]]["name"])
-	_trigger_story("missione:" + id)
+	check_story()
 	return "%s: %s." % [m["titolo"], ", ".join(parts)]
 
 
@@ -264,13 +266,19 @@ func _titles(ids: Array[String]) -> Array[String]:
 	return result
 
 
-func _trigger_story(when: String) -> void:
+## Mette in attesa i momenti della storia non ancora visti la cui condizione (quando) e i cui
+## requisiti (richiede) sono veri, nell'ordine di storia.json. Si chiama a inizio partita, al
+## ritorno da una spedizione e a ogni consegna di missione.
+func check_story() -> void:
 	for m in GameData.story()["momenti"]:
-		if m["quando"] == when and not story_seen.has(m["id"]):
-			story_seen[m["id"]] = true
-			story_pending.append(m["id"])
-			if m.has("unisce"):
-				recruit(String(m["unisce"]))
+		if story_seen.has(m["id"]):
+			continue
+		if not condition_met(String(m["quando"])) or not condition_met(String(m.get("richiede", "sempre"))):
+			continue
+		story_seen[m["id"]] = true
+		story_pending.append(m["id"])
+		if m.has("unisce"):
+			recruit(String(m["unisce"]))
 
 
 func hero_progress(id: String) -> Dictionary:
@@ -294,10 +302,19 @@ func build_party() -> Array[Combatant]:
 
 ## Salva PV e linfa della squadra dopo una battaglia vinta. Chi è a terra si rialza con 1 PV;
 ## tutti riprendono un po' di linfa (recupero.linfa_dopo_battaglia in combatants.json).
-func store_party(party: Array) -> void:
-	var bonus := int(GameData.combatants().get("recupero", {}).get("linfa_dopo_battaglia", 0))
+func store_party(party: Array, after_battle: bool = true) -> void:
+	var bonus := int(GameData.combatants().get("recupero", {}).get("linfa_dopo_battaglia", 0)) if after_battle else 0
 	for c in party:
 		party_status[c.id] = {"hp": maxi(1, c.hp), "linfa": mini(c.max_linfa, c.linfa + bonus)}
+
+
+## Le abilità imparate da ogni eroe in squadra (per le abilità di esplorazione).
+func learned_by_hero() -> Dictionary:
+	var result := {}
+	for id in party_ids():
+		var data: Dictionary = GameData.combatants()["heroes"][id]
+		result[id] = Progression.learned(data, int(hero_progress(id)["level"]))
+	return result
 
 
 ## Scendendo di piano la squadra riprende fiato: una parte di PV e linfa massimi.

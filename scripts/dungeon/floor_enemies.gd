@@ -21,6 +21,8 @@ class MapEnemy:
 var level: DungeonFloor
 var enemies: Array[MapEnemy] = []
 var rng := RandomNumberGenerator.new()
+## Passi in cui i nemici scappano invece di inseguire (abilità Ardore sulla mappa).
+var scared := 0
 
 
 func _init(floor_level: DungeonFloor, seed_value: int, kinds: Array[String], count: int) -> void:
@@ -82,6 +84,9 @@ func place_guardian(info: Dictionary) -> MapEnemy:
 ## Un turno dei nemici dopo il passo del giocatore. Chi vede il giocatore gli si avvicina,
 ## gli altri vagano. Restituisce il nemico che lo ha raggiunto (casella accanto), o null.
 func take_turn(player: Vector2i, occupied: Array[Vector2i] = []) -> MapEnemy:
+	var fleeing := scared > 0
+	if fleeing:
+		scared -= 1
 	var seen := {}
 	for c in level.visible_cells(player):
 		seen[c] = true
@@ -90,7 +95,7 @@ func take_turn(player: Vector2i, occupied: Array[Vector2i] = []) -> MapEnemy:
 			continue  # i guardiani non si muovono: aspettano chi arriva
 		var dir := Vector2i.ZERO
 		if seen.has(e.cell):
-			dir = _toward(e.cell, player)
+			dir = -_toward(e.cell, player) if fleeing else _toward(e.cell, player)
 		elif rng.randf() < 0.5:
 			dir = DungeonFloor.DIRECTIONS[rng.randi_range(0, 3)]
 		if dir == Vector2i.ZERO:
@@ -100,6 +105,8 @@ func take_turn(player: Vector2i, occupied: Array[Vector2i] = []) -> MapEnemy:
 			e.cell = target
 			if dir.x != 0:
 				e.facing = Vector2i(dir.x, 0)
+	if fleeing:
+		return null
 	for e in enemies:
 		if _adjacent(e.cell, player):
 			return e

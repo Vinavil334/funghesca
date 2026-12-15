@@ -38,6 +38,10 @@
 				{
 					"quando": "completato:torbiera",
 					"testo": "Il Micelio canta! Non lo sentivo così da quando ero una sporetta."
+				},
+				{
+					"quando": "completato:prato",
+					"testo": "Il Micelio ora porta anche i messaggi di Poggio Dorato. Più voci, più guai, più missioni!"
 				}
 			]
 		},
@@ -86,6 +90,26 @@
 				{
 					"quando": "sempre",
 					"testo": "Siamo di nuovo tutti! Cioè, quasi tutti: Chiodino è sempre in giro con voi."
+				}
+			]
+		},
+		"lattario": {
+			"name": "Lattario",
+			"sprite": "res://art/characters/lattario.png",
+			"lettera": "L",
+			"richiede": true,
+			"battute": [
+				{
+					"quando": "sempre",
+					"testo": "Mi trasferisco qui per un po'. A Poggio Dorato tutti parlano di cappelli; qui almeno si parla di cena."
+				},
+				{
+					"quando": "completato:ruscello",
+					"testo": "Ovolo dice che è venuto con voi per il suo villaggio. Io dico che è venuto per non restare indietro. Tutti e due abbiamo ragione."
+				},
+				{
+					"quando": "completato:torbiera",
+					"testo": "Russola vuole fare una gara anche alla festa. Le ho detto che le feste non si vincono. Non mi ha ascoltato."
 				}
 			]
 		}
