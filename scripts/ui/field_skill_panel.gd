@@ -55,32 +55,29 @@ func use(i: int) -> void:
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
-	var veil := Palette.INCHIOSTRO_PROFONDO
-	veil.a = 0.75
-	draw_rect(Rect2(0, 0, 640, 360), veil)
-	var panel := Rect2(40, 30, 560, 300)
-	draw_rect(panel, Palette.INCHIOSTRO)
-	draw_rect(panel, Palette.PRUGNA, false, 2.0)
-	draw_string(font, Vector2(56, 56), "Abilità sulla mappa", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.MIELE)
+	var font := UiFont.text()
+	UiDraw.veil(self)
+	UiDraw.panel(self, Rect2(40, 30, 560, 300), "Abilità sulla mappa")
 	if _options.is_empty():
-		draw_multiline_string(font, Vector2(56, 90), "Nessuno in squadra conosce ancora un'abilità da usare in esplorazione.", HORIZONTAL_ALIGNMENT_LEFT, 280, 14, -1, Palette.LILLA_GRIGIO)
+		UiFont.draw_multiline(self, Vector2(56, 90), "Nessuno in squadra conosce ancora un'abilità da usare in esplorazione.", 280, 14, Palette.LILLA_GRIGIO)
 	for i in _options.size():
 		var o := _options[i]
 		var y := 70 + i * 30
 		if i == _index:
-			draw_rect(Rect2(50, y - 2, 290, 28), Palette.PRUGNA)
+			UiDraw.selection(self, Rect2(50, y - 2, 290, 28))
 		var color := Palette.AVENA if FieldSkills.can_use(o) else Palette.TOPINA
-		draw_string(font, Vector2(58, y + 17), o["name"], HORIZONTAL_ALIGNMENT_LEFT, 150, 14, color)
-		draw_string(font, Vector2(206, y + 17), o["hero"].name, HORIZONTAL_ALIGNMENT_LEFT, 90, 11, Palette.LILLA_GRIGIO)
-		draw_string(font, Vector2(296, y + 17), "%d L" % int(o["linfa"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.RUGIADA)
+		UiFont.draw(self, Vector2(58, y + 17), o["name"], 14, color, HORIZONTAL_ALIGNMENT_LEFT, 150)
+		UiFont.draw(self, Vector2(206, y + 17), o["hero"].name, 11, Palette.LILLA_GRIGIO, HORIZONTAL_ALIGNMENT_LEFT, 90)
+		UiFont.draw(self, Vector2(296, y + 17), "%d L" % int(o["linfa"]), 12, Palette.RUGIADA)
 	if not _options.is_empty():
-		draw_multiline_string(font, Vector2(360, 80), _options[_index]["desc"], HORIZONTAL_ALIGNMENT_LEFT, 220, 14, -1, Palette.LILLA_GRIGIO)
+		UiFont.draw_multiline(self, Vector2(360, 80), _options[_index]["desc"], 220, 14, Palette.LILLA_GRIGIO)
 	for i in _party.size():
 		var c := _party[i]
 		var y := 190 + i * 34
-		draw_string(font, Vector2(360, y + 12), c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.AVENA)
-		draw_string(font, Vector2(450, y + 12), "PV %d/%d  L %d/%d" % [c.hp, c.max_hp, c.linfa, c.max_linfa], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.LILLA_GRIGIO)
-	draw_string(font, Vector2(56, 318), "Invio: usa   Esc o F: chiudi", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.TOPINA)
+		UiFont.draw(self, Vector2(360, y + 12), c.name, 14, Palette.AVENA)
+		UiFont.draw(self, Vector2(450, y + 9), "PV %d/%d  L %d/%d" % [c.hp, c.max_hp, c.linfa, c.max_linfa], 11, Palette.LILLA_GRIGIO)
+		UiDraw.bar(self, Rect2(450, y + 14, 64, 3), float(c.hp) / c.max_hp, Palette.GERMOGLIO if c.hp * 3 > c.max_hp else Palette.CORALLO)
+		UiDraw.bar(self, Rect2(520, y + 14, 50, 3), float(c.linfa) / maxi(1, c.max_linfa), Palette.RUGIADA)
+	UiDraw.hints(self, Vector2(56, 318), [["↑/↓", "scegli"], ["Invio", "usa"], ["F", "chiudi"]])
 	if _note != "":
-		draw_multiline_string(font, Vector2(360, 292), _note, HORIZONTAL_ALIGNMENT_LEFT, 230, 12, -1, Palette.GERMOGLIO)
+		UiFont.draw_multiline(self, Vector2(360, 292), _note, 230, 12, Palette.GERMOGLIO)

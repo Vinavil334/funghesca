@@ -571,7 +571,7 @@ func _battle_items() -> Array:
 # ------------------------------------------------------------------ disegno
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
+	var font := UiFont.text()
 	var offset := Vector2.ZERO
 	if shake > 0.5:
 		offset = Vector2(_fx_rng.randf_range(-shake, shake), _fx_rng.randf_range(-shake, shake)).round()
@@ -593,16 +593,15 @@ func _draw() -> void:
 	_draw_timeline(font)
 	_draw_bottom_panel(font)
 	if action_banner_t > 0.0:
-		var w := font.get_string_size(action_banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 28
-		var r := Rect2(320 - w / 2, 56, w, 22)
-		draw_rect(r, Palette.INCHIOSTRO_PROFONDO)
-		draw_rect(r, Palette.MIELE, false, 2.0)
-		_text(font, Vector2(r.position.x, 72), action_banner, 14, Palette.AVENA, HORIZONTAL_ALIGNMENT_CENTER, w)
+		var w := UiFont.width(action_banner, 20) + 20
+		UiDraw.title_tab(self, Vector2(roundf(320 - w / 2), 56), action_banner)
 	if banner != "":
-		draw_rect(Rect2(0, 128, 640, 46), Palette.INCHIOSTRO_PROFONDO)
-		draw_rect(Rect2(0, 128, 640, 2), Palette.MIELE)
-		draw_rect(Rect2(0, 172, 640, 2), Palette.MIELE)
-		_text(font, Vector2(0, 160), banner, 24, Palette.MIELE, HORIZONTAL_ALIGNMENT_CENTER, 640)
+		draw_rect(Rect2(0, 126, 640, 50), Palette.INCHIOSTRO_PROFONDO)
+		draw_rect(Rect2(0, 126, 640, 3), Palette.CORTECCIA)
+		draw_rect(Rect2(0, 173, 640, 3), Palette.CORTECCIA)
+		draw_rect(Rect2(0, 129, 640, 1), Palette.MIELE)
+		draw_rect(Rect2(0, 172, 640, 1), Palette.MIELE)
+		UiFont.draw(self, Vector2(0, 164), banner, 32, Palette.MIELE, HORIZONTAL_ALIGNMENT_CENTER, 640)
 	if intro > 0.0:
 		# tendine che si aprono all'inizio dello scontro
 		for i in 12:
@@ -733,7 +732,7 @@ func _draw_combatant(c: Combatant, font: Font) -> void:
 	var tag_x: float = positions[c].x - 34
 	for name in c.statuses:
 		var label := _status_label(c, name)
-		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 8
+		var w := UiFont.width(label, 10) + 8
 		var bg: Color = {"veleno": Palette.PRUGNA_CHIARA, "brucia": Palette.ROSA_CANINA, "difesa": Palette.MIELE_SCURO, "lento": Palette.STAGNO, "forza_su": Palette.CORALLO, "ifa_su": Palette.STAGNO, "esca": Palette.CORTECCIA}.get(name, Palette.PRUGNA)
 		draw_rect(Rect2(tag_x, positions[c].y + 4, w, 12), bg)
 		_text(font, Vector2(tag_x + 4, positions[c].y + 14), label, 10, Palette.PANNA)
@@ -744,7 +743,7 @@ func _draw_combatant(c: Combatant, font: Font) -> void:
 	# nome e barre
 	var bx: float = positions[c].x - 34
 	# nomi lunghi più piccoli, per non invadere il vicino; il livello va sulla riga dei PV
-	var name_size := 12 if font.get_string_size(c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= 80 else 10
+	var name_size := 12 if UiFont.width(c.name, 12) <= 80 else 10
 	_text(font, Vector2(bx, positions[c].y + 28), c.name, name_size, Palette.MIELE if c.rank != "" else Palette.AVENA)
 	_text(font, Vector2(bx + 48, positions[c].y + 49), "Lv%d" % c.level, 10, Palette.MIELE, HORIZONTAL_ALIGNMENT_RIGHT, 30)
 	var ratio := float(c.hp) / c.max_hp
@@ -759,8 +758,14 @@ func _draw_combatant(c: Combatant, font: Font) -> void:
 
 
 func _draw_bottom_panel(font: Font) -> void:
-	draw_rect(Rect2(0, PANEL_Y, 640, 360 - PANEL_Y), Palette.INCHIOSTRO_PROFONDO)
-	draw_rect(Rect2(0, PANEL_Y, 640, 2), Palette.PRUGNA)
+	draw_rect(Rect2(0, PANEL_Y, 640, 360 - PANEL_Y), Palette.INCHIOSTRO)
+	# bordo di corteccia sopra il pannello, con le venature
+	draw_rect(Rect2(0, PANEL_Y - 2, 640, 4), Palette.CORTECCIA)
+	draw_rect(Rect2(0, PANEL_Y - 3, 640, 1), Palette.PRUGNA_NOTTE)
+	draw_rect(Rect2(0, PANEL_Y + 2, 640, 1), Palette.PRUGNA_NOTTE)
+	draw_rect(Rect2(0, PANEL_Y - 2, 640, 1), Palette.NOCCIOLA)
+	for x in range(5, 640, 13):
+		draw_rect(Rect2(x, PANEL_Y, 4, 1), Palette.HUMUS)
 	var in_menu := mode in ["root", "skills", "items", "target"]
 	if not in_menu:
 		for i in log_lines.size():
@@ -771,10 +776,12 @@ func _draw_bottom_panel(font: Font) -> void:
 		var y := PANEL_Y + 6 + i * 18
 		var active := mode == "root" and i == root_index
 		var chosen: bool = mode != "root" and ((pending.get("back", "") == "skills" and i == 1) or (pending.get("back", "") == "items" and i == 2) or (pending.get("id", "") == "attacca" and i == 0))
-		if active or chosen:
-			draw_rect(Rect2(8, y, 118, 17), Palette.PRUGNA if active else Palette.INCHIOSTRO)
-		_text(font, Vector2(16, y + 13), ("▶ " if active else "") + ROOT_COMMANDS[i], 13, Palette.AVENA)
-	draw_rect(Rect2(134, PANEL_Y + 8, 2, 64), Palette.PRUGNA)
+		if active:
+			UiDraw.selection(self, Rect2(12, y, 114, 17), _time)
+		elif chosen:
+			draw_rect(Rect2(12, y, 114, 17), Palette.PRUGNA_NOTTE)
+		_text(font, Vector2(20, y + 13), ROOT_COMMANDS[i], 13, Palette.AVENA if active or chosen else Palette.LILLA_GRIGIO)
+	UiDraw.divider(self, 134, PANEL_Y + 8, PANEL_Y + 72)
 	# elenco di abilità o oggetti
 	var desc := ""
 	var back: String = pending.get("back", "")
@@ -801,7 +808,10 @@ func _draw_bottom_panel(font: Font) -> void:
 				if int(action.get("spore", 0)) > 0:
 					cost = "%d spore" % int(action["spore"])
 			if i == list_index:
-				draw_rect(Rect2(142, y, 250, 17), Palette.PRUGNA if mode != "target" else Palette.INCHIOSTRO)
+				if mode != "target":
+					UiDraw.selection(self, Rect2(144, y, 248, 17), _time)
+				else:
+					draw_rect(Rect2(144, y, 248, 17), Palette.PRUGNA_NOTTE)
 				desc = GameData.items()[id]["desc"] if showing_items else state.actions[id]["desc"]
 			var x := 166 if showing_items else 148
 			_text(font, Vector2(x, y + 13), label, 13, Palette.AVENA if usable else Palette.PRUGNA_CHIARA)
@@ -811,10 +821,10 @@ func _draw_bottom_panel(font: Font) -> void:
 			"Usa un oggetto dello zaino.", "Ti ripari: il prossimo colpo fa metà danno. Turno rapido."]
 		desc = hints[root_index]
 		_text(font, Vector2(148, PANEL_Y + 19), "Turno di %s" % current.name, 13, Palette.MIELE)
-	draw_rect(Rect2(400, PANEL_Y + 8, 2, 64), Palette.PRUGNA)
+	UiDraw.divider(self, 400, PANEL_Y + 8, PANEL_Y + 72)
 	if mode == "target":
 		desc = "Scegli il bersaglio con le frecce, Invio per confermare, Esc per tornare."
-	draw_multiline_string(font, Vector2(412, PANEL_Y + 20), desc, HORIZONTAL_ALIGNMENT_LEFT, 220, 12, -1, Palette.LILLA_GRIGIO)
+	UiFont.draw_multiline(self, Vector2(412, PANEL_Y + 20), desc, 220, 12, Palette.LILLA_GRIGIO)
 
 
 ## Etichetta di uno stato: la difesa abbassata (Rosicchiare) si legge "Difesa-".
@@ -854,5 +864,6 @@ func _draw_bar(r: Rect2, ratio: float, shown_ratio: float, color: Color) -> void
 
 
 func _text(font: Font, pos: Vector2, text: String, size: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
-	draw_string_outline(font, pos, text, align, width, size, 4, Palette.PRUGNA_NOTTE)
-	draw_string(font, pos, text, align, width, size, color)
+	var f: Array = UiFont.pick(size)
+	draw_string_outline(f[0], pos.round(), text, align, width, f[1], 4, Palette.PRUGNA_NOTTE)
+	UiFont.draw(self, pos, text, size, color, align, width)

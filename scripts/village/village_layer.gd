@@ -31,7 +31,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
+	var font := UiFont.text()
 	var shadow := Palette.PRUGNA_NOTTE
 	shadow.a = 0.4
 	if buildings.has("anello"):
@@ -90,8 +90,8 @@ func _draw() -> void:
 
 func _sign(font: Font, center: Vector2, text: String) -> void:
 	var size := 8
-	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + 8
+	var w := UiFont.width(text, size) + 8
 	var r := Rect2(center.x - w / 2.0, center.y - 10, w, 11)
 	draw_rect(r.grow(1), Palette.PRUGNA_NOTTE)
 	draw_rect(r, Palette.BIGLIETTO)
-	draw_string(font, Vector2(r.position.x + 4, r.position.y + 9), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Palette.INCHIOSTRO)
+	UiFont.draw(self, Vector2(r.position.x + 4, r.position.y + 9), text, size, Palette.INCHIOSTRO)

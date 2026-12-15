@@ -22,6 +22,8 @@ var _hero_index := 0
 var _column := 0
 var _skill_index := 0
 var _note := ""
+var _time := 0.0
+var _textures := {}
 
 
 func _ready() -> void:
@@ -152,16 +154,19 @@ func _buy(id: String) -> void:
 	_note = "Comprato: %s." % item["name"]
 
 
+func _process(delta: float) -> void:
+	if visible:
+		_time += delta
+		queue_redraw()
+
+
 func _draw() -> void:
 	if not visible:
 		return
-	var font := ThemeDB.fallback_font
-	var veil := Palette.INCHIOSTRO_PROFONDO
-	veil.a = 0.7
-	draw_rect(Rect2(0, 0, 640, 360), veil)
-	var r := Rect2(40, 30, 560, 300)
-	draw_rect(r, Palette.INCHIOSTRO)
-	draw_rect(r, Palette.PRUGNA, false, 2.0)
+	var font := UiFont.text()
+	UiDraw.veil(self)
+	var titles := {"bottega": "Bottega di Zia Vescia", "anello": "Anello delle fate", "partenza": "Spedizioni", "micelio": "Nodo del Micelio"}
+	UiDraw.panel(self, Rect2(28, 26, 584, 314), titles.get(place, ""))
 	match place:
 		"bottega":
 			_draw_shop(font)
@@ -172,152 +177,188 @@ func _draw() -> void:
 		"micelio":
 			_draw_board(font)
 	if _note != "":
-		_text(font, Vector2(56, 308), _note, 12, Palette.GERMOGLIO)
+		_text(font, Vector2(46, 304), _note, 12, Palette.GERMOGLIO)
+
+
+## Ghiande in alto a destra, con la ghianda disegnata.
+func _draw_acorns(font: Font) -> void:
+	var text := "%d" % GameState.ghiande
+	var w := UiFont.width(text, 14)
+	var x := 588 - w
+	draw_texture_rect_region(ITEMS_TEX, Rect2(x - 22, 34, 20, 20), Rect2(5 * ICON, 0, ICON, ICON))
+	_text(font, Vector2(x, 49), text, 14, Palette.MIELE)
 
 
 func _draw_shop(font: Font) -> void:
-	_text(font, Vector2(56, 56), "Bottega", 18, Palette.MIELE)
-	_text(font, Vector2(400, 56), "Ghiande: %d" % GameState.ghiande, 14, Palette.AVENA)
+	_draw_acorns(font)
 	var ids := _shop_ids()
 	for i in ids.size():
 		var item: Dictionary = GameData.items()[ids[i]]
-		var y := 72 + i * 30
+		var y := 58 + i * 28
 		if i == _index:
-			draw_rect(Rect2(50, y - 2, 300, 28), Palette.PRUGNA)
-		draw_texture_rect_region(ITEMS_TEX, Rect2(56, y, ICON, ICON), Rect2(int(item["icona"]) * ICON, 0, ICON, ICON))
+			UiDraw.selection(self, Rect2(44, y - 2, 312, 26), _time)
+		draw_texture_rect_region(ITEMS_TEX, Rect2(52, y, ICON, ICON) , Rect2(int(item["icona"]) * ICON, 0, ICON, ICON))
 		var affordable := GameState.ghiande >= int(item["prezzo"])
-		_text(font, Vector2(88, y + 17), item["name"], 14, Palette.AVENA if affordable else Palette.PRUGNA_CHIARA)
-		_text(font, Vector2(270, y + 17), "%d gh." % int(item["prezzo"]), 13, Palette.MIELE if affordable else Palette.PRUGNA_CHIARA)
-		_text(font, Vector2(320, y + 17), "×%d" % int(GameState.inventory.get(ids[i], 0)), 11, Palette.TOPINA)
-	var desc: String = GameData.items()[ids[_index]]["desc"]
-	draw_multiline_string(font, Vector2(372, 90), desc, HORIZONTAL_ALIGNMENT_LEFT, 210, 13, -1, Palette.LILLA_GRIGIO)
-	_text(font, Vector2(56, 318), "Invio: compra   Esc: esci", 11, Palette.TOPINA)
+		_text(font, Vector2(84, y + 16), item["name"], 13, Palette.AVENA if affordable else Palette.PRUGNA_CHIARA)
+		_text(font, Vector2(250, y + 16), "%d gh." % int(item["prezzo"]), 12, Palette.MIELE if affordable else Palette.PRUGNA_CHIARA)
+		_text(font, Vector2(310, y + 16), "×%d" % int(GameState.inventory.get(ids[i], 0)), 11, Palette.TOPINA)
+	UiDraw.divider(self, 368, 58, 290)
+	var sel: Dictionary = GameData.items()[ids[_index]]
+	draw_texture_rect_region(ITEMS_TEX, Rect2(384, 58, ICON * 2, ICON * 2), Rect2(int(sel["icona"]) * ICON, 0, ICON, ICON))
+	UiFont.draw(self, Vector2(440, 88), sel["name"], 20, Palette.MIELE, HORIZONTAL_ALIGNMENT_LEFT, 160)
+	UiFont.draw_multiline(self, Vector2(384, 124), sel["desc"], 210, 12, Palette.LILLA_GRIGIO)
+	UiDraw.hints(self, Vector2(46, 326), [["Invio", "compra"], ["Esc", "esci"]])
 
 
 func _draw_ring(font: Font) -> void:
-	_text(font, Vector2(56, 56), "Anello delle fate", 18, Palette.MIELE)
 	var party: Array = GameState.recruited
 	var id: String = party[_hero_index]
 	var data: Dictionary = GameData.combatants()["heroes"][id]
 	var progress := GameState.hero_progress(id)
 	var level := int(progress["level"])
+	# eroi: ritratti in fila, la squadra con il cerchietto pieno
 	for i in party.size():
-		var name: String = GameData.combatants()["heroes"][party[i]]["name"]
-		var x := 214 + i * 96
-		if i == _hero_index:
-			draw_rect(Rect2(x - 4, 40, 92, 22), Palette.PRUGNA)
+		var hero: Dictionary = GameData.combatants()["heroes"][party[i]]
+		var x := 208 + i * 78
 		var in_party: bool = party[i] in GameState.party_ids()
-		_text(font, Vector2(x, 56), ("● " if in_party else "○ ") + name, 11 if name.length() > 10 else 13, Palette.AVENA if in_party else Palette.TOPINA)
-	_text(font, Vector2(56, 82), "Livello %d   ·   esperienza %d/%d" % [level, int(progress["xp"]), Progression.xp_to_next(level)], 13, Palette.LILLA_GRIGIO)
-	_text(font, Vector2(56, 100), "Punti Nutrienti: %d" % int(progress["nutrienti"]), 13, Palette.ROSA_PALLIDO if int(progress["nutrienti"]) > 0 else Palette.TOPINA)
+		if i == _hero_index:
+			draw_rect(Rect2(x - 2, 30, 76, 26), Palette.PRUGNA)
+			draw_rect(Rect2(x - 2, 55, 76, 1), Palette.MIELE)
+		if not _textures.has(hero["sprite"]):
+			_textures[hero["sprite"]] = load(hero["sprite"])
+		draw_texture_rect_region(_textures[hero["sprite"]], Rect2(x, 32, 24, 24), Rect2(0, 0, 24, 24), Color.WHITE if in_party else Color(1, 1, 1, 0.45))
+		var name: String = hero["name"]
+		_text(font, Vector2(x + 25, 48), name if name.length() <= 9 else name.substr(0, 8) + ".", 10, Palette.AVENA if in_party else Palette.TOPINA)
+	UiFont.draw(self, Vector2(46, 80), "%s · livello %d" % [data["name"], level], 20, Palette.MIELE)
+	UiDraw.bar(self, Rect2(46, 88, 150, 4), float(progress["xp"]) / Progression.xp_to_next(level), Palette.RUGIADA)
+	_text(font, Vector2(202, 93), "esp. %d/%d" % [int(progress["xp"]), Progression.xp_to_next(level)], 10, Palette.TOPINA)
+	var points := int(progress["nutrienti"])
+	_text(font, Vector2(46, 110), "Punti Nutrienti: %d" % points, 12, Palette.ROSA_PALLIDO if points > 0 else Palette.TOPINA)
 	# statistiche
 	for i in Progression.STATS.size():
 		var stat: String = Progression.STATS[i]
-		var y := 112 + i * 26
+		var y := 118 + i * 22
 		if _column == 0 and i == _index:
-			draw_rect(Rect2(50, y - 1, 266, 24), Palette.PRUGNA)
-		_text(font, Vector2(58, y + 16), STAT_NAMES[stat], 13, Palette.AVENA)
-		_text(font, Vector2(186, y + 16), str(Progression.stat_value(data, progress, stat)), 14, Palette.AVENA)
+			UiDraw.selection(self, Rect2(44, y - 1, 270, 21), _time)
+		_text(font, Vector2(52, y + 14), STAT_NAMES[stat], 12, Palette.AVENA)
+		_text(font, Vector2(184, y + 14), str(Progression.stat_value(data, progress, stat)), 13, Palette.AVENA)
 		var spent := int(progress["bonus"].get(stat, 0))
 		if spent > 0:
-			_text(font, Vector2(214, y + 16), "+%d" % spent, 11, Palette.GERMOGLIO)
-		_text(font, Vector2(246, y + 16), "+%d/punto" % int(Progression.POINT_VALUE[stat]), 10, Palette.TOPINA)
+			_text(font, Vector2(212, y + 14), "+%d" % spent, 11, Palette.GERMOGLIO)
+		_text(font, Vector2(244, y + 14), "+%d/punto" % int(Progression.POINT_VALUE[stat]), 10, Palette.TOPINA)
 	# abilità
 	var actions := GameData.actions()
 	var table: Dictionary = data["abilita"]
 	var skills: Array = table.keys()
 	var equipped := Progression.equipped(data, progress)
-	draw_rect(Rect2(326, 76, 2, 184), Palette.PRUGNA)
-	_text(font, Vector2(340, 96), "Abilità in battaglia: %d su %d" % [equipped.size(), Progression.MAX_EQUIPPED], 13, Palette.MIELE)
+	UiDraw.divider(self, 324, 66, 262)
+	_text(font, Vector2(336, 80), "In battaglia: %d su %d" % [equipped.size(), Progression.MAX_EQUIPPED], 12, Palette.MIELE)
+	var row_h := 20 if skills.size() <= 8 else 18
 	for i in skills.size():
 		var skill: String = skills[i]
-		var y := 112 + i * 24
+		var y := 88 + i * row_h
 		var known := int(table[skill]) <= level
 		if _column == 1 and i == _skill_index:
-			draw_rect(Rect2(334, y - 1, 258, 22), Palette.PRUGNA)
-		var mark := "●" if skill in equipped else ("○" if known else "")
-		_text(font, Vector2(342, y + 15), mark, 12, Palette.GERMOGLIO)
-		_text(font, Vector2(358, y + 15), actions[skill]["name"], 13, Palette.AVENA if known else Palette.PRUGNA_CHIARA)
+			UiDraw.selection(self, Rect2(332, y - 1, 266, row_h - 1), _time)
+		if skill in equipped:
+			draw_rect(Rect2(338, y + 5, 7, 7), Palette.GERMOGLIO)
+		elif known:
+			draw_rect(Rect2(338, y + 5, 7, 7), Palette.GERMOGLIO, false, 1.0)
+		var name: String = actions[skill]["name"]
+		if actions[skill].has("esplorazione"):
+			name += " ✦"
+		_text(font, Vector2(352, y + 13), name, 12, Palette.AVENA if known else Palette.PRUGNA_CHIARA)
 		var cost := "Lv %d" % int(table[skill])
 		if known:
 			cost = "%d spore" % int(actions[skill]["spore"]) if actions[skill].has("spore") else "%d linfa" % int(actions[skill].get("linfa", 0))
-		_text(font, Vector2(522, y + 15), cost, 11, Palette.RUGIADA if known else Palette.PRUGNA_CHIARA)
+		_text(font, Vector2(534, y + 13), cost, 10, Palette.RUGIADA if known else Palette.PRUGNA_CHIARA)
 	# descrizione della riga scelta
 	var desc := ""
 	if _column == 1:
 		var skill: String = skills[_skill_index]
 		desc = actions[skill]["desc"]
+		if actions[skill].has("desc_esplorazione"):
+			desc += " " + String(actions[skill]["desc_esplorazione"])
 		if int(table[skill]) > level:
 			desc = "Si impara al livello %d. %s" % [int(table[skill]), desc]
 	else:
-		desc = {"vigore": "Punti vita.", "linfa": "Energia per le abilità personali.", "forza": "Danno di Attacca e delle abilità fisiche.",
+		desc = {"vigore": "Punti vita.", "linfa": "Energia per le abilità personali, anche quelle da usare sulla mappa.", "forza": "Danno di Attacca e delle abilità fisiche.",
 			"cappello": "Difesa: riduce i colpi ricevuti.", "spora": "Danno delle abilità di spore; rinforza veleno, cure, difese e rallentamenti.",
 			"ifa": "Velocità: più è alta, più spesso tocca a te."}[Progression.STATS[_index]]
-	draw_multiline_string(font, Vector2(56, 276), desc, HORIZONTAL_ALIGNMENT_LEFT, 530, 12, -1, Palette.LILLA_GRIGIO)
-	_text(font, Vector2(56, 322), "Q/E: eroe   T: in squadra (max %d)   Sinistra/destra: colonna   Invio: spendi o equipaggia   R: ridistribuisci   Esc: esci" % int(GameData.combatants().get("max_squadra", 3)), 9, Palette.TOPINA)
+	draw_rect(Rect2(40, 268, 560, 1), Palette.PRUGNA)
+	UiFont.draw_multiline(self, Vector2(46, 286), desc, 548, 12, Palette.LILLA_GRIGIO)
+	UiDraw.hints(self, Vector2(46, 326), [["Q/E", "eroe"], ["T", "squadra (max %d)" % int(GameData.combatants().get("max_squadra", 3))], ["←/→", "colonna"], ["Invio", "spendi o equipaggia"], ["R", "ridistribuisci"], ["Esc", "esci"]], 9)
 
 
 func _draw_depart(font: Font) -> void:
-	_text(font, Vector2(56, 56), "Spedizioni", 18, Palette.MIELE)
 	var ids := GameState.available_dungeons()
 	_index = clampi(_index, 0, ids.size() - 1)
 	for i in ids.size():
 		var d: Dictionary = GameData.dungeons()[ids[i]]
-		var y := 74 + i * 30
+		var y := 58 + i * 26
 		if i == _index:
-			draw_rect(Rect2(50, y - 2, 200, 26), Palette.PRUGNA)
-		_text(font, Vector2(58, y + 16), d["name"], 14, Palette.AVENA)
+			UiDraw.selection(self, Rect2(44, y - 2, 212, 24), _time)
+		_text(font, Vector2(52, y + 14), d["name"], 13, Palette.AVENA)
 		if GameState.completed.has(ids[i]):
-			_text(font, Vector2(214, y + 16), "✓", 13, Palette.GERMOGLIO)
+			_text(font, Vector2(236, y + 14), "✓", 13, Palette.GERMOGLIO)
 	var locked := GameData.dungeon_ids().size() - ids.size()
 	if locked > 0:
-		_text(font, Vector2(58, 74 + ids.size() * 30 + 16), "%d ancora nascost%s..." % [locked, "o" if locked == 1 else "i"], 11, Palette.TOPINA)
+		_text(font, Vector2(52, 58 + ids.size() * 26 + 14), "%d ancora nascost%s..." % [locked, "o" if locked == 1 else "i"], 11, Palette.TOPINA)
 	var dungeon: Dictionary = GameData.dungeons()[ids[_index]]
-	draw_rect(Rect2(262, 70, 2, 200), Palette.PRUGNA)
-	draw_multiline_string(font, Vector2(278, 88), String(dungeon.get("descrizione", "")), HORIZONTAL_ALIGNMENT_LEFT, 300, 13, -1, Palette.AVENA)
+	UiDraw.divider(self, 266, 58, 290)
+	UiFont.draw(self, Vector2(280, 72), dungeon["name"], 20, Palette.MIELE, HORIZONTAL_ALIGNMENT_LEFT, 310)
+	UiFont.draw_multiline(self, Vector2(280, 92), String(dungeon.get("descrizione", "")), 310, 12, Palette.AVENA)
 	var names := PackedStringArray(dungeon["nemici"].keys().map(func(e: String) -> String: return GameData.combatants()["enemies"][e]["name"]))
 	var lines := [
-		"%d piani · nemici dal livello %d al %d" % [int(dungeon["piani"]), Progression.enemy_level(dungeon, 1), Progression.enemy_level(dungeon, int(dungeon["piani"]))],
+		"%d piani · nemici dal livello %d al %d%s" % [int(dungeon["piani"]), Progression.enemy_level(dungeon, 1), Progression.enemy_level(dungeon, int(dungeon["piani"])), " · buio" if dungeon.get("buio", false) else ""],
 		"Ci vivono: %s." % ", ".join(names),
 		"Premio in fondo: %d ghiande." % int(dungeon["premio"]),
 		"Squadra: %s." % ", ".join(PackedStringArray(GameState.party_ids().map(func(h: String) -> String: return GameData.combatants()["heroes"][h]["name"]))),
 	]
-	var y := 150
+	var y := 156
 	for line in lines:
-		draw_multiline_string(font, Vector2(278, y), line, HORIZONTAL_ALIGNMENT_LEFT, 300, 12, -1, Palette.LILLA_GRIGIO)
-		y += 34 if font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > 300 else 20
-	_text(font, Vector2(56, 300), "Se la squadra si ritira perdi metà delle ghiande trovate e metà dello zaino.", 11, Palette.TOPINA)
-	_text(font, Vector2(56, 318), "Su/giù: scegli   Invio: parti   Esc: resta al villaggio", 11, Palette.TOPINA)
+		UiFont.draw_multiline(self, Vector2(280, y), line, 310, 12, Palette.LILLA_GRIGIO)
+		y += 34 if UiFont.width(line, 12) > 310 else 18
+	_text(font, Vector2(46, 304), "Se la squadra si ritira perdi metà delle ghiande trovate e metà dello zaino.", 10, Palette.TOPINA)
+	UiDraw.hints(self, Vector2(46, 326), [["↑/↓", "scegli"], ["Invio", "parti"], ["Esc", "resta al villaggio"]])
 
 
+## La bacheca: bigliettini appuntati a sinistra, la lettera scelta a destra con il timbro.
 func _draw_board(font: Font) -> void:
-	_text(font, Vector2(56, 56), "Nodo del Micelio", 18, Palette.MIELE)
-	_text(font, Vector2(330, 56), "Missioni in corso: %d/%d" % [Missions.count_active(GameState.missions), Missions.max_active()], 12, Palette.LILLA_GRIGIO)
+	_text(font, Vector2(430, 48), "In corso: %d/%d" % [Missions.count_active(GameState.missions), Missions.max_active()], 12, Palette.LILLA_GRIGIO)
 	var board := Missions.board(GameState.missions, GameState.completed)
 	if board.is_empty():
-		draw_multiline_string(font, Vector2(56, 100), "Il Micelio tace, per ora. Tornate dopo la prossima spedizione: qualcuno avrà bisogno di voi.", HORIZONTAL_ALIGNMENT_LEFT, 520, 13, -1, Palette.LILLA_GRIGIO)
+		UiFont.draw_multiline(self, Vector2(52, 100), "Il Micelio tace, per ora. Tornate dopo la prossima spedizione: qualcuno avrà bisogno di voi.", 520, 13, Palette.LILLA_GRIGIO)
 		return
 	_index = clampi(_index, 0, board.size() - 1)
-	for i in mini(board.size(), 8):
+	var first := clampi(_index - 7, 0, maxi(0, board.size() - 8))
+	for row in mini(board.size(), 8):
+		var i := first + row
 		var m: Dictionary = board[i]
-		var y := 70 + i * 26
-		if i == _index:
-			draw_rect(Rect2(50, y - 2, 232, 23), Palette.PRUGNA)
+		var y := 58 + row * 29
 		var st := Missions.status(GameState.missions, m["id"])
-		var tag_color := Palette.GERMOGLIO if st == Missions.DONE else (Palette.RUGIADA if st == Missions.ACTIVE else Palette.MIELE)
-		draw_rect(Rect2(56, y + 5, 6, 6), tag_color)
-		_text(font, Vector2(68, y + 14), m["titolo"], 12, Palette.AVENA)
+		var pin_color := Palette.GERMOGLIO if st == Missions.DONE else (Palette.RUGIADA if st == Missions.ACTIVE else Palette.ROSA_CANINA)
+		var note := Rect2(52 + (4 if i == _index else 0), y, 218, 24)
+		UiDraw.paper(self, note, Palette.BIGLIETTO if i == _index else Palette.CORTECCIA_CHIARA)
+		if i == _index:
+			draw_rect(Rect2(note.position.x - 6, y + 4, 3, 16), Palette.MIELE)
+		UiDraw.pin(self, note.position + Vector2(9, 12), pin_color)
+		_text(font, Vector2(note.position.x + 18, y + 16), m["titolo"], 12, Palette.HUMUS)
 	var sel: Dictionary = board[_index]
-	draw_rect(Rect2(292, 70, 2, 214), Palette.PRUGNA)
-	_text(font, Vector2(304, 86), "Da: %s" % sel["mittente"], 12, Palette.MIELE)
-	draw_multiline_string(font, Vector2(304, 106), String(sel["testo"]), HORIZONTAL_ALIGNMENT_LEFT, 286, 12, -1, Palette.AVENA)
-	var y := 200
+	var letter := Rect2(286, 58, 306, 236)
+	UiDraw.paper(self, letter)
+	for ly in range(int(letter.position.y) + 40, int(letter.end.y) - 8, 16):  # righe del foglio
+		draw_rect(Rect2(letter.position.x + 10, ly, letter.size.x - 24, 1), Palette.CORTECCIA_CHIARA)
+	UiFont.draw(self, letter.position + Vector2(12, 24), sel["titolo"], 20, Palette.HUMUS, HORIZONTAL_ALIGNMENT_LEFT, 280)
+	UiFont.draw_multiline(self, letter.position + Vector2(12, 52), String(sel["testo"]), 282, 12, Palette.CORTECCIA, 16)
+	var y := letter.position.y + 140
 	var where := Missions.where(sel)
 	if where != "":
-		_text(font, Vector2(304, y), "Dove: " + where, 11, Palette.LILLA_GRIGIO)
-		y += 16
-	_text(font, Vector2(304, y), "Stato: " + Missions.progress_text(sel, GameState.missions), 11, Palette.LILLA_GRIGIO)
-	y += 16
+		_text(font, Vector2(letter.position.x + 12, y), "Dove: " + where, 12, Palette.HUMUS)
+		y += 17
+	if sel["tipo"] == "sconfiggi" and Missions.status(GameState.missions, sel["id"]) == Missions.ACTIVE:
+		_text(font, Vector2(letter.position.x + 12, y), "Avanzamento: " + Missions.progress_text(sel, GameState.missions), 12, Palette.HUMUS)
+		y += 17
 	var prize: Dictionary = sel.get("premio", {})
 	var parts := ["%d ghiande" % int(prize.get("ghiande", 0))]
 	for item_id in prize.get("oggetti", {}):
@@ -326,15 +367,23 @@ func _draw_board(font: Font) -> void:
 		parts.append("una strada nuova")
 	if sel.get("sblocca", {}).has("abitante"):
 		parts.append("un nuovo vicino")
-	draw_multiline_string(font, Vector2(304, y + 4), "Premio: " + ", ".join(PackedStringArray(parts)), HORIZONTAL_ALIGNMENT_LEFT, 286, 11, -1, Palette.LILLA_GRIGIO)
-	var hint := "Invio: accetta"
-	match Missions.status(GameState.missions, sel["id"]):
+	UiFont.draw_multiline(self, Vector2(letter.position.x + 12, y), "Premio: " + ", ".join(PackedStringArray(parts)), 196, 12, Palette.HUMUS, 3)
+	UiFont.draw(self, Vector2(letter.position.x + 12, letter.end.y - 12), "— " + String(sel["mittente"]), 16, Palette.CORTECCIA)
+	var st := Missions.status(GameState.missions, sel["id"])
+	var stamp: Array = {Missions.DONE: ["FATTA!", Palette.MUSCHIO], Missions.ACTIVE: ["IN CORSO", Palette.STAGNO]}.get(st, ["NUOVA", Palette.ROSA_CANINA])
+	UiDraw.stamp(self, Vector2(letter.end.x - 52, letter.end.y - 22), stamp[0], stamp[1])
+	var hint := ["Invio", "accetta"]
+	match st:
 		Missions.DONE:
-			hint = "Invio: consegna"
+			hint = ["Invio", "consegna"]
 		Missions.ACTIVE:
-			hint = "In corso"
-	_text(font, Vector2(56, 318), "Su/giù: scegli   %s   Esc: esci" % hint, 11, Palette.TOPINA)
+			hint = ["", "in corso"]
+	var pairs: Array = [["↑/↓", "scegli"]]
+	if hint[0] != "":
+		pairs.append(hint)
+	pairs.append(["Esc", "esci"])
+	UiDraw.hints(self, Vector2(46, 326), pairs)
 
 
 func _text(font: Font, pos: Vector2, text: String, size: int, color: Color) -> void:
-	draw_string(font, pos, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+	UiFont.draw(self, pos, text, size, color)

@@ -176,6 +176,16 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 - 2-3 slot di Simbionti al posto dell'equipaggiamento.
 - Ridistribuzione libera all'Anello delle fate.
 
+## Interfaccia e grafica
+
+- **Font** (licenza OFL, in `art/fonts`): Jersey 15 per il testo (a 16 px), Jersey 10 per titoli e targhette (19 e 28 px), Pixelify Sans per le scritte piccole (10 px, con gli spazi allargati). Ogni font è nitido solo sulla sua griglia di pixel, quindi `UiFont` arrotonda le dimensioni chieste a quelle buone. Senza antialiasing, come gli sprite.
+- **Pannelli** (`UiDraw`): cornice di corteccia con le venature e due cappellini agli angoli, titolo su una targhetta di carta, riga scelta con la barretta miele e la freccina che pulsa, tasti dei comandi disegnati come tasti veri.
+- **Bacheca del Nodo del Micelio**: le missioni sono bigliettini appuntati con una puntina colorata (rossa nuova, azzurra in corso, verde fatta); quella scelta si legge come una lettera, con la firma di chi la manda e un timbro.
+- **Dialoghi**: ritratto su erba in una cornice di legno, nome su una targhetta.
+- **Battaglia**: ogni azione ha un effetto animato (fendente, colpo, fiamma, spore, cura, scudo, frecce di potenziamento, spirale di rallentamento, terra, acqua) da `art/fx/fx.png`; chi attacca si carica schiacciandosi e scatta, chi è colpito arretra; spore, brace e acqua volano come globi verso i bersagli.
+
+Idee per dopo: icone delle abilità, ritratti più grandi per i dialoghi, schermata del titolo, transizioni tra villaggio e dungeon.
+
 ## Personaggi e mondo
 
 Storia, personaggi e arco dei dungeon: `docs/storia.md` (canovaccio). In breve: il Micelio di Valdombra si strappa dopo la caduta della Vecchia Quercia e il Grigiore, una muffa grigia, avanza dove la rete tace.

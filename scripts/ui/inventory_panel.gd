@@ -99,37 +99,36 @@ func _use(item_id: String, target: Combatant) -> void:
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
-	var veil := Palette.INCHIOSTRO_PROFONDO
-	veil.a = 0.75
-	draw_rect(Rect2(0, 0, 640, 360), veil)
-	var panel := Rect2(40, 30, 560, 300)
-	draw_rect(panel, Palette.INCHIOSTRO)
-	draw_rect(panel, Palette.PRUGNA, false, 2.0)
-	draw_string(font, Vector2(56, 56), "Zaino", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Palette.MIELE)
+	var font := UiFont.text()
+	UiDraw.veil(self)
+	UiDraw.panel(self, Rect2(40, 30, 560, 300), "Zaino")
 	if _ids.is_empty():
-		draw_string(font, Vector2(56, 90), "Lo zaino è vuoto: cerca oggetti nei piani.", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.LILLA_GRIGIO)
+		UiFont.draw(self, Vector2(56, 90), "Lo zaino è vuoto: cerca oggetti nei piani.", 14, Palette.LILLA_GRIGIO)
 	for i in _ids.size():
 		var item: Dictionary = GameData.items()[_ids[i]]
 		var y := 70 + i * 30
 		if i == _index:
-			draw_rect(Rect2(50, y - 2, 290, 28), Palette.PRUGNA)
+			UiDraw.selection(self, Rect2(50, y - 2, 290, 28))
 		draw_texture_rect_region(ITEMS_TEX, Rect2(56, y, ICON, ICON), Rect2(int(item["icona"]) * ICON, 0, ICON, ICON))
 		var color := Palette.AVENA if item.get("fuori_battaglia", false) else Palette.TOPINA
-		draw_string(font, Vector2(88, y + 17), item["name"], HORIZONTAL_ALIGNMENT_LEFT, 200, 14, color)
-		draw_string(font, Vector2(300, y + 17), "×%d" % int(GameState.inventory[_ids[i]]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.AVENA)
+		UiFont.draw(self, Vector2(88, y + 17), item["name"], 14, color, HORIZONTAL_ALIGNMENT_LEFT, 200)
+		UiFont.draw(self, Vector2(300, y + 17), "×%d" % int(GameState.inventory[_ids[i]]), 14, Palette.AVENA)
 	if not _ids.is_empty():
 		var item: Dictionary = GameData.items()[_ids[_index]]
-		draw_multiline_string(font, Vector2(360, 80), item["desc"], HORIZONTAL_ALIGNMENT_LEFT, 220, 14, -1, Palette.LILLA_GRIGIO)
+		UiFont.draw_multiline(self, Vector2(360, 80), item["desc"], 220, 14, Palette.LILLA_GRIGIO)
 	# squadra
 	for i in _party.size():
 		var c := _party[i]
 		var y := 190 + i * 34
 		if _choosing_target and i == _target_index:
-			draw_rect(Rect2(352, y - 4, 236, 30), Palette.PRUGNA)
-		draw_string(font, Vector2(360, y + 12), c.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.AVENA)
-		draw_string(font, Vector2(450, y + 12), "PV %d/%d  L %d/%d" % [c.hp, c.max_hp, c.linfa, c.max_linfa], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.LILLA_GRIGIO)
-	var hint := "Su chi lo usi? Invio per confermare, Esc per tornare" if _choosing_target else "Invio: usa   Esc o I: chiudi"
-	draw_string(font, Vector2(56, 318), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Palette.TOPINA)
+			UiDraw.selection(self, Rect2(352, y - 4, 236, 30))
+		UiFont.draw(self, Vector2(360, y + 12), c.name, 14, Palette.AVENA)
+		UiFont.draw(self, Vector2(450, y + 9), "PV %d/%d  L %d/%d" % [c.hp, c.max_hp, c.linfa, c.max_linfa], 11, Palette.LILLA_GRIGIO)
+		UiDraw.bar(self, Rect2(450, y + 14, 64, 3), float(c.hp) / c.max_hp, Palette.GERMOGLIO if c.hp * 3 > c.max_hp else Palette.CORALLO)
+		UiDraw.bar(self, Rect2(520, y + 14, 50, 3), float(c.linfa) / maxi(1, c.max_linfa), Palette.RUGIADA)
+	if _choosing_target:
+		UiDraw.hints(self, Vector2(56, 318), [["↑/↓", "su chi lo usi?"], ["Invio", "conferma"], ["Esc", "indietro"]])
+	else:
+		UiDraw.hints(self, Vector2(56, 318), [["↑/↓", "scegli"], ["Invio", "usa"], ["I", "chiudi"]])
 	if _note != "":
-		draw_string(font, Vector2(360, 300), _note, HORIZONTAL_ALIGNMENT_LEFT, 230, 12, Palette.GERMOGLIO)
+		UiFont.draw(self, Vector2(360, 300), _note, 12, Palette.GERMOGLIO, HORIZONTAL_ALIGNMENT_LEFT, 230)

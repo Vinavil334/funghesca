@@ -23,7 +23,9 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`. Quando cambi numeri 
 - `scripts/battle/`: battaglia (`BattleState`, `Combatant` = logica; `BattleScreen` = grafica e input; `GameData` = lettura di `data/*.json`)
 - `scripts/dungeon/floor_enemies.gd`: nemici sulla mappa (logica), disegnati da `EnemyLayer`
 - `scripts/dungeon/floor_items.gd`: oggetti sul piano (logica)
-- `scripts/ui/`: interfaccia sulla mappa (`Toast`, `InventoryPanel`, `DialoguePanel` per i dialoghi con ritratto)
+- `scripts/ui/`: interfaccia sulla mappa (`Toast`, `InventoryPanel`, `DialoguePanel` per i dialoghi con ritratto); `UiDraw` (cornici, targhette, selezione, tasti, carta della bacheca) e `UiFont` (font e dimensioni nitide) usati da tutti i pannelli
+- `art/fonts/`: font pixel con licenza OFL (Jersey 15 per il testo, Jersey 10 per i titoli, Pixelify Sans per le scritte piccole), senza antialiasing
+- `art/fx/fx.png`: effetti animati di battaglia, generati da `tools/fx_sprites.py`
 - `scripts/dungeon/field_skills.gd`: abilità usabili sulla mappa (logica), aperte con F da `FieldSkillPanel` in `scripts/ui/`
 - `scripts/dungeon/follower_trail.gd`: la fila dei compagni sulla mappa (logica pura, usata da spedizione e villaggio)
 - `scripts/village/`: villaggio, scena principale (`Village`, `VillageLayer` disegna anello, edifici, case e abitanti, `VillagePanel` bottega/anello/partenza/Nodo del Micelio)
@@ -44,6 +46,7 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`. Quando cambi numeri 
 - GDScript tipizzato: `var x: int`, `:=`, tipi di ritorno sulle funzioni.
 - Logica di gioco separata dai nodi: classi `RefCounted` pure (come `DungeonGenerator`) che si possono testare da riga di comando. I nodi disegnano e leggono l'input.
 - Casualità sempre da un `RandomNumberGenerator` con seme esplicito, mai `randi()` globale dentro la logica: un piano o uno scontro devono essere riproducibili.
+- Testo sempre con `UiFont.draw` / `UiFont.draw_multiline` (mai `ThemeDB.fallback_font`): sceglie il font e arrotonda la dimensione a una nitida. Pannelli nuovi con `UiDraw.panel`, così hanno la stessa cornice.
 - Colori solo dalla `Palette` (autoload), mai valori esadecimali negli script. Il contorno degli sprite è `PRUGNA_NOTTE`, mai nero puro.
 - Pixel art: 640×360, tile 24px, personaggi 24×24, telecamera del dungeon a zoom 2×, filtro Nearest, posizioni intere.
 - Dati di gioco (nemici, abilità, oggetti) come risorse `.tres` o JSON in `data/`, non scritti nel codice.

@@ -27,6 +27,10 @@ Prototipo giocabile con una storia dall'inizio alla fine (canovaccio in [docs/st
 
 Test: `godot --headless --path . --script res://tests/run_tests.gd`
 
+## Crediti
+
+Font pixel con licenza SIL Open Font License (testi in `art/fonts`): [Jersey 10 e Jersey 15](https://github.com/scfried/soft-type-jersey) (The Soft Type Project Authors), [Pixelify Sans](https://github.com/eifetx/Pixelify-Sans) (The Pixelify Sans Project Authors). Tutto il resto (grafica, personaggi, storia) è originale del progetto.
+
 ## Documenti
 
 - [Design](docs/design.md)

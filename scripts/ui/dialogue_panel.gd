@@ -66,23 +66,24 @@ func _portrait(speaker: String) -> Texture2D:
 func _draw() -> void:
 	if not visible or index >= lines.size():
 		return
-	var font := ThemeDB.fallback_font
+	var font := UiFont.text()
 	var speaker: String = lines[index][0]
 	var text: String = lines[index][1]
 	var box := Rect2(16, 250, 608, 98)
-	draw_rect(box.grow(2), Palette.PRUGNA_NOTTE)
-	draw_rect(box, Palette.INCHIOSTRO)
-	draw_rect(box, Palette.PRUGNA, false, 2.0)
+	UiDraw.panel(self, box, "", false)
 	var frame := Rect2(28, 262, 74, 74)
 	draw_rect(frame, Palette.MUSCHIO_SCURO)
-	draw_rect(frame, Palette.PRUGNA_CHIARA, false, 1.0)
+	for k in 6:  # erba dietro il ritratto
+		draw_rect(Rect2(frame.position.x + 4 + k * 12, frame.end.y - 6 - (k % 3) * 2, 2, 6 + (k % 3) * 2), Palette.MUSCHIO)
+	draw_rect(frame, Palette.CORTECCIA, false, 2.0)
+	draw_rect(frame.grow(-2), Palette.PRUGNA_NOTTE, false, 1.0)
 	var tex := _portrait(speaker)
 	if tex != null:
 		var bob := roundf(sin(_time * 4.0))
 		draw_texture_rect_region(tex, Rect2(frame.position + Vector2(1, 1 + bob), Vector2(SIZE, SIZE) * 3), Rect2(0, 0, SIZE, SIZE))
-	draw_string(font, Vector2(116, 276), speaker, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Palette.MIELE)
-	draw_multiline_string(font, Vector2(116, 298), text, HORIZONTAL_ALIGNMENT_LEFT, 494, 13, -1, Palette.AVENA)
+	UiDraw.title_tab(self, Vector2(108, 240), speaker)
+	UiFont.draw_multiline(self, Vector2(116, 284), text, 494, 13, Palette.AVENA, 17)
 	var hint := "▼" if index < lines.size() - 1 else "■"
 	var blink := Palette.LILLA_GRIGIO
 	blink.a = 0.5 + 0.5 * sin(_time * 6.0)
-	draw_string(font, Vector2(600, 340), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 10, blink)
+	UiFont.draw(self, Vector2(600, 340), hint, 10, blink)
