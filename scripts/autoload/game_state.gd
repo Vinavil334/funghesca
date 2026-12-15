@@ -32,6 +32,9 @@ var completed: Dictionary = {}
 ## Momenti della storia già visti, e quelli da raccontare al prossimo ritorno al villaggio.
 var story_seen: Dictionary = {}
 var story_pending: Array = []
+## Missioni del Nodo del Micelio (vedi Missions) e abitanti arrivati al villaggio grazie a loro.
+var missions: Dictionary = {}
+var villagers: Array = []
 
 
 func new_game() -> void:
@@ -48,6 +51,8 @@ func new_game() -> void:
 	completed.clear()
 	story_seen.clear()
 	story_pending.clear()
+	missions.clear()
+	villagers.clear()
 	_trigger_story("inizio")
 
 
@@ -120,8 +125,10 @@ func party_ids() -> Array:
 func available_dungeons() -> Array[String]:
 	var result: Array[String] = []
 	for id in GameData.dungeon_ids():
-		var needs := String(GameData.dungeons()[id].get("richiede", ""))
-		if needs == "" or completed.has(needs):
+		var d: Dictionary = GameData.dungeons()[id]
+		var needs := String(d.get("richiede", ""))
+		var mission := String(d.get("richiede_missione", ""))
+		if (needs == "" or completed.has(needs)) and (mission == "" or Missions.delivered(missions, mission)):
 			result.append(id)
 	return result
 
@@ -176,10 +183,85 @@ func next_story() -> Dictionary:
 ## Il consiglio di Nonna Morchella: per il primo dungeon non ancora completato.
 func current_hint() -> String:
 	var hints: Dictionary = GameData.story()["consigli"]
-	for id in GameData.dungeon_ids():
-		if not completed.has(id):
-			return String(hints.get(id, ""))
+	# prima la strada principale, poi i dungeon aperti dalle missioni
+	for optional in [false, true]:
+		for id in available_dungeons():
+			var is_optional: bool = GameData.dungeons()[id].has("richiede_missione")
+			if not completed.has(id) and is_optional == optional:
+				return String(hints.get(id, ""))
 	return String(hints.get("fine", ""))
+
+
+## Vera se la condizione di una battuta o di un momento è soddisfatta:
+## "sempre", "completato:<dungeon>", "missione:<id consegnata>".
+func condition_met(when: String) -> bool:
+	if when == "sempre":
+		return true
+	if when.begins_with("completato:"):
+		return completed.has(when.substr(11))
+	if when.begins_with("missione:"):
+		return Missions.delivered(missions, when.substr(9))
+	return false
+
+
+## Gli abitanti presenti al villaggio: quelli di sempre più quelli arrivati con le missioni.
+func present_villagers() -> Array[String]:
+	var result: Array[String] = []
+	var all := GameData.villagers()
+	for id in all:
+		if not all[id].get("richiede", false) or id in villagers:
+			result.append(String(id))
+	return result
+
+
+## La battuta attuale di un abitante: l'ultima la cui condizione è vera.
+func villager_line(id: String) -> String:
+	var line := ""
+	for b in GameData.villagers()[id]["battute"]:
+		if condition_met(String(b["quando"])):
+			line = String(b["testo"])
+	return line
+
+
+## Missioni: eventi dal dungeon. Restituiscono i titoli delle missioni appena compiute.
+func mission_defeat(enemy_id: String) -> Array[String]:
+	return _titles(Missions.on_defeat(missions, enemy_id))
+
+
+func mission_floor(dungeon: String, floor_number: int) -> Array[String]:
+	return _titles(Missions.on_floor(missions, dungeon, floor_number))
+
+
+func mission_found(id: String) -> void:
+	Missions.on_found(missions, id)
+
+
+## Consegna al Nodo: premio, sblocchi e, se c'è, il momento della storia. Restituisce un messaggio.
+func deliver_mission(id: String) -> String:
+	var m := Missions.deliver(missions, id)
+	if m.is_empty():
+		return ""
+	var prize: Dictionary = m.get("premio", {})
+	ghiande += int(prize.get("ghiande", 0))
+	var parts: Array[String] = ["+%d ghiande" % int(prize.get("ghiande", 0))]
+	for item_id in prize.get("oggetti", {}):
+		add_item(item_id, int(prize["oggetti"][item_id]))
+		parts.append("%s ×%d" % [GameData.items()[item_id]["name"], int(prize["oggetti"][item_id])])
+	var unlocks: Dictionary = m.get("sblocca", {})
+	if unlocks.has("abitante"):
+		villagers.append(String(unlocks["abitante"]))
+		parts.append("%s si trasferisce al villaggio" % GameData.villagers()[unlocks["abitante"]]["name"])
+	if unlocks.has("dungeon"):
+		parts.append("si apre %s" % GameData.dungeons()[unlocks["dungeon"]]["name"])
+	_trigger_story("missione:" + id)
+	return "%s: %s." % [m["titolo"], ", ".join(parts)]
+
+
+func _titles(ids: Array[String]) -> Array[String]:
+	var result: Array[String] = []
+	for id in ids:
+		result.append("Missione compiuta: %s!" % Missions.by_id(id)["titolo"])
+	return result
 
 
 func _trigger_story(when: String) -> void:

@@ -1,0 +1,93 @@
+{
+	"_nota": "Abitanti del villaggio. lettera = dove stanno nella mappa (village.json). richiede = abitante sbloccato da una missione (vuoto = c'è dall'inizio). battute = {quando, testo}: si usa l'ultima la cui condizione è vera. quando: sempre, completato:<dungeon>, missione:<id consegnata>.",
+	"abitanti": {
+		"vescia": {
+			"name": "Zia Vescia",
+			"sprite": "res://art/characters/vescia.png",
+			"lettera": "V",
+			"richiede": false,
+			"battute": [
+				{
+					"quando": "sempre",
+					"testo": "Benvenuti alla bottega! Ghiande alla mano, e niente spinte: se mi arrabbio sbuffo."
+				},
+				{
+					"quando": "completato:lettiera",
+					"testo": "La lettiera è tornata pulita. Il mio naso lo sente: sa di foglie bagnate, non di grigio."
+				},
+				{
+					"quando": "missione:cugino_smarrito",
+					"testo": "Grazie per avermi riportato Prataiolo. Da oggi in bottega c'è anche il suo pane di ghianda!"
+				}
+			]
+		},
+		"gallinaccio": {
+			"name": "Gallinaccio",
+			"sprite": "res://art/characters/gallinaccio.png",
+			"lettera": "G",
+			"richiede": false,
+			"battute": [
+				{
+					"quando": "sempre",
+					"testo": "Io ascolto il Nodo del Micelio: chi ha bisogno d'aiuto ci lascia un messaggio. Passaci sopra per leggerli."
+				},
+				{
+					"quando": "completato:ceppo",
+					"testo": "Da quando il Tarlo dorme i messaggi arrivano più chiari. Il bosco ha tante cose da chiedere."
+				},
+				{
+					"quando": "completato:torbiera",
+					"testo": "Il Micelio canta! Non lo sentivo così da quando ero una sporetta."
+				}
+			]
+		},
+		"mazza": {
+			"name": "Mazza di tamburo",
+			"sprite": "res://art/characters/mazza.png",
+			"lettera": "Z",
+			"richiede": false,
+			"battute": [
+				{
+					"quando": "sempre",
+					"testo": "Faccio la guardia alla tana delle spedizioni. Da quassù vedo tutto. Quasi tutto."
+				},
+				{
+					"quando": "missione:lanterna_perduta",
+					"testo": "Con la lanterna di nuovo accesa ho visto le lucciole: tornano verso la loro grotta. Ora potete seguirle."
+				},
+				{
+					"quando": "missione:fino_in_fondo",
+					"testo": "Una luce che non si spegne... era la Falena Regina? O qualcosa di più vecchio? Il bosco ha ancora segreti."
+				}
+			]
+		},
+		"prataiolo": {
+			"name": "Prataiolo",
+			"sprite": "res://art/characters/prataiolo.png",
+			"lettera": "P",
+			"richiede": true,
+			"battute": [
+				{
+					"quando": "sempre",
+					"testo": "Non mi ero perso: stavo esplorando molto a lungo. Comunque grazie. Il pane è in bottega."
+				},
+				{
+					"quando": "missione:ampolla_di_torba",
+					"testo": "L'acqua di torba è ferma, senza Micelio. Il Grigiore ama i posti dove nessuno parla con nessuno."
+				}
+			]
+		},
+		"chiodinetto": {
+			"name": "Chiodinetto",
+			"sprite": "res://art/characters/chiodino.png",
+			"lettera": "C",
+			"richiede": true,
+			"battute": [
+				{
+					"quando": "sempre",
+					"testo": "Siamo di nuovo tutti! Cioè, quasi tutti: Chiodino è sempre in giro con voi."
+				}
+			]
+		}
+	}
+}

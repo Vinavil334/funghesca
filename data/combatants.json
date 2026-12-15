@@ -631,6 +631,266 @@
 				],
 				"messaggio": "Il Grigiore si spaventa del fuoco e diventa una tempesta grigia!"
 			}
+		},
+		"lucciola_selvatica": {
+			"name": "Lucciola selvatica",
+			"sprite": "res://art/characters/lucciola_selvatica.png",
+			"vigore": 11,
+			"linfa": 8,
+			"forza": 4,
+			"cappello": 1,
+			"spora": 6,
+			"ifa": 15,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"abbagliare"
+			],
+			"xp": 6,
+			"ghiande": 4
+		},
+		"falena": {
+			"name": "Falena",
+			"sprite": "res://art/characters/falena.png",
+			"vigore": 15,
+			"linfa": 10,
+			"forza": 5,
+			"cappello": 2,
+			"spora": 6,
+			"ifa": 11,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"polvere_d_ali"
+			],
+			"xp": 7,
+			"ghiande": 5,
+			"debolezze": {
+				"fuoco": 1.3
+			}
+		},
+		"tritone": {
+			"name": "Tritone di grotta",
+			"sprite": "res://art/characters/tritone.png",
+			"vigore": 26,
+			"linfa": 8,
+			"forza": 6,
+			"cappello": 4,
+			"spora": 3,
+			"ifa": 6,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"rigenerarsi"
+			],
+			"xp": 8,
+			"ghiande": 5,
+			"debolezze": {
+				"fuoco": 0.7
+			}
+		},
+		"falena_regina": {
+			"name": "Falena Regina",
+			"sprite": "res://art/characters/falena_regina.png",
+			"vigore": 52,
+			"linfa": 24,
+			"forza": 7,
+			"cappello": 4,
+			"spora": 9,
+			"ifa": 10,
+			"crescita": {
+				"vigore": 7,
+				"linfa": 2,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 1.2,
+				"ifa": 0.3
+			},
+			"actions": [
+				"attacca",
+				"polvere_d_ali",
+				"abbagliare"
+			],
+			"xp": 36,
+			"ghiande": 50,
+			"rango": "boss",
+			"aggressivita": 0.55,
+			"debolezze": {
+				"fuoco": 1.3
+			},
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"ifa_su": {
+						"valore": 4,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"tempesta_di_polvere"
+				],
+				"messaggio": "La Falena Regina spalanca le ali: la grotta si riempie di polvere luccicante!"
+			}
+		},
+		"talpa": {
+			"name": "Talpa",
+			"sprite": "res://art/characters/talpa.png",
+			"vigore": 30,
+			"linfa": 10,
+			"forza": 9,
+			"cappello": 5,
+			"spora": 2,
+			"ifa": 7,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"scavare"
+			],
+			"xp": 9,
+			"ghiande": 6
+		},
+		"radice_grigia": {
+			"name": "Radice grigia",
+			"sprite": "res://art/characters/radice_grigia.png",
+			"vigore": 24,
+			"linfa": 10,
+			"forza": 6,
+			"cappello": 6,
+			"spora": 8,
+			"ifa": 6,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"stretta_grigia"
+			],
+			"xp": 9,
+			"ghiande": 6,
+			"debolezze": {
+				"fuoco": 1.4
+			}
+		},
+		"talpa_anziana": {
+			"name": "Talpa Anziana",
+			"sprite": "res://art/characters/talpa_anziana.png",
+			"vigore": 100,
+			"linfa": 18,
+			"forza": 12,
+			"cappello": 6,
+			"spora": 3,
+			"ifa": 8,
+			"crescita": {
+				"vigore": 7,
+				"linfa": 1,
+				"forza": 1.2,
+				"cappello": 0.6,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"scavare",
+				"galleria"
+			],
+			"xp": 30,
+			"ghiande": 40,
+			"rango": "mini",
+			"aggressivita": 0.55,
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"forza_su": {
+						"valore": 4,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"terremoto"
+				],
+				"messaggio": "La Talpa Anziana si arrabbia e fa tremare le radici!"
+			}
+		},
+		"radice_madre": {
+			"name": "Radice Madre",
+			"sprite": "res://art/characters/radice_madre.png",
+			"vigore": 90,
+			"linfa": 34,
+			"forza": 9,
+			"cappello": 7,
+			"spora": 10,
+			"ifa": 7,
+			"crescita": {
+				"vigore": 9,
+				"linfa": 2,
+				"forza": 1.2,
+				"cappello": 0.6,
+				"spora": 1.4,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"stretta_grigia",
+				"silenzio",
+				"nube_di_muffa"
+			],
+			"xp": 80,
+			"ghiande": 150,
+			"rango": "boss",
+			"aggressivita": 0.6,
+			"debolezze": {
+				"fuoco": 1.4
+			},
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"forza_su": {
+						"valore": 4,
+						"turni": 99
+					},
+					"difesa": {
+						"valore": 4,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"pioggia_grigia"
+				],
+				"messaggio": "L'ultima radice del Grigiore si contorce: non vuole lasciare il seme!"
+			}
 		}
 	},
 	"party": [

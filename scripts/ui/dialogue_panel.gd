@@ -56,9 +56,9 @@ func next() -> void:
 func _portrait(speaker: String) -> Texture2D:
 	if not _textures.has(speaker):
 		var path: String = PORTRAITS.get(speaker, "")
-		for hero in GameData.combatants()["heroes"].values():
-			if hero["name"] == speaker:
-				path = hero["sprite"]
+		for who in GameData.combatants()["heroes"].values() + GameData.villagers().values():
+			if who["name"] == speaker:
+				path = who["sprite"]
 		_textures[speaker] = load(path) if path != "" else null
 	return _textures[speaker]
 

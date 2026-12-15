@@ -34,6 +34,14 @@ static func dungeons() -> Dictionary:
 	return load_json("res://data/dungeons.json")
 
 
+static func missions() -> Dictionary:
+	return load_json("res://data/missioni.json")
+
+
+static func villagers() -> Dictionary:
+	return load_json("res://data/abitanti.json")["abitanti"]
+
+
 static func story() -> Dictionary:
 	return load_json("res://data/storia.json")
 

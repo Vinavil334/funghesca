@@ -1,5 +1,5 @@
 {
-	"_nota": "Momenti della storia. quando = inizio, oppure completato:<id dungeon>. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato).",
+	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon> oppure missione:<id> (alla consegna). Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato).",
 	"momenti": [
 		{
 			"id": "inizio",
@@ -107,11 +107,91 @@
 				],
 				[
 					"Nonna Morchella",
-					"Avete finito di salvare il bosco. Io pianterò una ghianda nel Ceppo cavo: una Quercia nuova, tra cento anni."
+					"Ma il Grigiore ha messo radici profonde, sotto il bosco. Laggiù, dicono le mie radici, c'è ancora una cosa della Vecchia Quercia."
+				],
+				[
+					"Amanita",
+					"Allora andiamo a prenderla!"
+				],
+				[
+					"Porcino",
+					"Dopo una cena. Una cena vera."
+				]
+			]
+		},
+		{
+			"id": "lanterna",
+			"quando": "missione:lanterna_perduta",
+			"battute": [
+				[
+					"Mazza di tamburo",
+					"La mia lanterna! E guardate: appena l'ho riaccesa, le lucciole si sono messe in fila."
+				],
+				[
+					"Mazza di tamburo",
+					"Tornano verso la loro grotta, oltre il Ceppo cavo. Ma laggiù è buio pesto: si vede solo a due passi."
 				],
 				[
 					"Chiodino",
-					"E noi la terremo d'occhio! Tutti noi!"
+					"Il Micelio dice che anche lì qualcosa ha spento le luci. Andiamo a vedere?"
+				]
+			]
+		},
+		{
+			"id": "dopo_grotta",
+			"quando": "completato:grotta",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"Le lucciole sono tornate a casa. La Falena Regina voleva solo tenerle tutte per sé, al buio, lontano dal grigio."
+				],
+				[
+					"Amanita",
+					"Allora aveva paura anche lei."
+				],
+				[
+					"Nonna Morchella",
+					"Tutti hanno paura del silenzio, piccola. Per questo il Micelio è prezioso."
+				]
+			]
+		},
+		{
+			"id": "dopo_radici",
+			"quando": "completato:radici",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"La Radice Madre si è sciolta. Il Grigiore non ha più dove nascondersi: ora è solo muffa buona, che fa terra."
+				],
+				[
+					"Fungo dell'esca",
+					"Hm. La mia brace è più calda. Forse sente che la Quercia può tornare."
+				]
+			]
+		},
+		{
+			"id": "epilogo",
+			"quando": "missione:seme_antico",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"Il seme della Quercia. È tiepido, lo sentite? Respira."
+				],
+				[
+					"Nonna Morchella",
+					"Lo pianterò nel Ceppo cavo, dove c'era la sua mamma. Tra cento anni ci sarà di nuovo una Quercia a nutrire il Micelio."
+				],
+				[
+					"Chiodino",
+					"E noi la terremo d'occhio! Tutti noi, il grappolo intero!"
+				],
+				[
+					"Amanita",
+					"E nel frattempo?"
+				],
+				[
+					"Nonna Morchella",
+					"Nel frattempo il bosco è grande, e il Micelio ha sempre qualcosa da chiedere. Fine... per ora."
 				]
 			]
 		}
@@ -120,6 +200,8 @@
 		"lettiera": "Il grigio arriva dalla Lettiera di foglie. Spendete i Nutrienti all'Anello prima di partire.",
 		"ceppo": "Al Ceppo cavo le formiche viaggiano in gruppo. Un attacco su tutti aiuta, e la Spinta di Chiodino vi dà tempo.",
 		"torbiera": "Nella Torbiera le muffe temono il fuoco, ma le rane no. Ricucire toglie il veleno a tutti.",
-		"fine": "Il bosco è salvo. Le spedizioni restano aperte, se volete allenarvi."
+		"fine": "Il bosco è salvo. Le spedizioni restano aperte, se volete allenarvi.",
+		"grotta": "Nella Grotta delle lucciole si vede solo a due passi: muovetevi piano e tenete pronta la rugiada.",
+		"radici": "Le Radici profonde sono la prova più dura. Le radici grigie temono il fuoco del Fungo dell'esca."
 	}
 }

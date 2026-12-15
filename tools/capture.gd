@@ -5,7 +5,8 @@ extends SceneTree
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/capture.gd -- /cartella/output 1234
 ## Opzioni dopo il seme: "villaggio" (giro del villaggio), "piano=N" (parti dal piano N),
 ## "livello=N" (eroi già al livello N, con i punti spesi), "completati=lettiera,ceppo" (dungeon già
-## finiti: arrivano i compagni e la storia va avanti), "dungeon=ID" (spedizione in quel dungeon).
+## finiti: arrivano i compagni e la storia va avanti), "dungeon=ID" (spedizione in quel dungeon),
+## "missioni=a,b" (missioni accettate), "consegnate=a,b" (missioni già consegnate).
 ## Poi: python3 tools/frames_to_gif.py /cartella/output anteprima.gif
 
 var out_dir := "/tmp/funghesca_frames"
@@ -92,7 +93,7 @@ func _run_village() -> void:
 	for i in 30:
 		await _capture()
 	var panel: Control = village.get_node("Hud/VillagePanel")
-	for target in ["bottega", "anello", "partenza"]:
+	for target in ["micelio", "bottega", "anello", "partenza"]:
 		var path := _village_path(village, target)
 		for dir in path:
 			village.call("_step", dir)
@@ -132,6 +133,15 @@ func _apply_options(game_state: Node) -> void:
 			var pending: Array = game_state.get("story_pending")
 			while pending.size() > 1:
 				pending.pop_front()
+		elif arg.begins_with("missioni="):
+			for id in arg.substr(9).split(","):
+				Missions.accept(game_state.get("missions"), id)
+		elif arg.begins_with("consegnate="):
+			for id in arg.substr(11).split(","):
+				Missions.accept(game_state.get("missions"), id)
+				game_state.call("mission_found", id)
+				game_state.call("deliver_mission", id)
+			game_state.get("story_pending").clear()
 		elif arg.begins_with("livello="):
 			var level := int(arg.substr(8))
 			var data: Dictionary = GameData.combatants()["heroes"]

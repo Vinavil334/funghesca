@@ -42,6 +42,12 @@ func _initialize() -> void:
 	test_party_choice()
 	test_multi_hit_drain_and_fire()
 	test_burn_speed_and_haste()
+	test_missions_board_and_limit()
+	test_missions_progress_and_delivery()
+	test_mission_unlocks_dungeon_and_story()
+	test_villagers_and_their_lines()
+	test_dark_floor_shows_only_nearby()
+	test_new_data_is_consistent()
 	print("OK" if failures == 0 else "FALLITI: %d" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -600,3 +606,100 @@ func test_burn_speed_and_haste() -> void:
 	amanita.wait = 50.0
 	BattleState._apply_effects(amanita, {"anticipo": 30})
 	check(is_equal_approx(amanita.wait, 20.0), "Anticipo avvicina il turno")
+
+
+func test_missions_board_and_limit() -> void:
+	var state := {}
+	var board := Missions.board(state, {})
+	var ids: Array = board.map(func(m: Dictionary) -> String: return String(m["id"]))
+	check("prime_spore" in ids and "cugino_smarrito" in ids, "all'inizio il Nodo offre le prime missioni")
+	check(not "formiche_in_fila" in ids, "una missione che richiede la Lettiera non c'è ancora")
+	check("formiche_in_fila" in Missions.board(state, {"lettiera": true}).map(func(m: Dictionary) -> String: return String(m["id"])), "dopo la Lettiera compare")
+	Missions.accept(state, "prime_spore")
+	Missions.accept(state, "cugino_smarrito")
+	Missions.accept(state, "ali_di_polvere")
+	check(Missions.count_active(state) == 3, "tre missioni attive")
+	Missions.accept(state, "ampolla_di_torba")
+	check(not state.has("ampolla_di_torba"), "non si superano le missioni attive massime")
+	check(Missions.board(state, {})[0]["id"] in ["prime_spore", "cugino_smarrito", "ali_di_polvere"], "le missioni prese restano in bacheca")
+
+
+func test_missions_progress_and_delivery() -> void:
+	var state := {}
+	Missions.accept(state, "prime_spore")
+	Missions.on_defeat(state, "muffina")
+	Missions.on_defeat(state, "ragno")
+	check(Missions.progress_text(Missions.by_id("prime_spore"), state) == "1/3", "conta solo il nemico giusto")
+	check(Missions.deliver(state, "prime_spore").is_empty(), "non si consegna prima di finire")
+	Missions.on_defeat(state, "muffina")
+	var done := Missions.on_defeat(state, "muffina")
+	check(Array(done) == ["prime_spore"] and Missions.status(state, "prime_spore") == Missions.DONE, "alla terza muffina la missione è fatta")
+	check(not Missions.deliver(state, "prime_spore").is_empty() and Missions.delivered(state, "prime_spore"), "si consegna")
+	check(Missions.count_active(state) == 0, "una missione consegnata libera il posto")
+	Missions.accept(state, "cugino_smarrito")
+	check(Missions.floor_targets(state, "lettiera", 2).is_empty(), "il nipote non è al piano 2")
+	check(Missions.floor_targets(state, "lettiera", 3).size() == 1, "il nipote è al piano 3")
+	Missions.on_found(state, "cugino_smarrito")
+	check(Missions.floor_targets(state, "lettiera", 3).is_empty(), "trovato, sparisce dal piano")
+	Missions.accept(state, "fino_in_fondo")
+	check(Missions.on_floor(state, "grotta", 4).is_empty(), "raggiungi: piano 4 non basta")
+	check(Array(Missions.on_floor(state, "grotta", 5)) == ["fino_in_fondo"], "raggiungi: al piano 5 è fatta")
+
+
+func test_mission_unlocks_dungeon_and_story() -> void:
+	var gs = _game_state()
+	gs.new_game()
+	gs.next_story()
+	gs.dungeon_id = "lettiera"
+	gs.end_expedition("completata")
+	gs.dungeon_id = "ceppo"
+	gs.end_expedition("completata")
+	while not gs.next_story().is_empty():
+		pass
+	check(not "grotta" in gs.available_dungeons(), "la Grotta è chiusa senza la lanterna")
+	Missions.accept(gs.missions, "lanterna_perduta")
+	gs.mission_found("lanterna_perduta")
+	var before: int = gs.ghiande
+	var message: String = gs.deliver_mission("lanterna_perduta")
+	check(message != "" and gs.ghiande > before, "la consegna dà il premio")
+	check("grotta" in gs.available_dungeons(), "la lanterna apre la Grotta")
+	check(gs.next_story().get("id", "") == "lanterna", "e Nonna Morchella ne parla")
+	check(gs.deliver_mission("lanterna_perduta") == "", "una missione si consegna una volta")
+
+
+func test_villagers_and_their_lines() -> void:
+	var gs = _game_state()
+	gs.new_game()
+	var present: Array = gs.present_villagers()
+	check("vescia" in present and not "prataiolo" in present, "Prataiolo all'inizio non abita al villaggio")
+	var first: String = gs.villager_line("vescia")
+	Missions.accept(gs.missions, "cugino_smarrito")
+	gs.mission_found("cugino_smarrito")
+	gs.deliver_mission("cugino_smarrito")
+	check("prataiolo" in gs.present_villagers(), "soccorso, Prataiolo si trasferisce")
+	check(gs.villager_line("vescia") != first, "Zia Vescia ringrazia")
+	check(gs.condition_met("missione:cugino_smarrito") and not gs.condition_met("missione:prime_spore"), "condizioni sulle missioni")
+
+
+func test_dark_floor_shows_only_nearby() -> void:
+	var level := DungeonGenerator.new().generate(42)
+	var room := level.rooms[0]
+	var lit := level.visible_cells(room.get_center()).size()
+	level.dark = true
+	var dark := level.visible_cells(room.get_center()).size()
+	check(dark == 25 and lit > dark, "al buio si vede solo intorno (%d contro %d)" % [dark, lit])
+
+
+func test_new_data_is_consistent() -> void:
+	var dungeons := GameData.dungeons()
+	for m in Missions.all():
+		if m.has("dungeon"):
+			check(dungeons.has(m["dungeon"]) and int(m["piano"]) <= int(dungeons[m["dungeon"]]["piani"]), "missione %s: dungeon o piano sbagliato" % m["id"])
+		if m["tipo"] == "recupera":
+			check(GameData.items().has(String(m.get("oggetto", ""))), "missione %s: manca l'oggetto" % m["id"])
+		if m.has("sblocca") and m["sblocca"].has("abitante"):
+			check(GameData.villagers().has(m["sblocca"]["abitante"]), "missione %s: abitante sconosciuto" % m["id"])
+		if m.has("sblocca") and m["sblocca"].has("dungeon"):
+			check(dungeons.has(m["sblocca"]["dungeon"]), "missione %s: dungeon sconosciuto" % m["id"])
+	for id in GameData.villagers():
+		check(ResourceLoader.exists(GameData.villagers()[id]["sprite"]), "abitante %s: sprite mancante" % id)

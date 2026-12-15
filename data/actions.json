@@ -47,5 +47,12 @@
 	"succhiare": {"name": "Succhiare", "desc": "Si attacca e succhia: recupera tutto il danno fatto.", "costo": 120, "potenza": 0.9, "linfa": 3, "bersaglio": "nemico", "assorbe": 1.0},
 	"salto_schiacciante": {"name": "Salto schiacciante", "desc": "Un salto enorme che fa tremare tutta la squadra.", "costo": 150, "potenza": 1.0, "linfa": 4, "bersaglio": "tutti_nemici", "effetti": {"ritardo": 20}},
 	"silenzio": {"name": "Silenzio", "desc": "Il micelio tace: la squadra perde tempo e un po' di vita.", "costo": 130, "potenza": 0.5, "scala": "spora", "linfa": 4, "bersaglio": "tutti_nemici", "effetti": {"ritardo": 40}},
+	"abbagliare": {"name": "Abbagliare", "desc": "Un lampo di luce: il bersaglio perde tempo.", "costo": 90, "potenza": 0.4, "linfa": 2, "bersaglio": "nemico", "effetti": {"ritardo": 45}},
+	"polvere_d_ali": {"name": "Polvere d'ali", "desc": "Polvere luccicante su tutta la squadra: poco danno, turni che slittano.", "costo": 120, "potenza": 0.4, "scala": "spora", "linfa": 3, "bersaglio": "tutti_nemici", "effetti": {"ritardo": 20}},
+	"rigenerarsi": {"name": "Rigenerarsi", "desc": "La coda ricresce: si cura.", "costo": 100, "potenza": 0.0, "linfa": 3, "bersaglio": "sé", "effetti": {"cura": 10}},
+	"tempesta_di_polvere": {"name": "Tempesta di polvere", "desc": "Una bufera d'ali: danno di Spora e turni che slittano a tutti.", "costo": 150, "potenza": 0.8, "scala": "spora", "linfa": 5, "bersaglio": "tutti_nemici", "effetti": {"ritardo": 30}},
+	"scavare": {"name": "Scavare", "desc": "Sparisce sotto terra e riemerge sotto i piedi: colpo fortissimo e lento.", "costo": 160, "potenza": 1.6, "linfa": 3, "bersaglio": "nemico"},
+	"stretta_grigia": {"name": "Stretta grigia", "desc": "Una radice malata stringe: veleno e turno che slitta.", "costo": 120, "potenza": 0.7, "scala": "spora", "linfa": 3, "bersaglio": "nemico", "effetti": {"veleno": {"turni": 3, "danno": 3}, "ritardo": 25}},
+	"terremoto": {"name": "Terremoto", "desc": "Le radici tremano: colpisce tutta la squadra.", "costo": 150, "potenza": 1.0, "linfa": 4, "bersaglio": "tutti_nemici"},
 	"usa_oggetto": {"name": "Oggetto", "desc": "Usare un oggetto richiede un turno un po' più corto del normale.", "costo": 80, "potenza": 0.0, "bersaglio": "sé"}
 }

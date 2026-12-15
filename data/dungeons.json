@@ -1,5 +1,5 @@
 {
-	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano). richiede = dungeon da completare prima (vuoto = aperto dall'inizio). aspetto = colonne dell'atlante dei tile (pavimento, speciale, muro_sopra, muro_fronte) e colore di sfondo (un nome della Palette).",
+	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano). richiede = dungeon da completare prima (vuoto = aperto dall'inizio). aspetto = colonne dell'atlante dei tile (pavimento, speciale, muro_sopra, muro_fronte) e colore di sfondo (un nome della Palette). richiede_missione = missione da consegnare perché il dungeon compaia. buio = si vede solo vicino a sé, anche nelle stanze.",
 	"lettiera": {
 		"name": "Lettiera di foglie",
 		"piani": 5,
@@ -125,6 +125,58 @@
 			"sfondo": "INCHIOSTRO_PROFONDO"
 		}
 	},
+	"grotta": {
+		"name": "Grotta delle lucciole",
+		"richiede": "",
+		"richiede_missione": "lanterna_perduta",
+		"descrizione": "Una grotta buia dove le lucciole hanno perso la strada. Si vede solo a due passi.",
+		"piani": 5,
+		"buio": true,
+		"nemici": {
+			"lucciola_selvatica": 1,
+			"falena": 1,
+			"ragnetto": 1,
+			"millepiedi": 2,
+			"tritone": 2
+		},
+		"nemici_per_piano": 5,
+		"livello_base": 8,
+		"livello_per_piano": 0.5,
+		"oggetti": [
+			"rugiada",
+			"linfa_dolce",
+			"seme_scoppiettante",
+			"muschio_morbido"
+		],
+		"oggetti_per_piano": 3,
+		"ghiande_per_piano": 3,
+		"premio": 70,
+		"guardiani": [
+			{
+				"piano": 5,
+				"nemico": "falena_regina",
+				"scorta": [
+					"falena",
+					"falena"
+				],
+				"livelli_extra": 1,
+				"sulla_scala": true,
+				"bottino": {},
+				"annuncio": "Una luce enorme batte le ali sopra la scala..."
+			}
+		],
+		"aspetto": {
+			"pavimento": [
+				24,
+				25,
+				26
+			],
+			"speciale": 27,
+			"muro_sopra": 28,
+			"muro_fronte": 29,
+			"sfondo": "INCHIOSTRO_PROFONDO"
+		}
+	},
 	"torbiera": {
 		"name": "Torbiera nebbiosa",
 		"richiede": "ceppo",
@@ -187,6 +239,72 @@
 			"muro_sopra": 22,
 			"muro_fronte": 23,
 			"sfondo": "STAGNO_NOTTE"
+		}
+	},
+	"radici": {
+		"name": "Radici profonde",
+		"richiede": "torbiera",
+		"descrizione": "Sotto il bosco, dove il Grigiore ha messo l'ultima radice. Il seme della Quercia è laggiù.",
+		"piani": 8,
+		"nemici": {
+			"talpa": 1,
+			"radice_grigia": 1,
+			"millepiedi": 1,
+			"tarlo": 2,
+			"sanguisuga": 3,
+			"muffina": 4
+		},
+		"nemici_per_piano": 6,
+		"livello_base": 15,
+		"livello_per_piano": 0.5,
+		"oggetti": [
+			"rugiada",
+			"linfa_dolce",
+			"seme_scoppiettante",
+			"muschio_morbido",
+			"pane_di_ghianda"
+		],
+		"oggetti_per_piano": 3,
+		"ghiande_per_piano": 3,
+		"premio": 200,
+		"guardiani": [
+			{
+				"piano": 4,
+				"nemico": "talpa_anziana",
+				"scorta": [
+					"talpa"
+				],
+				"livelli_extra": 1,
+				"sulla_scala": false,
+				"bottino": {
+					"pane_di_ghianda": 2,
+					"linfa_dolce": 2
+				},
+				"annuncio": "Si sente scavare, vicino e lontano insieme: la Talpa Anziana."
+			},
+			{
+				"piano": 8,
+				"nemico": "radice_madre",
+				"scorta": [
+					"radice_grigia",
+					"radice_grigia"
+				],
+				"livelli_extra": 1,
+				"sulla_scala": true,
+				"bottino": {},
+				"annuncio": "L'ultima radice del Grigiore stringe qualcosa che brilla."
+			}
+		],
+		"aspetto": {
+			"pavimento": [
+				30,
+				31,
+				32
+			],
+			"speciale": 33,
+			"muro_sopra": 34,
+			"muro_fronte": 35,
+			"sfondo": "INCHIOSTRO_PROFONDO"
 		}
 	}
 }

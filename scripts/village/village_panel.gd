@@ -5,7 +5,8 @@ extends Control
 ## - "anello": squadra, livelli, punti Nutrienti e abilità (Q/E = eroe, T = in squadra o al villaggio,
 ##   sinistra/destra = colonna, su/giù = riga; Invio = spendi un punto o equipaggia/togli un'abilità,
 ##   R = ridistribuisci i punti);
-## - "partenza": scelta del dungeon tra quelli aperti (su/giù), Invio parte, Esc resta.
+## - "partenza": scelta del dungeon tra quelli aperti (su/giù), Invio parte, Esc resta;
+## - "micelio": il Nodo del Micelio con le missioni (su/giù), Invio accetta o consegna.
 
 signal depart_requested(dungeon_id: String)
 signal party_changed
@@ -42,7 +43,11 @@ func open(which: String) -> void:
 func _shop_ids() -> Array:
 	var ids := []
 	for id in GameData.items():
-		if not id.begins_with("_") and GameData.items()[id].has("prezzo"):
+		if String(id).begins_with("_"):
+			continue
+		var item: Dictionary = GameData.items()[id]
+		var gate := String(item.get("richiede_missione", ""))
+		if item.has("prezzo") and (gate == "" or Missions.delivered(GameState.missions, gate)):
 			ids.append(id)
 	ids.sort()
 	return ids
@@ -66,6 +71,23 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	elif place == "anello":
 		if not _ring_input(event, up, down, accept):
+			return
+	elif place == "micelio":
+		var board := Missions.board(GameState.missions, GameState.completed)
+		if board.is_empty():
+			return
+		if up or down:
+			_index = (_index + (1 if down else -1) + board.size()) % board.size()
+		elif accept:
+			var m: Dictionary = board[_index]
+			if Missions.status(GameState.missions, m["id"]) == Missions.DONE:
+				_note = GameState.deliver_mission(m["id"])
+			elif Missions.status(GameState.missions, m["id"]) == "":
+				_note = Missions.accept(GameState.missions, m["id"])
+			else:
+				_note = "Già in corso: %s" % Missions.progress_text(m, GameState.missions)
+			_index = clampi(_index, 0, maxi(0, Missions.board(GameState.missions, GameState.completed).size() - 1))
+		else:
 			return
 	elif place == "partenza":
 		var ids := GameState.available_dungeons()
@@ -147,6 +169,8 @@ func _draw() -> void:
 			_draw_ring(font)
 		"partenza":
 			_draw_depart(font)
+		"micelio":
+			_draw_board(font)
 	if _note != "":
 		_text(font, Vector2(56, 308), _note, 12, Palette.GERMOGLIO)
 
@@ -264,6 +288,52 @@ func _draw_depart(font: Font) -> void:
 		y += 34 if font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x > 300 else 20
 	_text(font, Vector2(56, 300), "Se la squadra si ritira perdi metà delle ghiande trovate e metà dello zaino.", 11, Palette.TOPINA)
 	_text(font, Vector2(56, 318), "Su/giù: scegli   Invio: parti   Esc: resta al villaggio", 11, Palette.TOPINA)
+
+
+func _draw_board(font: Font) -> void:
+	_text(font, Vector2(56, 56), "Nodo del Micelio", 18, Palette.MIELE)
+	_text(font, Vector2(330, 56), "Missioni in corso: %d/%d" % [Missions.count_active(GameState.missions), Missions.max_active()], 12, Palette.LILLA_GRIGIO)
+	var board := Missions.board(GameState.missions, GameState.completed)
+	if board.is_empty():
+		draw_multiline_string(font, Vector2(56, 100), "Il Micelio tace, per ora. Tornate dopo la prossima spedizione: qualcuno avrà bisogno di voi.", HORIZONTAL_ALIGNMENT_LEFT, 520, 13, -1, Palette.LILLA_GRIGIO)
+		return
+	_index = clampi(_index, 0, board.size() - 1)
+	for i in mini(board.size(), 8):
+		var m: Dictionary = board[i]
+		var y := 70 + i * 26
+		if i == _index:
+			draw_rect(Rect2(50, y - 2, 232, 23), Palette.PRUGNA)
+		var st := Missions.status(GameState.missions, m["id"])
+		var tag_color := Palette.GERMOGLIO if st == Missions.DONE else (Palette.RUGIADA if st == Missions.ACTIVE else Palette.MIELE)
+		draw_rect(Rect2(56, y + 5, 6, 6), tag_color)
+		_text(font, Vector2(68, y + 14), m["titolo"], 12, Palette.AVENA)
+	var sel: Dictionary = board[_index]
+	draw_rect(Rect2(292, 70, 2, 214), Palette.PRUGNA)
+	_text(font, Vector2(304, 86), "Da: %s" % sel["mittente"], 12, Palette.MIELE)
+	draw_multiline_string(font, Vector2(304, 106), String(sel["testo"]), HORIZONTAL_ALIGNMENT_LEFT, 286, 12, -1, Palette.AVENA)
+	var y := 200
+	var where := Missions.where(sel)
+	if where != "":
+		_text(font, Vector2(304, y), "Dove: " + where, 11, Palette.LILLA_GRIGIO)
+		y += 16
+	_text(font, Vector2(304, y), "Stato: " + Missions.progress_text(sel, GameState.missions), 11, Palette.LILLA_GRIGIO)
+	y += 16
+	var prize: Dictionary = sel.get("premio", {})
+	var parts := ["%d ghiande" % int(prize.get("ghiande", 0))]
+	for item_id in prize.get("oggetti", {}):
+		parts.append("%s ×%d" % [GameData.items()[item_id]["name"], int(prize["oggetti"][item_id])])
+	if sel.get("sblocca", {}).has("dungeon"):
+		parts.append("una strada nuova")
+	if sel.get("sblocca", {}).has("abitante"):
+		parts.append("un nuovo vicino")
+	draw_multiline_string(font, Vector2(304, y + 4), "Premio: " + ", ".join(PackedStringArray(parts)), HORIZONTAL_ALIGNMENT_LEFT, 286, 11, -1, Palette.LILLA_GRIGIO)
+	var hint := "Invio: accetta"
+	match Missions.status(GameState.missions, sel["id"]):
+		Missions.DONE:
+			hint = "Invio: consegna"
+		Missions.ACTIVE:
+			hint = "In corso"
+	_text(font, Vector2(56, 318), "Su/giù: scegli   %s   Esc: esci" % hint, 11, Palette.TOPINA)
 
 
 func _text(font: Font, pos: Vector2, text: String, size: int, color: Color) -> void:

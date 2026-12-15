@@ -1,0 +1,186 @@
+{
+	"_nota": "Missioni che arrivano al Nodo del Micelio. tipo: sconfiggi (bersaglio = id nemico, quantita), recupera (oggetto da trovare: compare sul piano indicato del dungeon finché la missione è attiva), soccorri (abitante smarrito sul piano indicato: si raggiunge camminandoci sopra), raggiungi (arrivare al piano indicato). richiede = {completati: [dungeon], missioni: [missioni consegnate]}. premio = {ghiande, oggetti}. sblocca = {dungeon: id} oppure {abitante: id}. Al massimo 3 missioni attive.",
+	"max_attive": 3,
+	"missioni": [
+		{
+			"id": "prime_spore",
+			"titolo": "Le prime spore",
+			"mittente": "Gallinaccio",
+			"testo": "Il Micelio trema: ci sono Muffine grigie in giro. Sconfiggine tre, ovunque tu le trovi.",
+			"tipo": "sconfiggi",
+			"bersaglio": "muffina",
+			"quantita": 3,
+			"richiede": {},
+			"premio": {
+				"ghiande": 30,
+				"oggetti": {
+					"rugiada": 2
+				}
+			}
+		},
+		{
+			"id": "cugino_smarrito",
+			"titolo": "Il nipote smarrito",
+			"mittente": "Zia Vescia",
+			"testo": "Mio nipote Prataiolo è andato a cercare more nella Lettiera di foglie e non è tornato. L'ultima volta il Micelio l'ha sentito al piano 3.",
+			"tipo": "soccorri",
+			"abitante": "prataiolo",
+			"dungeon": "lettiera",
+			"piano": 3,
+			"richiede": {},
+			"premio": {
+				"ghiande": 40,
+				"oggetti": {}
+			},
+			"sblocca": {
+				"abitante": "prataiolo"
+			}
+		},
+		{
+			"id": "formiche_in_fila",
+			"titolo": "Formiche in fila",
+			"mittente": "Gallinaccio",
+			"testo": "Le formiche del Ceppo cavo bloccano i fili del Micelio. Sconfiggine cinque e i messaggi torneranno a passare.",
+			"tipo": "sconfiggi",
+			"bersaglio": "formica",
+			"quantita": 5,
+			"richiede": {
+				"completati": [
+					"lettiera"
+				]
+			},
+			"premio": {
+				"ghiande": 60,
+				"oggetti": {
+					"seme_scoppiettante": 2
+				}
+			}
+		},
+		{
+			"id": "lanterna_perduta",
+			"titolo": "La lanterna perduta",
+			"mittente": "Mazza di tamburo",
+			"testo": "Ho perso la mia lanterna di lucciola nel Ceppo cavo, al piano 4. Senza, la notte non vedo chi entra nella radura.",
+			"tipo": "recupera",
+			"oggetto": "lanterna_perduta",
+			"dungeon": "ceppo",
+			"piano": 4,
+			"richiede": {
+				"completati": [
+					"lettiera"
+				]
+			},
+			"premio": {
+				"ghiande": 50,
+				"oggetti": {}
+			},
+			"sblocca": {
+				"dungeon": "grotta"
+			}
+		},
+		{
+			"id": "ali_di_polvere",
+			"titolo": "Ali di polvere",
+			"mittente": "Gallinaccio",
+			"testo": "Nella Grotta delle lucciole le falene impolverano i fili del Micelio. Sconfiggine quattro.",
+			"tipo": "sconfiggi",
+			"bersaglio": "falena",
+			"quantita": 4,
+			"richiede": {
+				"missioni": [
+					"lanterna_perduta"
+				]
+			},
+			"premio": {
+				"ghiande": 80,
+				"oggetti": {
+					"linfa_dolce": 3
+				}
+			}
+		},
+		{
+			"id": "ampolla_di_torba",
+			"titolo": "Acqua di torba",
+			"mittente": "Prataiolo",
+			"testo": "Voglio capire perché il Grigiore ama la torbiera. Mi porti un'ampolla d'acqua dal piano 3 della Torbiera nebbiosa?",
+			"tipo": "recupera",
+			"oggetto": "ampolla_di_torba",
+			"dungeon": "torbiera",
+			"piano": 3,
+			"richiede": {
+				"completati": [
+					"ceppo"
+				]
+			},
+			"premio": {
+				"ghiande": 90,
+				"oggetti": {
+					"pane_di_ghianda": 2
+				}
+			}
+		},
+		{
+			"id": "fratellino",
+			"titolo": "Un fratellino nel grappolo",
+			"mittente": "Chiodino",
+			"testo": "Il più piccolo dei nostri fratelli si è staccato dal grappolo nella torbiera, al piano 5. Lo sentiamo piangere nel Micelio!",
+			"tipo": "soccorri",
+			"abitante": "chiodinetto",
+			"dungeon": "torbiera",
+			"piano": 5,
+			"richiede": {
+				"completati": [
+					"ceppo"
+				]
+			},
+			"premio": {
+				"ghiande": 100,
+				"oggetti": {
+					"rugiada": 3
+				}
+			},
+			"sblocca": {
+				"abitante": "chiodinetto"
+			}
+		},
+		{
+			"id": "fino_in_fondo",
+			"titolo": "Fino in fondo alla grotta",
+			"mittente": "Mazza di tamburo",
+			"testo": "Le lucciole dicono che in fondo alla grotta c'è una luce che non si spegne mai. Arriva al piano 5 e dimmi se è vero.",
+			"tipo": "raggiungi",
+			"dungeon": "grotta",
+			"piano": 5,
+			"richiede": {
+				"missioni": [
+					"lanterna_perduta"
+				]
+			},
+			"premio": {
+				"ghiande": 70,
+				"oggetti": {
+					"seme_di_ritorno": 2
+				}
+			}
+		},
+		{
+			"id": "seme_antico",
+			"titolo": "Il seme antico",
+			"mittente": "Nonna Morchella",
+			"testo": "Sotto le Radici profonde, dove il Grigiore ha messo l'ultima radice, c'è l'ultimo seme della Vecchia Quercia. Portamelo.",
+			"tipo": "recupera",
+			"oggetto": "seme_della_quercia",
+			"dungeon": "radici",
+			"piano": 8,
+			"richiede": {
+				"completati": [
+					"torbiera"
+				]
+			},
+			"premio": {
+				"ghiande": 200,
+				"oggetti": {}
+			}
+		}
+	]
+}

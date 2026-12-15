@@ -31,12 +31,19 @@ Avventura tenera con un fondo malinconico. Nessuno è davvero cattivo: anche il 
 ### Al villaggio
 
 - **Nonna Morchella.** Custode dell'Anello delle fate, ha la memoria più lunga del bosco. Racconta la storia, assegna i Nutrienti e sblocca le tappe. Alla fine si scopre che sentiva la Quercia attraverso il Micelio e sapeva cosa stava succedendo.
-- **Zia Vescia.** Tiene la bottega. Quando si arrabbia sbuffa una nuvoletta di spore. (Per ora è solo nominata, va disegnata.)
+- **Zia Vescia.** Tiene la bottega, tonda e bianca. Quando si arrabbia sbuffa una nuvoletta di spore. Suo nipote Prataiolo si perde nella Lettiera (missione).
+- **Gallinaccio.** Fungo a imbuto color oro, custode del Nodo del Micelio: ascolta i messaggi della rete e li trasforma in missioni.
+- **Mazza di tamburo.** Altissimo, con il cappello piatto: fa la guardia alla tana delle spedizioni e vede "quasi tutto". Ha perso la sua lanterna nel Ceppo cavo.
+- **Prataiolo.** Bianco, rotondo, giura di non essersi perso ("stavo esplorando molto a lungo"). Salvato, porta in bottega il pane di ghianda.
+- **Chiodinetto.** Il fratellino di Chiodino rimasto indietro nella Torbiera. Soccorso, il grappolo è di nuovo al completo.
 
 ### Gli avversari
 
 - **Madre Muffa** (boss della Lettiera). La prima colonia di Grigiore abbastanza grande da pensare. Dice solo "silenzio": è nata dove la rete si è zittita.
 - **Tarlo Antico** (boss del Ceppo cavo). Un tarlo vecchissimo che ha scavato tra le radici della Quercia finché la rete non si è rotta. Non voleva fare del male: aveva fame, e il Grigiore lo ha reso insaziabile.
+- **Falena Regina** (boss della Grotta delle lucciole). Ha radunato tutte le lucciole nella grotta e spento le luci, per tenerle al sicuro dal grigio. Non è cattiva: ha paura del silenzio come tutti.
+- **Talpa Anziana** (mini-boss delle Radici). Scava da sempre sotto il bosco; il Grigiore l'ha resa sorda al Micelio.
+- **Radice Madre** (boss delle Radici profonde). L'ultima radice del Grigiore, avvolta attorno al seme della Vecchia Quercia che non vuole lasciare.
 - **Il Grigiore** (boss finale, Torbiera nebbiosa). Il cuore della muffa, una massa grigia che respira nella nebbia. In seconda fase si rivela per quello che è: la decomposizione del bosco, spaventata dal silenzio della rete. Battuto, non muore: torna piccolo e al suo posto, a trasformare le foglie in terra.
 
 ## Arco in tre atti
@@ -57,19 +64,34 @@ Dentro il ceppo della Vecchia Quercia: legno marcio, gallerie di formiche, segat
 
 Acqua scura, muschi, nebbia. I nemici sono creature della palude ammalate di grigio. Il Rospo Grigio fa la guardia a metà strada (mini-boss). In fondo, il Grigiore. Il fuoco del Fungo dell'esca lo indebolisce, ma solo ricucendo la rete (Chiodino) lo si calma.
 
-**Finale:** il Micelio torna a cantare, il Grigiore torna piccolo. Nonna Morchella pianta una ghianda nel ceppo cavo: una nuova Quercia, tra cento anni.
+**Finale:** il Micelio torna a cantare, il Grigiore torna piccolo. Ma Nonna Morchella sente che il Grigiore ha messo radici profonde, e che laggiù c'è ancora qualcosa della Vecchia Quercia. Si aprono le Radici profonde.
+
+### Facoltativo · La Grotta delle lucciole
+
+Mazza di tamburo ha perso la sua lanterna nel Ceppo cavo (missione). Riaccesa, le lucciole si mettono in fila verso la loro grotta, oltre il ceppo, dove qualcosa ha spento le luci. Dentro è buio pesto: si vede solo a due passi. In fondo la Falena Regina tiene tutte le lucciole per sé, al buio, lontano dal grigio. Battuta, le lucciole tornano a casa.
+
+### Dopo il finale · Le Radici profonde
+
+Sotto il bosco, tra le radici della Quercia: humus, gallerie di talpa, radici grigie che stringono. La Talpa Anziana scava a metà strada; in fondo, la Radice Madre stringe il seme della Quercia. Battuta, si scioglie e il Grigiore non ha più dove nascondersi.
+
+**Epilogo** (missione "Il seme antico", che Nonna Morchella chiede dopo la Torbiera): la squadra porta il seme al villaggio. Nonna Morchella lo pianterà nel Ceppo cavo: una nuova Quercia, tra cento anni. "Nel frattempo il bosco è grande, e il Micelio ha sempre qualcosa da chiedere."
+
+## Le missioni del Micelio
+
+Il Micelio collega tutti i funghi, quindi chi ha bisogno d'aiuto ci lascia un messaggio: al villaggio lo raccoglie Gallinaccio, al Nodo del Micelio. Le missioni sono il modo di allargare la storia senza toccare la strada principale: aprono dungeon facoltativi, portano nuovi abitanti al villaggio, raccontano piccole storie (il nipote di Zia Vescia, il fratellino di Chiodino, la lanterna di Mazza di tamburo). Elenco e regole in `docs/design.md`.
 
 ## Dopo il finale (idee)
 
-- Dungeon facoltativi più difficili: **Radici profonde** (sotto il Ceppo cavo), **Cima del faggio** (verso l'alto, nemici volanti).
-- Altri funghi da reclutare tramite la bacheca delle richieste: Gallinaccio (oro, fortuna), Spugnola, Vescia (proprio la zia).
+- **Cima del faggio** (verso l'alto, nemici volanti).
+- Altri funghi da reclutare con le missioni: Gallinaccio (oro, fortuna), Spugnola.
 - La Serra dei Simbionti e l'albero del Micelio, già nel documento di design.
 - Le stagioni: l'autunno cambia i dungeon (più foglie, più funghi, più muffa).
 
 ## Cosa c'è già nel gioco
 
-- I tre dungeon con nemici, mini-boss e boss, sbloccati uno dopo l'altro.
+- Cinque dungeon con nemici, mini-boss e boss: tre sulla strada principale, la Grotta facoltativa e le Radici dopo il finale.
+- Il Nodo del Micelio con nove missioni, cinque abitanti al villaggio (due arrivano con le missioni), l'epilogo.
 - Nonna Morchella al villaggio: racconta l'inizio e ogni svolta (`data/storia.json`).
 - Chiodino e il Fungo dell'esca si uniscono dopo i boss; all'Anello si sceglie la squadra di tre (Amanita guida sempre).
 
-Da fare: Zia Vescia disegnata, dialoghi dei boss prima della battaglia, scena finale vera.
+Da fare: dialoghi dei boss prima della battaglia, scena finale vera, missioni che portano nuovi eroi.

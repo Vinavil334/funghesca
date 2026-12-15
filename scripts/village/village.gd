@@ -2,7 +2,8 @@ class_name Village
 extends Node2D
 ## Il villaggio: zona sicura disegnata a mano (data/village.json). Si cammina come nel dungeon,
 ## con il compagno che segue; passando sui luoghi si aprono Bottega, Anello delle fate e partenza.
-## Nonna Morchella racconta la storia: le si parla camminandole addosso.
+## Nonna Morchella racconta la storia e gli abitanti (data/abitanti.json) dicono la loro:
+## ci si parla camminandogli addosso. Davanti al Nodo del Micelio si leggono le missioni.
 ## Frecce o WASD per muoversi, I o Tab per lo zaino.
 
 const TILE := FloorView.TILE
@@ -29,7 +30,9 @@ var cell := Vector2i.ZERO
 var trail := FollowerTrail.new()
 var followers: Array[PlayerAvatar] = []
 var moving := false
-var npc_cell := Vector2i(-1, -1)
+## Chi sta dove: casella -> "morchella" o id di un abitante.
+var npcs := {}
+var _panel_was_open := false
 var dialogue: DialoguePanel
 
 
@@ -44,7 +47,7 @@ func _ready() -> void:
 		for x in level.width:
 			all.append(Vector2i(x, y))
 	floor_view.set_visible_cells(all)
-	village_layer.setup(building_cells, places)
+	village_layer.setup(building_cells, places, npcs)
 	player.position = _center(cell)
 	followers = DungeonRun.make_followers(self, partner)
 	trail.place(level, cell, followers.size(), blocked)
@@ -100,12 +103,35 @@ func _build() -> void:
 					cell = c
 				"M":
 					blocked[c] = true
-					npc_cell = c
-					building_cells["morchella"] = c
+					npcs[c] = "morchella"
+				"N":
+					blocked[c] = true
+					if not building_cells.has("nodo"):
+						building_cells["nodo"] = c
+				"n":
+					places[c] = "micelio"
+				"H":
+					blocked[c] = true
+					# angolo in alto a sinistra di una casetta 2x2
+					if (x == 0 or row[x - 1] != "H") and (y == 0 or String(rows[y - 1])[x] != "H"):
+						if not building_cells.has("case"):
+							building_cells["case"] = []
+						building_cells["case"].append(c)
+				_:
+					for id in GameState.present_villagers():
+						if GameData.villagers()[id]["lettera"] == ch:
+							blocked[c] = true
+							npcs[c] = id
 	level.explored.fill(1)
 
 
 func _process(_delta: float) -> void:
+	if _panel_was_open and not panel.visible:
+		# appena chiuso un pannello: arrivi al villaggio e storia da raccontare (consegne al Nodo)
+		_panel_was_open = false
+		_refresh_npcs()
+		_tell_pending_story()
+	_panel_was_open = panel.visible
 	if moving or panel.visible or inventory_panel.visible or dialogue.visible:
 		return
 	var dir := _held_direction()
@@ -125,8 +151,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _step(dir: Vector2i) -> void:
 	player.face(dir)
 	var target := cell + dir
-	if target == npc_cell:
-		talk()
+	if npcs.has(target):
+		talk(npcs[target])
 		return
 	if not level.is_walkable(target) or blocked.has(target):
 		return
@@ -148,9 +174,12 @@ func _step(dir: Vector2i) -> void:
 		panel.open(places[cell])
 
 
-## Parlare con Nonna Morchella: racconta ciò che è successo, altrimenti dà un consiglio.
-func talk() -> void:
-	if not GameState.story_pending.is_empty():
+## Parlare con qualcuno. Nonna Morchella racconta ciò che è successo, altrimenti dà un consiglio;
+## gli abitanti dicono la loro battuta del momento.
+func talk(who: String = "morchella") -> void:
+	if who != "morchella":
+		dialogue.play([[GameData.villagers()[who]["name"], GameState.villager_line(who)]])
+	elif not GameState.story_pending.is_empty():
 		_tell_pending_story()
 	else:
 		dialogue.play([["Nonna Morchella", GameState.current_hint()]])
@@ -168,6 +197,25 @@ func _tell_pending_story() -> void:
 		var hero: Dictionary = GameData.combatants()["heroes"][moment["unisce"]]
 		toast.show_message("%s si unisce alla squadra (livello %d)!" % [hero["name"], int(hero.get("livello_iniziale", 1))])
 	_tell_pending_story()
+
+
+## Rimette gli abitanti (qualcuno può essere appena arrivato grazie a una missione).
+func _refresh_npcs() -> void:
+	var rows: Array = GameData.village()["layout"]
+	for id in GameState.present_villagers():
+		if npcs.values().has(id):
+			continue
+		for y in rows.size():
+			var x := String(rows[y]).find(GameData.villagers()[id]["lettera"])
+			if x >= 0:
+				var c := Vector2i(x, y)
+				if c in trail.cells:
+					trail.place(level, cell, followers.size(), blocked.merged({c: true}))
+					for i in followers.size():
+						followers[i].position = _center(trail.cells[i])
+				blocked[c] = true
+				npcs[c] = id
+	village_layer.npcs = npcs
 
 
 ## Rifà la fila dei compagni (dopo un cambio di squadra o un nuovo arrivo).

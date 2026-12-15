@@ -4,7 +4,8 @@ extends SceneTree
 ## rugiada comprata prima di partire. I dungeon si affrontano in ordine e si ritenta finché non si
 ## completano (al massimo 8 volte); chi si unisce alla squadra entra come nel gioco.
 ##   godot --headless --path . --script res://tools/balance_sim.gd -- 200
-## L'argomento è il numero di campagne simulate. Stampa, per ogni dungeon, i tentativi medi,
+## L'argomento è il numero di campagne simulate; dopo si può aggiungere salta=grotta,... per
+## lasciare fuori i dungeon facoltativi e vedere la campagna principale da sola. Stampa, per ogni dungeon, i tentativi medi,
 ## quante volte cade ogni guardiano al primo incontro e il livello medio della squadra alla fine.
 
 const MAX_TRIES := 8
@@ -143,12 +144,24 @@ func prepare(gs: Node) -> void:
 func _initialize() -> void:
 	var gs := root.get_node("GameState")
 	var runs := int(OS.get_cmdline_user_args()[0]) if OS.get_cmdline_user_args().size() > 0 else 200
+	var skip: Array = []
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("salta="):
+			skip = arg.substr(6).split(",")
 	var stats := {}
 	var guardians := {}
 	for r in runs:
 		rng.seed = r
 		gs.new_game()
 		for id in GameData.dungeon_ids():
+			if id in skip:
+				continue
+			# Un dungeon chiuso da una missione: si fa come se il giocatore l'avesse già consegnata
+			var gate := String(GameData.dungeons()[id].get("richiede_missione", ""))
+			if gate != "" and not Missions.delivered(gs.missions, gate):
+				Missions.accept(gs.missions, gate)
+				gs.mission_found(gate)
+				gs.deliver_mission(gate)
 			if not stats.has(id):
 				stats[id] = {"tentativi": 0, "completati": 0, "livello": 0.0}
 			var tries := 0

@@ -1,5 +1,5 @@
 {
-	"_nota": "Oggetti dello zaino. bersaglio come nelle azioni. effetti come nelle azioni, più danno (fisso). fuori_battaglia = si può usare anche sulla mappa. icona = colonna in art/items/items.png. prezzo = costo in ghiande alla Bottega (assente = non in vendita). fuga = riporta al villaggio tenendo tutto. valuta = non va nello zaino: si raccoglie come ghiande.",
+	"_nota": "Oggetti dello zaino. bersaglio come nelle azioni. effetti come nelle azioni, più danno (fisso). fuori_battaglia = si può usare anche sulla mappa. icona = colonna in art/items/items.png. prezzo = costo in ghiande alla Bottega (assente = non in vendita). fuga = riporta al villaggio tenendo tutto. valuta = non va nello zaino: si raccoglie come ghiande. missione = oggetto di una missione: non si usa, si consegna al Nodo del Micelio. richiede_missione = in vendita solo dopo aver consegnato quella missione.",
 	"rugiada": {
 		"name": "Goccia di rugiada",
 		"desc": "Recupera 15 PV a un alleato.",
@@ -61,5 +61,38 @@
 		"bersaglio": "sé",
 		"valuta": 5,
 		"icona": 5
+	},
+	"pane_di_ghianda": {
+		"name": "Pane di ghianda",
+		"desc": "Il pane di Prataiolo: recupera 30 PV a un alleato.",
+		"bersaglio": "alleato",
+		"effetti": {
+			"cura": 30
+		},
+		"fuori_battaglia": true,
+		"icona": 6,
+		"prezzo": 30,
+		"richiede_missione": "cugino_smarrito"
+	},
+	"lanterna_perduta": {
+		"name": "Lanterna perduta",
+		"desc": "La lanterna di lucciola di Mazza di tamburo. È spenta.",
+		"bersaglio": "sé",
+		"icona": 7,
+		"missione": true
+	},
+	"ampolla_di_torba": {
+		"name": "Ampolla di torba",
+		"desc": "Acqua scura della torbiera, per gli esperimenti di Prataiolo.",
+		"bersaglio": "sé",
+		"icona": 8,
+		"missione": true
+	},
+	"seme_della_quercia": {
+		"name": "Seme della Quercia",
+		"desc": "L'ultima ghianda della Vecchia Quercia. È tiepida, come se respirasse.",
+		"bersaglio": "sé",
+		"icona": 9,
+		"missione": true
 	}
 }

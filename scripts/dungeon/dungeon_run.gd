@@ -80,6 +80,8 @@ func new_floor() -> void:
 	for c in acorns.items:
 		if not loot.items.has(c):
 			loot.items[c] = "ghiande"
+	level.dark = dungeon.get("buio", false)
+	_place_mission_targets()
 	var guardian_info := Progression.guardian(dungeon, GameState.floor_number)
 	if not guardian_info.is_empty():
 		foes.place_guardian(guardian_info)
@@ -90,6 +92,9 @@ func new_floor() -> void:
 	_look_around()
 	floor_label.text = "%s · P%d" % [dungeon["name"], GameState.floor_number]
 	floor_changed.emit(GameState.floor_number)
+	var reached := GameState.mission_floor(GameState.dungeon_id, GameState.floor_number)
+	if not reached.is_empty():
+		toast.show_message("   ".join(reached))
 	if not guardian_info.is_empty():
 		toast.show_message(String(guardian_info.get("annuncio", "")))
 
@@ -140,7 +145,14 @@ func try_step(dir: Vector2i) -> bool:
 		f.set_walking(false)
 	_look_around()
 	var found := loot.pick_up(cell)
-	if found != "":
+	if found.begins_with("missione:"):
+		var m := Missions.by_id(found.substr(9))
+		GameState.mission_found(m["id"])
+		if m["tipo"] == "soccorri":
+			toast.show_message("Hai trovato %s! Missione compiuta: torna al Nodo del Micelio." % GameData.villagers()[m["abitante"]]["name"])
+		else:
+			toast.show_message("Hai trovato: %s! Missione compiuta." % GameData.items()[m["oggetto"]]["name"])
+	elif found != "":
 		var item: Dictionary = GameData.items()[found]
 		if item.has("valuta"):
 			GameState.ghiande += int(item["valuta"])
@@ -194,6 +206,9 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	if outcome == "win":
 		var messages := GameState.reward(int(result[1]), state.total_ghiande())
 		messages.push_front("+%d ghiande" % state.total_ghiande())
+		for c in state.combatants:
+			if c.side == Combatant.Side.ENEMIES:
+				messages.append_array(GameState.mission_defeat(c.id))
 		if touched.is_guardian():
 			var loot_given: Dictionary = touched.guardian.get("bottino", {})
 			for item_id in loot_given:
@@ -249,6 +264,25 @@ static func walk_followers(list: Array[PlayerAvatar], before: Array[Vector2i], a
 			if absi(look.x) + absi(look.y) == 1:
 				list[i].face(look)
 		tween.tween_property(list[i], "position", to_pos.call(after[i]), STEP_TIME)
+
+
+## Oggetti da recuperare e abitanti da soccorrere delle missioni attive: al centro della stanza
+## più lontana dall'ingresso che non abbia già qualcosa.
+func _place_mission_targets() -> void:
+	var targets := Missions.floor_targets(GameState.missions, GameState.dungeon_id, GameState.floor_number)
+	if targets.is_empty():
+		return
+	var distances := level.walk_distances(level.start)
+	var rooms := level.rooms.duplicate()
+	rooms.sort_custom(func(a: Rect2i, b: Rect2i) -> bool:
+		return int(distances.get(a.get_center(), 0)) > int(distances.get(b.get_center(), 0)))
+	for m in targets:
+		for room in rooms:
+			var c: Vector2i = (room as Rect2i).get_center()
+			if level.get_tile(c) == DungeonFloor.FLOOR and not loot.items.has(c) and foes.at(c) == null:
+				loot.items[c] = "missione:" + String(m["id"])
+				rooms.erase(room)
+				break
 
 
 func _look_around() -> void:

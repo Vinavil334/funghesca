@@ -8,6 +8,8 @@ Grafica segnaposto ma originale, da sostituire con quella disegnata a mano.
 """
 from pathlib import Path
 import math
+
+from mushroom_sprites import SPECIES
 import random
 
 from PIL import Image
@@ -156,6 +158,12 @@ CEPPO_FLOOR = {"muschio_scuro": "corteccia", "muschio_profondo": "humus", "musch
 CEPPO_WALL = {"humus": "inchiostro", "prugna_notte": "prugna_notte", "corteccia": "humus", "nocciola": "corteccia", "corteccia_chiara": "nocciola"}
 TORBA_FLOOR = {"muschio_scuro": "muschio_profondo", "muschio_profondo": "stagno_notte", "muschio": "muschio_scuro", "felce": "stagno",
                "humus": "muschio_profondo", "corteccia": "muschio_scuro", "rosa_canina": "lilla_grigio"}
+GROTTA_FLOOR = {"muschio_scuro": "prugna", "muschio_profondo": "inchiostro", "muschio": "prugna_chiara", "felce": "lucciola",
+                "humus": "inchiostro", "corteccia": "prugna_chiara", "rosa_canina": "lucciola", "avena": "lilla_grigio"}
+GROTTA_WALL = {"humus": "inchiostro", "corteccia": "prugna", "nocciola": "prugna_chiara", "corteccia_chiara": "topina"}
+RADICI_FLOOR = {"muschio_scuro": "humus", "muschio_profondo": "prugna_notte", "muschio": "corteccia", "felce": "ruggine",
+                "rosa_canina": "lilla_grigio"}
+RADICI_WALL = {"humus": "prugna_notte", "corteccia": "ruggine", "nocciola": "amanita_scura", "corteccia_chiara": "corteccia"}
 TORBA_WALL = {"humus": "muschio_profondo", "corteccia": "muschio_scuro", "nocciola": "felce", "corteccia_chiara": "germoglio"}
 
 
@@ -661,6 +669,126 @@ def gray_heart_pixels(frame):
     return p
 
 
+def firefly_pixels(frame):
+    """Lucciola selvatica: corpo scuro, coda che si accende e si spegne, ali trasparenti."""
+    p = {}
+    for x in range(5, 18):
+        for y in range(10, 15):
+            if ((x - 11) / 6.5) ** 2 + ((y - 12) / 2.6) ** 2 <= 1:
+                p[(x, y)] = "inchiostro" if x < 13 else "prugna"
+    glow = "lucciola" if frame == 0 else "miele"
+    for x in range(15, 21):
+        for y in range(10, 15):
+            if ((x - 17.5) / 3.2) ** 2 + ((y - 12) / 2.6) ** 2 <= 1:
+                p[(x, y)] = glow
+    p[(17, 11)] = "panna"
+    for (x, y) in ((4, 11), (3, 10), (2, 9), (4, 12)):
+        p[(x, y)] = "inchiostro"
+    p[(5, 11)] = "corallo"
+    for (x, y) in ((9, 9), (10, 8), (11, 7), (12, 7), (13, 8), (10, 9), (11, 8), (12, 8)):
+        p[(x, y - frame)] = "lilla_grigio"
+    for x in (8, 11, 14):
+        p[(x, 15)] = "inchiostro"; p[(x - 1, 16)] = "inchiostro"
+    return p
+
+
+def moth_pixels(frame, body="corteccia", wing="nocciola", spot="biglietto", big=False):
+    """Falena: ali larghe e pelose con due occhi disegnati, antenne a piuma."""
+    p = {}
+    span = 10 if not big else 11
+    up = frame
+    for y in range(4, 20):
+        for x in range(1, 23):
+            dx = abs(x - 11.5)
+            top = 6 + dx * 0.25 - up * (dx / span) * 2
+            bottom = 18 - dx * 0.45
+            if dx <= span and top <= y <= bottom and not (dx < 2):
+                p[(x, y)] = wing if (x + y) % 4 else body
+    for (cx, cy) in ((6, 11 - up), (17, 11 - up)):  # occhi sulle ali
+        for (dx, dy) in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            p[(cx + dx, cy + dy)] = spot
+        p[(cx, cy)] = "prugna_notte"
+    for y in range(6, 19):  # corpo
+        p[(11, y)] = body; p[(12, y)] = "humus"
+    for (x, y) in ((10, 5), (9, 4), (8, 3), (13, 5), (14, 4), (15, 3)):
+        p[(x, y)] = "corteccia_chiara"
+    p[(11, 7)] = "lucciola"; p[(12, 7)] = "lucciola"
+    if big:
+        for x in range(9, 15):
+            p[(x, 2)] = "lucciola"  # corona di luce della regina
+        p[(11, 1)] = "panna"; p[(12, 1)] = "panna"
+    return p
+
+
+def newt_pixels(frame):
+    """Tritone di grotta: rosa pallido quasi trasparente, coda lunga che ondeggia, branchie rosse."""
+    p = {}
+    for x in range(3, 22):
+        wave = int(round(math.sin(x / 3.0 + frame * math.pi) * 1.2)) if x > 12 else 0
+        thick = 3 if x < 13 else max(1, 3 - (x - 13) // 3)
+        for y in range(14 - thick // 2 + wave, 14 + thick - thick // 2 + wave + 1):
+            p[(x, y)] = "rosa_pallido" if y < 15 + wave else "corallo"
+    for y in range(11, 16):
+        for x in range(2, 8):
+            if (x - 5) ** 2 / 9 + (y - 13.5) ** 2 / 6 <= 1:
+                p[(x, y)] = "rosa_pallido"
+    for (x, y) in ((6, 10), (7, 10), (7, 11), (8, 11)):
+        p[(x, y)] = "rosa_canina"  # branchie
+    p[(3, 12)] = "prugna_notte"
+    for (x, y) in ((5, 17), (4, 18), (10, 17), (11, 18)):
+        p[(x, y)] = "corallo"
+    return p
+
+
+def mole_pixels(frame, fur="humus", light="corteccia", nose="rosa_pallido", old=False):
+    """Talpa: corpo tondo di pelliccia scura, mani a pala rosa, naso a stella."""
+    p = {}
+    for y in range(24):
+        for x in range(24):
+            d = ((x - 13) / 9.5) ** 2 + ((y - 14 - frame * 0.5) / 7) ** 2
+            if d <= 1:
+                p[(x, y)] = light if (y < 11 and x < 13) else fur
+    for (x, y) in ((2, 13), (3, 12), (3, 14), (2, 12), (2, 14)):
+        p[(x, y)] = nose
+    p[(6, 11)] = "prugna_notte"
+    for (x, y) in ((5, 18), (6, 18), (7, 18), (5, 19), (6, 19), (4, 19)):  # mano a pala
+        p[(x, y + frame)] = nose
+    for (x, y) in ((15, 21), (16, 21), (19, 20), (20, 20)):
+        p[(x, y)] = nose
+    if old:
+        for (x, y) in ((9, 7), (13, 6), (16, 8), (19, 11), (12, 10)):
+            p[(x, y)] = "lilla_grigio"
+        for x in range(4, 9):
+            p[(x, 10)] = "panna"  # baffi bianchi
+    return p
+
+
+def root_pixels(frame, main="topina", dark="prugna", tip="lilla_grigio", mother=False):
+    """Radice grigia: un viluppo di radici malate che si torcono, con un occhio di muffa."""
+    p = {}
+    strands = 3 if not mother else 5
+    for k in range(strands):
+        phase = k * 1.7 + frame * 0.6
+        for y in range(3 if mother else 6, 21):
+            x = int(11.5 + math.sin(y / 3.0 + phase) * (3 + k) + (k - strands // 2) * 2)
+            for w in range(2 if not mother else 3):
+                if 0 <= x + w < 24:
+                    p[(x + w, y)] = main if w == 0 else dark
+    for x in range(3, 21):
+        p[(x, 21)] = dark
+        if x % 3 == 0:
+            p[(x, 20)] = main
+    eye_y = 10 if not mother else 8
+    for (x, y) in ((10, eye_y), (11, eye_y), (12, eye_y), (10, eye_y + 1), (11, eye_y + 1), (12, eye_y + 1)):
+        p[(x, y)] = tip
+    p[(11, eye_y)] = "corallo"
+    if mother:
+        p[(14, eye_y)] = tip; p[(15, eye_y)] = "corallo"
+        for (x, y) in ((11, 15), (12, 15), (11, 16), (12, 16)):
+            p[(x, y)] = "lucciola"  # il seme stretto tra le radici
+    return p
+
+
 # ---------------------------------------------------------------- oggetti (icone 24x24, disegno al centro)
 
 def drop_pixels(main, light, dark):
@@ -779,6 +907,59 @@ def deco_tiles():
     return tiles
 
 
+def bread_pixels():
+    """Pane di ghianda: pagnotta tonda con il taglio a croce."""
+    p = {}
+    for y in range(7, 19):
+        for x in range(3, 21):
+            d = ((x - 12) / 8.5) ** 2 + ((y - 13) / 5.5) ** 2
+            if d <= 1:
+                p[(x, y)] = "nocciola" if y > 14 else ("miele_scuro" if d > 0.5 else "miele")
+    for (x, y) in ((10, 10), (11, 11), (12, 12), (13, 11), (14, 10), (12, 10), (12, 11)):
+        p[(x, y)] = "biglietto"
+    return p
+
+
+def lantern_pixels():
+    """Lanterna di lucciola: gabbietta di legno con una luce dentro."""
+    p = {}
+    for y in range(6, 20):
+        for x in range(7, 17):
+            edge = x in (7, 16) or y in (6, 19)
+            p[(x, y)] = "corteccia" if edge else ("lucciola" if 9 <= x <= 14 and 9 <= y <= 16 else "miele")
+    for x in range(9, 15):
+        p[(x, 4)] = "corteccia"
+    p[(9, 5)] = "corteccia"; p[(14, 5)] = "corteccia"
+    p[(11, 12)] = "panna"; p[(12, 12)] = "panna"
+    return p
+
+
+def vial_pixels():
+    """Ampolla: vetro tondo con acqua scura di torba e un tappo di sughero."""
+    p = {}
+    for y in range(9, 21):
+        for x in range(5, 19):
+            d = ((x - 12) / 6.5) ** 2 + ((y - 15) / 5.5) ** 2
+            if d <= 1:
+                p[(x, y)] = "stagno_notte" if y > 13 else "rugiada"
+    for y in range(4, 10):
+        for x in range(10, 14):
+            p[(x, y)] = "rugiada" if y > 5 else "nocciola"
+    p[(8, 13)] = "panna"; p[(9, 12)] = "panna"
+    return p
+
+
+def oak_seed_pixels():
+    """Seme della Quercia: grossa ghianda dorata che brilla."""
+    p = acorn_pixels()
+    for k in list(p):
+        if p[k] in ("nocciola", "corteccia"):
+            p[k] = "miele" if p[k] == "nocciola" else "miele_scuro"
+    for (x, y) in ((4, 4), (19, 5), (3, 18), (20, 17), (12, 2)):
+        p[(x, y)] = "lucciola"
+    return p
+
+
 def acorn_pixels(ox=0, oy=0):
     p = {}
     for y in range(11, 19):
@@ -840,6 +1021,75 @@ def stump_house():
     return add_outline(img)
 
 
+def mycelium_node():
+    """Nodo del Micelio: ceppetto con un fascio di fili luminosi che scendono nel terreno. 48x48."""
+    W = 48
+    img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    p = {}
+    for y in range(30, 44):  # radici e fili nel terreno
+        for k in range(6):
+            x = int(24 + math.sin(y / 3.0 + k) * (4 + k * 3))
+            if 0 <= x < W:
+                p[(x, y)] = "lichene" if (y + k) % 3 else "germoglio"
+    for y in range(12, 34):  # ceppo
+        for x in range(14, 34):
+            if ((x - 24) / 10) ** 2 + ((y - 12) / 4) ** 2 >= 1 or y > 12:
+                c = "corteccia"
+                if x < 17:
+                    c = "nocciola"
+                elif x > 30:
+                    c = "humus"
+                p[(x, y)] = c
+    for y in range(9, 16):  # anelli del taglio, in cima
+        for x in range(14, 34):
+            d = ((x - 24) / 10) ** 2 + ((y - 12) / 3.5) ** 2
+            if d <= 1:
+                p[(x, y)] = "corteccia_chiara" if int(d * 4) % 2 else "biglietto"
+    for (x, y) in ((24, 12), (23, 12), (25, 12)):
+        p[(x, y)] = "lichene"
+    for k in range(5):  # filamenti che salgono e brillano
+        x0 = 17 + k * 4
+        for y in range(2 + (k % 2) * 3, 10):
+            p[(x0 + (y % 2), y)] = "lichene"
+        p[(x0, 1 + (k % 2) * 3)] = "lucciola"
+    for (x, y), c in p.items():
+        if 0 <= x < W and 0 <= y < W:
+            img.putpixel((x, y), C[c])
+    return add_outline(img)
+
+
+def mushroom_house(cap="rosa_canina", shade="amanita_scura", dots="panna"):
+    """Casetta-fungo: tetto a cappello con pois, muro di gambo con porta e finestra tonda. 48x48."""
+    W = 48
+    img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    p = {}
+    for y in range(20, 46):  # muro
+        for x in range(12, 36):
+            p[(x, y)] = "avena" if x < 31 else "corteccia_chiara"
+    for y in range(32, 46):  # porta
+        for x in range(20, 28):
+            if ((x - 23.5) / 4) ** 2 + ((y - 35) / 4) ** 2 <= 1 or y >= 35:
+                p[(x, y)] = "corteccia" if x < 26 else "humus"
+    p[(25, 39)] = "miele"
+    for y in range(24, 30):  # finestra tonda
+        for x in range(28, 34):
+            if (x - 30.5) ** 2 + (y - 26.5) ** 2 <= 7:
+                p[(x, y)] = "lucciola"
+    for y in range(2, 22):  # tetto a cappello
+        for x in range(0, 48):
+            d = ((x - 24) / 23.5) ** 2 + ((y - 21) / 19) ** 2
+            if d <= 1 and y <= 21:
+                p[(x, y)] = shade if (y >= 19 or (d > 0.7 and x > 24)) else cap
+    for (x, y) in ((12, 10), (22, 6), (32, 9), (18, 15), (37, 15), (8, 17), (27, 13)):
+        for (dx, dy) in ((0, 0), (1, 0), (0, 1), (1, 1), (2, 0), (2, 1)):
+            if (x + dx, y + dy) in p and p[(x + dx, y + dy)] == cap:
+                p[(x + dx, y + dy)] = dots
+    for (x, y), c in p.items():
+        if 0 <= x < W and 0 <= y < W:
+            img.putpixel((x, y), C[c])
+    return add_outline(img)
+
+
 def burrow_entrance():
     """Ingresso del dungeon: buca tra le radici. 48x48."""
     W = 48
@@ -877,7 +1127,8 @@ def main():
     tiles = [floor_tile(1), floor_tile(2), floor_tile(3), floor_tile(4, mushroom=True),
              wall_top(5), wall_face(6), stairs_tile(),
              bush_top(7), bush_face(8), meadow_tile(9), meadow_tile(10), meadow_tile(11)]
-    for floor_map, wall_map in ((CEPPO_FLOOR, CEPPO_WALL), (TORBA_FLOOR, TORBA_WALL)):  # colonne 12-17 e 18-23
+    for floor_map, wall_map in ((CEPPO_FLOOR, CEPPO_WALL), (TORBA_FLOOR, TORBA_WALL),  # colonne 12-17 e 18-23
+                                (GROTTA_FLOOR, GROTTA_WALL), (RADICI_FLOOR, RADICI_WALL)):  # 24-29 e 30-35
         tiles += [recolor(floor_tile(i), floor_map) for i in (21, 22, 23)]
         tiles += [recolor(floor_tile(24, mushroom=True), floor_map), recolor(wall_top(25), wall_map), recolor(wall_face(26), wall_map)]
     atlas = Image.new("RGBA", (T * len(tiles), T), (0, 0, 0, 0))
@@ -886,23 +1137,13 @@ def main():
     out = ROOT / "art/dungeon"; out.mkdir(parents=True, exist_ok=True)
     atlas.save(out / "tiles.png")
 
-    sheet = Image.new("RGBA", (T * 3, T * 4), (0, 0, 0, 0))
-    for row, direction in enumerate(("down", "up", "left", "right")):
-        for frame in range(3):
-            sheet.paste(sprite(direction, frame), (frame * T, row * T))
+    # personaggi: ogni fungo ha la sua forma (tools/mushroom_sprites.py)
     out = ROOT / "art/characters"; out.mkdir(parents=True, exist_ok=True)
-    sheet.save(out / "funghetto.png")
-
-    sheet = Image.new("RGBA", (T * 3, T * 4), (0, 0, 0, 0))
-    for row, direction in enumerate(("down", "up", "left", "right")):
-        for frame in range(3):
-            sheet.paste(sprite(direction, frame, PORCINO), (frame * T, row * T))
-    sheet.save(out / "porcino.png")
-    for name, look in (("chiodino", CHIODINO), ("esca", ESCA), ("morchella", MORCHELLA)):
+    for name, species in SPECIES.items():
         sheet = Image.new("RGBA", (T * 3, T * 4), (0, 0, 0, 0))
         for row, direction in enumerate(("down", "up", "left", "right")):
             for frame in range(3):
-                sheet.paste(sprite(direction, frame, look), (frame * T, row * T))
+                sheet.paste(outlined(species(direction, frame)), (frame * T, row * T))
         sheet.save(out / f"{name}.png")
 
     for name, fn in (("lumachino", snail_pixels), ("coleottero", beetle_pixels), ("ragnetto", spider_pixels),
@@ -913,13 +1154,18 @@ def main():
                      ("tarlo_antico", lambda f: larva_pixels(f, "corteccia_chiara", "topina", "corteccia", spots="prugna_chiara")),
                      ("rana", frog_pixels), ("zanzara", mosquito_pixels), ("sanguisuga", leech_pixels),
                      ("rospo_grigio", lambda f: frog_pixels(f, "topina", "prugna_chiara", "lilla_grigio", warts="prugna", eye="corallo")),
-                     ("grigiore", gray_heart_pixels)):
+                     ("grigiore", gray_heart_pixels), ("lucciola_selvatica", firefly_pixels), ("falena", moth_pixels),
+                     ("falena_regina", lambda f: moth_pixels(f, "prugna", "lilla_grigio", "lucciola", big=True)),
+                     ("tritone", newt_pixels), ("talpa", mole_pixels),
+                     ("talpa_anziana", lambda f: mole_pixels(f, "prugna", "prugna_chiara", "rosa_pallido", old=True)),
+                     ("radice_grigia", root_pixels), ("radice_madre", lambda f: root_pixels(f, "lilla_grigio", "prugna_chiara", "panna", mother=True))):
         sheet = Image.new("RGBA", (T * 2, T), (0, 0, 0, 0))
         for frame in range(2):
             sheet.paste(outlined(fn(frame)), (frame * T, 0))
         sheet.save(out / f"{name}.png")
     icons = [drop_pixels("rugiada", "panna", "stagno"), drop_pixels("miele", "lucciola", "miele_scuro"),
-             seed_pixels(), moss_pixels(), return_seed_pixels(), acorn_pixels()]
+             seed_pixels(), moss_pixels(), return_seed_pixels(), acorn_pixels(),
+             bread_pixels(), lantern_pixels(), vial_pixels(), oak_seed_pixels()]
     sheet = Image.new("RGBA", (T * len(icons), T), (0, 0, 0, 0))
     for i, p in enumerate(icons):
         sheet.paste(outlined(p), (i * T, 0))
@@ -935,6 +1181,8 @@ def main():
     out = ROOT / "art/village"; out.mkdir(parents=True, exist_ok=True)
     stump_house().save(out / "bottega.png")
     burrow_entrance().save(out / "ingresso.png")
+    mycelium_node().save(out / "nodo.png")
+    mushroom_house().save(out / "casa.png")
     print("ok")
 
 

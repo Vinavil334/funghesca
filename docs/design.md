@@ -34,27 +34,58 @@ Il villaggio sorge attorno a un anello delle fate in una radura. Niente combatti
 | Anello delle fate | Ridistribuire Nutrienti e nodi del Micelio, cambiare la squadra |
 | Bottega | Comprare e vendere consumabili e semi, con le ghiande |
 | Dispensa | Deposito: ciò che sta qui non si perde mai |
-| Bacheca delle richieste | Missioni nei dungeon (salvare qualcuno, recuperare un oggetto, raggiungere un piano) con ricompense |
+| Nodo del Micelio | Le missioni: chi ha bisogno d'aiuto lascia un messaggio nella rete (salvare qualcuno, recuperare un oggetto, raggiungere un piano, sconfiggere nemici) |
 | Maestro del Micelio | Sblocca i nodi dell'albero del Micelio con le Spore rare |
 | Serra | Coltiva i Simbionti (muschi, licheni, insetti) da equipaggiare |
 
 Valute: **ghiande** per comprare, **Spore rare** per le abilità. Le Spore normali restano la risorsa di gruppo in combattimento.
 
-**Implementato (prototipo).** La Radura dell'Anello (`data/village.json`): si cammina con Porcino al seguito. La Bottega vende gli oggetti per ghiande (prezzi in `data/items.json`, si parte con 30 ghiande). All'Anello delle fate si spendono i Nutrienti di ogni eroe (Invio) e si possono riprendere (R). La tana di partenza porta alla Lettiera di foglie. Dispensa, bacheca, Micelio e Serra non ci sono ancora.
+**Implementato (prototipo).** La Radura dell'Anello (`data/village.json`, 36×21 caselle): si cammina con la squadra al seguito. La Bottega vende gli oggetti per ghiande (prezzi in `data/items.json`; un oggetto con `richiede_missione` compare solo dopo quella missione, come il Pane di ghianda). All'Anello delle fate si spendono i Nutrienti, si scelgono le abilità e la squadra. La tana di partenza porta ai dungeon aperti. Il Nodo del Micelio tiene le missioni. Case-fungo e abitanti danno vita alla radura. Dispensa, albero del Micelio e Serra non ci sono ancora.
+
+**Abitanti** (`data/abitanti.json`). Ognuno ha un posto nella mappa (una lettera in `village.json`) e battute legate ai progressi: si usa l'ultima la cui condizione è vera (`sempre`, `completato:<dungeon>`, `missione:<id>`). Si parla camminandoci addosso. Dall'inizio: Zia Vescia (bottega), Gallinaccio (custode del Nodo), Mazza di tamburo (guardia della tana). Arrivano con le missioni: Prataiolo e Chiodinetto.
+
+### Missioni del Micelio
+
+Al **Nodo del Micelio** (il ceppetto luminoso a nord-est) arrivano le richieste del bosco, in `data/missioni.json`. Se ne tengono al massimo 3 in corso; quando l'obiettivo è raggiunto si torna al Nodo a consegnarla per il premio.
+
+| Tipo | Obiettivo | Sul piano |
+| --- | --- | --- |
+| sconfiggi | N nemici di una specie, in qualsiasi dungeon | conta in battaglia |
+| recupera | un oggetto su un piano preciso | l'oggetto brilla al centro di una stanza lontana dall'ingresso |
+| soccorri | un abitante smarrito su un piano preciso | l'abitante con un "!" sopra: ci si cammina addosso |
+| raggiungi | arrivare a un piano | si compie arrivando |
+
+Le missioni compaiono quando i loro requisiti sono soddisfatti (dungeon completati, altre missioni consegnate). Premio: ghiande e oggetti. Alcune **sbloccano** qualcosa: un abitante che si trasferisce al villaggio, un dungeon (la Lanterna perduta apre la Grotta delle lucciole) o un momento della storia (`missione:<id>` in `storia.json`).
+
+| Missione | Chi la chiede | Tipo | Requisiti | Sblocca |
+| --- | --- | --- | --- | --- |
+| Le prime spore | Gallinaccio | 3 Muffine | | |
+| Il nipote smarrito | Zia Vescia | Prataiolo, Lettiera piano 3 | | Prataiolo e il Pane di ghianda in bottega |
+| Formiche in fila | Gallinaccio | 5 Formiche | Lettiera | |
+| La lanterna perduta | Mazza di tamburo | Ceppo piano 4 | Lettiera | Grotta delle lucciole |
+| Ali di polvere | Gallinaccio | 4 Falene | Lanterna | |
+| Acqua di torba | Prataiolo | Torbiera piano 3 | Ceppo | |
+| Un fratellino nel grappolo | Chiodino | Chiodinetto, Torbiera piano 5 | Ceppo | Chiodinetto |
+| Fino in fondo alla grotta | Mazza di tamburo | Grotta piano 5 | Lanterna | |
+| Il seme antico | Nonna Morchella | Radici piano 8 | Torbiera | l'epilogo |
 
 ## I dungeon
 
-Quelli nel gioco (la storia che li lega è in `docs/storia.md`), uno sblocca il successivo:
+Quelli nel gioco (la storia che li lega è in `docs/storia.md`). La strada principale va dalla Lettiera alla Torbiera, poi le Radici dopo il finale; la Grotta è facoltativa e si apre con una missione:
 
 | Dungeon | Piani | Livelli nemici | Nemici | Mini-boss | Boss |
 | --- | --- | --- | --- | --- | --- |
 | Lettiera di foglie | 5 | 1-3 | Lumachino, Coleottero, Ragnetto, Lombrico, Muffina grigia | Cervo volante (piano 3) | Madre Muffa (piano 5, con una Muffina) |
 | Ceppo cavo | 6 | 5-7 | Formica soldato, Tarlo, Ragnetto, Millepiedi, Coleottero | Capitana Formica (piano 3) | Tarlo Antico (piano 6, con due Tarli) |
+| Grotta delle lucciole (facoltativa, dopo la Lanterna perduta) | 5 | 8-10 | Lucciola selvatica, Falena, Ragnetto, Millepiedi, Tritone di grotta | | Falena Regina (piano 5, con due Falene) |
 | Torbiera nebbiosa | 7 | 9-12 | Rana di torba, Zanzara, Muffina grigia, Sanguisuga, Lombrico | Rospo Grigio (piano 4) | Il Grigiore (piano 7, con due Muffine) |
+| Radici profonde (dopo il finale) | 8 | 15-18 | Talpa, Radice grigia, Millepiedi, Tarlo, Sanguisuga, Muffina grigia | Talpa Anziana (piano 4) | Radice Madre (piano 8, con due Radici grigie) |
+
+La **Grotta** è buia (`"buio": true`): anche nelle stanze si vede solo a due caselle, come nei corridoi. Le lucciole abbagliano (ritardano il turno), le falene spargono polvere che rallenta, il tritone si rigenera. Nelle **Radici** le talpe scavano e tornano più forti, le radici grigie stringono e avvelenano.
 
 Ogni dungeon ha il suo aspetto (colonne dell'atlante dei tile e colore di sfondo in `aspetto`). Le muffe temono il fuoco (×1,5), le rane e le sanguisughe gli resistono.
 
-Idee per dopo il finale: Radici profonde (piani grandi, muffe che si propagano), Grotta bioluminescente (buio: si vede solo vicino alle lucciole), Cima del faggio.
+Idee per dopo: Cima del faggio (verso l'alto, nemici volanti), muffe che si propagano sul piano, lucciole da portare con sé per illuminare la Grotta.
 
 Regole delle spedizioni:
 
@@ -126,7 +157,7 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 | Ifa | Velocità, frequenza dei turni |
 
 - Ogni livello: crescita fissa per specie (`crescita` in `data/combatants.json`, anche decimale) + 3 punti Nutrienti liberi. Esperienza per salire: 10 + livello × 8 + livello². Un punto vale +3 Vigore, +2 Linfa o +1 nelle altre (logica in `scripts/battle/progression.gd`).
-- **Bilanciamento (simulato con `tools/balance_sim.gd`, 200 campagne con scelte semi casuali, ritentando finché un dungeon non è completato).** Tentativi medi: Lettiera 1,9, Ceppo 1,3, Torbiera 1,6. Livello medio della squadra a fine dungeon: 7, 11, 17. Al primo incontro cadono: Cervo volante 69%, Madre Muffa 53%, Capitana Formica 94%, Tarlo Antico 81%, Rospo Grigio 92%, Grigiore 46%. Un giocatore vero sceglie meglio, quindi questi numeri sono un tetto di difficoltà.
+- **Bilanciamento (simulato con `tools/balance_sim.gd`, 200 campagne con scelte semi casuali, ritentando finché un dungeon non è completato).** Tentativi medi: Lettiera 1,9, Ceppo 1,3, Torbiera 1,6. Livello medio della squadra a fine dungeon: 7, 11, 17. Al primo incontro cadono: Cervo volante 69%, Madre Muffa 53%, Capitana Formica 94%, Tarlo Antico 81%, Rospo Grigio 92%, Grigiore 46%. Un giocatore vero sceglie meglio, quindi questi numeri sono un tetto di difficoltà. Campagna principale senza la Grotta (`-- 200 salta=grotta`): le Radici si finiscono in 1,6 tentativi, livello medio 23; Talpa Anziana 95%, Radice Madre 50%. Con la Grotta (dopo il Ceppo): 1,6 tentativi, livello 15 alla fine, Falena Regina 47% al primo incontro; poi la Torbiera diventa facile (Grigiore quasi sempre battuto), il prezzo di un dungeon facoltativo che dà esperienza.
 - Albero del Micelio per personaggio, sbloccato con Spore rare.
 - 2-3 slot di Simbionti al posto dell'equipaggiamento.
 - Ridistribuzione libera all'Anello delle fate.

@@ -7,16 +7,21 @@ const TILE := FloorView.TILE
 const BOTTEGA := preload("res://art/village/bottega.png")
 const INGRESSO := preload("res://art/village/ingresso.png")
 const DECOS := preload("res://art/dungeon/decorations.png")
-const MORCHELLA := preload("res://art/characters/morchella.png")
+const NODO := preload("res://art/village/nodo.png")
+const CASA := preload("res://art/village/casa.png")
 
 var buildings := {}
 var places := {}
+## casella -> "morchella" o id di un abitante
+var npcs := {}
+var _textures := {}
 var _time := 0.0
 
 
-func setup(building_cells: Dictionary, place_cells: Dictionary) -> void:
+func setup(building_cells: Dictionary, place_cells: Dictionary, npc_cells: Dictionary = {}) -> void:
 	buildings = building_cells
 	places = place_cells
+	npcs = npc_cells
 	queue_redraw()
 
 
@@ -52,12 +57,28 @@ func _draw() -> void:
 		var top_left := Vector2(buildings["ingresso"] * TILE)
 		draw_texture(INGRESSO, top_left)
 		_sign(font, top_left + Vector2(24, -2), "Spedizioni")
-	if buildings.has("morchella"):
-		var c := Vector2(buildings["morchella"] * TILE) + Vector2(TILE, TILE) / 2.0
-		draw_rect(Rect2(c + Vector2(-9, 9), Vector2(18, 2)), shadow)
-		var bob := roundf(sin(_time * 2.0) * 0.6)  # sta ferma, ma respira
-		draw_texture_rect_region(MORCHELLA, Rect2(c + Vector2(-12, -14 + bob), Vector2(TILE, TILE)), Rect2(0, 0, TILE, TILE))
-		_sign(font, c + Vector2(0, -16), "Nonna Morchella")
+	for top_left_cell in buildings.get("case", []):
+		var top_left := Vector2(top_left_cell * TILE)
+		draw_rect(Rect2(top_left + Vector2(4, 42), Vector2(40, 5)), shadow)
+		draw_texture(CASA, top_left)
+	if buildings.has("nodo"):
+		var top_left := Vector2(buildings["nodo"] * TILE)
+		var pulse := Palette.LICHENE
+		pulse.a = 0.15 + 0.12 * sin(_time * 2.5)
+		draw_circle(top_left + Vector2(24, 30), 26.0, pulse)
+		draw_texture(NODO, top_left)
+		_sign(font, top_left + Vector2(24, -2), "Nodo del Micelio")
+	for c in npcs:
+		var id: String = npcs[c]
+		var path := "res://art/characters/morchella.png" if id == "morchella" else String(GameData.villagers()[id]["sprite"])
+		if not _textures.has(path):
+			_textures[path] = load(path)
+		var center := Vector2(c * TILE) + Vector2(TILE, TILE) / 2.0
+		draw_rect(Rect2(center + Vector2(-9, 9), Vector2(18, 2)), shadow)
+		var bob := roundf(sin(_time * 2.0 + c.x) * 0.6)  # stanno fermi, ma respirano
+		draw_texture_rect_region(_textures[path], Rect2(center + Vector2(-12, -14 + bob), Vector2(TILE, TILE)), Rect2(0, 0, TILE, TILE))
+		if id == "morchella":
+			_sign(font, center + Vector2(0, -16), "Nonna Morchella")
 	# lucciole sopra la radura
 	for i in 10:
 		var p := Vector2(80 + (i * 137) % 480, 70 + (i * 71) % 220) + Vector2(sin(_time * 0.8 + i) * 10, cos(_time * 0.6 + i * 2) * 6)

@@ -10,3 +10,4 @@ steam_appid.txt
 # Sistema
 .DS_Store
 Thumbs.db
+__pycache__/

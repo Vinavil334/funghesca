@@ -16,6 +16,8 @@ var explored: PackedByteArray
 var rooms: Array[Rect2i] = []
 var start := Vector2i.ZERO
 var stairs := Vector2i.ZERO
+## Piano buio (Grotta delle lucciole): anche nelle stanze si vede solo vicino a sé.
+var dark := false
 
 
 func _init(w: int, h: int) -> void:
@@ -100,7 +102,7 @@ func room_at(cell: Vector2i) -> Rect2i:
 ## oppure, in corridoio, un raggio di `corridor_radius` caselle.
 func visible_cells(cell: Vector2i, corridor_radius: int = 2) -> Array[Vector2i]:
 	var area := room_at(cell)
-	if area.has_area():
+	if area.has_area() and not dark:
 		area = area.grow(1)
 	else:
 		area = Rect2i(cell - Vector2i(corridor_radius, corridor_radius), Vector2i.ONE * (corridor_radius * 2 + 1))
