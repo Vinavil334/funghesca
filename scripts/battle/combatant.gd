@@ -21,6 +21,8 @@ var xp: int = 0
 var wait: float = 0.0
 ## Riparo attivo: dimezza il prossimo danno ricevuto.
 var guarding := false
+## Stati attivi: nome -> {"turni": int, ...}. Nomi: "veleno" (danno), "difesa" (valore), "lento".
+var statuses: Dictionary = {}
 
 
 static func from_data(entry_id: String, data: Dictionary, entry_side: int) -> Combatant:
@@ -44,6 +46,23 @@ static func from_data(entry_id: String, data: Dictionary, entry_side: int) -> Co
 
 func is_alive() -> bool:
 	return hp > 0
+
+
+## Cappello con i bonus degli stati.
+func defense() -> int:
+	return cappello + int(statuses.get("difesa", {}).get("valore", 0))
+
+
+func heal(amount: int) -> int:
+	var before := hp
+	hp = mini(max_hp, hp + amount)
+	return hp - before
+
+
+func restore_linfa(amount: int) -> int:
+	var before := linfa
+	linfa = mini(max_linfa, linfa + amount)
+	return linfa - before
 
 
 ## Tick che un'azione di costo `cost` aggiunge prima del prossimo turno.

@@ -1,10 +1,12 @@
-[gd_scene load_steps=6 format=3 uid="uid://c4fqdrun0001"]
+[gd_scene load_steps=8 format=3 uid="uid://c4fqdrun0001"]
 
 [ext_resource type="Script" path="res://scripts/dungeon/dungeon_run.gd" id="1_run"]
 [ext_resource type="Script" path="res://scripts/dungeon/floor_view.gd" id="2_floor"]
 [ext_resource type="Script" path="res://scripts/dungeon/player_avatar.gd" id="3_player"]
 [ext_resource type="Script" path="res://scripts/dungeon/minimap.gd" id="4_minimap"]
 [ext_resource type="Script" path="res://scripts/dungeon/enemy_layer.gd" id="5_enemies"]
+[ext_resource type="Script" path="res://scripts/ui/toast.gd" id="6_toast"]
+[ext_resource type="Script" path="res://scripts/ui/inventory_panel.gd" id="7_inventory"]
 
 [node name="DungeonRun" type="Node2D"]
 script = ExtResource("1_run")
@@ -43,6 +45,22 @@ offset_bottom = 30.0
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 16
 text = "P1"
+
+[node name="Toast" type="Label" parent="Hud"]
+offset_left = 120.0
+offset_top = 320.0
+offset_right = 520.0
+offset_bottom = 344.0
+script = ExtResource("6_toast")
+
+[node name="InventoryPanel" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("7_inventory")
 
 [node name="BattleLayer" type="CanvasLayer" parent="."]
 layer = 10

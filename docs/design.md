@@ -72,7 +72,13 @@ Come funziona nel prototipo:
 
 - **Nemici sulla mappa.** 5 per piano, mai nella stanza di partenza. A ogni tuo passo si muovono di una casella: chi ti vede ti insegue, gli altri vagano. Se uno ti arriva accanto, o lo urti, parte la battaglia. I nemici entro 3 caselle si uniscono (massimo 3).
 - **Linea di iniziativa.** Ogni combattente ha un'attesa; agisce chi arriva prima a zero. Dopo l'azione l'attesa riparte da `costo × 10 / Ifa`: con Ifa doppia si agisce circa il doppio delle volte. In alto si vedono i prossimi 8 turni.
-- **Azioni.** Attacca (costo 100), Colpo pesante (costo 170, danno ×1,8, 3 linfa), Riparo (costo 60, dimezza il prossimo colpo). Danno = Forza × potenza × (0,85–1,15) − Cappello/2, minimo 1.
+- **Comandi.** Attacca, Abilità, Oggetti, Riparo. Danno = Forza × potenza × (0,85–1,15) − Cappello/2, minimo 1. Tutti i numeri stanno in `data/actions.json` e `data/items.json`.
+- **Spore.** Risorsa della squadra, massimo 5: ogni Attacca (e Colpo pesante) ne dà una, le abilità più forti le spendono.
+- **Abilità di Amanita.** Colpo pesante (3 linfa, danno ×1,8, turno dopo più lontano), Spore velenose (4 linfa, veleno: 3 danni per 3 turni), Pioggia di spore (3 spore, colpisce tutti i nemici).
+- **Abilità di Porcino.** Radici (3 linfa, il nemico perde 90 tick: il suo turno slitta), Cappello largo (4 linfa, Cappello +3 a tutta la squadra per 3 turni), Micelio curativo (2 spore, cura 12 PV a un alleato).
+- **Nemici.** Il Lumachino usa Bava (rallenta), il Coleottero Carica (colpo forte e lento).
+- **Stati.** Veleno (danno a inizio turno), Difesa+ (Cappello in più), Lento (turno spinto indietro), Riparo (dimezza il prossimo colpo). Sono mostrati con un'etichetta sotto ogni combattente.
+- **Oggetti.** Goccia di rugiada (+15 PV), Linfa dolce (+5 linfa), Seme scoppiettante (12 danni, solo in battaglia), Muschio morbido (toglie il veleno, +5 PV). Usarne uno costa un turno corto (80). Si trovano sui piani, 3 per piano, e si raccolgono passandoci sopra. Lo zaino si apre anche sulla mappa con I o Tab per curarsi tra uno scontro e l'altro.
 - **Squadra.** Amanita e Porcino (in `data/combatants.json`). Punti vita e linfa restano tra una battaglia e l'altra; chi cade si rialza con 1 PV dopo una vittoria.
 - **Sconfitta.** Per ora fa ripartire la spedizione dal piano 1; quando ci sarà il villaggio si tornerà lì.
 

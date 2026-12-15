@@ -1,7 +1,10 @@
 class_name BattleScreen
 extends Control
-## Schermata di battaglia: linea dei turni in alto, squadra a sinistra, nemici a destra,
-## menu delle azioni in basso. La logica sta tutta in BattleState; qui si disegna e si legge l'input.
+## Schermata di battaglia. La logica sta tutta in BattleState: qui si mettono in scena gli eventi
+## che restituisce e si legge l'input.
+##
+## In alto la linea dei turni e le Spore della squadra; al centro il sottobosco con la squadra a
+## sinistra e i nemici a destra; in basso comandi, elenco di abilità o oggetti e descrizione.
 ## Comandi: su/giù per scegliere, Invio o Spazio per confermare, Esc per tornare indietro,
 ## sinistra/destra per cambiare bersaglio.
 
@@ -10,10 +13,14 @@ signal _choice_made(move: Dictionary)
 
 const SPRITE := 24
 const SCALE := 3
-const TIMELINE_SLOTS := 8
-const HERO_X := [150, 235]
-const ENEMY_X := [420, 505, 590]
-const GROUND_Y := 236
+const TIMELINE_SLOTS := 9
+const HERO_X := [150, 245]
+const ENEMY_X := [415, 500, 585]
+const GROUND_Y := 226
+const PANEL_Y := 282
+const ROOT_COMMANDS := ["Attacca", "Abilità", "Oggetti", "Riparo"]
+const ITEMS_TEX := preload("res://art/items/items.png")
+const STATUS_LABELS := {"veleno": "Veleno", "difesa": "Difesa+", "lento": "Lento"}
 
 ## Se vero gli eroi scelgono da soli (per le registrazioni di prova).
 var autoplay := false
@@ -22,15 +29,28 @@ var state: BattleState
 var textures := {}
 var positions := {}
 var lunge := {}
+var hop := {}
 var blink := {}
+var hp_shown := {}
+var fade := {}
 var floating: Array[Dictionary] = []
+var particles: Array[Dictionary] = []
+var fireflies: Array[Dictionary] = []
 var log_lines: Array[String] = []
-var mode := "wait" # wait, menu, target, end
+var mode := "wait" # wait, root, skills, items, target, end
 var current: Combatant
-var menu_index := 0
+var root_index := 0
+var list_index := 0
 var target_index := 0
+var targets: Array[Combatant] = []
+var pending := {}
 var banner := ""
+var action_banner := ""
+var action_banner_t := 0.0
+var shake := 0.0
+var intro := 1.0
 var _time := 0.0
+var _fx_rng := RandomNumberGenerator.new() # solo per gli effetti grafici, non tocca la logica
 
 
 func setup(battle: BattleState) -> void:
@@ -47,7 +67,13 @@ func setup(battle: BattleState) -> void:
 			positions[c] = Vector2(ENEMY_X[ei], GROUND_Y)
 			ei += 1
 		lunge[c] = 0.0
+		hop[c] = 0.0
 		blink[c] = 0.0
+		hp_shown[c] = float(c.hp)
+		fade[c] = 1.0 if c.is_alive() else 0.35
+	_fx_rng.seed = 12345
+	for i in 14:
+		fireflies.append({"pos": Vector2(_fx_rng.randf_range(0, 640), _fx_rng.randf_range(60, 230)), "phase": _fx_rng.randf() * TAU})
 
 
 func _ready() -> void:
@@ -58,26 +84,43 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
+	intro = maxf(0.0, intro - delta * 2.2)
+	shake = maxf(0.0, shake - delta * 18.0)
+	action_banner_t = maxf(0.0, action_banner_t - delta)
 	for c in blink:
 		blink[c] = maxf(0.0, blink[c] - delta)
+		hp_shown[c] = move_toward(hp_shown[c], float(c.hp), delta * 30.0)
+		if not c.is_alive() and c.side == Combatant.Side.ENEMIES:
+			fade[c] = maxf(0.0, fade[c] - delta * 1.5)
 	for f in floating:
 		f["t"] += delta
-	floating = floating.filter(func(f: Dictionary) -> bool: return f["t"] < 0.9)
+	floating = floating.filter(func(f: Dictionary) -> bool: return f["t"] < 1.0)
+	for p in particles:
+		p["life"] -= delta
+		p["vel"] += Vector2(0, p.get("gravity", 120.0)) * delta
+		p["pos"] += p["vel"] * delta
+	particles = particles.filter(func(p: Dictionary) -> bool: return p["life"] > 0.0)
+	for f in fireflies:
+		f["pos"] += Vector2(sin(_time * 0.7 + f["phase"]) * 8.0, cos(_time * 0.5 + f["phase"]) * 5.0) * delta
 	queue_redraw()
 
 
 # ------------------------------------------------------------------ flusso
 
 func _run() -> void:
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.7).timeout
 	while state.outcome() == "":
 		current = state.next_actor()
+		await _show_events(state.start_turn(current))
+		if not current.is_alive() or state.outcome() != "":
+			continue
 		var move: Dictionary
 		if current.side == Combatant.Side.HEROES:
 			move = await _hero_choice()
 		else:
-			await get_tree().create_timer(0.45).timeout
-			move = state.choose_enemy_move(current)
+			await get_tree().create_timer(0.4).timeout
+			var m := state.choose_enemy_move(current)
+			move = {"kind": "action", "id": m["action"], "target": m["target"]}
 		await _play(move)
 	current = null
 	mode = "end"
@@ -85,43 +128,132 @@ func _run() -> void:
 	banner = "Vittoria!" if outcome == "win" else "La squadra si ritira..."
 	if outcome == "win":
 		_say("Avete guadagnato %d punti esperienza." % state.total_xp())
-	await get_tree().create_timer(1.6).timeout
+		_burst(Vector2(320, 150), [Palette.LUCCIOLA, Palette.MIELE, Palette.PANNA], 40, 160.0)
+	await get_tree().create_timer(1.8).timeout
 	finished.emit(outcome, state.total_xp() if outcome == "win" else 0)
 
 
 func _hero_choice() -> Dictionary:
 	if autoplay:
-		await get_tree().create_timer(0.5).timeout
-		var heavy := state.can_use(current, "colpo_pesante") and current.id == "amanita"
-		return {"action": "colpo_pesante" if heavy else "attacca", "target": state.alive(Combatant.Side.ENEMIES)[0]}
-	menu_index = 0
-	mode = "menu"
+		await get_tree().create_timer(0.55).timeout
+		return _auto_move(current)
+	root_index = 0
+	pending = {}
+	mode = "root"
 	var move: Dictionary = await _choice_made
 	mode = "wait"
 	return move
 
 
+## Scelte automatiche degli eroi, solo per le registrazioni: mostrano un po' di tutto.
+func _auto_move(hero: Combatant) -> Dictionary:
+	var foes := state.alive(Combatant.Side.ENEMIES)
+	var allies := state.alive(Combatant.Side.HEROES)
+	var weakest := allies[0]
+	for a in allies:
+		if a.hp * weakest.max_hp < weakest.hp * a.max_hp:
+			weakest = a
+	if weakest.hp * 3 < weakest.max_hp and int(state.inventory.get("rugiada", 0)) > 0:
+		return {"kind": "item", "id": "rugiada", "target": weakest}
+	if hero.id == "amanita":
+		if state.can_use(hero, "pioggia_di_spore") and foes.size() > 1:
+			return {"kind": "action", "id": "pioggia_di_spore", "target": null}
+		for f in foes:
+			if not f.statuses.has("veleno") and state.can_use(hero, "spore_velenose"):
+				return {"kind": "action", "id": "spore_velenose", "target": f}
+	else:
+		if weakest.hp * 2 < weakest.max_hp and state.can_use(hero, "micelio_curativo"):
+			return {"kind": "action", "id": "micelio_curativo", "target": weakest}
+		if not hero.statuses.has("difesa") and state.can_use(hero, "cappello_largo"):
+			return {"kind": "action", "id": "cappello_largo", "target": null}
+		if state.can_use(hero, "radici"):
+			var fastest := foes[0]
+			for f in foes:
+				if f.ifa > fastest.ifa:
+					fastest = f
+			return {"kind": "action", "id": "radici", "target": fastest}
+	return {"kind": "action", "id": "attacca", "target": foes[0]}
+
+
 func _play(move: Dictionary) -> void:
 	var actor := current
-	var action: Dictionary = state.actions[move["action"]]
-	_say("%s: %s" % [actor.name, action["name"]])
+	var events: Array[Dictionary]
+	var offensive := false
+	if move["kind"] == "item":
+		var item: Dictionary = GameData.items()[move["id"]]
+		action_banner = item["name"]
+		offensive = item.has("danno")
+	else:
+		var action: Dictionary = state.actions[move["id"]]
+		action_banner = action["name"]
+		offensive = float(action.get("potenza", 0.0)) > 0.0
+	action_banner_t = 1.1
+	_say("%s: %s" % [actor.name, action_banner])
 	var dir := 1.0 if actor.side == Combatant.Side.HEROES else -1.0
 	var tween := create_tween()
-	tween.tween_method(func(v: float) -> void: lunge[actor] = v * dir, 0.0, 18.0, 0.12)
+	if offensive:
+		tween.tween_method(func(v: float) -> void: lunge[actor] = v * dir, 0.0, 22.0, 0.13)
+	else:
+		tween.tween_method(func(v: float) -> void: hop[actor] = v, 0.0, 10.0, 0.12)
 	await tween.finished
-	var result := state.perform(actor, move["action"], move["target"])
-	var target: Combatant = result["target"]
-	if result["damage"] > 0:
-		blink[target] = 0.35
-		floating.append({"text": str(result["damage"]), "pos": positions[target] + Vector2(0, -80), "t": 0.0})
-		if result["defeated"]:
-			_say("%s è fuori combattimento." % target.name)
-	elif action.get("riparo", false):
-		floating.append({"text": "Riparo", "pos": positions[target] + Vector2(0, -80), "t": 0.0})
+	if move["kind"] == "item":
+		events = state.use_item(actor, move["id"], move["target"])
+	else:
+		events = state.perform(actor, move["id"], move["target"])
+		if int(state.actions[move["id"]].get("spore", 0)) > 0 or move["id"] == "spore_velenose":
+			_spore_cloud(actor, events)
 	tween = create_tween()
-	tween.tween_method(func(v: float) -> void: lunge[actor] = v * dir, 18.0, 0.0, 0.15)
-	await tween.finished
-	await get_tree().create_timer(0.25).timeout
+	if offensive:
+		tween.tween_method(func(v: float) -> void: lunge[actor] = v * dir, 22.0, 0.0, 0.16)
+	else:
+		tween.tween_method(func(v: float) -> void: hop[actor] = v, 10.0, 0.0, 0.14)
+	await _show_events(events)
+	if tween.is_running():
+		await tween.finished
+	await get_tree().create_timer(0.3).timeout
+
+
+## Mette in scena gli eventi della logica: numeri, lampeggi, particelle, scuotimento.
+func _show_events(events: Array[Dictionary]) -> void:
+	for e in events:
+		if not e.has("target"):
+			continue
+		var t: Combatant = e["target"]
+		var head: Vector2 = positions[t] + Vector2(0, -84)
+		match e["type"]:
+			"damage":
+				blink[t] = 0.35
+				var poison: bool = e.get("source", "") == "veleno"
+				shake = 2.0 if poison else 5.0
+				var colors := [Palette.PANNA, Palette.CORALLO, Palette.ROSA_CANINA]
+				if poison:
+					colors = [Palette.PRUGNA_CHIARA, Palette.LILLA_GRIGIO, Palette.ROSA_PALLIDO]
+					_say("%s soffre per il veleno." % t.name)
+				_burst(positions[t] + Vector2(0, -36), colors, 14, 120.0)
+				_float(head, str(e["amount"]), Palette.LUCCIOLA, 20)
+			"heal":
+				_sparkle(t, [Palette.RUGIADA, Palette.GERMOGLIO, Palette.PANNA])
+				_float(head, "+%d" % int(e["amount"]), Palette.GERMOGLIO, 18)
+			"linfa":
+				_sparkle(t, [Palette.RUGIADA, Palette.STAGNO])
+				_float(head, "+%d linfa" % int(e["amount"]), Palette.RUGIADA, 14)
+			"status":
+				var color := Palette.ROSA_PALLIDO if e["status"] == "veleno" else Palette.MIELE
+				_float(head + Vector2(0, 18), STATUS_LABELS.get(e["status"], e["status"]), color, 13)
+				if e["status"] == "difesa":
+					_sparkle(t, [Palette.MIELE, Palette.LUCCIOLA])
+			"delay":
+				_roots(t)
+				_float(head + Vector2(0, 18), "Rallentato", Palette.NOCCIOLA, 13)
+			"guard":
+				_float(head, "Riparo", Palette.NOCCIOLA, 14)
+			"defeated":
+				_say("%s è fuori combattimento." % t.name)
+				_burst(positions[t] + Vector2(0, -30), [Palette.TOPINA, Palette.LILLA_GRIGIO, Palette.AVENA], 22, 90.0)
+			"expired":
+				if e["status"] == "veleno":
+					_float(head + Vector2(0, 18), "Veleno finito", Palette.TOPINA, 12)
+		await get_tree().create_timer(0.12).timeout
 
 
 func _say(line: String) -> void:
@@ -130,164 +262,405 @@ func _say(line: String) -> void:
 		log_lines.pop_front()
 
 
+# ------------------------------------------------------------------ effetti
+
+func _float(pos: Vector2, text: String, color: Color, size: int) -> void:
+	floating.append({"text": text, "pos": pos, "t": 0.0, "color": color, "size": size})
+
+
+func _burst(at: Vector2, colors: Array, count: int, speed: float) -> void:
+	for i in count:
+		var angle := _fx_rng.randf_range(-PI, 0.0)
+		particles.append({"pos": at, "vel": Vector2(cos(angle), sin(angle)) * _fx_rng.randf_range(speed * 0.4, speed),
+			"life": _fx_rng.randf_range(0.35, 0.75), "color": colors[i % colors.size()], "size": 2.0 + float(i % 2)})
+
+
+func _sparkle(t: Combatant, colors: Array) -> void:
+	for i in 16:
+		var p: Vector2 = positions[t] + Vector2(_fx_rng.randf_range(-26, 26), _fx_rng.randf_range(-20, 0))
+		particles.append({"pos": p, "vel": Vector2(0, _fx_rng.randf_range(-60, -25)), "gravity": 0.0,
+			"life": _fx_rng.randf_range(0.5, 0.9), "color": colors[i % colors.size()], "size": 2.0})
+
+
+func _roots(t: Combatant) -> void:
+	var colors := [Palette.CORTECCIA, Palette.NOCCIOLA, Palette.HUMUS]
+	for i in 18:
+		var p: Vector2 = positions[t] + Vector2(_fx_rng.randf_range(-24, 24), 2)
+		particles.append({"pos": p, "vel": Vector2(_fx_rng.randf_range(-10, 10), _fx_rng.randf_range(-80, -40)), "gravity": 90.0,
+			"life": 0.6, "color": colors[i % 3], "size": 3.0})
+
+
+func _spore_cloud(actor: Combatant, events: Array[Dictionary]) -> void:
+	var from: Vector2 = positions[actor] + Vector2(10, -50)
+	var colors := [Palette.ROSA_PALLIDO, Palette.LILLA_GRIGIO, Palette.CORALLO]
+	for e in events:
+		if e["type"] != "damage" and e["type"] != "heal":
+			continue
+		var to: Vector2 = positions[e["target"]] + Vector2(0, -40)
+		for i in 14:
+			var p := from + Vector2(_fx_rng.randf_range(-8, 8), _fx_rng.randf_range(-8, 8))
+			particles.append({"pos": p, "vel": (to - from) * _fx_rng.randf_range(1.6, 2.4) + Vector2(0, -40), "gravity": 60.0,
+				"life": 0.45, "color": colors[i % 3], "size": 2.0})
+
+
 # ------------------------------------------------------------------ input
 
 func _unhandled_input(event: InputEvent) -> void:
-	if mode == "menu":
-		var ids := current.action_ids
-		if event.is_action_pressed("ui_down"):
-			menu_index = (menu_index + 1) % ids.size()
-		elif event.is_action_pressed("ui_up"):
-			menu_index = (menu_index - 1 + ids.size()) % ids.size()
-		elif event.is_action_pressed("ui_accept"):
-			var action_id := ids[menu_index]
-			if not state.can_use(current, action_id):
-				_say("Non hai abbastanza linfa.")
-			elif state.actions[action_id].get("bersaglio") == "sé":
-				_choice_made.emit({"action": action_id, "target": current})
-			elif state.alive(Combatant.Side.ENEMIES).size() == 1:
-				_choice_made.emit({"action": action_id, "target": state.alive(Combatant.Side.ENEMIES)[0]})
+	if mode in ["wait", "end"]:
+		return
+	var up := event.is_action_pressed("ui_up")
+	var down := event.is_action_pressed("ui_down")
+	var accept := event.is_action_pressed("ui_accept")
+	var cancel := event.is_action_pressed("ui_cancel")
+	match mode:
+		"root":
+			if up or down:
+				root_index = (root_index + (1 if down else -1) + ROOT_COMMANDS.size()) % ROOT_COMMANDS.size()
+			elif accept:
+				_root_accept()
 			else:
-				target_index = 0
-				mode = "target"
-		else:
+				return
+		"skills", "items":
+			var n := _list_ids().size()
+			if (up or down) and n > 0:
+				list_index = (list_index + (1 if down else -1) + n) % n
+			elif accept and n > 0:
+				_list_accept()
+			elif cancel:
+				mode = "root"
+			else:
+				return
+		"target":
+			if event.is_action_pressed("ui_right") or down:
+				target_index = (target_index + 1) % targets.size()
+			elif event.is_action_pressed("ui_left") or up:
+				target_index = (target_index - 1 + targets.size()) % targets.size()
+			elif accept:
+				pending["target"] = targets[target_index]
+				_choice_made.emit(pending)
+			elif cancel:
+				mode = pending.get("back", "root")
+			else:
+				return
+	get_viewport().set_input_as_handled()
+
+
+func _root_accept() -> void:
+	match root_index:
+		0:
+			_choose_target({"kind": "action", "id": "attacca", "back": "root"}, "nemico")
+		1:
+			list_index = 0
+			pending = {"back": "skills"}
+			mode = "skills"
+		2:
+			if state.inventory.is_empty():
+				_say("Lo zaino è vuoto.")
+			else:
+				list_index = 0
+				pending = {"back": "items"}
+				mode = "items"
+		3:
+			_choice_made.emit({"kind": "action", "id": "riparo", "target": current})
+
+
+func _list_accept() -> void:
+	var id: String = _list_ids()[list_index]
+	if mode == "skills":
+		if not state.can_use(current, id):
+			_say("Non basta: servono più linfa o spore.")
 			return
-		get_viewport().set_input_as_handled()
-	elif mode == "target":
-		var foes := state.alive(Combatant.Side.ENEMIES)
-		if event.is_action_pressed("ui_right") or event.is_action_pressed("ui_down"):
-			target_index = (target_index + 1) % foes.size()
-		elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_up"):
-			target_index = (target_index - 1 + foes.size()) % foes.size()
-		elif event.is_action_pressed("ui_accept"):
-			_choice_made.emit({"action": current.action_ids[menu_index], "target": foes[target_index]})
-		elif event.is_action_pressed("ui_cancel"):
-			mode = "menu"
-		else:
-			return
-		get_viewport().set_input_as_handled()
+		_choose_target({"kind": "action", "id": id, "back": "skills"}, state.actions[id]["bersaglio"])
+	else:
+		_choose_target({"kind": "item", "id": id, "back": "items"}, GameData.items()[id]["bersaglio"])
+
+
+func _choose_target(move: Dictionary, target_kind: String) -> void:
+	pending = move
+	if target_kind in ["sé", "tutti_nemici", "tutti_alleati"]:
+		pending["target"] = current
+		_choice_made.emit(pending)
+		return
+	targets = state.valid_targets(current, target_kind)
+	if targets.size() == 1:
+		pending["target"] = targets[0]
+		_choice_made.emit(pending)
+		return
+	target_index = 0
+	mode = "target"
+
+
+## Abilità o oggetti, secondo il sottomenu aperto (anche mentre si sceglie il bersaglio).
+func _list_ids() -> Array:
+	if pending.get("back", "") == "items":
+		var ids := state.inventory.keys()
+		ids.sort()
+		return ids
+	return current.action_ids
 
 
 # ------------------------------------------------------------------ disegno
 
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
-	# fondo: sottobosco a bande, terreno ellittico
-	draw_rect(Rect2(0, 0, 640, 360), Palette.PRUGNA_NOTTE)
-	draw_rect(Rect2(0, 60, 640, 70), Palette.INCHIOSTRO)
-	draw_rect(Rect2(0, 130, 640, 60), Palette.MUSCHIO_PROFONDO)
-	draw_rect(Rect2(0, 190, 640, 90), Palette.MUSCHIO_SCURO)
-	for i in 40:
-		var x := (i * 53) % 640
-		var y := 196 + (i * 29) % 80
-		draw_rect(Rect2(x, y, 3, 1), Palette.MUSCHIO)
-	for i in 7: # tronchi sullo sfondo
-		var x := 20 + i * 96 + (i % 2) * 30
-		draw_rect(Rect2(x, 52, 18 + (i % 3) * 6, 140), Palette.HUMUS)
-		draw_rect(Rect2(x, 52, 2, 140), Palette.CORTECCIA)
+	var offset := Vector2.ZERO
+	if shake > 0.5:
+		offset = Vector2(_fx_rng.randf_range(-shake, shake), _fx_rng.randf_range(-shake, shake)).round()
+	draw_set_transform(offset)
+	_draw_background()
+	for c in state.combatants:
+		if fade[c] > 0.0:
+			_draw_combatant(c, font)
+	_draw_foreground()
+	for p in particles:
+		draw_rect(Rect2(p["pos"].round(), Vector2(p["size"], p["size"])), p["color"])
+	for f in floating:
+		var rise: float = f["t"] * 26.0
+		var pop: float = 1.0 + maxf(0.0, 0.25 - f["t"]) * 2.0
+		_text(font, f["pos"] - Vector2(60, rise), f["text"], int(f["size"] * pop), f["color"], HORIZONTAL_ALIGNMENT_CENTER, 120)
+	draw_set_transform(Vector2.ZERO)
 
 	_draw_timeline(font)
-
-	for c in state.combatants:
-		if not c.is_alive() and c.side == Combatant.Side.ENEMIES:
-			continue
-		_draw_combatant(c, font)
-
-	for f in floating:
-		var p: Vector2 = f["pos"] - Vector2(0, f["t"] * 30)
-		_draw_text_outlined(font, p, f["text"], 16, Palette.LUCCIOLA, HORIZONTAL_ALIGNMENT_CENTER, 60)
-
 	_draw_bottom_panel(font)
-
+	if action_banner_t > 0.0:
+		var w := font.get_string_size(action_banner, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 28
+		var r := Rect2(320 - w / 2, 56, w, 22)
+		draw_rect(r, Palette.INCHIOSTRO_PROFONDO)
+		draw_rect(r, Palette.MIELE, false, 2.0)
+		_text(font, Vector2(r.position.x, 72), action_banner, 14, Palette.AVENA, HORIZONTAL_ALIGNMENT_CENTER, w)
 	if banner != "":
-		draw_rect(Rect2(0, 140, 640, 44), Palette.INCHIOSTRO_PROFONDO)
-		_draw_text_outlined(font, Vector2(0, 170), banner, 24, Palette.MIELE, HORIZONTAL_ALIGNMENT_CENTER, 640)
+		draw_rect(Rect2(0, 128, 640, 46), Palette.INCHIOSTRO_PROFONDO)
+		draw_rect(Rect2(0, 128, 640, 2), Palette.MIELE)
+		draw_rect(Rect2(0, 172, 640, 2), Palette.MIELE)
+		_text(font, Vector2(0, 160), banner, 24, Palette.MIELE, HORIZONTAL_ALIGNMENT_CENTER, 640)
+	if intro > 0.0:
+		# tendine che si aprono all'inizio dello scontro
+		for i in 12:
+			var h := 30.0 * intro
+			draw_rect(Rect2(0, i * 30 + (30 - h) / 2, 640, h), Palette.INCHIOSTRO_PROFONDO)
+
+
+func _draw_background() -> void:
+	_band(0, 120, Palette.PRUGNA_NOTTE)
+	_dither(120, Palette.PRUGNA_NOTTE, Palette.INCHIOSTRO)
+	_band(124, 54, Palette.INCHIOSTRO)
+	_dither(178, Palette.INCHIOSTRO, Palette.MUSCHIO_PROFONDO)
+	_band(182, 20, Palette.MUSCHIO_PROFONDO)
+	# fasci di luce dall'alto
+	var shaft := Palette.MIELE
+	shaft.a = 0.06
+	for x in [90, 300, 470]:
+		draw_colored_polygon(PackedVector2Array([Vector2(x, 46), Vector2(x + 40, 46), Vector2(x + 110, 210), Vector2(x + 40, 210)]), shaft)
+	# tronchi lontani
+	for i in 8:
+		var x := 8 + i * 84 + (i % 3) * 12
+		var w := 16 + (i % 3) * 8
+		draw_rect(Rect2(x, 46, w, 160), Palette.INCHIOSTRO)
+		draw_rect(Rect2(x, 46, 2, 160), Palette.PRUGNA)
+	# grandi funghi in controluce sullo sfondo
+	for m in [[40.0, 150.0, 46.0], [560.0, 140.0, 58.0], [330.0, 168.0, 30.0]]:
+		var cx: float = m[0]
+		var top: float = m[1]
+		var r: float = m[2]
+		draw_rect(Rect2(cx - r * 0.18, top, r * 0.36, 206 - top), Palette.PRUGNA)
+		var pts := PackedVector2Array()
+		for k in 13:
+			var a := PI + PI * k / 12.0
+			pts.append(Vector2(cx + cos(a) * r, top + sin(a) * r * 0.55))
+		draw_colored_polygon(pts, Palette.PRUGNA)
+	# felci di mezzo
+	for i in 9:
+		_fern(Vector2(20 + i * 74, 206), 26 + (i % 3) * 8, Palette.MUSCHIO_PROFONDO, i % 2 == 0)
+	# terreno
+	_band(202, 80, Palette.MUSCHIO_SCURO)
+	draw_rect(Rect2(0, 202, 640, 2), Palette.MUSCHIO)
+	for i in 60:
+		var x := (i * 67) % 640
+		var y := 208 + (i * 37) % 70
+		draw_rect(Rect2(x, y, 2 + i % 3, 1), Palette.MUSCHIO if i % 4 else Palette.FELCE)
+		if i % 9 == 0:
+			draw_rect(Rect2(x + 5, y + 2, 3, 2), Palette.HUMUS)
+	# lucciole
+	for f in fireflies:
+		var glow := Palette.LUCCIOLA
+		glow.a = 0.18 + 0.12 * sin(_time * 3.0 + f["phase"])
+		draw_rect(Rect2(f["pos"].round() - Vector2(2, 2), Vector2(6, 6)), glow)
+		draw_rect(Rect2(f["pos"].round(), Vector2(2, 2)), Palette.LUCCIOLA)
+
+
+func _draw_foreground() -> void:
+	_fern(Vector2(-6, PANEL_Y + 4), 46, Palette.MUSCHIO_PROFONDO, true)
+	_fern(Vector2(646, PANEL_Y + 4), 52, Palette.MUSCHIO_PROFONDO, false)
+
+
+func _band(y: float, h: float, color: Color) -> void:
+	draw_rect(Rect2(0, y, 640, h), color)
+
+
+## Passaggio a scacchiera tra due colori della palette: niente sfumature fuori palette.
+func _dither(y: float, a: Color, b: Color) -> void:
+	for row in 4:
+		for x in range(0, 640, 2):
+			var use_b := (x / 2 + row) % 2 == 0 if row < 2 else (x / 2 + row) % 4 != 0
+			draw_rect(Rect2(x, y + row, 2, 1), b if use_b else a)
+
+
+func _fern(base: Vector2, size: float, color: Color, lean_right: bool) -> void:
+	var lean := 1.0 if lean_right else -1.0
+	for k in 5:
+		var angle := -PI / 2 + lean * (k - 2) * 0.32
+		var tip := base + Vector2(cos(angle), sin(angle)) * size * (1.0 - absf(k - 2) * 0.15)
+		var side := Vector2(-sin(angle), cos(angle)) * 4.0
+		draw_colored_polygon(PackedVector2Array([base - side, tip, base + side]), color)
 
 
 func _draw_timeline(font: Font) -> void:
 	draw_rect(Rect2(0, 0, 640, 46), Palette.INCHIOSTRO_PROFONDO)
-	_draw_text_outlined(font, Vector2(12, 28), "Turni", 14, Palette.AVENA)
-	# chi sta agendo ha attesa zero, quindi la previsione lo mette già al primo posto
+	draw_rect(Rect2(0, 46, 640, 2), Palette.PRUGNA)
+	_text(font, Vector2(10, 28), "Turni", 13, Palette.AVENA)
 	var order := state.preview_order(TIMELINE_SLOTS)
 	for i in order.size():
 		var c := order[i]
-		var r := Rect2(64 + i * 36, 7, 32, 32)
-		var fill := Palette.MUSCHIO_SCURO if c.side == Combatant.Side.HEROES else Palette.AMANITA_SCURA
-		draw_rect(r, fill)
+		var size := 34 if i == 0 else 30
+		var r := Rect2(54 + i * 34 + (0 if i == 0 else 4), 6 + (0 if i == 0 else 2), size, size)
+		draw_rect(r, Palette.MUSCHIO_SCURO if c.side == Combatant.Side.HEROES else Palette.AMANITA_SCURA)
 		draw_rect(r, Palette.MIELE if i == 0 else Palette.PRUGNA, false, 2.0)
-		_draw_frame(c, r.position + Vector2(4, 4), 1, 0)
-	_draw_text_outlined(font, Vector2(64 + TIMELINE_SLOTS * 36 + 8, 28), "← chi agisce ora", 12, Palette.TOPINA)
+		_draw_frame(c, r.position + (r.size - Vector2(24, 24)) / 2, 1, 0, Color.WHITE)
+	# Spore della squadra: quattro puntini per spora
+	_text(font, Vector2(408, 28), "Spore", 13, Palette.AVENA)
+	for i in BattleState.MAX_SPORE:
+		var p := Vector2(458 + i * 18, 16)
+		var col := Palette.ROSA_PALLIDO if i < state.spore else Palette.PRUGNA
+		for d in [Vector2(0, 0), Vector2(6, 0), Vector2(3, 5), Vector2(3, -5)]:
+			draw_rect(Rect2(p + d + Vector2(1, 6), Vector2(4, 4)), col)
 
 
 func _draw_combatant(c: Combatant, font: Font) -> void:
-	var base: Vector2 = positions[c] + Vector2(lunge[c], 0)
+	var base: Vector2 = positions[c] + Vector2(lunge[c], -hop[c])
 	var shadow := Palette.PRUGNA_NOTTE
-	shadow.a = 0.5
-	draw_rect(Rect2(base.x - 27, base.y - 3, 54, 6), shadow)
+	shadow.a = 0.5 * fade[c]
+	draw_rect(Rect2(positions[c].x - 26, positions[c].y - 3, 52, 6), shadow)
+	if c == current and mode != "end":
+		var glow := Palette.MIELE
+		glow.a = 0.25 + 0.1 * sin(_time * 5.0)
+		draw_rect(Rect2(positions[c].x - 32, positions[c].y - 5, 64, 10), glow)
 	var shown: bool = blink[c] <= 0.0 or int(blink[c] * 20) % 2 == 0
 	var size := SPRITE * SCALE
 	var top_left := base - Vector2(size / 2.0, size - 6)
 	if not c.is_alive():
-		var faded := Palette.TOPINA
-		faded.a = 0.5
+		var faded := Color.WHITE
+		faded.a = fade[c] * 0.6
+		top_left.y += (1.0 - fade[c]) * 12.0
 		_draw_frame(c, top_left, SCALE, 0, faded)
-	elif shown:
+		return
+	if shown:
 		var frame := int(_time * 2.0 + positions[c].x) % 2
-		_draw_frame(c, top_left, SCALE, frame)
-	if c == current and mode != "end":
-		var tip := base + Vector2(0, -size - 2)
-		draw_colored_polygon(PackedVector2Array([tip + Vector2(-6, -8), tip + Vector2(6, -8), tip]), Palette.MIELE)
-	if mode == "target" and c == state.alive(Combatant.Side.ENEMIES)[target_index]:
-		var tip := base + Vector2(0, -size - 2)
-		draw_colored_polygon(PackedVector2Array([tip + Vector2(-7, -10), tip + Vector2(7, -10), tip]), Palette.ROSA_CANINA)
+		_draw_frame(c, top_left, SCALE, frame, Color.WHITE)
+	if mode == "target" and c == targets[target_index]:
+		var tip := base + Vector2(0, -size - 4 + sin(_time * 8.0) * 2)
+		draw_colored_polygon(PackedVector2Array([tip + Vector2(-8, -11), tip + Vector2(8, -11), tip]), Palette.ROSA_CANINA)
+	# stati sotto i piedi, prima del nome
+	var tag_x: float = positions[c].x - 34
+	for name in c.statuses:
+		var label: String = STATUS_LABELS.get(name, name)
+		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x + 8
+		var bg: Color = {"veleno": Palette.PRUGNA_CHIARA, "difesa": Palette.MIELE_SCURO, "lento": Palette.STAGNO}.get(name, Palette.PRUGNA)
+		draw_rect(Rect2(tag_x, positions[c].y + 4, w, 12), bg)
+		_text(font, Vector2(tag_x + 4, positions[c].y + 14), label, 10, Palette.PANNA)
+		tag_x += w + 3
+	if c.guarding:
+		draw_rect(Rect2(tag_x, positions[c].y + 4, 40, 12), Palette.CORTECCIA)
+		_text(font, Vector2(tag_x + 4, positions[c].y + 14), "Riparo", 10, Palette.PANNA)
 	# nome e barre
-	var bx := base.x - 34
-	_draw_text_outlined(font, Vector2(bx, base.y + 16), c.name, 12, Palette.AVENA)
-	_draw_bar(Rect2(bx, base.y + 21, 68, 5), float(c.hp) / c.max_hp, Palette.GERMOGLIO if c.hp * 3 > c.max_hp else Palette.CORALLO)
-	_draw_text_outlined(font, Vector2(bx, base.y + 37), "PV %d/%d" % [c.hp, c.max_hp], 11, Palette.LILLA_GRIGIO)
+	var bx: float = positions[c].x - 34
+	_text(font, Vector2(bx, positions[c].y + 28), c.name, 12, Palette.AVENA)
+	var ratio := float(c.hp) / c.max_hp
+	var shown_ratio: float = hp_shown[c] / c.max_hp
+	_draw_bar(Rect2(bx, positions[c].y + 33, 68, 5), ratio, shown_ratio, Palette.GERMOGLIO if c.hp * 3 > c.max_hp else Palette.CORALLO)
+	_text(font, Vector2(bx, positions[c].y + 49), "PV %d/%d" % [c.hp, c.max_hp], 11, Palette.LILLA_GRIGIO)
 	if c.side == Combatant.Side.HEROES and c.max_linfa > 0:
-		_draw_bar(Rect2(bx, base.y + 41, 68, 3), float(c.linfa) / c.max_linfa, Palette.RUGIADA)
+		var lr := float(c.linfa) / c.max_linfa
+		_draw_bar(Rect2(bx, positions[c].y + 53, 68, 3), lr, lr, Palette.RUGIADA)
 
 
 func _draw_bottom_panel(font: Font) -> void:
-	var panel := Rect2(0, 290, 640, 70)
-	draw_rect(panel, Palette.INCHIOSTRO_PROFONDO)
-	draw_rect(Rect2(0, 290, 640, 2), Palette.PRUGNA)
-	if mode in ["menu", "target"]:
-		var ids := current.action_ids
+	draw_rect(Rect2(0, PANEL_Y, 640, 360 - PANEL_Y), Palette.INCHIOSTRO_PROFONDO)
+	draw_rect(Rect2(0, PANEL_Y, 640, 2), Palette.PRUGNA)
+	var in_menu := mode in ["root", "skills", "items", "target"]
+	if not in_menu:
+		for i in log_lines.size():
+			_text(font, Vector2(16, PANEL_Y + 22 + i * 18), log_lines[i], 13, Palette.AVENA if i == log_lines.size() - 1 else Palette.TOPINA)
+		return
+	# comandi principali
+	for i in ROOT_COMMANDS.size():
+		var y := PANEL_Y + 6 + i * 18
+		var active := mode == "root" and i == root_index
+		var chosen: bool = mode != "root" and ((pending.get("back", "") == "skills" and i == 1) or (pending.get("back", "") == "items" and i == 2) or (pending.get("id", "") == "attacca" and i == 0))
+		if active or chosen:
+			draw_rect(Rect2(8, y, 118, 17), Palette.PRUGNA if active else Palette.INCHIOSTRO)
+		_text(font, Vector2(16, y + 13), ("▶ " if active else "") + ROOT_COMMANDS[i], 13, Palette.AVENA)
+	draw_rect(Rect2(134, PANEL_Y + 8, 2, 64), Palette.PRUGNA)
+	# elenco di abilità o oggetti
+	var desc := ""
+	var back: String = pending.get("back", "")
+	if back in ["skills", "items"] and mode != "root":
+		var ids := _list_ids()
+		var showing_items := back == "items"
 		for i in ids.size():
-			var action: Dictionary = state.actions[ids[i]]
-			var color := Palette.AVENA if state.can_use(current, ids[i]) else Palette.PRUGNA_CHIARA
-			var label: String = action["name"]
-			if int(action.get("linfa", 0)) > 0:
-				label += "  (%d linfa)" % int(action["linfa"])
-			if i == menu_index:
-				draw_rect(Rect2(10, 297 + i * 20, 190, 18), Palette.PRUGNA)
-				label = "▶ " + label
-			_draw_text_outlined(font, Vector2(16, 311 + i * 20), label, 13, color)
-	for i in log_lines.size():
-		_draw_text_outlined(font, Vector2(230, 311 + i * 18), log_lines[i], 13, Palette.LILLA_GRIGIO if i < log_lines.size() - 1 else Palette.AVENA)
+			var id: String = ids[i]
+			var y := PANEL_Y + 6 + i * 18
+			var label: String
+			var cost := ""
+			var usable := true
+			if showing_items:
+				var item: Dictionary = GameData.items()[id]
+				label = item["name"]
+				cost = "×%d" % int(state.inventory[id])
+				draw_texture_rect_region(ITEMS_TEX, Rect2(146, y, 16, 16), Rect2(int(item["icona"]) * 24, 0, 24, 24))
+			else:
+				var action: Dictionary = state.actions[id]
+				label = action["name"]
+				usable = state.can_use(current, id)
+				if int(action.get("linfa", 0)) > 0:
+					cost = "%d linfa" % int(action["linfa"])
+				if int(action.get("spore", 0)) > 0:
+					cost = "%d spore" % int(action["spore"])
+			if i == list_index:
+				draw_rect(Rect2(142, y, 250, 17), Palette.PRUGNA if mode != "target" else Palette.INCHIOSTRO)
+				desc = GameData.items()[id]["desc"] if showing_items else state.actions[id]["desc"]
+			var x := 166 if showing_items else 148
+			_text(font, Vector2(x, y + 13), label, 13, Palette.AVENA if usable else Palette.PRUGNA_CHIARA)
+			_text(font, Vector2(330, y + 13), cost, 11, Palette.RUGIADA if usable else Palette.PRUGNA_CHIARA)
+	else:
+		var hints := ["Un colpo semplice. Fa guadagnare 1 spora alla squadra.", "Le abilità di %s." % current.name,
+			"Usa un oggetto dello zaino.", "Ti ripari: il prossimo colpo fa metà danno. Turno rapido."]
+		desc = hints[root_index]
+		_text(font, Vector2(148, PANEL_Y + 19), "Turno di %s" % current.name, 13, Palette.MIELE)
+	draw_rect(Rect2(400, PANEL_Y + 8, 2, 64), Palette.PRUGNA)
+	if mode == "target":
+		desc = "Scegli il bersaglio con le frecce, Invio per confermare, Esc per tornare."
+	draw_multiline_string(font, Vector2(412, PANEL_Y + 20), desc, HORIZONTAL_ALIGNMENT_LEFT, 220, 12, -1, Palette.LILLA_GRIGIO)
 
 
-func _draw_frame(c: Combatant, top_left: Vector2, scale: int, frame: int, tint: Color = Color.WHITE) -> void:
+func _draw_frame(c: Combatant, top_left: Vector2, scale: int, frame: int, tint: Color) -> void:
 	var tex: Texture2D = textures[c.sprite_path]
 	var region: Rect2
 	if c.side == Combatant.Side.HEROES:
 		region = Rect2(frame * SPRITE, 3 * SPRITE, SPRITE, SPRITE) # riga "destra": guardano i nemici
 	else:
 		region = Rect2(frame * SPRITE, 0, SPRITE, SPRITE)
-	draw_texture_rect_region(tex, Rect2(top_left, Vector2(SPRITE, SPRITE) * scale), region, tint)
+	draw_texture_rect_region(tex, Rect2(top_left.round(), Vector2(SPRITE, SPRITE) * scale), region, tint)
 
 
-func _draw_bar(r: Rect2, ratio: float, color: Color) -> void:
+## Barra con la parte appena persa che resta visibile per un attimo in corallo.
+func _draw_bar(r: Rect2, ratio: float, shown_ratio: float, color: Color) -> void:
 	draw_rect(r.grow(1), Palette.PRUGNA_NOTTE)
 	draw_rect(r, Palette.PRUGNA)
-	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(ratio, 0.0, 1.0), r.size.y)), color)
+	if shown_ratio > ratio:
+		draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(shown_ratio, 0.0, 1.0), r.size.y)), Palette.CORALLO)
+	draw_rect(Rect2(r.position, Vector2(r.size.x * clampf(minf(ratio, shown_ratio), 0.0, 1.0), r.size.y)), color)
 
 
-func _draw_text_outlined(font: Font, pos: Vector2, text: String, size: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
-	var p := pos
-	if align == HORIZONTAL_ALIGNMENT_CENTER and width > 0:
-		p.x -= width / 2.0 if pos.x > 0 else 0.0
-	draw_string_outline(font, p, text, align, width, size, 4, Palette.PRUGNA_NOTTE)
-	draw_string(font, p, text, align, width, size, color)
+func _text(font: Font, pos: Vector2, text: String, size: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
+	draw_string_outline(font, pos, text, align, width, size, 4, Palette.PRUGNA_NOTTE)
+	draw_string(font, pos, text, align, width, size, color)

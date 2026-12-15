@@ -10,6 +10,8 @@ var xp: int = 0
 ## Punti vita e linfa della squadra tra una battaglia e l'altra: id -> {hp, linfa}.
 ## Vuoto = squadra in piena forma.
 var party_status: Dictionary = {}
+## Zaino della squadra: id oggetto -> quantità.
+var inventory: Dictionary = {}
 ## Contatore delle battaglie, per dare a ognuna un seme diverso ma riproducibile.
 var battles_fought: int = 0
 
@@ -19,6 +21,7 @@ func start_expedition(seed_value: int = -1) -> void:
 	floor_number = 1
 	party_status.clear()
 	battles_fought = 0
+	inventory = GameData.combatants().get("starting_inventory", {}).duplicate()
 
 
 func floor_seed() -> int:
@@ -33,3 +36,26 @@ func next_battle_seed() -> int:
 
 func party_ids() -> Array:
 	return GameData.combatants()["party"]
+
+
+## La squadra come Combatant, con i PV e la linfa attuali.
+func build_party() -> Array[Combatant]:
+	var data := GameData.combatants()
+	var party: Array[Combatant] = []
+	for id in party_ids():
+		var c := Combatant.from_data(id, data["heroes"][id], Combatant.Side.HEROES)
+		if party_status.has(id):
+			c.hp = party_status[id]["hp"]
+			c.linfa = party_status[id]["linfa"]
+		party.append(c)
+	return party
+
+
+## Salva PV e linfa della squadra. Chi è a terra si rialza con 1 PV.
+func store_party(party: Array) -> void:
+	for c in party:
+		party_status[c.id] = {"hp": maxi(1, c.hp), "linfa": c.linfa}
+
+
+func add_item(item_id: String, amount: int = 1) -> void:
+	inventory[item_id] = int(inventory.get(item_id, 0)) + amount

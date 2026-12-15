@@ -26,6 +26,10 @@ static func actions() -> Dictionary:
 	return load_json("res://data/actions.json")
 
 
+static func items() -> Dictionary:
+	return load_json("res://data/items.json")
+
+
 static func enemy_ids() -> Array[String]:
 	var ids: Array[String] = []
 	for id in combatants()["enemies"]:

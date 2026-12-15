@@ -1,0 +1,7 @@
+{
+	"_nota": "Oggetti dello zaino. bersaglio come nelle azioni. effetti come nelle azioni, più danno (fisso). fuori_battaglia = si può usare anche sulla mappa. icona = colonna in art/items/items.png.",
+	"rugiada": {"name": "Goccia di rugiada", "desc": "Recupera 15 PV a un alleato.", "bersaglio": "alleato", "effetti": {"cura": 15}, "fuori_battaglia": true, "icona": 0},
+	"linfa_dolce": {"name": "Linfa dolce", "desc": "Recupera 5 linfa a un alleato.", "bersaglio": "alleato", "effetti": {"linfa_rec": 5}, "fuori_battaglia": true, "icona": 1},
+	"seme_scoppiettante": {"name": "Seme scoppiettante", "desc": "Esplode su un nemico: 12 danni.", "bersaglio": "nemico", "danno": 12, "fuori_battaglia": false, "icona": 2},
+	"muschio_morbido": {"name": "Muschio morbido", "desc": "Toglie il veleno e cura 5 PV.", "bersaglio": "alleato", "effetti": {"cura_veleno": true, "cura": 5}, "fuori_battaglia": true, "icona": 3}
+}

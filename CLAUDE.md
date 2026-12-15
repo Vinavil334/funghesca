@@ -22,8 +22,10 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`.
 - `scripts/dungeon/`: logica dei piani (`DungeonGenerator`, `DungeonFloor`) e scena della spedizione (`DungeonRun`, `FloorView`, `PlayerAvatar`, `Minimap`)
 - `scripts/battle/`: battaglia (`BattleState`, `Combatant` = logica; `BattleScreen` = grafica e input; `GameData` = lettura di `data/*.json`)
 - `scripts/dungeon/floor_enemies.gd`: nemici sulla mappa (logica), disegnati da `EnemyLayer`
-- `data/`: statistiche di eroi e nemici, azioni
-- `art/dungeon/`, `art/characters/`: grafica segnaposto generata da `tools/make_art.py`
+- `scripts/dungeon/floor_items.gd`: oggetti sul piano (logica)
+- `scripts/ui/`: interfaccia sulla mappa (`Toast`, `InventoryPanel`)
+- `data/`: statistiche di eroi e nemici (`combatants.json`), abilità (`actions.json`), oggetti (`items.json`). Una nuova abilità o un nuovo oggetto si aggiunge qui; gli effetti possibili sono elencati nel campo `_nota` e applicati in `BattleState._apply_effects`
+- `art/dungeon/`, `art/characters/`, `art/items/`: grafica segnaposto generata da `tools/make_art.py`
 - `tools/`: script di supporto (grafica, registrazione dell'anteprima)
 - `scenes/`: scene `.tscn`
 - `tests/`: test senza dipendenze, script che estende `SceneTree`

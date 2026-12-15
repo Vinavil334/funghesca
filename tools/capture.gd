@@ -51,7 +51,11 @@ func _run() -> void:
 			break
 	for i in 4:
 		await _capture()
-	# mappa grande alla fine
+	# zaino aperto, poi mappa grande
+	run.get_node("Hud/InventoryPanel").call("open")
+	for i in 30:
+		await _capture()
+	run.get_node("Hud/InventoryPanel").set("visible", false)
 	run.get_node("Hud/Minimap").set("big", true)
 	for i in 12:
 		await _capture()

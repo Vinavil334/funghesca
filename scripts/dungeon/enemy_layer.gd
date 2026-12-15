@@ -1,12 +1,15 @@
 class_name EnemyLayer
 extends Node2D
-## Disegna i nemici sulla mappa, solo quelli nelle caselle che il giocatore vede.
+## Disegna oggetti e nemici sulla mappa, solo nelle caselle che il giocatore vede (gli oggetti
+## anche nelle caselle già esplorate).
 ## Le posizioni scivolano verso la casella logica, così i passi sono morbidi.
 
 const TILE := FloorView.TILE
 const SPRITE := 24
 
 var foes: FloorEnemies
+var loot: FloorItems
+const ITEMS := preload("res://art/items/items.png")
 var floor_view: FloorView
 var _shown := {}
 var _textures := {}
@@ -34,6 +37,16 @@ func _draw() -> void:
 		return
 	var shadow := Palette.PRUGNA_NOTTE
 	shadow.a = 0.45
+	if loot != null:
+		var bob := roundf(sin(_time * 3.0))
+		for c in loot.items:
+			if not floor_view.level.is_explored(c):
+				continue
+			var item: Dictionary = GameData.items()[loot.items[c]]
+			var center := Vector2(c * TILE) + Vector2(TILE, TILE) / 2.0
+			draw_rect(Rect2(center + Vector2(-6, 6), Vector2(12, 2)), shadow)
+			# icona a metà grandezza: sul pavimento gli oggetti sono piccoli
+			draw_texture_rect_region(ITEMS, Rect2(center + Vector2(-8, -10 + bob), Vector2(16, 16)), Rect2(int(item["icona"]) * SPRITE, 0, SPRITE, SPRITE))
 	for e in foes.enemies:
 		if not floor_view.visible_now.has(e.cell):
 			continue

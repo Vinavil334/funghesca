@@ -17,6 +17,12 @@ func _initialize() -> void:
 	test_battle_is_deterministic()
 	test_guard_halves_damage()
 	test_enemies_spawn_away_from_start()
+	test_poison_ticks_and_expires()
+	test_spore_are_earned_and_spent()
+	test_area_skill_hits_every_enemy()
+	test_roots_push_enemy_turn_back()
+	test_items_are_consumed_and_heal()
+	test_items_spawn_and_are_picked_up()
 	test_enemies_chase_player_in_view()
 	print("OK" if failures == 0 else "FALLITI: %d" % failures)
 	quit(1 if failures > 0 else 0)
@@ -130,8 +136,10 @@ func _simulate(seed_value: int) -> Array:
 			move = {"action": "attacca", "target": state.alive(Combatant.Side.ENEMIES)[0]}
 		else:
 			move = state.choose_enemy_move(actor)
-		var r := state.perform(actor, move["action"], move["target"])
-		log.append("%s>%s:%d" % [actor.id, r["target"].id, r["damage"]])
+		var events := state.perform(actor, move["action"], move["target"])
+		for e in events:
+			if e["type"] == "damage":
+				log.append("%s>%s:%d" % [actor.id, e["target"].id, e["amount"]])
 	log.append(state.outcome())
 	return log
 
@@ -142,8 +150,8 @@ func test_guard_halves_damage() -> void:
 	var state := BattleState.new([a] as Array[Combatant], [b] as Array[Combatant], 3)
 	state.perform(b, "riparo", b)
 	check(b.guarding, "riparo attiva la difesa")
-	var r := state.perform(a, "attacca", b)
-	check(r["damage"] <= 3, "col riparo il danno si dimezza (%d)" % r["damage"])
+	var dmg := _damage_in(state.perform(a, "attacca", b))
+	check(dmg <= 3, "col riparo il danno si dimezza (%d)" % dmg)
 	check(not b.guarding, "il riparo vale per un solo colpo")
 
 
@@ -174,3 +182,91 @@ func test_enemies_chase_player_in_view() -> void:
 		if touching != null:
 			break
 	check(touching == enemy, "prima o poi il nemico ti raggiunge e parte la battaglia")
+
+
+func _damage_in(events: Array) -> int:
+	var total := 0
+	for e in events:
+		if e["type"] == "damage":
+			total += int(e["amount"])
+	return total
+
+
+func _pair(seed_value: int) -> BattleState:
+	return BattleState.from_ids(["amanita", "porcino"], ["lumachino", "coleottero"], seed_value)
+
+
+func test_poison_ticks_and_expires() -> void:
+	var state := _pair(4)
+	var amanita := state.combatants[0]
+	var snail := state.combatants[2]
+	state.perform(amanita, "spore_velenose", snail)
+	check(snail.statuses.has("veleno"), "Spore velenose avvelena")
+	var hp_before := snail.hp
+	var events := state.start_turn(snail)
+	check(snail.hp == hp_before - 3, "il veleno toglie 3 PV all'inizio del turno")
+	state.start_turn(snail)
+	state.start_turn(snail)
+	check(not snail.statuses.has("veleno"), "il veleno finisce dopo 3 turni")
+	check(events.size() >= 1 and events[0]["type"] == "damage", "il veleno produce un evento di danno")
+
+
+func test_spore_are_earned_and_spent() -> void:
+	var state := _pair(5)
+	var amanita := state.combatants[0]
+	var snail := state.combatants[2]
+	check(not state.can_use(amanita, "pioggia_di_spore"), "senza spore niente Pioggia di spore")
+	snail.hp = 999
+	snail.max_hp = 999
+	for i in 3:
+		state.perform(amanita, "attacca", snail)
+	check(state.spore == 3, "ogni attacco dà una spora (%d)" % state.spore)
+	check(state.can_use(amanita, "pioggia_di_spore"), "con 3 spore si può usare Pioggia di spore")
+	state.perform(amanita, "pioggia_di_spore", null)
+	check(state.spore == 0, "Pioggia di spore costa 3 spore")
+
+
+func test_area_skill_hits_every_enemy() -> void:
+	var state := _pair(6)
+	state.spore = 3
+	var events := state.perform(state.combatants[0], "pioggia_di_spore", null)
+	var hit := {}
+	for e in events:
+		if e["type"] == "damage":
+			hit[e["target"]] = true
+	check(hit.size() == 2, "Pioggia di spore colpisce entrambi i nemici")
+
+
+func test_roots_push_enemy_turn_back() -> void:
+	var state := _pair(7)
+	var porcino := state.combatants[1]
+	var beetle := state.combatants[3]
+	var before := beetle.wait
+	state.perform(porcino, "radici", beetle)
+	check(beetle.wait >= before + 90.0, "Radici aggiungono 90 tick all'attesa del nemico")
+
+
+func test_items_are_consumed_and_heal() -> void:
+	var state := _pair(8)
+	state.inventory = {"rugiada": 1}
+	var porcino := state.combatants[1]
+	porcino.hp = 10
+	state.use_item(state.combatants[0], "rugiada", porcino)
+	check(porcino.hp == 25, "la rugiada cura 15 PV (%d)" % porcino.hp)
+	check(not state.inventory.has("rugiada"), "l'ultimo oggetto usato sparisce dallo zaino")
+	state.inventory = {"seme_scoppiettante": 2}
+	var snail := state.combatants[2]
+	var hp_before := snail.hp
+	state.use_item(state.combatants[0], "seme_scoppiettante", snail)
+	check(snail.hp == maxi(0, hp_before - 12), "il seme fa 12 danni")
+	check(state.inventory["seme_scoppiettante"] == 1, "ne resta uno")
+
+
+func test_items_spawn_and_are_picked_up() -> void:
+	var level := DungeonGenerator.new().generate(11)
+	var loot := FloorItems.new(level, 11, ["rugiada", "linfa_dolce"], 3)
+	check(loot.items.size() == 3, "3 oggetti per piano")
+	var spot: Vector2i = loot.items.keys()[0]
+	var kind: String = loot.items[spot]
+	check(loot.pick_up(spot) == kind, "raccogliere restituisce l'oggetto")
+	check(loot.pick_up(spot) == "", "e poi la casella è vuota")

@@ -1,12 +1,71 @@
 {
-	"_nota": "Statistiche di base. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, ifa = velocità (più alta, più turni).",
+	"_nota": "Statistiche di base. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, ifa = velocità (più alta, più turni). actions = abilità oltre ad Attacca e Riparo (per i nemici: tutte le mosse).",
 	"heroes": {
-		"amanita": {"name": "Amanita", "sprite": "res://art/characters/funghetto.png", "vigore": 30, "linfa": 10, "forza": 7, "cappello": 2, "ifa": 10, "actions": ["attacca", "colpo_pesante", "riparo"]},
-		"porcino": {"name": "Porcino", "sprite": "res://art/characters/porcino.png", "vigore": 40, "linfa": 6, "forza": 5, "cappello": 4, "ifa": 7, "actions": ["attacca", "colpo_pesante", "riparo"]}
+		"amanita": {
+			"name": "Amanita",
+			"sprite": "res://art/characters/funghetto.png",
+			"vigore": 30,
+			"linfa": 10,
+			"forza": 7,
+			"cappello": 2,
+			"ifa": 10,
+			"actions": [
+				"colpo_pesante",
+				"spore_velenose",
+				"pioggia_di_spore"
+			]
+		},
+		"porcino": {
+			"name": "Porcino",
+			"sprite": "res://art/characters/porcino.png",
+			"vigore": 40,
+			"linfa": 6,
+			"forza": 5,
+			"cappello": 4,
+			"ifa": 7,
+			"actions": [
+				"radici",
+				"cappello_largo",
+				"micelio_curativo"
+			]
+		}
 	},
 	"enemies": {
-		"lumachino": {"name": "Lumachino", "sprite": "res://art/characters/lumachino.png", "vigore": 16, "linfa": 0, "forza": 5, "cappello": 4, "ifa": 5, "actions": ["attacca"], "xp": 4},
-		"coleottero": {"name": "Coleottero", "sprite": "res://art/characters/coleottero.png", "vigore": 11, "linfa": 6, "forza": 6, "cappello": 1, "ifa": 12, "actions": ["attacca", "colpo_pesante"], "xp": 5}
+		"lumachino": {
+			"name": "Lumachino",
+			"sprite": "res://art/characters/lumachino.png",
+			"vigore": 16,
+			"linfa": 6,
+			"forza": 5,
+			"cappello": 4,
+			"ifa": 5,
+			"actions": [
+				"attacca",
+				"bava"
+			],
+			"xp": 4
+		},
+		"coleottero": {
+			"name": "Coleottero",
+			"sprite": "res://art/characters/coleottero.png",
+			"vigore": 11,
+			"linfa": 6,
+			"forza": 6,
+			"cappello": 1,
+			"ifa": 12,
+			"actions": [
+				"attacca",
+				"carica"
+			],
+			"xp": 5
+		}
 	},
-	"party": ["amanita", "porcino"]
+	"party": [
+		"amanita",
+		"porcino"
+	],
+	"starting_inventory": {
+		"rugiada": 2,
+		"seme_scoppiettante": 1
+	}
 }

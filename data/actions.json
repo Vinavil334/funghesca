@@ -1,6 +1,14 @@
 {
-	"_nota": "costo = quanto spinge avanti il prossimo turno di chi agisce (100 = normale). potenza moltiplica la forza.",
-	"attacca": {"name": "Attacca", "costo": 100, "potenza": 1.0, "linfa": 0, "bersaglio": "nemico"},
-	"colpo_pesante": {"name": "Colpo pesante", "costo": 170, "potenza": 1.8, "linfa": 3, "bersaglio": "nemico"},
-	"riparo": {"name": "Riparo", "costo": 60, "potenza": 0.0, "linfa": 0, "bersaglio": "sé", "riparo": true}
+	"_nota": "costo = quanto spinge avanti il prossimo turno di chi agisce (100 = normale). potenza moltiplica la forza (0 = nessun danno). linfa = energia personale; spore = risorsa di gruppo della squadra. bersaglio: nemico, alleato, sé, tutti_nemici, tutti_alleati. effetti: veleno {turni, danno}, ritardo (tick aggiunti all'attesa del bersaglio), difesa {valore, turni}, cura, linfa_rec, cura_veleno.",
+	"attacca": {"name": "Attacca", "desc": "Un colpo semplice. Fa guadagnare 1 spora alla squadra.", "costo": 100, "potenza": 1.0, "bersaglio": "nemico", "spore_gain": 1},
+	"riparo": {"name": "Riparo", "desc": "Ti chiudi sotto il cappello: il prossimo colpo fa metà danno. Turno rapido.", "costo": 60, "potenza": 0.0, "bersaglio": "sé", "riparo": true},
+	"colpo_pesante": {"name": "Colpo pesante", "desc": "Danno quasi doppio, ma il tuo prossimo turno arriva più tardi.", "costo": 170, "potenza": 1.8, "linfa": 3, "bersaglio": "nemico", "spore_gain": 1},
+	"spore_velenose": {"name": "Spore velenose", "desc": "Poco danno subito, poi veleno: 3 danni a ogni suo turno per 3 turni.", "costo": 110, "potenza": 0.5, "linfa": 4, "bersaglio": "nemico", "effetti": {"veleno": {"turni": 3, "danno": 3}}},
+	"pioggia_di_spore": {"name": "Pioggia di spore", "desc": "Colpisce tutti i nemici. Costa 3 spore della squadra.", "costo": 130, "potenza": 0.9, "spore": 3, "bersaglio": "tutti_nemici"},
+	"radici": {"name": "Radici", "desc": "Le radici trattengono un nemico: il suo prossimo turno slitta molto più avanti.", "costo": 100, "potenza": 0.4, "linfa": 3, "bersaglio": "nemico", "effetti": {"ritardo": 90}},
+	"cappello_largo": {"name": "Cappello largo", "desc": "Ripara tutta la squadra: Cappello +3 per 3 turni.", "costo": 120, "potenza": 0.0, "linfa": 4, "bersaglio": "tutti_alleati", "effetti": {"difesa": {"valore": 3, "turni": 3}}},
+	"micelio_curativo": {"name": "Micelio curativo", "desc": "Condivide nutrienti con un alleato: recupera 12 PV. Costa 2 spore.", "costo": 100, "potenza": 0.0, "spore": 2, "bersaglio": "alleato", "effetti": {"cura": 12}},
+	"bava": {"name": "Bava", "desc": "Una scia appiccicosa che rallenta.", "costo": 100, "potenza": 0.6, "linfa": 2, "bersaglio": "nemico", "effetti": {"ritardo": 50}},
+	"carica": {"name": "Carica", "desc": "Una spinta a testa bassa.", "costo": 150, "potenza": 1.6, "linfa": 3, "bersaglio": "nemico"},
+	"usa_oggetto": {"name": "Oggetto", "desc": "Usare un oggetto richiede un turno un po' più corto del normale.", "costo": 80, "potenza": 0.0, "bersaglio": "sé"}
 }

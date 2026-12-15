@@ -254,6 +254,53 @@ def beetle_pixels(frame):
     return p
 
 
+# ---------------------------------------------------------------- oggetti (icone 24x24, disegno al centro)
+
+def drop_pixels(main, light, dark):
+    """Goccia: punta in alto, pancia tonda."""
+    p = {}
+    for y in range(5, 20):
+        for x in range(4, 20):
+            dx, dy = (x - 11.5) / 6, (y - 14) / 5.5
+            tip = y < 11 and abs(x - 11.5) <= (y - 5) * 0.6
+            if dx * dx + dy * dy <= 1 or tip:
+                p[(x, y)] = main
+                if dx > 0.35 and dy > -0.2:
+                    p[(x, y)] = dark
+    for (x, y) in ((9, 12), (9, 13), (10, 11), (9, 14)):
+        p[(x, y)] = light
+    return p
+
+
+def seed_pixels():
+    p = {}
+    for y in range(7, 19):
+        for x in range(6, 18):
+            dx, dy = (x - 11.5) / 5, (y - 13) / 6
+            if dx * dx + dy * dy <= 1:
+                p[(x, y)] = "nocciola" if dx < 0.3 else "corteccia"
+    for y in range(8, 18):
+        p[(11, y)] = "humus"
+    for (x, y) in ((16, 4), (18, 6), (15, 3), (19, 4)):
+        p[(x, y)] = "lucciola"
+    p[(17, 5)] = "miele"
+    return p
+
+
+def moss_pixels():
+    p = {}
+    for y in range(10, 19):
+        for x in range(4, 20):
+            dx, dy = (x - 11.5) / 8, (y - 17) / 7
+            if dx * dx + dy * dy <= 1 and y <= 18:
+                p[(x, y)] = "felce" if (x + y) % 3 else "germoglio"
+                if y >= 16:
+                    p[(x, y)] = "muschio"
+    for x in (6, 10, 14, 17):
+        p[(x, 9 + x % 2)] = "germoglio"
+    return p
+
+
 def main():
     tiles = [floor_tile(1), floor_tile(2), floor_tile(3), floor_tile(4, mushroom=True),
              wall_top(5), wall_face(6), stairs_tile()]
@@ -281,6 +328,13 @@ def main():
         for frame in range(2):
             sheet.paste(outlined(fn(frame)), (frame * T, 0))
         sheet.save(out / f"{name}.png")
+    icons = [drop_pixels("rugiada", "panna", "stagno"), drop_pixels("miele", "lucciola", "miele_scuro"),
+             seed_pixels(), moss_pixels()]
+    sheet = Image.new("RGBA", (T * len(icons), T), (0, 0, 0, 0))
+    for i, p in enumerate(icons):
+        sheet.paste(outlined(p), (i * T, 0))
+    out = ROOT / "art/items"; out.mkdir(parents=True, exist_ok=True)
+    sheet.save(out / "items.png")
     print("ok")
 
 
