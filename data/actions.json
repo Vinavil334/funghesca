@@ -1,5 +1,5 @@
 {
-	"_nota": "costo = quanto spinge avanti il prossimo turno di chi agisce (100 = normale). potenza moltiplica la statistica di attacco (0 = nessun danno); scala = quale statistica: forza (di base) o spora. contro_veleno = moltiplicatore del danno su chi è avvelenato. linfa = energia personale; spore = risorsa di gruppo della squadra. bersaglio: nemico, alleato, sé, tutti_nemici, tutti_alleati. effetti: veleno {turni, danno}, ritardo (tick aggiunti all'attesa del bersaglio), difesa {valore, turni}, forza_su {valore, turni}, esca (turni: i nemici colpiscono solo lui), riparo (dimezza il prossimo colpo), cura, linfa_rec, cura_veleno. La Spora di chi agisce rinforza: veleno +spora/4 danni, cura +spora/2, difesa +spora/6, forza_su +spora/5, ritardo +spora×2. colpi = quante volte colpisce (ogni colpo a parte). assorbe = frazione del danno fatto che torna come PV a chi agisce. elemento = fuoco (moltiplicato dalle debolezze del bersaglio). contro = {stato: moltiplicatore del danno su chi ha quello stato}. Altri effetti: brucia {turni, danno} (come il veleno, ma non lo cura il muschio), ifa_su {valore, turni}, anticipo (tick tolti all'attesa del bersaglio: tocca prima a lui). esplorazione = l'abilità si può usare anche sulla mappa del dungeon (tasto F), pagando la sua linfa (o esplorazione.linfa, se c'è): rivela_oggetti, rivela_scala, rivela_pianta (mostrano sulla minimappa oggetti, scala o stanze), luce (niente buio per il piano), intimidire (passi: i nemici scappano invece di inseguire), cura (PV a tutta la squadra, +spora/2). desc_esplorazione = cosa fa sulla mappa.",
+	"_nota": "costo = quanto spinge avanti il prossimo turno di chi agisce (100 = normale). potenza moltiplica la statistica di attacco (0 = nessun danno); scala = quale statistica: forza (di base) o spora. contro_veleno = moltiplicatore del danno su chi è avvelenato. linfa = energia personale; spore = risorsa di gruppo della squadra. bersaglio: nemico, alleato, sé, tutti_nemici, tutti_alleati. effetti: veleno {turni, danno}, ritardo (tick aggiunti all'attesa del bersaglio), difesa {valore, turni}, forza_su {valore, turni}, esca (turni: i nemici colpiscono solo lui), riparo (dimezza il prossimo colpo), cura, linfa_rec, cura_veleno. La Spora di chi agisce rinforza: veleno +spora/4 danni, cura +spora/2, difesa +spora/6, forza_su +spora/5, ritardo +spora×2. colpi = quante volte colpisce (ogni colpo a parte). assorbe = frazione del danno fatto che torna come PV a chi agisce. elemento = fuoco (moltiplicato dalle debolezze del bersaglio). contro = {stato: moltiplicatore del danno su chi ha quello stato}. Altri effetti: brucia {turni, danno} (come il veleno, ma non lo cura il muschio), ifa_su {valore, turni}, anticipo (tick tolti all'attesa del bersaglio: tocca prima a lui). esplorazione = l'abilità si può usare anche sulla mappa del dungeon (tasto F), pagando la sua linfa (o esplorazione.linfa, se c'è): rivela_oggetti, rivela_scala, rivela_pianta (mostrano sulla minimappa oggetti, scala o stanze), luce (niente buio per il piano), intimidire (passi: i nemici scappano invece di inseguire), cura (PV a tutta la squadra, +spora/2). desc_esplorazione = cosa fa sulla mappa. animazione = effetto animato in battaglia (fendente, fuoco, spore, cura, difesa, potenzia, rallenta, terra, acqua); se manca si deduce da cosa fa l'azione.",
 	"attacca": {
 		"name": "Attacca",
 		"desc": "Un colpo semplice. Fa guadagnare 1 spora alla squadra.",
@@ -58,7 +58,8 @@
 		"bersaglio": "nemico",
 		"effetti": {
 			"ritardo": 75
-		}
+		},
+		"animazione": "terra"
 	},
 	"cappello_largo": {
 		"name": "Cappello largo",
@@ -184,7 +185,8 @@
 		"bersaglio": "tutti_nemici",
 		"effetti": {
 			"ritardo": 35
-		}
+		},
+		"animazione": "terra"
 	},
 	"rete_micelica": {
 		"name": "Rete micelica",
@@ -221,7 +223,8 @@
 		"effetti": {
 			"riparo": true,
 			"cura": 5
-		}
+		},
+		"animazione": "terra"
 	},
 	"nube_di_muffa": {
 		"name": "Nube di muffa",
@@ -281,7 +284,8 @@
 		"bersaglio": "nemico",
 		"effetti": {
 			"ritardo": 30
-		}
+		},
+		"animazione": "terra"
 	},
 	"pioggia_grigia": {
 		"name": "Pioggia grigia",
@@ -511,7 +515,8 @@
 				"turni": 2
 			},
 			"cura": 10
-		}
+		},
+		"animazione": "terra"
 	},
 	"morso_grigio": {
 		"name": "Morso grigio",
@@ -536,7 +541,8 @@
 		"bersaglio": "nemico",
 		"effetti": {
 			"ritardo": 25
-		}
+		},
+		"animazione": "acqua"
 	},
 	"pungiglione": {
 		"name": "Pungiglione",
@@ -631,7 +637,8 @@
 		"costo": 160,
 		"potenza": 1.6,
 		"linfa": 3,
-		"bersaglio": "nemico"
+		"bersaglio": "nemico",
+		"animazione": "terra"
 	},
 	"stretta_grigia": {
 		"name": "Stretta grigia",
@@ -655,7 +662,8 @@
 		"costo": 150,
 		"potenza": 1.0,
 		"linfa": 4,
-		"bersaglio": "tutti_nemici"
+		"bersaglio": "tutti_nemici",
+		"animazione": "terra"
 	},
 	"usa_oggetto": {
 		"name": "Oggetto",
@@ -746,7 +754,8 @@
 		"bersaglio": "tutti_nemici",
 		"effetti": {
 			"ritardo": 30
-		}
+		},
+		"animazione": "terra"
 	},
 	"mille_fili": {
 		"name": "Mille fili",
@@ -961,7 +970,8 @@
 		"costo": 80,
 		"potenza": 0.8,
 		"linfa": 0,
-		"bersaglio": "nemico"
+		"bersaglio": "nemico",
+		"animazione": "acqua"
 	},
 	"schizzo": {
 		"name": "Schizzo",
@@ -972,7 +982,8 @@
 		"bersaglio": "tutti_nemici",
 		"effetti": {
 			"ritardo": 15
-		}
+		},
+		"animazione": "acqua"
 	},
 	"tuffo": {
 		"name": "Tuffo",
@@ -980,7 +991,8 @@
 		"costo": 140,
 		"potenza": 1.5,
 		"linfa": 0,
-		"bersaglio": "nemico"
+		"bersaglio": "nemico",
+		"animazione": "acqua"
 	},
 	"chela": {
 		"name": "Chela",
@@ -1008,7 +1020,8 @@
 				"turni": 2,
 				"danno": 3
 			}
-		}
+		},
+		"animazione": "acqua"
 	},
 	"latte_amaro": {
 		"name": "Latte amaro",

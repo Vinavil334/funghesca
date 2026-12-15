@@ -22,6 +22,10 @@ const GROUND_Y := 226
 const PANEL_Y := 282
 const ROOT_COMMANDS := ["Attacca", "Abilità", "Oggetti", "Riparo"]
 const ITEMS_TEX := preload("res://art/items/items.png")
+## Effetti animati (tools/fx_sprites.py): 4 fotogrammi da 32px per riga, nell'ordine di FX_ROWS.
+const FX_TEX := preload("res://art/fx/fx.png")
+const FX_SIZE := 32
+const FX_ROWS := ["fendente", "colpo", "fuoco", "spore", "cura", "difesa", "potenzia", "rallenta", "terra", "acqua", "globo"]
 const STATUS_LABELS := {"veleno": "Veleno", "brucia": "Brucia", "difesa": "Difesa+", "lento": "Lento", "forza_su": "Forza+", "ifa_su": "Ifa+", "esca": "Esca", "anticipo": "Anticipo"}
 
 ## Se vero gli eroi scelgono da soli (per le registrazioni di prova).
@@ -37,6 +41,10 @@ var hp_shown := {}
 var fade := {}
 var floating: Array[Dictionary] = []
 var particles: Array[Dictionary] = []
+## Effetti animati in corso: {row, pos, t, dur, delay, flip, tint, to (solo i proiettili)}.
+var effects: Array[Dictionary] = []
+## Schiacciamento dello sprite (positivo = schiacciato, negativo = allungato), per la carica.
+var squash := {}
 var fireflies: Array[Dictionary] = []
 var log_lines: Array[String] = []
 var mode := "wait" # wait, root, skills, items, target, end
@@ -76,6 +84,7 @@ func setup(battle: BattleState) -> void:
 			positions[c] = Vector2(ENEMY_X[enemy_slots[ei]], GROUND_Y)
 			ei += 1
 		lunge[c] = 0.0
+		squash[c] = 0.0
 		hop[c] = 0.0
 		blink[c] = 0.0
 		hp_shown[c] = float(c.hp)
@@ -118,6 +127,9 @@ func _process(delta: float) -> void:
 		p["vel"] += Vector2(0, p.get("gravity", 120.0)) * delta
 		p["pos"] += p["vel"] * delta
 	particles = particles.filter(func(p: Dictionary) -> bool: return p["life"] > 0.0)
+	for fx in effects:
+		fx["t"] += delta
+	effects = effects.filter(func(fx: Dictionary) -> bool: return fx["t"] < fx["delay"] + fx["dur"])
 	for f in fireflies:
 		f["pos"] += Vector2(sin(_time * 0.7 + f["phase"]) * 8.0, cos(_time * 0.5 + f["phase"]) * 5.0) * delta
 	queue_redraw()
@@ -236,12 +248,16 @@ func _play(move: Dictionary) -> void:
 		offensive = float(action.get("potenza", 0.0)) > 0.0
 	action_banner_t = 1.1
 	_say("%s: %s" % [actor.name, action_banner])
+	var anim := "cura" if move["kind"] == "item" else _anim_of(state.actions[move["id"]])
+	var ranged := anim in ["spore", "fuoco", "acqua"]
 	var dir := 1.0 if actor.side == Combatant.Side.HEROES else -1.0
 	var tween := create_tween()
-	if offensive:
-		tween.tween_method(func(v: float) -> void: lunge[actor] = v * dir, 0.0, 22.0, 0.13)
+	if offensive and not ranged:
+		# carica: si tira indietro schiacciandosi, poi scatta allungandosi
+		tween.tween_method(func(v: float) -> void: lunge[actor] = v * dir; squash[actor] = -v / 40.0, 0.0, -6.0, 0.09)
+		tween.tween_method(func(v: float) -> void: lunge[actor] = v * dir; squash[actor] = -v / 120.0, -6.0, 22.0, 0.11)
 	else:
-		tween.tween_method(func(v: float) -> void: hop[actor] = v, 0.0, 10.0, 0.12)
+		tween.tween_method(func(v: float) -> void: hop[actor] = v; squash[actor] = -v / 60.0, 0.0, 10.0, 0.12)
 	await tween.finished
 	if move["kind"] == "item":
 		events = state.use_item(actor, move["id"], move["target"])
@@ -250,28 +266,72 @@ func _play(move: Dictionary) -> void:
 		var used: Dictionary = state.actions[move["id"]]
 		if int(used.get("spore", 0)) > 0 or used.get("scala", "") == "spora" or used.get("effetti", {}).has("veleno"):
 			_spore_cloud(actor, events)
+	if offensive and ranged:
+		# un globo di spore, brace o acqua vola verso ogni bersaglio colpito
+		var tint: Color = {"spore": Palette.ROSA_PALLIDO, "fuoco": Palette.MIELE, "acqua": Palette.RUGIADA}[anim]
+		var hit := {}
+		for e in events:
+			if e["type"] == "damage" and not hit.has(e["target"]):
+				hit[e["target"]] = true
+				_fx("globo", positions[actor] + Vector2(18 * dir, -40), 0.22, 0.0, false, tint, positions[e["target"]] + Vector2(0, -36))
+		if not hit.is_empty():
+			await get_tree().create_timer(0.22).timeout
 	tween = create_tween()
-	if offensive:
-		tween.tween_method(func(v: float) -> void: lunge[actor] = v * dir, 22.0, 0.0, 0.16)
+	if offensive and not ranged:
+		tween.tween_method(func(v: float) -> void: lunge[actor] = v * dir; squash[actor] = 0.0, 22.0, 0.0, 0.16)
 	else:
-		tween.tween_method(func(v: float) -> void: hop[actor] = v, 10.0, 0.0, 0.14)
-	await _show_events(events)
+		tween.tween_method(func(v: float) -> void: hop[actor] = v; squash[actor] = v / 80.0, 10.0, 0.0, 0.14)
+	await _show_events(events, anim, actor)
 	if tween.is_running():
 		await tween.finished
 	await get_tree().create_timer(0.3).timeout
 
 
+## L'animazione di un'azione: "animazione" in actions.json se c'è, altrimenti dedotta da cosa fa.
+static func _anim_of(action: Dictionary) -> String:
+	if action.has("animazione"):
+		return String(action["animazione"])
+	var effects: Dictionary = action.get("effetti", {})
+	if action.get("elemento", "") == "fuoco":
+		return "fuoco"
+	if float(action.get("potenza", 0.0)) > 0.0:
+		if action.get("scala", "") == "spora" or effects.has("veleno"):
+			return "spore"
+		return "fendente"
+	if effects.has("cura") or effects.has("linfa_rec") or effects.has("cura_veleno"):
+		return "cura"
+	if effects.has("forza_su") or effects.has("ifa_su") or effects.has("anticipo"):
+		return "potenzia"
+	if effects.has("riparo") or effects.has("esca") or int(effects.get("difesa", {}).get("valore", 0)) > 0:
+		return "difesa"
+	if effects.has("ritardo") or effects.has("difesa"):
+		return "rallenta"
+	return "potenzia"
+
+
 ## Mette in scena gli eventi della logica: numeri, lampeggi, particelle, scuotimento.
-func _show_events(events: Array[Dictionary]) -> void:
+func _show_events(events: Array[Dictionary], anim := "", actor: Combatant = null) -> void:
+	var hits := 0
+	var shown_status := {}
 	for e in events:
 		if not e.has("target"):
 			continue
 		var t: Combatant = e["target"]
 		var head: Vector2 = positions[t] + Vector2(0, -SPRITE * _scale_of(t) - 12)
+		var body: Vector2 = positions[t] + Vector2(0, -SPRITE * _scale_of(t) / 2.0 - 4)
+		var flip := t.side == Combatant.Side.HEROES
 		match e["type"]:
 			"damage":
 				blink[t] = 0.35
 				var poison: bool = e.get("source", "") in ["veleno", "brucia"]
+				if poison:
+					_fx("spore" if e["source"] == "veleno" else "fuoco", body, 0.4)
+				else:
+					var kind := anim if anim in ["fendente", "fuoco", "spore", "terra", "acqua"] else "fendente"
+					_fx(kind, body, 0.28, 0.0, flip != (hits % 2 == 1))
+					_fx("colpo", body + Vector2(_fx_rng.randf_range(-6, 6), _fx_rng.randf_range(-6, 6)), 0.24, 0.05)
+					_recoil(t)
+					hits += 1
 				shake = 2.0 if poison else 5.0
 				var colors := [Palette.PANNA, Palette.CORALLO, Palette.ROSA_CANINA]
 				if poison:
@@ -282,6 +342,7 @@ func _show_events(events: Array[Dictionary]) -> void:
 				_burst(positions[t] + Vector2(0, -36), colors, 14, 120.0)
 				_float(head, str(e["amount"]), Palette.LUCCIOLA, 20)
 			"heal":
+				_fx("cura", body, 0.5)
 				_sparkle(t, [Palette.RUGIADA, Palette.GERMOGLIO, Palette.PANNA])
 				_float(head, "+%d" % int(e["amount"]), Palette.GERMOGLIO, 18)
 			"linfa":
@@ -292,14 +353,22 @@ func _show_events(events: Array[Dictionary]) -> void:
 				_float(head + Vector2(0, 18), _status_label(t, e["status"]), color, 13)
 				if e["status"] == "brucia":
 					_burst(positions[t] + Vector2(0, -30), [Palette.MIELE, Palette.CORALLO, Palette.LUCCIOLA], 18, 110.0)
-				if e["status"] in ["ifa_su", "anticipo"]:
+				if e["status"] in ["ifa_su", "anticipo", "forza_su"] and not shown_status.has([t, "su"]):
+					shown_status[[t, "su"]] = true
+					_fx("potenzia", body, 0.5)
 					_sparkle(t, [Palette.RUGIADA, Palette.LICHENE])
-				if e["status"] == "difesa":
+				if e["status"] in ["difesa", "esca"] and not shown_status.has([t, "difesa"]):
+					shown_status[[t, "difesa"]] = true
+					var lowered: bool = e["status"] == "difesa" and int(t.statuses.get("difesa", {}).get("valore", 0)) < 0
+					_fx("rallenta" if lowered else "difesa", body, 0.45)
 					_sparkle(t, [Palette.MIELE, Palette.LUCCIOLA])
 			"delay":
-				_roots(t)
+				if anim == "terra":
+					_roots(t)
+				_fx("rallenta", body, 0.45)
 				_float(head + Vector2(0, 18), "Rallentato", Palette.NOCCIOLA, 13)
 			"guard":
+				_fx("difesa", body, 0.45)
 				_float(head, "Riparo", Palette.NOCCIOLA, 14)
 			"defeated":
 				_say("%s è fuori combattimento." % t.name)
@@ -325,6 +394,36 @@ func _say(line: String) -> void:
 
 
 # ------------------------------------------------------------------ effetti
+
+## Avvia un effetto animato centrato in `pos`. Con `to` è un proiettile che vola fino a lì.
+func _fx(kind: String, pos: Vector2, dur: float, delay := 0.0, flip := false, tint := Color.WHITE, to = null) -> void:
+	effects.append({"row": FX_ROWS.find(kind), "pos": pos, "t": 0.0, "dur": dur, "delay": delay, "flip": flip, "tint": tint, "to": to})
+
+
+## Chi viene colpito arretra di qualche pixel e torna al suo posto.
+func _recoil(t: Combatant) -> void:
+	var back := -1.0 if t.side == Combatant.Side.HEROES else 1.0
+	var tween := create_tween()
+	tween.tween_method(func(v: float) -> void: lunge[t] = v * back; squash[t] = v / 50.0, 0.0, 7.0, 0.06)
+	tween.tween_method(func(v: float) -> void: lunge[t] = v * back; squash[t] = v / 50.0, 7.0, 0.0, 0.18)
+
+
+func _draw_effects() -> void:
+	for fx in effects:
+		var local: float = fx["t"] - fx["delay"]
+		if local < 0.0:
+			continue
+		var progress: float = clampf(local / fx["dur"], 0.0, 0.999)
+		var frame := int(progress * 4.0)
+		var pos: Vector2 = fx["pos"]
+		if fx["to"] != null:
+			pos = pos.lerp(fx["to"], progress) + Vector2(0, -sin(progress * PI) * 14.0)
+		var size := Vector2(FX_SIZE, FX_SIZE) * 2.0
+		var rect := Rect2((pos - size / 2.0).round(), size)
+		if fx["flip"]:
+			rect = Rect2(rect.position + Vector2(size.x, 0), Vector2(-size.x, size.y))
+		draw_texture_rect_region(FX_TEX, rect, Rect2(frame * FX_SIZE, int(fx["row"]) * FX_SIZE, FX_SIZE, FX_SIZE), fx["tint"])
+
 
 func _float(pos: Vector2, text: String, color: Color, size: int) -> void:
 	floating.append({"text": text, "pos": pos, "t": 0.0, "color": color, "size": size})
@@ -482,6 +581,7 @@ func _draw() -> void:
 		if fade[c] > 0.0:
 			_draw_combatant(c, font)
 	_draw_foreground()
+	_draw_effects()
 	for p in particles:
 		draw_rect(Rect2(p["pos"].round(), Vector2(p["size"], p["size"])), p["color"])
 	for f in floating:
@@ -736,7 +836,12 @@ func _draw_frame(c: Combatant, top_left: Vector2, scale: int, frame: int, tint: 
 		region = Rect2(frame * SPRITE, 3 * SPRITE, SPRITE, SPRITE) # riga "destra": guardano i nemici
 	else:
 		region = Rect2(frame * SPRITE, 0, SPRITE, SPRITE)
-	draw_texture_rect_region(tex, Rect2(top_left.round(), Vector2(SPRITE, SPRITE) * scale), region, tint)
+	# schiacciamento: stessa base, più largo e basso (o più stretto e alto); a pixel interi
+	var size := Vector2(SPRITE, SPRITE) * scale
+	var sq: float = clampf(squash.get(c, 0.0), -0.2, 0.2)
+	var squashed := Vector2(roundf(size.x * (1.0 + sq)), roundf(size.y * (1.0 - sq)))
+	var corner := top_left + Vector2((size.x - squashed.x) / 2.0, size.y - squashed.y)
+	draw_texture_rect_region(tex, Rect2(corner.round(), squashed), region, tint)
 
 
 ## Barra con la parte appena persa che resta visibile per un attimo in corallo.

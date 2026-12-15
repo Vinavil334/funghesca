@@ -10,6 +10,7 @@ from pathlib import Path
 import math
 
 from mushroom_sprites import SPECIES
+from fx_sprites import FX_ROWS, S as FX_SIZE, FRAMES as FX_FRAMES
 import random
 
 from PIL import Image
@@ -1369,6 +1370,16 @@ def main():
         sheet.paste(outlined(p), (i * T, 0))
     out = ROOT / "art/items"; out.mkdir(parents=True, exist_ok=True)
     sheet.save(out / "items.png")
+
+    # effetti di battaglia (tools/fx_sprites.py): una riga per effetto, 4 fotogrammi
+    fx = Image.new("RGBA", (FX_SIZE * FX_FRAMES, FX_SIZE * len(FX_ROWS)), (0, 0, 0, 0))
+    for row, (_, fn) in enumerate(FX_ROWS):
+        for frame in range(FX_FRAMES):
+            for (x, y), c in fn(frame).items():
+                if 0 <= x < FX_SIZE and 0 <= y < FX_SIZE:
+                    fx.putpixel((frame * FX_SIZE + x, row * FX_SIZE + y), C[c])
+    out = ROOT / "art/fx"; out.mkdir(parents=True, exist_ok=True)
+    fx.save(out / "fx.png")
 
     decos = deco_tiles()
     sheet = Image.new("RGBA", (T * len(decos), T), (0, 0, 0, 0))
