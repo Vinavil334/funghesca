@@ -11,7 +11,7 @@ RPG pixel art a tema funghi: si vive in un villaggio sicuro nel sottobosco e si 
 | Tema | Decisione |
 | --- | --- |
 | Motore | Godot 4.6, GDScript, renderer Compatibility |
-| Risoluzione | 640×360, tile 16px, scala intera |
+| Risoluzione | 640×360, tile 24px, telecamera ravvicinata (zoom 2×), scala intera |
 | Struttura | Villaggio sicuro + dungeon a piani generati proceduralmente |
 | Combattimento | A turni con linea di iniziativa, in una schermata di battaglia separata |
 | Progressione | Livelli con punti Nutrienti + albero del Micelio + Simbionti |
@@ -53,7 +53,10 @@ Valute: **ghiande** per comprare, **Spore rare** per le abilità. Le Spore norma
 Regole delle spedizioni:
 
 - **Piani generati.** Stanze e corridoi su griglia con un seme: stesso seme, stesso piano (utile per test e bug). La scala è sempre lontana dall'ingresso.
-- **Un passo, un turno.** Sulla mappa ci si muove a caselle; i nemici si muovono quando ti muovi tu.
+- **Un passo, un turno.** Sulla mappa ci si muove a caselle; i nemici si muovono quando ti muovi tu. Tenendo premuto si continua a camminare.
+- **Vista ravvicinata.** Tile da 24px, personaggi su una casella 24×24, telecamera con zoom 2× che segue il personaggio: si vedono circa 13×7 caselle attorno a te, come nei roguelike a squadra classici.
+- **Esplorazione.** Entrando in una stanza la si vede tutta, pareti comprese; in corridoio si vede solo per 2 caselle. Le zone già viste ma lontane restano in penombra.
+- **Minimappa.** In alto a destra mostra solo ciò che hai già esplorato, con la tua posizione e la scala quando l'hai trovata. Con M diventa grande al centro dello schermo.
 - **Umidità.** Al posto della fame: scende a ogni passo; a zero il fungo si secca e perde vita. Si ricarica con la rugiada. Si lega alla meccanica Umido e Secco del combattimento.
 - **Zaino limitato.** Pochi posti: decidere cosa portare a casa fa parte del gioco.
 - **Punti di riposo.** A metà dei dungeon lunghi un piano sicuro con un piccolo mercante e la possibilità di tornare.

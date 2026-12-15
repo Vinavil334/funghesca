@@ -5,11 +5,11 @@ extends RefCounted
 ## Stesso seme e stessi parametri danno sempre lo stesso piano.
 
 
-var width: int = 40
-var height: int = 22
-var max_rooms: int = 9
-var room_min: int = 4
-var room_max: int = 8
+var width: int = 48
+var height: int = 32
+var max_rooms: int = 10
+var room_min: int = 5
+var room_max: int = 10
 
 
 ## Restituisce un DungeonFloor completo. Riprova con semi derivati se non riesce

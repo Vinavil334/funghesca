@@ -11,6 +11,8 @@ const DIRECTIONS: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP,
 var width: int
 var height: int
 var tiles: PackedByteArray
+## 1 = casella già vista dal giocatore (serve alla minimappa).
+var explored: PackedByteArray
 var rooms: Array[Rect2i] = []
 var start := Vector2i.ZERO
 var stairs := Vector2i.ZERO
@@ -22,6 +24,9 @@ func _init(w: int, h: int) -> void:
 	tiles = PackedByteArray()
 	tiles.resize(w * h)
 	tiles.fill(WALL)
+	explored = PackedByteArray()
+	explored.resize(w * h)
+	explored.fill(0)
 
 
 func in_bounds(cell: Vector2i) -> bool:
@@ -81,3 +86,43 @@ func walkable_count() -> int:
 		if t != WALL:
 			count += 1
 	return count
+
+
+## La stanza che contiene `cell`, oppure Rect2i vuoto se la casella è in un corridoio.
+func room_at(cell: Vector2i) -> Rect2i:
+	for room in rooms:
+		if room.has_point(cell):
+			return room
+	return Rect2i()
+
+
+## Le caselle che il giocatore vede da `cell`: tutta la stanza con le sue pareti,
+## oppure, in corridoio, un raggio di `corridor_radius` caselle.
+func visible_cells(cell: Vector2i, corridor_radius: int = 2) -> Array[Vector2i]:
+	var area := room_at(cell)
+	if area.has_area():
+		area = area.grow(1)
+	else:
+		area = Rect2i(cell - Vector2i(corridor_radius, corridor_radius), Vector2i.ONE * (corridor_radius * 2 + 1))
+	var cells: Array[Vector2i] = []
+	for y in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			var c := Vector2i(x, y)
+			if in_bounds(c):
+				cells.append(c)
+	return cells
+
+
+## Segna come esplorate le caselle visibili da `cell`. Restituisce quante sono nuove.
+func reveal_from(cell: Vector2i) -> int:
+	var added := 0
+	for c in visible_cells(cell):
+		var i := c.y * width + c.x
+		if explored[i] == 0:
+			explored[i] = 1
+			added += 1
+	return added
+
+
+func is_explored(cell: Vector2i) -> bool:
+	return in_bounds(cell) and explored[cell.y * width + cell.x] == 1

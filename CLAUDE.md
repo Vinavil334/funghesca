@@ -11,13 +11,17 @@ Il binario di Godot si chiama `godot` in questi esempi; usa il percorso locale s
 - Test: `godot --headless --path . --script res://tests/run_tests.gd` (esce con 0 se passano)
 - Import degli asset (dopo un clone o nuovi file): `godot --headless --path . --import`
 - Avviare il gioco: `godot --path .`
+- Rigenerare la grafica segnaposto: `python3 tools/make_art.py` (Pillow)
+- Vedere il gioco senza editor (serve un display, anche `xvfb-run`): `godot --path . --rendering-driver opengl3 --script res://tools/capture.gd -- /tmp/frames 1234`, poi `python3 tools/frames_to_gif.py /tmp/frames anteprima.gif 3`. Usalo per controllare a occhio le modifiche visive.
 
 Esegui i test dopo ogni modifica alla logica in `scripts/`.
 
 ## Struttura
 
 - `scripts/autoload/`: singleton globali (`Palette`, `GameState`)
-- `scripts/dungeon/`: generazione dei piani (`DungeonGenerator`, `DungeonFloor`) e prototipo della mappa
+- `scripts/dungeon/`: logica dei piani (`DungeonGenerator`, `DungeonFloor`) e scena della spedizione (`DungeonRun`, `FloorView`, `PlayerAvatar`, `Minimap`)
+- `art/dungeon/`, `art/characters/`: grafica segnaposto generata da `tools/make_art.py`
+- `tools/`: script di supporto (grafica, registrazione dell'anteprima)
 - `scenes/`: scene `.tscn`
 - `tests/`: test senza dipendenze, script che estende `SceneTree`
 - `art/palette/`: la palette ufficiale (`.hex`, `.gpl`, anteprima `.png`)
@@ -30,7 +34,8 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`.
 - Logica di gioco separata dai nodi: classi `RefCounted` pure (come `DungeonGenerator`) che si possono testare da riga di comando. I nodi disegnano e leggono l'input.
 - Casualità sempre da un `RandomNumberGenerator` con seme esplicito, mai `randi()` globale dentro la logica: un piano o uno scontro devono essere riproducibili.
 - Colori solo dalla `Palette` (autoload), mai valori esadecimali negli script. Il contorno degli sprite è `PRUGNA_NOTTE`, mai nero puro.
-- Pixel art: 640×360, tile 16px, filtro Nearest, posizioni intere.
+- Pixel art: 640×360, tile 24px, personaggi 24×24, telecamera del dungeon a zoom 2×, filtro Nearest, posizioni intere.
 - Dati di gioco (nemici, abilità, oggetti) come risorse `.tres` o JSON in `data/`, non scritti nel codice.
 - Gioco originale: meccaniche di genere sì, ma personaggi, nomi, grafica e musica nostri, mai copiati da giochi esistenti.
 - Non committare `.godot/`, build o credenziali Steam.
+- Gli script lanciati con `--script` vengono compilati prima degli autoload: lì non usare tipi che dipendono da `GameState` o `Palette` (carica le scene a runtime, senza tipizzarle).

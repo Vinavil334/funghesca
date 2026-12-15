@@ -1,0 +1,78 @@
+extends SceneTree
+## Registra un'anteprima della spedizione senza aprire l'editor: il funghetto cammina
+## da solo fino alla scala e ogni fotogramma viene salvato come PNG.
+## Serve un display (anche virtuale):
+##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/capture.gd -- /cartella/output 1234
+## Poi: python3 tools/frames_to_gif.py /cartella/output anteprima.gif
+
+var out_dir := "/tmp/funghesca_frames"
+var seed_value := 1234
+var frame_index := 0
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		out_dir = args[0]
+	if args.size() > 1:
+		seed_value = int(args[1])
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	# Niente tipi DungeonRun qui: gli autoload (GameState, Palette) esistono solo dopo l'avvio,
+	# quindi la scena va caricata a runtime e usata senza tipizzarla.
+	_run()
+
+
+func _run() -> void:
+	var game_state := root.get_node("GameState")
+	game_state.start_expedition(seed_value)
+	var run: Node2D = load("res://scenes/dungeon_run.tscn").instantiate()
+	root.add_child(run)
+	for i in 8:
+		await _capture()
+	var path := _path_to_stairs(run.get("level"))
+	var start_floor: int = game_state.floor_number
+	for dir in path:
+		run.call("try_step", dir)
+		while run.get("moving"):
+			await _capture()
+		if game_state.floor_number != start_floor:
+			break
+	for i in 4:
+		await _capture()
+	# mappa grande alla fine
+	run.get_node("Hud/Minimap").set("big", true)
+	for i in 12:
+		await _capture()
+	print("fotogrammi: ", frame_index)
+	quit()
+
+
+func _capture() -> void:
+	await process_frame
+	var img := root.get_viewport().get_texture().get_image()
+	img.save_png("%s/%04d.png" % [out_dir, frame_index])
+	frame_index += 1
+
+
+## Percorso più breve fino alla scala, come lista di direzioni.
+func _path_to_stairs(level: DungeonFloor) -> Array[Vector2i]:
+	var came_from := {level.start: level.start}
+	var queue: Array[Vector2i] = [level.start]
+	var head := 0
+	while head < queue.size():
+		var c := queue[head]
+		head += 1
+		if c == level.stairs:
+			break
+		for d in DungeonFloor.DIRECTIONS:
+			var n := c + d
+			if level.is_walkable(n) and not came_from.has(n):
+				came_from[n] = c
+				queue.append(n)
+	var dirs: Array[Vector2i] = []
+	var c := level.stairs
+	while c != level.start:
+		var prev: Vector2i = came_from[c]
+		dirs.push_front(c - prev)
+		c = prev
+	return dirs
