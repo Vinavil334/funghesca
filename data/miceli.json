@@ -173,7 +173,7 @@
 						"costo": 3
 					},
 					{
-						"id": "terremoto",
+						"id": "scossa_del_bosco",
 						"livello": 18,
 						"costo": 5
 					}
@@ -272,7 +272,7 @@
 			"frana",
 			"fortezza",
 			"rinascita",
-			"terremoto"
+			"scossa_del_bosco"
 		]
 	},
 	"chiodino": {

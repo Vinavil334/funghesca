@@ -10,12 +10,14 @@ const PATH := "user://salvataggio.save"
 ## I campi di GameState che fanno la partita. Quelli della spedizione in corso restano fuori.
 const FIELDS := ["ghiande", "progress", "inventory", "recruited", "party", "completed",
 		"story_seen", "story_pending", "missions", "villagers", "battles_fought"]
+## Campi aggiunti dopo: si salvano come gli altri, ma un salvataggio vecchio senza di loro va bene lo stesso.
+const OPTIONAL_FIELDS := ["boss_scenes"]
 
 
 ## Fotografia dello stato, pronta da scrivere.
 static func snapshot(state: Object) -> Dictionary:
 	var data := {"versione": VERSION, "salvato": Time.get_datetime_string_from_system(false, true)}
-	for field in FIELDS:
+	for field in FIELDS + OPTIONAL_FIELDS:
 		var value: Variant = state.get(field)
 		data[field] = value.duplicate(true) if value is Dictionary or value is Array else value
 	return data
@@ -28,7 +30,9 @@ static func restore(state: Object, data: Dictionary) -> bool:
 	for field in FIELDS:
 		if not data.has(field):
 			return false
-	for field in FIELDS:
+	for field in FIELDS + OPTIONAL_FIELDS:
+		if not data.has(field):
+			continue
 		var value: Variant = data[field]
 		var current: Variant = state.get(field)
 		if current is Dictionary:

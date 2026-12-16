@@ -35,6 +35,8 @@ var story_pending: Array = []
 ## Missioni del Nodo del Micelio (vedi Missions) e abitanti arrivati al villaggio grazie a loro.
 var missions: Dictionary = {}
 var villagers: Array = []
+## Scene prima dei guardiani già viste (id del nemico = true): la seconda volta si accorciano.
+var boss_scenes: Dictionary = {}
 ## Chiacchierate con ogni abitante, per variare le battute (non si salvano).
 var _talks := {}
 var _last_newest := {}
@@ -58,6 +60,7 @@ func new_game() -> void:
 	story_pending.clear()
 	missions.clear()
 	villagers.clear()
+	boss_scenes.clear()
 	check_story()
 
 
@@ -389,3 +392,20 @@ func reward(xp: int, acorns: int) -> Array[String]:
 
 func add_item(item_id: String, amount: int = 1) -> void:
 	inventory[item_id] = int(inventory.get(item_id, 0)) + amount
+
+
+## Le battute prima di un guardiano: tutte la prima volta, poi solo l'ultima del guardiano
+## (per non rileggere tutto a ogni tentativo). Segna la scena come vista.
+func boss_scene_lines(guardian: Dictionary) -> Array:
+	var lines: Array = guardian.get("dialogo", [])
+	var id := String(guardian.get("nemico", ""))
+	if lines.is_empty():
+		return []
+	if boss_scenes.has(id):
+		var boss_name := String(GameData.combatants()["enemies"][id]["name"])
+		for i in range(lines.size() - 1, -1, -1):
+			if String(lines[i][0]) == boss_name:
+				return [lines[i]]
+		return [lines[lines.size() - 1]]
+	boss_scenes[id] = true
+	return lines

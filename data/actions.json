@@ -657,15 +657,12 @@
 		}
 	},
 	"terremoto": {
-		"name": "Terremoto del bosco",
-		"desc": "Porcino pesta il terreno: danno a tutti i nemici e turni che slittano molto.",
-		"costo": 170,
-		"potenza": 1.2,
-		"linfa": 13,
+		"name": "Terremoto",
+		"desc": "Le radici tremano: colpisce tutta la squadra.",
+		"costo": 150,
+		"potenza": 1.0,
+		"linfa": 4,
 		"bersaglio": "tutti_nemici",
-		"effetti": {
-			"ritardo": 35
-		},
 		"animazione": "terra"
 	},
 	"usa_oggetto": {
@@ -1263,5 +1260,17 @@
 				"turni": 3
 			}
 		}
+	},
+	"scossa_del_bosco": {
+		"name": "Scossa del bosco",
+		"desc": "Porcino pesta il terreno: danno a tutti i nemici e turni che slittano molto.",
+		"costo": 170,
+		"potenza": 1.2,
+		"linfa": 13,
+		"bersaglio": "tutti_nemici",
+		"effetti": {
+			"ritardo": 35
+		},
+		"animazione": "terra"
 	}
 }

@@ -1,5 +1,5 @@
 {
-	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano). richiede = dungeon da completare prima (vuoto = aperto dall'inizio). aspetto = colonne dell'atlante dei tile (pavimento, speciale, muro_sopra, muro_fronte) e colore di sfondo (un nome della Palette). richiede_missione = missione da consegnare perché il dungeon compaia. buio = si vede solo vicino a sé, anche nelle stanze.",
+	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano). richiede = dungeon da completare prima (vuoto = aperto dall'inizio). aspetto = colonne dell'atlante dei tile (pavimento, speciale, muro_sopra, muro_fronte) e colore di sfondo (un nome della Palette). richiede_missione = missione da consegnare perché il dungeon compaia. buio = si vede solo vicino a sé, anche nelle stanze. dialogo (nei guardiani) = battute [chi parla, testo] prima della battaglia; la seconda volta si rilegge solo l'ultima battuta del guardiano.",
 	"lettiera": {
 		"name": "Lettiera di foglie",
 		"piani": 5,
@@ -33,7 +33,21 @@
 					"rugiada": 2,
 					"linfa_dolce": 1
 				},
-				"annuncio": "Qualcosa di grosso fa la guardia a questo piano..."
+				"annuncio": "Qualcosa di grosso fa la guardia a questo piano...",
+				"dialogo": [
+					[
+						"Amanita",
+						"Quelle corna... è un Cervo volante! Si spostano solo per chi è più forte."
+					],
+					[
+						"Cervo volante",
+						"Questo tronco è mio. Le foglie, le gocce, il silenzio: tutto mio."
+					],
+					[
+						"Amanita",
+						"Il silenzio non è di nessuno. Fatti da parte!"
+					]
+				]
 			},
 			{
 				"piano": 5,
@@ -44,7 +58,25 @@
 				"livelli_extra": 1,
 				"sulla_scala": true,
 				"bottino": {},
-				"annuncio": "La Madre Muffa blocca la scala!"
+				"annuncio": "La Madre Muffa blocca la scala!",
+				"dialogo": [
+					[
+						"Madre Muffa",
+						"Silenzio..."
+					],
+					[
+						"Amanita",
+						"Ecco da dove arriva il grigio. È lei che copre le foglie."
+					],
+					[
+						"Madre Muffa",
+						"Silenzio. Qui la rete tace. Qui resta tutto fermo, per sempre."
+					],
+					[
+						"Amanita",
+						"Allora faremo un po' di rumore."
+					]
+				]
 			}
 		],
 		"richiede": "",
@@ -98,7 +130,21 @@
 					"rugiada": 2,
 					"linfa_dolce": 1
 				},
-				"annuncio": "Tra le ortiche qualcosa resta immobile. Troppo immobile."
+				"annuncio": "Tra le ortiche qualcosa resta immobile. Troppo immobile.",
+				"dialogo": [
+					[
+						"Amanita",
+						"Quel filo d'erba... non si muove col vento."
+					],
+					[
+						"Mantide",
+						"Troppo tardi per accorgersene, piccolo cappello."
+					],
+					[
+						"Amanita",
+						"Mai troppo tardi! Tutti pronti!"
+					]
+				]
 			},
 			{
 				"piano": 5,
@@ -110,7 +156,29 @@
 				"livelli_extra": 1,
 				"sulla_scala": true,
 				"bottino": {},
-				"annuncio": "«Arrivate tardi, cugina!» La squadra di Poggio Dorato sbarra la scala."
+				"annuncio": "«Arrivate tardi, cugina!» La squadra di Poggio Dorato sbarra la scala.",
+				"dialogo": [
+					[
+						"Ovolo",
+						"Arrivate tardi, cugina! Il Prato lo ripuliamo noi, come si deve."
+					],
+					[
+						"Russola",
+						"Scommetto tre ghiande che scappano prima del secondo colpo."
+					],
+					[
+						"Lattario",
+						"Ragazzi, potremmo anche andare insieme..."
+					],
+					[
+						"Ovolo",
+						"Silenzio, Lattario. Poggio Dorato non chiede aiuto. In guardia, Amanita!"
+					],
+					[
+						"Amanita",
+						"Come vuoi, cugino. Ma non dire che non te l'avevo chiesto con gentilezza."
+					]
+				]
 			}
 		],
 		"aspetto": {
@@ -162,7 +230,21 @@
 					"rugiada": 2,
 					"seme_scoppiettante": 2
 				},
-				"annuncio": "Le gallerie sono sbarrate: la Capitana Formica fa la guardia."
+				"annuncio": "Le gallerie sono sbarrate: la Capitana Formica fa la guardia.",
+				"dialogo": [
+					[
+						"Capitana Formica",
+						"Alt! Gallerie chiuse per ordine della colonia."
+					],
+					[
+						"Amanita",
+						"Dobbiamo arrivare alla Quercia, la rete è tagliata laggiù!"
+					],
+					[
+						"Capitana Formica",
+						"Gli ordini sono ordini. Chi passa, passa sopra di me."
+					]
+				]
 			},
 			{
 				"piano": 6,
@@ -171,10 +253,28 @@
 					"tarlo",
 					"tarlo"
 				],
-				"livelli_extra": 1,
+				"livelli_extra": 3,
 				"sulla_scala": true,
 				"bottino": {},
-				"annuncio": "Si sente rosicchiare sotto la scala... il Tarlo Antico."
+				"annuncio": "Si sente rosicchiare sotto la scala... il Tarlo Antico.",
+				"dialogo": [
+					[
+						"Tarlo Antico",
+						"Crunch... crunch... ancora... ancora legno..."
+					],
+					[
+						"Amanita",
+						"Sei tu che hai rosicchiato le radici della Quercia!"
+					],
+					[
+						"Tarlo Antico",
+						"Avevo fame... ho ancora fame. Il grigio dice che il bosco intero si può mangiare."
+					],
+					[
+						"Amanita",
+						"Il grigio mente. Ti fermiamo noi, prima che non resti niente."
+					]
+				]
 			}
 		],
 		"aspetto": {
@@ -226,7 +326,21 @@
 				"livelli_extra": 1,
 				"sulla_scala": true,
 				"bottino": {},
-				"annuncio": "Una luce enorme batte le ali sopra la scala..."
+				"annuncio": "Una luce enorme batte le ali sopra la scala...",
+				"dialogo": [
+					[
+						"Falena Regina",
+						"Spegnete quella luce! Il grigio la vedrà!"
+					],
+					[
+						"Amanita",
+						"Le lucciole non sono tue. Il bosco ha bisogno di loro!"
+					],
+					[
+						"Falena Regina",
+						"Al buio sono al sicuro. Al buio nessuno le porta via. Andatevene!"
+					]
+				]
 			}
 		],
 		"aspetto": {
@@ -279,7 +393,21 @@
 					"rugiada": 3,
 					"linfa_dolce": 2
 				},
-				"annuncio": "Bolle sotto il muschio: un Ditisco caccia in questa pozza."
+				"annuncio": "Bolle sotto il muschio: un Ditisco caccia in questa pozza.",
+				"dialogo": [
+					[
+						"Amanita",
+						"Bolle... la pozza sta respirando."
+					],
+					[
+						"Ditisco",
+						"Chi muove l'acqua della mia caccia? Siete piccoli, ma andrete bene per cena."
+					],
+					[
+						"Amanita",
+						"Siamo funghi, non girini! Indietro!"
+					]
+				]
 			},
 			{
 				"piano": 6,
@@ -291,7 +419,21 @@
 				"livelli_extra": 1,
 				"sulla_scala": true,
 				"bottino": {},
-				"annuncio": "Dove il ruscello si ferma, un Gambero grigio tiene chiusa la diga."
+				"annuncio": "Dove il ruscello si ferma, un Gambero grigio tiene chiusa la diga.",
+				"dialogo": [
+					[
+						"Gambero grigio",
+						"Clac. Clac. La diga resta chiusa."
+					],
+					[
+						"Amanita",
+						"L'acqua grigia sta allagando Poggio Dorato. Apri la diga!"
+					],
+					[
+						"Gambero grigio",
+						"Il grigio mi ha dato chele nuove. Dure come la pietra. Provate ad aprirle."
+					]
+				]
 			}
 		],
 		"aspetto": {
@@ -337,13 +479,31 @@
 				"scorta": [
 					"rana"
 				],
-				"livelli_extra": 1,
+				"livelli_extra": 3,
 				"sulla_scala": false,
 				"bottino": {
 					"rugiada": 3,
 					"linfa_dolce": 2
 				},
-				"annuncio": "Un gracidare enorme rimbomba nella nebbia..."
+				"annuncio": "Un gracidare enorme rimbomba nella nebbia...",
+				"dialogo": [
+					[
+						"Rospo Grigio",
+						"Groaaak... funghetti freschi nella nebbia."
+					],
+					[
+						"Amanita",
+						"Ha la pelle coperta di muffa... il Grigiore è dentro di lui."
+					],
+					[
+						"Rospo Grigio",
+						"Un salto e vi schiaccio tutti. Groak!"
+					],
+					[
+						"Amanita",
+						"Allora non lasciamolo saltare!"
+					]
+				]
 			},
 			{
 				"piano": 7,
@@ -355,7 +515,25 @@
 				"livelli_extra": 1,
 				"sulla_scala": true,
 				"bottino": {},
-				"annuncio": "La nebbia è grigia e respira. Il Grigiore è qui."
+				"annuncio": "La nebbia è grigia e respira. Il Grigiore è qui.",
+				"dialogo": [
+					[
+						"Il Grigiore",
+						"..."
+					],
+					[
+						"Amanita",
+						"Eccolo. Il cuore del grigio."
+					],
+					[
+						"Il Grigiore",
+						"Io sono ciò che resta quando la rete tace. Io riporto tutto alla terra."
+					],
+					[
+						"Amanita",
+						"Anche tu servi al bosco, lo so. Ma adesso stai prendendo troppo. Torna al tuo posto!"
+					]
+				]
 			}
 		],
 		"aspetto": {
@@ -401,15 +579,30 @@
 				"piano": 4,
 				"nemico": "talpa_anziana",
 				"scorta": [
-					"talpa"
+					"talpa",
+					"millepiedi"
 				],
-				"livelli_extra": 2,
+				"livelli_extra": 5,
 				"sulla_scala": false,
 				"bottino": {
 					"pane_di_ghianda": 2,
 					"linfa_dolce": 2
 				},
-				"annuncio": "Si sente scavare, vicino e lontano insieme: la Talpa Anziana."
+				"annuncio": "Si sente scavare, vicino e lontano insieme: la Talpa Anziana.",
+				"dialogo": [
+					[
+						"Talpa Anziana",
+						"Chi c'è? Non sento più le voci delle radici... sento solo grigio."
+					],
+					[
+						"Amanita",
+						"Siamo amici! Stiamo ricucendo la rete!"
+					],
+					[
+						"Talpa Anziana",
+						"Amici? Il grigio dice che non ci sono amici sotto terra. Solo gallerie e buio!"
+					]
+				]
 			},
 			{
 				"piano": 8,
@@ -421,7 +614,25 @@
 				"livelli_extra": 2,
 				"sulla_scala": true,
 				"bottino": {},
-				"annuncio": "L'ultima radice del Grigiore stringe qualcosa che brilla."
+				"annuncio": "L'ultima radice del Grigiore stringe qualcosa che brilla.",
+				"dialogo": [
+					[
+						"Radice Madre",
+						"Mio... il seme è mio..."
+					],
+					[
+						"Amanita",
+						"Il seme della Vecchia Quercia! È lì, tra le sue radici!"
+					],
+					[
+						"Radice Madre",
+						"Se lo lascio, il bosco ricresce. Se il bosco ricresce, io torno piccola. Non lo lascio."
+					],
+					[
+						"Amanita",
+						"È l'ultima radice del grigio. Tutti insieme, per Valdombra!"
+					]
+				]
 			}
 		],
 		"aspetto": {

@@ -49,6 +49,8 @@ Oltre il ruscello, il villaggio degli Ovoli: cappelli d'oro, case più grandi, l
 
 ### Gli avversari
 
+Prima di ogni guardiano c'è una breve scena: Amanita e il guardiano si parlano (`dialogo` in `data/dungeons.json`), e si capisce cosa vuole e quanto il Grigiore lo ha cambiato.
+
 - **La Mantide** (mini-boss del Prato). Immobile tra le ortiche finché non sei vicino.
 - **La squadra di Poggio Dorato** (boss del Prato): Ovolo, Russola e Lattario. Non è cattiva, solo in gara.
 - **Il Ditisco** (mini-boss del Ruscello). Scarabeo d'acqua che caccia nelle pozze.

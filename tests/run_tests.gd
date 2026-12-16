@@ -28,6 +28,7 @@ func _initialize() -> void:
 	test_enemies_chase_player_in_view()
 	test_skills_learned_by_level()
 	test_micelio_trees_are_sound()
+	test_guardian_scenes()
 	test_equip_limit()
 	test_spora_strengthens_effects()
 	test_enemy_level_scaling()
@@ -401,6 +402,33 @@ func test_micelio_trees_are_sound() -> void:
 			Progression.auto_unlock(data, pr)
 		check(Progression.micelio_free(data, pr) < 5, "%s: al 30 l'ordine consigliato spende i punti (%d liberi)" % [id, Progression.micelio_free(data, pr)])
 		check(Progression.learned(data, pr).size() >= 6, "%s: al 30 sa almeno 6 abilità" % id)
+
+
+func test_guardian_scenes() -> void:
+	var enemies: Dictionary = GameData.combatants()["enemies"]
+	var heroes: Array = GameData.combatants()["heroes"].values().map(func(h: Dictionary) -> String: return String(h["name"]))
+	var names: Array = enemies.values().map(func(e: Dictionary) -> String: return String(e["name"]))
+	for d in GameData.dungeons().values():
+		if not d is Dictionary:
+			continue
+		for g in d.get("guardiani", []):
+			var lines: Array = g.get("dialogo", [])
+			check(lines.size() >= 2, "il guardiano %s ha una scena prima della battaglia" % g["nemico"])
+			for line in lines:
+				check(String(line[0]) in heroes or String(line[0]) in names, "chi parla (%s) ha un ritratto" % line[0])
+	var gs = _game_state()
+	gs.new_game()
+	var guardian: Dictionary = GameData.dungeons()["ceppo"]["guardiani"][1]
+	var first: Array = gs.boss_scene_lines(guardian)
+	check(first.size() == guardian["dialogo"].size(), "la prima volta la scena è intera")
+	var again: Array = gs.boss_scene_lines(guardian)
+	check(again.size() == 1 and String(again[0][0]) == "Tarlo Antico", "ai tentativi dopo resta solo l'ultima battuta del guardiano")
+	var snap := SaveGame.snapshot(gs)
+	gs.new_game()
+	check(SaveGame.restore(gs, snap) and gs.boss_scenes.has("tarlo_antico"), "le scene viste si salvano")
+	snap.erase("boss_scenes")
+	check(SaveGame.restore(gs, snap), "un salvataggio vecchio senza scene viste si carica")
+	gs.new_game()
 
 
 func Palette_has(color_name: String) -> bool:

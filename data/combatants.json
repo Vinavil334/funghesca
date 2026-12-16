@@ -413,10 +413,10 @@
 		"tarlo_antico": {
 			"name": "Tarlo Antico",
 			"sprite": "res://art/characters/tarlo_antico.png",
-			"vigore": 85,
+			"vigore": 115,
 			"linfa": 24,
-			"forza": 8,
-			"cappello": 6,
+			"forza": 10,
+			"cappello": 7,
 			"spora": 5,
 			"ifa": 6,
 			"crescita": {
@@ -531,14 +531,14 @@
 		"rospo_grigio": {
 			"name": "Rospo Grigio",
 			"sprite": "res://art/characters/rospo_grigio.png",
-			"vigore": 66,
+			"vigore": 90,
 			"linfa": 16,
-			"forza": 10,
+			"forza": 11,
 			"cappello": 5,
 			"spora": 6,
 			"ifa": 8,
 			"crescita": {
-				"vigore": 7,
+				"vigore": 8,
 				"linfa": 1,
 				"forza": 1.2,
 				"cappello": 0.6,
@@ -561,6 +561,10 @@
 				"soglia": 0.5,
 				"effetti": {
 					"difesa": {
+						"valore": 3,
+						"turni": 99
+					},
+					"forza_su": {
 						"valore": 3,
 						"turni": 99
 					}
@@ -794,9 +798,9 @@
 		"talpa_anziana": {
 			"name": "Talpa Anziana",
 			"sprite": "res://art/characters/talpa_anziana.png",
-			"vigore": 100,
+			"vigore": 120,
 			"linfa": 18,
-			"forza": 12,
+			"forza": 13,
 			"cappello": 6,
 			"spora": 3,
 			"ifa": 8,

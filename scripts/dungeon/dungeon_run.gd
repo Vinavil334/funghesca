@@ -44,6 +44,10 @@ var battle: BattleScreen
 var field_panel := FieldSkillPanel.new()
 var pause_menu := PauseMenu.new()
 var party_panel := PartyPanel.new()
+## Le battute prima di un guardiano.
+var dialogue := DialoguePanel.new()
+## Vero mentre si parla con un guardiano: niente passi né menu.
+var talking := false
 ## Se vero, le battaglie si giocano da sole (registrazioni di prova).
 var autoplay_battles := false
 
@@ -59,6 +63,7 @@ func _ready() -> void:
 	$Hud.add_child(field_panel)
 	pause_menu.in_village = false
 	$Hud.add_child(party_panel)
+	$Hud.add_child(dialogue)
 	$Hud.add_child(pause_menu)
 	field_panel.used.connect(_on_field_skill)
 	new_floor()
@@ -114,7 +119,7 @@ func new_floor() -> void:
 
 
 func _process(_delta: float) -> void:
-	if moving or battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
+	if moving or talking or battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
 		return
 	var dir := _held_direction()
 	if dir != Vector2i.ZERO:
@@ -122,7 +127,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
+	if talking or battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		pause_menu.open()
@@ -160,7 +165,7 @@ func _on_field_skill(option: Dictionary) -> void:
 
 ## Prova a fare un passo. Un passo è un turno: qui in futuro si muoveranno anche i nemici.
 func try_step(dir: Vector2i) -> bool:
-	if moving or battle != null:
+	if moving or talking or battle != null:
 		return false
 	player.face(dir)
 	var target := cell + dir
@@ -221,6 +226,8 @@ func try_step(dir: Vector2i) -> bool:
 
 ## Apre la schermata di battaglia con il nemico toccato e quelli vicini (al massimo 3).
 func start_battle(touched: FloorEnemies.MapEnemy) -> void:
+	if touched.is_guardian():
+		await _guardian_scene(touched)
 	var group: Array[FloorEnemies.MapEnemy] = [touched]
 	var kinds: Array = [touched.kind]
 	var level_bonus := 0
@@ -269,6 +276,33 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	battle_ended.emit(outcome)
 	if outcome != "win":
 		finish("sconfitta")
+
+
+## Prima di un guardiano: la telecamera scivola verso di lui, si parla, poi torna sulla squadra.
+func _guardian_scene(guardian: FloorEnemies.MapEnemy) -> void:
+	var lines := GameState.boss_scene_lines(guardian.guardian)
+	if lines.is_empty():
+		return
+	talking = true
+	minimap.visible = false
+	var toward := guardian.cell - cell
+	player.face(Vector2i(signi(toward.x), 0) if absi(toward.x) >= absi(toward.y) else Vector2i(0, signi(toward.y)))
+	var middle := ((_cell_center(guardian.cell) - _cell_center(cell)) / 2.0).round()
+	var pan := create_tween()
+	pan.tween_property(camera, "offset", middle, 0.45).set_trans(Tween.TRANS_SINE)
+	await pan.finished
+	dialogue.play(lines)
+	if autoplay_battles:
+		while dialogue.visible:
+			await get_tree().create_timer(0.9).timeout
+			dialogue.next()
+	else:
+		await dialogue.finished
+	var back := create_tween()
+	back.tween_property(camera, "offset", Vector2.ZERO, 0.3).set_trans(Tween.TRANS_SINE)
+	await back.finished
+	minimap.visible = true
+	talking = false
 
 
 ## Chiude la spedizione e torna al villaggio.
