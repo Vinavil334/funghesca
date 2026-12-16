@@ -27,6 +27,7 @@ func _initialize() -> void:
 	test_progress_changes_stats()
 	test_enemies_chase_player_in_view()
 	test_skills_learned_by_level()
+	test_micelio_trees_are_sound()
 	test_equip_limit()
 	test_spora_strengthens_effects()
 	test_enemy_level_scaling()
@@ -334,24 +335,85 @@ func test_progress_changes_stats() -> void:
 
 func test_skills_learned_by_level() -> void:
 	var data: Dictionary = GameData.combatants()["heroes"]["amanita"]
-	var lv1 := Progression.learned(data, 1)
-	check(lv1.size() == 2 and "colpo_pesante" in lv1, "al livello 1 Amanita sa due abilità")
-	var fresh := Progression.newly_learned(data, 1, 3)
-	check(Array(fresh) == ["pioggia_di_spore", "ardore"], "salendo al 3 impara Pioggia di spore e Ardore (%s)" % [fresh])
-	var hero := Combatant.from_data("amanita", data, Combatant.Side.HEROES, {"level": 1})
-	check(not "pioggia_di_spore" in hero.action_ids, "un'abilità non imparata non compare in battaglia")
+	var pr := Progression.new_progress()
+	var lv1 := Progression.learned(data, pr)
+	check(Array(lv1) == ["colpo_pesante", "spore_velenose"], "all'inizio Amanita sa le due abilità di partenza (%s)" % [lv1])
+	check(Progression.micelio_free(data, pr) == 0, "al livello 1 nessun punto Micelio")
+	pr["level"] = 3
+	check(Progression.micelio_free(data, pr) == 2, "un punto Micelio per livello dopo il primo")
+	check(Progression.unlock_problem(data, pr, "infestazione") == "Serve il livello 4.", "serve il livello del nodo")
+	check(Progression.unlock_problem(data, pr, "volva_vorace").begins_with("Serve il livello"), "il livello si controlla per primo")
+	pr["level"] = 10
+	check(Progression.unlock_problem(data, pr, "polvere_rossa").begins_with("Prima va sbloccato"), "serve il nodo prima nello stesso ramo")
+	Progression.unlock(data, pr, "pioggia_di_spore")
+	check("pioggia_di_spore" in Progression.learned(data, pr), "sbloccata entra tra le abilità imparate")
+	var hero := Combatant.from_data("amanita", data, Combatant.Side.HEROES, {"level": 10})
+	check(not "pioggia_di_spore" in hero.action_ids, "un'abilità non sbloccata non compare in battaglia")
+	var forza_before := Progression.stat_value(data, pr, "forza")
+	Progression.unlock(data, pr, "ardore")
+	check(Progression.unlock(data, pr, "gambo_robusto") == "Gambo robusto sbloccato!", "un passivo si sblocca come le abilità")
+	check(Progression.stat_value(data, pr, "forza") == forza_before + 3, "il passivo aggiunge la sua Forza")
+	check(Progression.micelio_free(data, pr) == 9 - 1 - 1 - 3, "i punti spesi si scalano (%d)" % Progression.micelio_free(data, pr))
+	pr["level"] = 4
+	check(Progression.unlock_problem(data, pr, "fioritura_tossica") != "", "non si va in negativo")
+	Progression.refund_micelio(data, pr)
+	check(Progression.micelio_free(data, pr) == 3 and Progression.learned(data, pr).size() == 2, "ridistribuire ridà tutti i punti")
+	check(Progression.stat_value(data, pr, "forza") == forza_before - 6, "e toglie i passivi (forza %d)" % Progression.stat_value(data, pr, "forza"))
+	# un vecchio salvataggio senza "micelio": solo i nodi iniziali, punti tutti liberi
+	var old := {"level": 5, "xp": 0, "nutrienti": 0, "bonus": {}}
+	check(Progression.learned(data, old).size() == 2 and Progression.micelio_free(data, old) == 4, "un vecchio salvataggio funziona")
 	var gs = _game_state()
 	gs.new_game()
 	var messages: Array = gs.reward(Progression.xp_to_next(1), 0)
-	check("Amanita impara Pioggia di spore!" in messages, "il level up annuncia l'abilità nuova (%s)" % [messages])
-	var party: Array = gs.build_party()
-	check("pioggia_di_spore" in party[0].action_ids, "l'abilità nuova entra in battaglia da sola")
+	check(not messages.is_empty() and String(messages[0]).contains("Punti Micelio da spendere: 1"), "il level up annuncia i punti Micelio (%s)" % [messages])
+
+
+func test_micelio_trees_are_sound() -> void:
+	var actions := GameData.actions()
+	var trees := GameData.trees()
+	var seen := {}
+	for id in GameData.combatants()["heroes"]:
+		var data: Dictionary = GameData.combatants()["heroes"][id]
+		var rami := Progression.branches(data)
+		check(rami.size() == 3, "%s ha tre rami" % id)
+		var total := 0
+		for r in rami:
+			check(Palette_has(String(r["colore"])), "il colore %s del ramo %s esiste" % [r["colore"], r["id"]])
+			var last := 0
+			for k in r["nodi"].size():
+				var node: Dictionary = r["nodi"][k]
+				var nid := String(node["id"])
+				check(not seen.has(nid), "il nodo %s compare una volta sola" % nid)
+				seen[nid] = true
+				check(Progression.is_passive(node) or actions.has(nid), "il nodo %s è un'abilità o un passivo" % nid)
+				check(int(node["livello"]) >= last, "nel ramo %s i livelli crescono" % r["id"])
+				last = int(node["livello"])
+				check(bool(node.get("iniziale", false)) == (int(node["costo"]) == 0), "%s: costa zero solo se iniziale" % nid)
+				check(not bool(node.get("iniziale", false)) or k == 0, "%s: un nodo iniziale sta alla base" % nid)
+				total += int(node["costo"])
+		check(total > Progression.micelio_points({"level": 30}), "%s non può avere tutto al livello 30 (%d)" % [id, total])
+		for nid in trees[id]["consigliato"]:
+			check(not Progression.find_node(data, String(nid)).is_empty(), "consigliato di %s: %s esiste" % [id, nid])
+		# l'ordine consigliato sblocca davvero, livello dopo livello, senza restare bloccato
+		var pr := Progression.new_progress()
+		for level in range(2, 31):
+			pr["level"] = level
+			Progression.auto_unlock(data, pr)
+		check(Progression.micelio_free(data, pr) < 5, "%s: al 30 l'ordine consigliato spende i punti (%d liberi)" % [id, Progression.micelio_free(data, pr)])
+		check(Progression.learned(data, pr).size() >= 6, "%s: al 30 sa almeno 6 abilità" % id)
+
+
+func Palette_has(color_name: String) -> bool:
+	var palette := load("res://scripts/autoload/palette.gd")
+	return palette.get_script_constant_map().has(color_name)
 
 
 func test_equip_limit() -> void:
 	var data: Dictionary = GameData.combatants()["heroes"]["porcino"]
 	var progress := Progression.new_progress()
 	progress["level"] = 7
+	for id in ["terra_smossa", "odore_di_tartufo", "micelio_curativo", "rete_micelica"]:
+		Progression.unlock(data, progress, id)
 	var equipped := Progression.equipped(data, progress)
 	check(equipped.size() == Progression.MAX_EQUIPPED, "al massimo %d abilità equipaggiate" % Progression.MAX_EQUIPPED)
 	var extra: String = "rete_micelica"
@@ -364,7 +426,7 @@ func test_equip_limit() -> void:
 	check(extra in now and not "radici" in now, "togliendone una si fa posto (%s)" % [now])
 	var hero := Combatant.from_data("porcino", data, Combatant.Side.HEROES, progress)
 	check(hero.action_ids == now, "in battaglia ci sono le abilità scelte")
-	progress["level"] = 1
+	Progression.refund_micelio(data, progress)
 	check(Progression.toggle_equip(data, progress, "rete_micelica") == "Non ancora imparata.", "non si equipaggia ciò che non si conosce")
 
 
@@ -457,8 +519,7 @@ func test_data_is_consistent() -> void:
 	var actions := GameData.actions()
 	var data := GameData.combatants()
 	for id in data["heroes"]:
-		for a in data["heroes"][id]["abilita"]:
-			check(actions.has(a), "abilità %s di %s esiste in actions.json" % [a, id])
+		check(data["heroes"][id].has("micelio"), "%s ha un Micelio delle abilità" % id)
 	for id in data["enemies"]:
 		for a in data["enemies"][id]["actions"]:
 			check(actions.has(a), "mossa %s di %s esiste in actions.json" % [a, id])
@@ -747,10 +808,14 @@ func test_field_skills() -> void:
 	var party: Array[Combatant] = []
 	party.assign(gs.build_party())
 	gs.hero_progress("porcino")["level"] = 3
+	var porcino_data: Dictionary = GameData.combatants()["heroes"]["porcino"]
+	check(FieldSkills.options(party, gs.learned_by_hero()).size() == 0, "senza sbloccare nulla, all'inizio niente abilità sulla mappa")
+	Progression.unlock(porcino_data, gs.hero_progress("porcino"), "micelio_curativo")
+	Progression.unlock(porcino_data, gs.hero_progress("porcino"), "odore_di_tartufo")
 	var options := FieldSkills.options(party, gs.learned_by_hero())
 	var effects: Array = options.map(func(o: Dictionary) -> String: return String(o["effect"]))
-	check("cura" in effects and "rivela_oggetti" in effects, "Porcino al livello 3 cura e fiuta sulla mappa (%s)" % [effects])
-	check(not "intimidire" in effects, "Ardore di Amanita arriva al livello 3, non ancora")
+	check("cura" in effects and "rivela_oggetti" in effects, "Porcino, sbloccati Micelio curativo e Odore di tartufo, cura e fiuta sulla mappa (%s)" % [effects])
+	check(not "intimidire" in effects, "Ardore di Amanita non è sbloccato")
 	var heal: Dictionary = options[effects.find("cura")]
 	party[0].hp = 5
 	var porcino: Combatant = heal["hero"]
@@ -870,21 +935,21 @@ func test_points_have_diminishing_returns() -> void:
 
 
 func test_new_skill_can_replace_old() -> void:
-	var gs = _game_state()
-	gs.new_game()
 	var data: Dictionary = GameData.combatants()["heroes"]["amanita"]
-	var pr: Dictionary = gs.hero_progress("amanita")
-	pr["level"] = 7
-	pr["equip"] = []
+	var pr := Progression.new_progress()
+	pr["level"] = 10
+	for id in ["pioggia_di_spore", "ardore", "infestazione"]:
+		Progression.unlock(data, pr, id)
 	var full := Progression.equipped(data, pr)
-	check(full.size() == Progression.MAX_EQUIPPED, "al livello 7 Amanita ha 4 abilità in battaglia")
-	gs.reward(Progression.xp_to_next(7) + Progression.xp_to_next(8) + Progression.xp_to_next(9), 0)
-	check(not gs.last_swaps.is_empty(), "un'abilità nuova senza posto va proposta come scambio")
-	var pair: Array = gs.last_swaps[0]
-	check(Progression.replace_equip(data, pr, full[0], pair[1]), "lo scambio riesce")
+	check(full.size() == Progression.MAX_EQUIPPED, "con 5 abilità imparate 4 vanno in battaglia")
+	var spare := ""
+	for id in Progression.learned(data, pr):
+		if not id in full:
+			spare = id
+	check(spare != "", "una resta a riposo")
+	check(Progression.replace_equip(data, pr, full[0], spare), "lo scambio riesce")
 	var now := Progression.equipped(data, pr)
-	check(now[0] == pair[1] and not full[0] in now and now.size() == Progression.MAX_EQUIPPED, "la nuova prende il posto della vecchia")
-	gs.new_game()
+	check(now[0] == spare and not full[0] in now and now.size() == Progression.MAX_EQUIPPED, "la nuova prende il posto della vecchia")
 
 
 func test_enemies_spread_their_attacks() -> void:

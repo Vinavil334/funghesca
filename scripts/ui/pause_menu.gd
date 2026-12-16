@@ -19,7 +19,7 @@ const COMMANDS := [
 	["Maiusc", "correre"],
 	["Invio, Spazio o E", "parlare, entrare, confermare"],
 	["Esc", "indietro, pausa"],
-	["Tab", "la squadra: statistiche e abilità"],
+	["Tab", "la squadra: statistiche e abilità (M: Micelio)"],
 	["I", "lo zaino"],
 	["F", "abilità di esplorazione (in spedizione)"],
 	["M", "mappa grande del piano (in spedizione)"],
@@ -29,6 +29,7 @@ const COMMANDS := [
 	["", "sinistra/destra scelgono il bersaglio"],
 	["", "Invio fa proseguire dopo le mosse dei nemici"],
 	["All'Anello delle fate", "Q/E eroe, T squadra, sinistra/destra colonna, R ridistribuisci"],
+	["", "M apre il Micelio delle abilità: Invio sblocca un nodo"],
 ]
 
 

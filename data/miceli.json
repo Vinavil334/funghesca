@@ -1,0 +1,688 @@
+{
+	"_nota": "Il Micelio delle abilità di ogni eroe: tre rami, ognuno una fila di nodi dal basso verso l'alto. Un nodo si sblocca all'Anello delle fate spendendo punti Micelio (uno per livello dopo il primo) se l'eroe ha il livello richiesto e il nodo prima nello stesso ramo è già sbloccato. I nodi 'iniziale' sono già sbloccati e non costano. Un nodo è un'abilità (id di actions.json) o un passivo (nome, desc, bonus = statistiche in più). colore = nome di un colore della Palette. consigliato = l'ordine con cui si sblocca da solo (compagni che arrivano già cresciuti, simulatore). Il totale dei costi supera i punti di fine gioco: non si può avere tutto, si sceglie una strada.",
+	"amanita": {
+		"rami": [
+			{
+				"id": "cappello_rosso",
+				"nome": "Cappello rosso",
+				"desc": "Colpi diretti con la Forza. Il ramo di chi attacca.",
+				"colore": "ROSA_CANINA",
+				"nodi": [
+					{
+						"id": "colpo_pesante",
+						"livello": 1,
+						"costo": 0,
+						"iniziale": true
+					},
+					{
+						"id": "ardore",
+						"livello": 3,
+						"costo": 1
+					},
+					{
+						"id": "gambo_robusto",
+						"nome": "Gambo robusto",
+						"desc": "Forza +3 e Vigore +6.",
+						"bonus": {
+							"forza": 3,
+							"vigore": 6
+						},
+						"livello": 6,
+						"costo": 3
+					},
+					{
+						"id": "volva_vorace",
+						"livello": 10,
+						"costo": 3
+					},
+					{
+						"id": "schianto_rosso",
+						"livello": 16,
+						"costo": 5
+					}
+				]
+			},
+			{
+				"id": "spore_velenose",
+				"nome": "Spore velenose",
+				"desc": "Veleno e danni di Spora, anche su tutti i nemici.",
+				"colore": "FELCE",
+				"nodi": [
+					{
+						"id": "spore_velenose",
+						"livello": 1,
+						"costo": 0,
+						"iniziale": true
+					},
+					{
+						"id": "infestazione",
+						"livello": 4,
+						"costo": 2
+					},
+					{
+						"id": "fioritura_tossica",
+						"livello": 7,
+						"costo": 2
+					},
+					{
+						"id": "spore_dense",
+						"nome": "Spore dense",
+						"desc": "Spora +4.",
+						"bonus": {
+							"spora": 4
+						},
+						"livello": 11,
+						"costo": 3
+					},
+					{
+						"id": "nube_letale",
+						"livello": 15,
+						"costo": 5
+					}
+				]
+			},
+			{
+				"id": "cuore_di_spora",
+				"nome": "Cuore di spora",
+				"desc": "La guida della squadra: area, resistenza e incoraggiamento.",
+				"colore": "MIELE",
+				"nodi": [
+					{
+						"id": "pioggia_di_spore",
+						"livello": 2,
+						"costo": 1
+					},
+					{
+						"id": "pelle_di_volva",
+						"nome": "Pelle di volva",
+						"desc": "Vigore +12 e Cappello +2.",
+						"bonus": {
+							"vigore": 12,
+							"cappello": 2
+						},
+						"livello": 5,
+						"costo": 3
+					},
+					{
+						"id": "polvere_rossa",
+						"livello": 9,
+						"costo": 2
+					},
+					{
+						"id": "cuore_di_spora",
+						"livello": 14,
+						"costo": 3
+					},
+					{
+						"id": "anello_rosso",
+						"livello": 19,
+						"costo": 5
+					}
+				]
+			}
+		],
+		"consigliato": [
+			"pioggia_di_spore",
+			"ardore",
+			"infestazione",
+			"gambo_robusto",
+			"fioritura_tossica",
+			"pelle_di_volva",
+			"volva_vorace",
+			"spore_dense",
+			"polvere_rossa",
+			"cuore_di_spora",
+			"nube_letale",
+			"schianto_rosso",
+			"anello_rosso"
+		]
+	},
+	"porcino": {
+		"rami": [
+			{
+				"id": "radici",
+				"nome": "Radici",
+				"desc": "Rallentare i nemici e colpirli con la terra.",
+				"colore": "CORTECCIA_CHIARA",
+				"nodi": [
+					{
+						"id": "radici",
+						"livello": 1,
+						"costo": 0,
+						"iniziale": true
+					},
+					{
+						"id": "terra_smossa",
+						"livello": 4,
+						"costo": 2
+					},
+					{
+						"id": "radici_profonde",
+						"nome": "Radici profonde",
+						"desc": "Forza +3 e Vigore +8.",
+						"bonus": {
+							"forza": 3,
+							"vigore": 8
+						},
+						"livello": 8,
+						"costo": 3
+					},
+					{
+						"id": "frana",
+						"livello": 13,
+						"costo": 3
+					},
+					{
+						"id": "terremoto",
+						"livello": 18,
+						"costo": 5
+					}
+				]
+			},
+			{
+				"id": "cappello",
+				"nome": "Cappello",
+				"desc": "Difendere la squadra e attirare i colpi.",
+				"colore": "NOCCIOLA",
+				"nodi": [
+					{
+						"id": "cappello_largo",
+						"livello": 1,
+						"costo": 0,
+						"iniziale": true
+					},
+					{
+						"id": "odore_di_tartufo",
+						"livello": 3,
+						"costo": 1
+					},
+					{
+						"id": "cappello_spesso",
+						"nome": "Cappello spesso",
+						"desc": "Cappello +3 e Vigore +10.",
+						"bonus": {
+							"cappello": 3,
+							"vigore": 10
+						},
+						"livello": 6,
+						"costo": 3
+					},
+					{
+						"id": "scudo_di_terra",
+						"livello": 10,
+						"costo": 3
+					},
+					{
+						"id": "fortezza",
+						"livello": 16,
+						"costo": 5
+					}
+				]
+			},
+			{
+				"id": "micelio",
+				"nome": "Micelio",
+				"desc": "Curare gli amici attraverso la rete.",
+				"colore": "LICHENE",
+				"nodi": [
+					{
+						"id": "micelio_curativo",
+						"livello": 2,
+						"costo": 1
+					},
+					{
+						"id": "rete_micelica",
+						"livello": 5,
+						"costo": 2
+					},
+					{
+						"id": "linfa_di_bosco",
+						"nome": "Linfa di bosco",
+						"desc": "Linfa +6 e Spora +3.",
+						"bonus": {
+							"linfa": 6,
+							"spora": 3
+						},
+						"livello": 9,
+						"costo": 3
+					},
+					{
+						"id": "rete_della_vita",
+						"livello": 14,
+						"costo": 3
+					},
+					{
+						"id": "rinascita",
+						"livello": 19,
+						"costo": 5
+					}
+				]
+			}
+		],
+		"consigliato": [
+			"micelio_curativo",
+			"odore_di_tartufo",
+			"rete_micelica",
+			"cappello_spesso",
+			"terra_smossa",
+			"linfa_di_bosco",
+			"scudo_di_terra",
+			"radici_profonde",
+			"rete_della_vita",
+			"frana",
+			"fortezza",
+			"rinascita",
+			"terremoto"
+		]
+	},
+	"chiodino": {
+		"rami": [
+			{
+				"id": "grappolo",
+				"nome": "Grappolo",
+				"desc": "Tanti colpi piccoli: il grappolo fa massa.",
+				"colore": "MIELE_SCURO",
+				"nodi": [
+					{
+						"id": "grappolo",
+						"livello": 1,
+						"costo": 0,
+						"iniziale": true
+					},
+					{
+						"id": "assalto_del_grappolo",
+						"livello": 6,
+						"costo": 2
+					},
+					{
+						"id": "gambi_sottili",
+						"nome": "Gambi sottili",
+						"desc": "Forza +3 e Ifa +1.",
+						"bonus": {
+							"forza": 3,
+							"ifa": 1
+						},
+						"livello": 9,
+						"costo": 3
+					},
+					{
+						"id": "grappolo_infinito",
+						"livello": 14,
+						"costo": 3
+					},
+					{
+						"id": "mille_chiodi",
+						"livello": 19,
+						"costo": 5
+					}
+				]
+			},
+			{
+				"id": "fili",
+				"nome": "Fili",
+				"desc": "Linfa e tempo: far agire prima gli amici.",
+				"colore": "RUGIADA",
+				"nodi": [
+					{
+						"id": "filo_di_linfa",
+						"livello": 1,
+						"costo": 0,
+						"iniziale": true
+					},
+					{
+						"id": "spinta_del_micelio",
+						"livello": 2,
+						"costo": 1
+					},
+					{
+						"id": "mille_fili",
+						"livello": 8,
+						"costo": 2
+					},
+					{
+						"id": "fili_lunghi",
+						"nome": "Fili lunghi",
+						"desc": "Linfa +8.",
+						"bonus": {
+							"linfa": 8
+						},
+						"livello": 11,
+						"costo": 3
+					},
+					{
+						"id": "tempo_del_micelio",
+						"livello": 17,
+						"costo": 5
+					}
+				]
+			},
+			{
+				"id": "luce",
+				"nome": "Luce",
+				"desc": "Abbagliare e indebolire i nemici, curare i veleni.",
+				"colore": "LUCCIOLA",
+				"nodi": [
+					{
+						"id": "corsa_svelta",
+						"livello": 3,
+						"costo": 1
+					},
+					{
+						"id": "ricucire",
+						"livello": 5,
+						"costo": 2
+					},
+					{
+						"id": "spore_lucenti",
+						"livello": 10,
+						"costo": 3
+					},
+					{
+						"id": "riflessi",
+						"nome": "Riflessi",
+						"desc": "Ifa +2 e Cappello +2.",
+						"bonus": {
+							"ifa": 2,
+							"cappello": 2
+						},
+						"livello": 13,
+						"costo": 3
+					},
+					{
+						"id": "accecare",
+						"livello": 18,
+						"costo": 4
+					}
+				]
+			}
+		],
+		"consigliato": [
+			"spinta_del_micelio",
+			"corsa_svelta",
+			"assalto_del_grappolo",
+			"ricucire",
+			"mille_fili",
+			"gambi_sottili",
+			"spore_lucenti",
+			"fili_lunghi",
+			"grappolo_infinito",
+			"riflessi",
+			"tempo_del_micelio",
+			"accecare",
+			"mille_chiodi"
+		]
+	},
+	"esca": {
+		"rami": [
+			{
+				"id": "brace",
+				"nome": "Brace",
+				"desc": "Fuoco su un nemico solo: bruciature e colpi enormi.",
+				"colore": "CORALLO",
+				"nodi": [
+					{
+						"id": "brace",
+						"livello": 1,
+						"costo": 0,
+						"iniziale": true
+					},
+					{
+						"id": "rogo",
+						"livello": 5,
+						"costo": 2
+					},
+					{
+						"id": "fiamma_viva",
+						"nome": "Fiamma viva",
+						"desc": "Spora +4.",
+						"bonus": {
+							"spora": 4
+						},
+						"livello": 9,
+						"costo": 3
+					},
+					{
+						"id": "fuoco_fatuo",
+						"livello": 14,
+						"costo": 3
+					},
+					{
+						"id": "fiamma_della_quercia",
+						"livello": 19,
+						"costo": 5
+					}
+				]
+			},
+			{
+				"id": "incendio",
+				"nome": "Incendio",
+				"desc": "Fuoco e fumo su tutti i nemici.",
+				"colore": "MIELE_SCURO",
+				"nodi": [
+					{
+						"id": "vampata",
+						"livello": 1,
+						"costo": 0,
+						"iniziale": true
+					},
+					{
+						"id": "fumo",
+						"livello": 3,
+						"costo": 1
+					},
+					{
+						"id": "incendio",
+						"livello": 8,
+						"costo": 2
+					},
+					{
+						"id": "ceneri_calde",
+						"nome": "Ceneri calde",
+						"desc": "Vigore +10 e Cappello +2.",
+						"bonus": {
+							"vigore": 10,
+							"cappello": 2
+						},
+						"livello": 12,
+						"costo": 3
+					},
+					{
+						"id": "cuore_della_quercia",
+						"livello": 17,
+						"costo": 5
+					}
+				]
+			},
+			{
+				"id": "focolare",
+				"nome": "Focolare",
+				"desc": "Il calore che rinforza e cura la squadra.",
+				"colore": "BIGLIETTO",
+				"nodi": [
+					{
+						"id": "brace_eterna",
+						"livello": 6,
+						"costo": 1
+					},
+					{
+						"id": "calore_del_focolare",
+						"livello": 10,
+						"costo": 2
+					},
+					{
+						"id": "legno_stagionato",
+						"nome": "Legno stagionato",
+						"desc": "Linfa +6 e Spora +2.",
+						"bonus": {
+							"linfa": 6,
+							"spora": 2
+						},
+						"livello": 12,
+						"costo": 3
+					},
+					{
+						"id": "braci_protettive",
+						"livello": 15,
+						"costo": 3
+					},
+					{
+						"id": "fuoco_sacro",
+						"livello": 20,
+						"costo": 5
+					}
+				]
+			}
+		],
+		"consigliato": [
+			"rogo",
+			"fumo",
+			"brace_eterna",
+			"incendio",
+			"fiamma_viva",
+			"calore_del_focolare",
+			"fuoco_fatuo",
+			"ceneri_calde",
+			"legno_stagionato",
+			"braci_protettive",
+			"cuore_della_quercia",
+			"fiamma_della_quercia",
+			"fuoco_sacro"
+		]
+	},
+	"ovolo": {
+		"rami": [
+			{
+				"id": "lama_d_oro",
+				"nome": "Lama d'oro",
+				"desc": "La spada dorata: colpi forti e doppi.",
+				"colore": "MIELE",
+				"nodi": [
+					{
+						"id": "fendente_dorato",
+						"livello": 1,
+						"costo": 0,
+						"iniziale": true
+					},
+					{
+						"id": "doppio_inchino",
+						"livello": 3,
+						"costo": 1
+					},
+					{
+						"id": "polso_d_oro",
+						"nome": "Polso d'oro",
+						"desc": "Forza +4.",
+						"bonus": {
+							"forza": 4
+						},
+						"livello": 8,
+						"costo": 3
+					},
+					{
+						"id": "trionfo",
+						"livello": 16,
+						"costo": 3
+					},
+					{
+						"id": "lama_del_sole",
+						"livello": 20,
+						"costo": 5
+					}
+				]
+			},
+			{
+				"id": "portamento",
+				"nome": "Portamento",
+				"desc": "Orgoglio e cappello: resistere e proteggere.",
+				"colore": "NOCCIOLA",
+				"nodi": [
+					{
+						"id": "portamento",
+						"livello": 1,
+						"costo": 0,
+						"iniziale": true
+					},
+					{
+						"id": "guscio_d_uovo",
+						"livello": 8,
+						"costo": 2
+					},
+					{
+						"id": "volva_d_oro",
+						"nome": "Volva d'oro",
+						"desc": "Vigore +12 e Cappello +2.",
+						"bonus": {
+							"vigore": 12,
+							"cappello": 2
+						},
+						"livello": 12,
+						"costo": 3
+					},
+					{
+						"id": "corona_d_oro",
+						"livello": 14,
+						"costo": 3
+					},
+					{
+						"id": "sfida",
+						"livello": 19,
+						"costo": 4
+					}
+				]
+			},
+			{
+				"id": "riflesso",
+				"nome": "Riflesso",
+				"desc": "La luce sul cappello: abbagliare e guidare la carica.",
+				"colore": "LUCCIOLA",
+				"nodi": [
+					{
+						"id": "riflesso_dorato",
+						"livello": 5,
+						"costo": 1
+					},
+					{
+						"id": "abbaglio",
+						"livello": 10,
+						"costo": 2
+					},
+					{
+						"id": "ifa_dorata",
+						"nome": "Ifa dorata",
+						"desc": "Ifa +3.",
+						"bonus": {
+							"ifa": 3
+						},
+						"livello": 13,
+						"costo": 3
+					},
+					{
+						"id": "bagliore",
+						"livello": 17,
+						"costo": 3
+					},
+					{
+						"id": "alba_dorata",
+						"livello": 21,
+						"costo": 5
+					}
+				]
+			}
+		],
+		"consigliato": [
+			"doppio_inchino",
+			"riflesso_dorato",
+			"polso_d_oro",
+			"guscio_d_uovo",
+			"abbaglio",
+			"volva_d_oro",
+			"corona_d_oro",
+			"ifa_dorata",
+			"trionfo",
+			"bagliore",
+			"sfida",
+			"lama_del_sole",
+			"alba_dorata"
+		]
+	}
+}

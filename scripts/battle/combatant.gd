@@ -65,7 +65,7 @@ static func from_data(entry_id: String, data: Dictionary, entry_side: int, progr
 	c.aggressiveness = float(data.get("aggressivita", 0.35))
 	c.phase2 = data.get("fase2", {})
 	c.weaknesses = data.get("debolezze", {})
-	if data.has("abilita"):
+	if data.has("micelio"):
 		c.action_ids = Progression.equipped(data, progress)
 	else:
 		for a in data.get("actions", ["attacca"]):

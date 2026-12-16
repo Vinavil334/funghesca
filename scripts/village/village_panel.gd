@@ -4,7 +4,7 @@ extends Control
 ## - "bottega": compra oggetti con le ghiande (Invio compra, Esc chiude);
 ## - "anello": squadra, livelli, punti Nutrienti e abilità (Q/E = eroe, T = in squadra o al villaggio,
 ##   sinistra/destra = colonna, su/giù = riga; Invio = spendi un punto o equipaggia/togli un'abilità,
-##   R = ridistribuisci i punti);
+##   R = ridistribuisci i punti, M = apre il Micelio delle abilità per sbloccarne di nuove);
 ## - "partenza": scelta del dungeon tra quelli aperti (su/giù), Invio parte, Esc resta;
 ## - "micelio": il Nodo del Micelio con le missioni (su/giù), Invio accetta o consegna.
 
@@ -24,11 +24,21 @@ var _skill_index := 0
 var _note := ""
 var _time := 0.0
 var _textures := {}
+var _micelio: MicelioPanel
 
 
 func _ready() -> void:
 	visible = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	_micelio = MicelioPanel.new()
+	add_child(_micelio)
+	_micelio.closed.connect(_on_micelio_closed)
+
+
+func _on_micelio_closed() -> void:
+	_skill_index = 0
+	_note = ""
+	queue_redraw()
 
 
 func open(which: String) -> void:
@@ -56,7 +66,7 @@ func _shop_ids() -> Array:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or _micelio.visible:
 		return
 	var up := event.is_action_pressed("ui_up")
 	var down := event.is_action_pressed("ui_down")
@@ -112,13 +122,15 @@ func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
 	var id: String = party[_hero_index]
 	var data: Dictionary = GameData.combatants()["heroes"][id]
 	var progress := GameState.hero_progress(id)
-	var skills: Array = data["abilita"].keys()
+	var skills: Array = Progression.learned(data, progress)
 	var key := event as InputEventKey
 	var pressed := key != null and key.pressed and not key.echo
 	if pressed and key.physical_keycode in [KEY_Q, KEY_E]:
 		_hero_index = (_hero_index + (1 if key.physical_keycode == KEY_E else party.size() - 1)) % party.size()
 		_skill_index = 0
 		_note = ""
+	elif pressed and key.physical_keycode == KEY_M:
+		_micelio.open(_hero_index)
 	elif pressed and key.physical_keycode == KEY_T:
 		_note = GameState.toggle_party(id)
 		party_changed.emit()
@@ -251,16 +263,18 @@ func _draw_ring(font: Font) -> void:
 		_text(font, Vector2(244, y + 14), "+%d/punto" % int(Progression.POINT_VALUE[stat]), 10, Palette.TOPINA)
 	# abilità
 	var actions := GameData.actions()
-	var table: Dictionary = data["abilita"]
-	var skills: Array = table.keys()
+	var skills: Array = Progression.learned(data, progress)
+	_skill_index = clampi(_skill_index, 0, maxi(0, skills.size() - 1))
+	var free := Progression.micelio_free(data, progress)
 	var equipped := Progression.equipped(data, progress)
 	UiDraw.divider(self, 324, 66, 262)
 	_text(font, Vector2(336, 80), "In battaglia: %d su %d" % [equipped.size(), Progression.MAX_EQUIPPED], 12, Palette.MIELE)
-	var row_h := 20 if skills.size() <= 8 else 18
+	_text(font, Vector2(506, 80), "Micelio: %d punti" % free, 11, Palette.ROSA_PALLIDO if free > 0 else Palette.TOPINA)
+	var row_h := mini(20, 160 / maxi(1, skills.size()))
 	for i in skills.size():
 		var skill: String = skills[i]
 		var y := 88 + i * row_h
-		var known := int(table[skill]) <= level
+		var known := true
 		if _column == 1 and i == _skill_index:
 			UiDraw.selection(self, Rect2(332, y - 1, 266, row_h - 1), _time)
 		if skill in equipped:
@@ -272,26 +286,24 @@ func _draw_ring(font: Font) -> void:
 		_text(font, Vector2(352, y + 13), name, 12, name_color)
 		if actions[skill].has("esplorazione"):
 			UiDraw.sparkle(self, Vector2(358 + UiFont.width(name, 12), y + 8), name_color)
-		var cost := "Lv %d" % int(table[skill])
+		var cost := ""
 		if known:
 			cost = "%d spore" % int(actions[skill]["spore"]) if actions[skill].has("spore") else "%d linfa" % int(actions[skill].get("linfa", 0))
 		_text(font, Vector2(534, y + 13), cost, 10, Palette.RUGIADA if known else Palette.PRUGNA_CHIARA)
 	# descrizione della riga scelta
 	var desc := ""
-	if _column == 1:
+	if _column == 1 and not skills.is_empty():
 		var skill: String = skills[_skill_index]
 		desc = actions[skill]["desc"]
 		if actions[skill].has("desc_esplorazione"):
 			desc += " " + String(actions[skill]["desc_esplorazione"])
-		if int(table[skill]) > level:
-			desc = "Si impara al livello %d. %s" % [int(table[skill]), desc]
 	else:
 		desc = {"vigore": "Punti vita.", "linfa": "Energia per le abilità personali, anche quelle da usare sulla mappa.", "forza": "Danno di Attacca e delle abilità fisiche.",
 			"cappello": "Difesa: riduce i colpi ricevuti.", "spora": "Danno delle abilità di spore; rinforza veleno, cure, difese e rallentamenti.",
 			"ifa": "Velocità: più è alta, più spesso tocca a te."}[Progression.STATS[_index]]
 	draw_rect(Rect2(40, 268, 560, 1), Palette.PRUGNA)
 	UiFont.draw_multiline(self, Vector2(46, 286), desc, 548, 12, Palette.LILLA_GRIGIO)
-	UiDraw.hints(self, Vector2(46, 326), [["Q/E", "eroe"], ["T", "squadra (max %d)" % int(GameData.combatants().get("max_squadra", 3))], ["←/→", "colonna"], ["Invio", "spendi o equipaggia"], ["R", "ridistribuisci"], ["Esc", "esci"]], 9)
+	UiDraw.hints(self, Vector2(46, 326), [["Q/E", "eroe"], ["T", "squadra"], ["←/→", "colonna"], ["Invio", "scegli"], ["M", "Micelio"], ["R", "ridai Nutrienti"], ["Esc", "esci"]], 9)
 
 
 func _draw_depart(font: Font) -> void:

@@ -38,9 +38,6 @@ var villagers: Array = []
 ## Chiacchierate con ogni abitante, per variare le battute (non si salvano).
 var _talks := {}
 var _last_newest := {}
-## Abilità appena imparate che non sono entrate in battaglia (posti pieni): [eroe, abilità].
-## Le riempie `reward`; la schermata di fine battaglia chiede se scambiarle con una vecchia.
-var last_swaps: Array = []
 ## Falso nelle registrazioni di prova (tools/capture.gd): non toccano il salvataggio vero.
 var autosave := true
 
@@ -170,7 +167,10 @@ func recruit(id: String) -> void:
 	var start := maxi(int(data.get("livello_iniziale", 1)), total / maxi(1, party_ids().size()))
 	p["level"] = start
 	p["nutrienti"] = (start - 1) * Progression.NUTRIENTI_PER_LEVEL
-	Progression.auto_equip(data, p, Progression.learned(data, start))
+	# arriva già cresciuto: il suo Micelio si sblocca da solo nell'ordine consigliato
+	# (all'Anello si può ridistribuire)
+	Progression.auto_unlock(data, p)
+	Progression.auto_equip(data, p, Progression.learned(data, p))
 	progress[id] = p
 	if party.size() < int(GameData.combatants().get("max_squadra", 3)):
 		party.append(id)
@@ -356,7 +356,7 @@ func learned_by_hero() -> Dictionary:
 	var result := {}
 	for id in party_ids():
 		var data: Dictionary = GameData.combatants()["heroes"][id]
-		result[id] = Progression.learned(data, int(hero_progress(id)["level"]))
+		result[id] = Progression.learned(data, hero_progress(id))
 	return result
 
 
@@ -375,25 +375,15 @@ func reward(xp: int, acorns: int) -> Array[String]:
 	ghiande += acorns
 	expedition_ghiande += acorns
 	var messages: Array[String] = []
-	last_swaps.clear()
 	var data := GameData.combatants()
-	var actions := GameData.actions()
 	for id in recruited:
 		var hero: Dictionary = data["heroes"][id]
 		var progress := hero_progress(id)
-		var before := int(progress["level"])
 		# chi è rimasto al villaggio impara lo stesso qualcosa dai racconti: metà esperienza
 		var share := xp if id in party_ids() else xp / 2
 		if Progression.add_xp(progress, share) == 0:
 			continue
-		messages.append("%s sale al livello %d!" % [hero["name"], progress["level"]])
-		var learned := Progression.newly_learned(hero, before, int(progress["level"]))
-		Progression.auto_equip(hero, progress, learned)
-		var now := Progression.equipped(hero, progress)
-		for a in learned:
-			messages.append("%s impara %s!" % [hero["name"], actions[a]["name"]])
-			if not a in now:
-				last_swaps.append([id, a])
+		messages.append("%s sale al livello %d! Punti Micelio da spendere: %d (Tab, poi M)" % [hero["name"], progress["level"], Progression.micelio_free(hero, progress)])
 	return messages
 
 

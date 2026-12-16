@@ -2,7 +2,8 @@ class_name PartyPanel
 extends Control
 ## La squadra, sulla mappa (Tab, anche in spedizione): per ogni eroe PV, linfa, esperienza,
 ## statistiche e abilità. Sinistra/destra cambiano eroe, su/giù scorrono le abilità imparate,
-## Invio ne mette o toglie una tra le 4 in battaglia. Esc o Tab chiudono.
+## Invio ne mette o toglie una tra le 4 in battaglia, M apre il Micelio delle abilità per spendere
+## i punti Micelio. Esc o Tab chiudono.
 
 const SPRITE := 24
 
@@ -12,11 +13,22 @@ var _index := 0
 var _note := ""
 var _time := 0.0
 var _textures := {}
+var _micelio: MicelioPanel
 
 
 func _ready() -> void:
 	visible = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	_micelio = MicelioPanel.new()
+	_micelio.allow_refund = false
+	add_child(_micelio)
+	_micelio.closed.connect(_on_micelio_closed)
+
+
+func _on_micelio_closed() -> void:
+	_party = GameState.build_party()
+	_index = 0
+	queue_redraw()
 
 
 func open() -> void:
@@ -42,18 +54,13 @@ func _progress() -> Dictionary:
 	return GameState.hero_progress(_party[_hero].id)
 
 
-## Tutte le abilità che l'eroe impara, in ordine di livello.
+## Le abilità sbloccate nel Micelio dell'eroe, ramo dopo ramo.
 func _skills() -> Array[String]:
-	var table: Dictionary = _data().get("abilita", {})
-	var ids: Array[String] = []
-	for id in table:
-		ids.append(String(id))
-	ids.sort_custom(func(a: String, b: String) -> bool: return int(table[a]) < int(table[b]))
-	return ids
+	return Progression.learned(_data(), _progress())
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+	if not visible or _micelio.visible:
 		return
 	var close_key: bool = event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_TAB
 	var skills := _skills()
@@ -68,6 +75,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_index = (_index + 1) % skills.size()
 	elif event.is_action_pressed("ui_up") and not skills.is_empty():
 		_index = (_index - 1 + skills.size()) % skills.size()
+	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_M:
+		var ids: Array = _party.map(func(c: Combatant) -> String: return c.id)
+		_micelio.open(_hero, ids)
 	elif event.is_action_pressed("ui_accept") and not skills.is_empty():
 		_note = Progression.toggle_equip(_data(), _progress(), skills[_index])
 		_party = GameState.build_party()
@@ -115,38 +125,35 @@ func _draw() -> void:
 		var y := 156 + i * 20
 		UiFont.draw(self, Vector2(50, y), stats[i][0], 13, Palette.LILLA_GRIGIO)
 		UiFont.draw(self, Vector2(230, y), str(stats[i][1]), 13, Palette.AVENA, HORIZONTAL_ALIGNMENT_RIGHT, 40)
-	UiFont.draw(self, Vector2(50, 246), "Punti Nutrienti da spendere: %d" % int(progress.get("nutrienti", 0)), 11, Palette.MIELE if int(progress.get("nutrienti", 0)) > 0 else Palette.TOPINA)
-	UiFont.draw_multiline(self, Vector2(50, 262), "I punti si spendono all'Anello delle fate, al villaggio.", 230, 11, Palette.TOPINA)
+	var free := Progression.micelio_free(_data(), progress)
+	UiFont.draw(self, Vector2(50, 240), "Punti Nutrienti da spendere: %d" % int(progress.get("nutrienti", 0)), 11, Palette.MIELE if int(progress.get("nutrienti", 0)) > 0 else Palette.TOPINA)
+	UiFont.draw(self, Vector2(50, 256), "Punti Micelio da spendere: %d" % free, 11, Palette.MIELE if free > 0 else Palette.TOPINA)
+	UiFont.draw_multiline(self, Vector2(50, 272), "Nutrienti all'Anello delle fate, Micelio anche qui con M.", 230, 11, Palette.TOPINA)
 	UiDraw.divider(self, 290, 62, 290)
 	# a destra: abilità
 	var skills := _skills()
 	var equipped := Progression.equipped(_data(), progress)
-	var table: Dictionary = _data().get("abilita", {})
 	UiFont.draw(self, Vector2(304, 72), "In battaglia: %d su %d" % [equipped.size(), Progression.MAX_EQUIPPED], 11, Palette.MIELE)
 	var desc := ""
 	for i in skills.size():
 		var id := skills[i]
 		var action: Dictionary = GameData.actions()[id]
-		var known := int(table[id]) <= c.level
 		var y := 80 + i * 17
 		if i == _index:
 			UiDraw.selection(self, Rect2(300, y, 296, 16), _time)
-			desc = String(action["desc"]) if known else "Si impara al livello %d. %s" % [int(table[id]), action["desc"]]
+			desc = String(action["desc"])
 		if id in equipped:
 			draw_rect(Rect2(306, y + 5, 7, 7), Palette.GERMOGLIO)
-		elif known:
+		else:
 			draw_rect(Rect2(306, y + 5, 7, 7), Palette.GERMOGLIO, false, 1.0)
-		var color := Palette.AVENA if known else Palette.PRUGNA_CHIARA
-		UiFont.draw(self, Vector2(320, y + 13), String(action["name"]), 12, color)
+		UiFont.draw(self, Vector2(320, y + 13), String(action["name"]), 12, Palette.AVENA)
 		if action.has("esplorazione"):
-			UiDraw.sparkle(self, Vector2(326 + UiFont.width(String(action["name"]), 12), y + 8), color)
-		var cost := "Lv %d" % int(table[id])
-		if known:
-			cost = "%d linfa" % int(action.get("linfa", 0)) if int(action.get("spore", 0)) == 0 else "%d spore" % int(action["spore"])
-		UiFont.draw(self, Vector2(520, y + 13), cost, 11, Palette.RUGIADA if known else Palette.PRUGNA_CHIARA, HORIZONTAL_ALIGNMENT_RIGHT, 70)
+			UiDraw.sparkle(self, Vector2(326 + UiFont.width(String(action["name"]), 12), y + 8), Palette.AVENA)
+		var cost := "%d linfa" % int(action.get("linfa", 0)) if int(action.get("spore", 0)) == 0 else "%d spore" % int(action["spore"])
+		UiFont.draw(self, Vector2(520, y + 13), cost, 11, Palette.RUGIADA, HORIZONTAL_ALIGNMENT_RIGHT, 70)
 	draw_rect(Rect2(300, 286, 296, 1), Palette.PRUGNA_CHIARA)
 	UiFont.draw_multiline(self, Vector2(304, 298), desc if _note == "" else _note, 290, 11, Palette.LILLA_GRIGIO, 2)
-	UiDraw.hints(self, Vector2(46, 326), [["←/→", "eroe"], ["↑/↓", "abilità"], ["Invio", "metti o togli"], ["Tab", "chiudi"]], 10)
+	UiDraw.hints(self, Vector2(46, 326), [["←/→", "eroe"], ["↑/↓", "abilità"], ["Invio", "metti o togli"], ["M", "Micelio"], ["Tab", "chiudi"]], 10)
 
 
 func _draw_face(c: Combatant, at: Vector2, scale: float) -> void:

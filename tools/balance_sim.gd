@@ -9,7 +9,10 @@ extends SceneTree
 ## quante volte cade ogni guardiano al primo incontro e il livello medio della squadra alla fine.
 ## Con punti=forza (o un'altra statistica) tutti i Nutrienti vanno lì: è il giocatore che fa
 ## "min-maxing", e serve a controllare che puntare tutto su una statistica non rompa il gioco.
-## Con "bravo" gli eroi scelgono le mosse come un giocatore esperto.
+## Con "bravo" gli eroi scelgono le mosse come un giocatore esperto e sbloccano il Micelio
+## nell'ordine consigliato (senza "bravo" i nodi si sbloccano a caso tra quelli aperti).
+## Con ramo=N (0, 1 o 2) ogni eroe punta prima tutto sul suo ramo N: serve a vedere che ogni
+## build regge, non solo quella pensata per l'eroe.
 
 const MAX_TRIES := 8
 
@@ -19,6 +22,8 @@ var all_in := ""
 ## Con "bravo" gli eroi giocano come un giocatore esperto: curano in tempo e usano la mossa che
 ## fa più danni sul nemico più debole.
 var smart := false
+## Ramo del Micelio da far crescere per primo (-1 = nessuno).
+var branch := -1
 
 
 func hero_move(state: BattleState, hero: Combatant) -> Dictionary:
@@ -136,7 +141,10 @@ func fight(gs: Node, ids: Array, level: int, bonus: int) -> bool:
 			state.perform(actor, m["action"], m["target"])
 	if state.outcome() != "win":
 		return false
-	gs.reward(state.total_xp(), state.total_ghiande())
+	if not gs.reward(state.total_xp(), state.total_ghiande()).is_empty():
+		# i punti Micelio si spendono anche in spedizione (Tab, poi M)
+		for hid in gs.recruited:
+			unlock_micelio(GameData.combatants()["heroes"][hid], gs.hero_progress(hid))
 	gs.store_party(party)
 	return true
 
@@ -185,10 +193,56 @@ func prepare(gs: Node) -> void:
 		while int(pr["nutrienti"]) > 0:
 			var stat: String = all_in if all_in != "" else ["vigore", "forza", "cappello", "spora", "linfa"][rng.randi_range(0, 4)]
 			Progression.spend_point(pr, stat)
+		unlock_micelio(GameData.combatants()["heroes"][hid], pr)
 	var price := int(GameData.items()["rugiada"]["prezzo"])
 	while int(gs.inventory.get("rugiada", 0)) < 4 and gs.ghiande >= price:
 		gs.ghiande -= price
 		gs.add_item("rugiada")
+
+
+## Spende i punti Micelio: ramo scelto per primo, poi l'ordine consigliato (bravo) o a caso.
+func unlock_micelio(data: Dictionary, pr: Dictionary) -> void:
+	var before := Progression.learned(data, pr)
+	if branch >= 0:
+		var order: Array = []
+		for node in Progression.branches(data)[branch]["nodi"]:
+			order.append(node["id"])
+		Progression.auto_unlock(data, pr, order)
+	if smart:
+		Progression.auto_unlock(data, pr)
+	else:
+		while true:
+			var open: Array[String] = []
+			for r in Progression.branches(data):
+				for node in r["nodi"]:
+					if Progression.unlock_problem(data, pr, String(node["id"])) == "":
+						open.append(String(node["id"]))
+			if open.is_empty():
+				break
+			Progression.unlock(data, pr, open[rng.randi_range(0, open.size() - 1)])
+	var fresh: Array[String] = []
+	for id in Progression.learned(data, pr):
+		if not id in before:
+			fresh.append(id)
+	if smart and not fresh.is_empty():
+		# il giocatore esperto porta in battaglia le abilità più nuove (sono le più forti)
+		var known := Progression.learned(data, pr)
+		var equip: Array[String] = Progression.equipped(data, pr)
+		for id in fresh:
+			if id in equip:
+				continue
+			if equip.size() < Progression.MAX_EQUIPPED:
+				equip.append(id)
+			else:
+				var oldest := equip[0]
+				for e in equip:
+					if Progression.find_node(data, e)["livello"] < Progression.find_node(data, oldest)["livello"]:
+						oldest = e
+				equip[equip.find(oldest)] = id
+		pr["equip"] = equip
+		assert(known.size() >= equip.size())
+	else:
+		Progression.auto_equip(data, pr, fresh)
 
 
 func _initialize() -> void:
@@ -202,6 +256,8 @@ func _initialize() -> void:
 			all_in = arg.substr(6)
 		if arg == "bravo":
 			smart = true
+		if arg.begins_with("ramo="):
+			branch = int(arg.substr(5))
 	var stats := {}
 	var guardians := {}
 	for r in runs:

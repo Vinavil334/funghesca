@@ -1,5 +1,5 @@
 {
-	"_nota": "Statistiche al livello 1. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, spora = potenza di veleno, cure, difese, rallentamenti e abilità di spore, ifa = velocità (più alta, più turni). crescita = statistiche guadagnate a ogni livello (anche decimali: si arrotonda per difetto). Eroi: abilita = {id: livello in cui si impara}, se ne portano al massimo 4 in battaglia. Nemici: actions = tutte le mosse; il livello dipende dal piano (dungeons.json); xp e ghiande crescono con il livello. Guardiani (mini-boss e boss): rango = mini o boss (sprite più grande, nome in oro); aggressivita = probabilità di usare una mossa speciale (di base 0.35); fase2 = {soglia: frazione di PV, effetti, mosse aggiunte, messaggio}: scatta una volta sola quando i PV scendono sotto la soglia. livello_iniziale = livello con cui un eroe si unisce alla squadra. debolezze = moltiplicatori del danno per elemento (es. fuoco: 1.5 = prende il 50% in più, 0.6 = resiste).",
+	"_nota": "Statistiche al livello 1. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, spora = potenza di veleno, cure, difese, rallentamenti e abilità di spore, ifa = velocità (più alta, più turni). crescita = statistiche guadagnate a ogni livello (anche decimali: si arrotonda per difetto). Eroi: le abilità si sbloccano nel loro Micelio (data/miceli.json), se ne portano al massimo 4 in battaglia. Nemici: actions = tutte le mosse; il livello dipende dal piano (dungeons.json); xp e ghiande crescono con il livello. Guardiani (mini-boss e boss): rango = mini o boss (sprite più grande, nome in oro); aggressivita = probabilità di usare una mossa speciale (di base 0.35); fase2 = {soglia: frazione di PV, effetti, mosse aggiunte, messaggio}: scatta una volta sola quando i PV scendono sotto la soglia. livello_iniziale = livello con cui un eroe si unisce alla squadra. debolezze = moltiplicatori del danno per elemento (es. fuoco: 1.5 = prende il 50% in più, 0.6 = resiste).",
 	"heroes": {
 		"amanita": {
 			"name": "Amanita",
@@ -17,17 +17,6 @@
 				"cappello": 0,
 				"spora": 1,
 				"ifa": 0.3
-			},
-			"abilita": {
-				"colpo_pesante": 1,
-				"spore_velenose": 1,
-				"pioggia_di_spore": 2,
-				"ardore": 3,
-				"infestazione": 5,
-				"fioritura_tossica": 7,
-				"volva_vorace": 10,
-				"nube_letale": 14,
-				"cuore_di_spora": 18
 			},
 			"capo": true
 		},
@@ -47,17 +36,6 @@
 				"cappello": 1,
 				"spora": 0.5,
 				"ifa": 0.2
-			},
-			"abilita": {
-				"radici": 1,
-				"cappello_largo": 1,
-				"micelio_curativo": 2,
-				"odore_di_tartufo": 3,
-				"terra_smossa": 5,
-				"rete_micelica": 7,
-				"scudo_di_terra": 10,
-				"rete_della_vita": 14,
-				"frana": 18
 			}
 		},
 		"chiodino": {
@@ -76,17 +54,6 @@
 				"cappello": 0.3,
 				"spora": 1,
 				"ifa": 0.4
-			},
-			"abilita": {
-				"filo_di_linfa": 1,
-				"spinta_del_micelio": 1,
-				"grappolo": 2,
-				"corsa_svelta": 3,
-				"ricucire": 5,
-				"assalto_del_grappolo": 7,
-				"mille_fili": 10,
-				"spore_lucenti": 14,
-				"grappolo_infinito": 18
 			},
 			"livello_iniziale": 4
 		},
@@ -107,17 +74,6 @@
 				"spora": 1.3,
 				"ifa": 0.2
 			},
-			"abilita": {
-				"brace": 1,
-				"vampata": 1,
-				"fumo": 2,
-				"rogo": 4,
-				"brace_eterna": 6,
-				"incendio": 8,
-				"calore_del_focolare": 11,
-				"fuoco_fatuo": 14,
-				"cuore_della_quercia": 18
-			},
 			"livello_iniziale": 7
 		},
 		"ovolo": {
@@ -136,15 +92,6 @@
 				"cappello": 0.5,
 				"spora": 0.6,
 				"ifa": 0.35
-			},
-			"abilita": {
-				"fendente_dorato": 1,
-				"portamento": 1,
-				"doppio_inchino": 3,
-				"riflesso_dorato": 5,
-				"guscio_d_uovo": 8,
-				"corona_d_oro": 12,
-				"trionfo": 16
 			},
 			"livello_iniziale": 14
 		}
@@ -1267,9 +1214,9 @@
 	},
 	"nemici": {
 		"_nota": "Difficoltà generale: moltiplicatori della vita, della forza e della spora di tutti i nemici in battaglia (dopo livello e crescita). Entrano gradualmente: al livello 1 quasi niente, pieni dal livello pieno_dal_livello.",
-		"vigore": 1.4,
-		"forza": 1.2,
-		"spora": 1.1,
+		"vigore": 1.55,
+		"forza": 1.3,
+		"spora": 1.15,
 		"pieno_dal_livello": 8
 	},
 	"max_squadra": 3

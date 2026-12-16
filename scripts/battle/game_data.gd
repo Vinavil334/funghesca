@@ -18,8 +18,19 @@ static func load_json(path: String) -> Dictionary:
 	return parsed
 
 
+## Gli eroi portano con sé il loro Micelio delle abilità (data/miceli.json) sotto "micelio".
 static func combatants() -> Dictionary:
-	return load_json("res://data/combatants.json")
+	var data := load_json("res://data/combatants.json")
+	if not data.has("_micelio_unito"):
+		var trees := load_json("res://data/miceli.json")
+		for id in data.get("heroes", {}):
+			data["heroes"][id]["micelio"] = trees.get(id, {})
+		data["_micelio_unito"] = true
+	return data
+
+
+static func trees() -> Dictionary:
+	return load_json("res://data/miceli.json")
 
 
 static func actions() -> Dictionary:

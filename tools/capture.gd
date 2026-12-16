@@ -199,12 +199,16 @@ func _apply_options(game_state: Node) -> void:
 				progress["nutrienti"] = 0
 				progress["bonus"] = {"vigore": level - 1, "forza": level - 1, "spora": level - 1}
 				progress["equip"] = []
-				Progression.auto_equip(data[id], progress, Progression.learned(data[id], level))
+				progress["micelio"] = []
+				Progression.auto_unlock(data[id], progress)
+				Progression.auto_equip(data[id], progress, Progression.learned(data[id], progress))
 			for id in game_state.get("recruited"):
 				var progress: Dictionary = game_state.call("hero_progress", id)
 				if int(progress["level"]) < level:
 					progress["level"] = level
 					progress["equip"] = []
+					progress["micelio"] = []
+					Progression.auto_unlock(data[id], progress)
 
 
 func _village_path(village: Node2D, place: String) -> Array[Vector2i]:

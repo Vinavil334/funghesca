@@ -49,12 +49,9 @@ var effects: Array[Dictionary] = []
 var squash := {}
 var fireflies: Array[Dictionary] = []
 var log_lines: Array[String] = []
-var mode := "wait" # wait, root, skills, items, target, read, end, summary, swap
+var mode := "wait" # wait, root, skills, items, target, read, end, summary
 ## Riepilogo di fine battaglia (livelli, abilità imparate) e abilità da scambiare.
 var summary_lines: Array[String] = []
-var swap_hero := ""
-var swap_skill := ""
-var swap_index := 0
 var current: Combatant
 var root_index := 0
 var list_index := 0
@@ -183,35 +180,14 @@ func _confirm(read_mode := "read") -> void:
 	mode = "wait" if read_mode == "read" else read_mode
 
 
-## Dopo la vittoria: riepilogo (livelli, abilità imparate) e, per ogni abilità nuova che non
-## ci sta, la scelta di quale vecchia togliere. `swaps` sono coppie [eroe, abilità].
-func show_summary(lines: Array[String], swaps: Array) -> void:
+## Dopo la vittoria: riepilogo (esperienza, ghiande, livelli e punti Micelio, missioni), chiuso con Invio.
+func show_summary(lines: Array[String]) -> void:
 	banner = ""
-	if lines.is_empty() and swaps.is_empty():
+	if lines.is_empty():
 		return
 	summary_lines = lines
 	await _confirm("summary")
-	for pair in swaps:
-		swap_hero = pair[0]
-		swap_skill = pair[1]
-		swap_index = 0
-		if autoplay:
-			continue
-		mode = "swap"
-		await _confirmed
-		var options := _swap_options()
-		if swap_index < options.size() - 1:
-			var data: Dictionary = GameData.combatants()["heroes"][swap_hero]
-			Progression.replace_equip(data, GameState.hero_progress(swap_hero), options[swap_index], swap_skill)
 	mode = "end"
-
-
-## Le abilità equipaggiate dell'eroe, più "tieni quelle che ho" in fondo.
-func _swap_options() -> Array[String]:
-	var data: Dictionary = GameData.combatants()["heroes"][swap_hero]
-	var options := Progression.equipped(data, GameState.hero_progress(swap_hero))
-	options.append("")
-	return options
 
 
 func _hero_choice() -> Dictionary:
@@ -530,14 +506,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				_confirmed.emit()
 			else:
 				return
-		"swap":
-			var n := _swap_options().size()
-			if up or down:
-				swap_index = (swap_index + (1 if down else -1) + n) % n
-			elif accept:
-				_confirmed.emit()
-			else:
-				return
 		"root":
 			if up or down:
 				root_index = (root_index + (1 if down else -1) + ROOT_COMMANDS.size()) % ROOT_COMMANDS.size()
@@ -672,8 +640,6 @@ func _draw() -> void:
 		UiDraw.arrow(self, Vector2(620, 348), Vector2i.DOWN, blink_color)
 	if mode == "summary":
 		_draw_summary()
-	elif mode == "swap":
-		_draw_swap()
 	if intro > 0.0:
 		# tendine che si aprono all'inizio dello scontro
 		for i in 12:
@@ -689,25 +655,6 @@ func _draw_summary() -> void:
 	for i in summary_lines.size():
 		UiFont.draw(self, Vector2(r.position.x + 20, r.position.y + 34 + i * 18), summary_lines[i], 13, Palette.AVENA)
 	UiDraw.hints(self, Vector2(r.position.x + 20, r.end.y - 10), [["Invio", "continua"]])
-
-
-func _draw_swap() -> void:
-	UiDraw.veil(self, 0.5)
-	var data: Dictionary = GameData.combatants()["heroes"][swap_hero]
-	var options := _swap_options()
-	var r := Rect2(120, 60, 400, 230)
-	UiDraw.panel(self, r, "Abilità nuova")
-	var new_action: Dictionary = GameData.actions()[swap_skill]
-	UiFont.draw(self, Vector2(r.position.x + 20, r.position.y + 34), "%s ha imparato %s, ma porta già %d abilità." % [data["name"], new_action["name"], Progression.MAX_EQUIPPED], 13, Palette.MIELE)
-	UiFont.draw_multiline(self, Vector2(r.position.x + 20, r.position.y + 52), new_action["desc"], 360, 11, Palette.LILLA_GRIGIO, 2)
-	UiFont.draw(self, Vector2(r.position.x + 20, r.position.y + 90), "Al posto di quale?", 13, Palette.AVENA)
-	for i in options.size():
-		var y := r.position.y + 98 + i * 20
-		if i == swap_index:
-			UiDraw.selection(self, Rect2(r.position.x + 16, y, 368, 18), _time)
-		var label := "Nessuna: tengo quelle che ho (si cambia all'Anello)" if options[i] == "" else String(GameData.actions()[options[i]]["name"])
-		UiFont.draw(self, Vector2(r.position.x + 28, y + 14), label, 13, Palette.AVENA if i == swap_index else Palette.LILLA_GRIGIO)
-	UiDraw.hints(self, Vector2(r.position.x + 20, r.end.y - 10), [["↑/↓", "scegli"], ["Invio", "conferma"]])
 
 
 func _draw_background() -> void:

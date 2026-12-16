@@ -113,16 +113,18 @@ Come funziona nel prototipo:
 - **Linea di iniziativa.** Ogni combattente ha un'attesa; agisce chi arriva prima a zero. Dopo l'azione l'attesa riparte da `costo × 10 / Ifa`: con Ifa doppia si agisce circa il doppio delle volte. In alto si vedono i prossimi 8 turni.
 - **Comandi.** Attacca, Abilità, Oggetti, Riparo. Danno = Forza × potenza × (0,85–1,15) − Cappello/2, minimo 1. Tutti i numeri stanno in `data/actions.json` e `data/items.json`.
 - **Spore.** Risorsa della squadra, massimo 5: ogni Attacca (e Colpo pesante) ne dà una, le abilità più forti le spendono.
-- **Abilità.** Ogni eroe ne impara sei salendo di livello e ne porta al massimo quattro in battaglia, scelte all'Anello delle fate (le nuove entrano da sole se c'è posto). Le abilità "di spore" fanno danno con la Spora invece che con la Forza. Elenco completo in `data/actions.json`.
+- **Abilità: il Micelio delle abilità.** Le abilità non arrivano più da sole con i livelli: ogni eroe ha un suo Micelio (`data/miceli.json`) con tre rami che crescono dal suo ritratto. Ogni ramo è una fila di cinque nodi: abilità o passivi (statistiche in più, sempre attivi). Un nodo si sblocca spendendo **punti Micelio** (uno per ogni livello dopo il primo) se l'eroe ha il **livello richiesto** e ha già sbloccato **il nodo prima nello stesso ramo**. I nodi alla base di uno o due rami sono già sbloccati (le abilità di partenza). Costi: 1-2 punti all'inizio, 3 i passivi e i nodi di metà ramo, 4-5 la punta. Un Micelio intero costa 37-39 punti, a fine campagna (livello 30) se ne hanno 29: non si può avere tutto, si sceglie una strada. Ogni eroe porta al massimo quattro abilità in battaglia; sbloccandone una nuova entra da sola se c'è posto, altrimenti si sceglie quale lasciare a riposo. Le abilità "di spore" fanno danno con la Spora invece che con la Forza. Elenco completo in `data/actions.json`.
+  - **Dove**: all'Anello delle fate con M (lì si può anche ridistribuire tutto con R), e in spedizione da Tab, poi M, per spendere subito i punti di un level up (in spedizione non si ridistribuisce).
+  - **Schermata** (`MicelioPanel`): tre colonne di nodi uniti da fili di micelio, nel colore del ramo. Nodo spento con il livello richiesto, nodo pronto che pulsa con il costo, nodo sbloccato pieno; cerchio = abilità, rombo = passivo, spunta = in battaglia. A destra la scheda del nodo e del ramo.
+  - **Una build pensata per ognuno**: l'ordine `consigliato` di ogni eroe (usato per i compagni che arrivano già cresciuti) segue il suo carattere, ma ogni ramo regge da solo (vedi Bilanciamento).
 
-| Livello | Amanita (attacco, veleno) | Porcino (difesa, supporto) |
-| --- | --- | --- |
-| 1 | Colpo pesante: danno ×1,8, turno dopo più lontano | Radici: il turno del nemico slitta (75 + Spora×2 tick) |
-| 1 | Spore velenose: veleno per 3 turni | Cappello largo: Cappello +3 a tutta la squadra |
-| 2 | Pioggia di spore: 3 spore, colpisce tutti i nemici | Micelio curativo: 2 spore, cura un alleato |
-| 3 | Ardore: Forza +3 per 3 turni, turno rapido | Odore di tartufo: Esca per 3 turni, i nemici colpiscono solo lui |
-| 5 | Infestazione: avvelena tutti i nemici | Terra smossa: poco danno a tutti e turni che slittano |
-| 7 | Fioritura tossica: danno doppio su chi è avvelenato | Rete micelica: 3 spore, cura tutta la squadra |
+| Eroe | Ramo 1 | Ramo 2 | Ramo 3 |
+| --- | --- | --- | --- |
+| Amanita | Cappello rosso: colpi di Forza (Colpo pesante, Ardore, Gambo robusto, Volva vorace, Schianto rosso) | Spore velenose: veleno su tutti (Spore velenose, Infestazione, Fioritura tossica, Spore dense, Nube letale) | Cuore di spora: spore e squadra (Pioggia di spore, Pelle di volva, Polvere rossa, Cuore di spora, Anello rosso) |
+| Porcino | Radici: rallentare e colpire con la terra (Radici, Terra smossa, Radici profonde, Frana, Terremoto) | Cappello: proteggere (Cappello largo, Odore di tartufo, Cappello spesso, Scudo di terra, Fortezza) | Micelio: curare (Micelio curativo, Rete micelica, Linfa di bosco, Rete della vita, Rinascita) |
+| Chiodino | Grappolo: tanti colpi (Grappolo, Assalto del grappolo, Gambi sottili, Grappolo infinito, Mille chiodi) | Fili: tempo e linfa (Filo di linfa, Spinta del micelio, Mille fili, Fili lunghi, Tempo del micelio) | Luce: abbagliare e curare i veleni (Corsa svelta, Ricucire, Spore lucenti, Riflessi, Accecare) |
+| Esca | Brace: un bersaglio, fuoco forte (Brace, Rogo, Fiamma viva, Fuoco fatuo, Fiamma della Quercia) | Incendio: fuoco su tutti (Vampata, Fumo, Incendio, Ceneri calde, Cuore della Quercia) | Focolare: scaldare la squadra (Brace eterna, Calore del focolare, Legno stagionato, Braci protettive, Fuoco sacro) |
+| Ovolo | Lama d'oro: duello (Fendente dorato, Doppio inchino, Polso d'oro, Trionfo, Lama del sole) | Portamento: attirare e reggere i colpi (Portamento, Guscio d'uovo, Volva d'oro, Corona d'oro, Sfida) | Riflesso: luce e velocità (Riflesso dorato, Abbaglio, Ifa dorata, Bagliore, Alba dorata) |
 
 - **Nemici.** Hanno un livello che sale con i piani (Lettiera: dal livello 1 al 3), con statistiche, esperienza e ghiande che crescono. Le specie entrano in gioco piano dopo piano.
 
@@ -159,9 +161,9 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 | Ifa | Velocità, frequenza dei turni |
 
 - Ogni livello: crescita fissa per specie (`crescita` in `data/combatants.json`, anche decimale) + 3 punti Nutrienti liberi. Esperienza per salire: 10 + livello × 8 + livello². Un punto vale +3 Vigore, +2 Linfa o +1 nelle altre (logica in `scripts/battle/progression.gd`).
-- **Livelli:** la campagna principale porta la squadra dal livello 1 a circa 30. Ogni eroe impara 9 abilità (Ovolo 7) fino al livello 18 e ne porta 4 in battaglia: più si sale, più le scelte contano.
+- **Livelli:** la campagna principale porta la squadra dal livello 1 a circa 30. Ogni eroe ha un Micelio di 15 nodi (11-12 abilità e 3 passivi) fino al livello 21, ne sblocca circa due terzi e porta 4 abilità in battaglia: più si sale, più le scelte contano.
 - **Bilanciamento (simulato con `tools/balance_sim.gd`, 200 campagne, ritentando finché un dungeon non è completato).** Dopo le prime prove vere il gioco era troppo facile (Amanita con tutti i punti in Forza abbatteva quasi tutto in un colpo), quindi:
-  - **Nemici più forti**: vita ×1,4, forza ×1,2, spora ×1,1 (`"nemici"` in `combatants.json`), che entrano piano piano e sono pieni dal livello 8 dei nemici, così la Lettiera resta un tutorial gentile.
+  - **Nemici più forti**: vita ×1,55, forza ×1,3, spora ×1,15 (dopo il Micelio; prima ×1,4, ×1,2, ×1,1) (`"nemici"` in `combatants.json`), che entrano piano piano e sono pieni dal livello 8 dei nemici, così la Lettiera resta un tutorial gentile.
   - **Rendimenti decrescenti sui Nutrienti**: in ogni statistica i punti valgono pieni fino a uno per livello, quelli oltre valgono un terzo (`Progression.effective_points`). Chi divide i punti tra tre statistiche li usa tutti; chi mette tutto su una ne spreca due terzi oltre la soglia.
   - **Il Cappello conta di più**: ogni colpo perde il 60% della difesa del bersaglio (prima il 50%).
   - **Nemici meno prevedibili**: non colpiscono sempre l'eroe con meno vita. Scelgono a caso, ma pesato: chi ha fatto più danni (o curato di più) in questa battaglia attira molti più colpi, poi chi li ha appena colpiti e chi è quasi a terra; chi è al riparo attira la metà. Un attaccante di vetro, tutto Forza e niente Vigore, diventa il bersaglio preferito.
@@ -178,7 +180,19 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
   | Radici | 1,8 | 1,7 | 1,6 | Talpa Anziana 96%, Radice Madre 49% |
 
   Prima di questi cambi il giocatore bravo finiva quasi ogni dungeon al primo tentativo (1,0-1,5) e batteva tutti i guardiani tranne il Grigiore più del 90% delle volte. Ora i boss sono muri veri, soprattutto Gambero grigio e Grigiore: si ritenta con qualche livello in più, oggetti e una squadra pensata. Il min-maxing non conviene più: tutto in Forza va come o peggio di punti divisi. Obiettivo per i prossimi ritocchi: giocatore bravo tra 1,3 e 2,3 tentativi, boss tra il 20% e l'80%.
-- Albero del Micelio per personaggio, sbloccato con Spore rare.
+
+  **Dopo il Micelio delle abilità.** Il simulatore ora sblocca i nodi come un giocatore: il bravo segue l'ordine consigliato e porta in battaglia le abilità più nuove, il goffo sblocca a caso tra i nodi aperti; tutti spendono i punti anche in spedizione. Così si è visto che il vecchio simulatore sottovalutava il giocatore bravo (non cambiava mai le 4 abilità di partenza): con le abilità migliori in mano la campagna finiva quasi tutta al primo tentativo. Ritocchi: Volva vorace (potenza 1,6 a 1,35, assorbe il 30%), Grappolo infinito e Assalto del grappolo (0,45 a 0,4 a colpo) che dominavano, nemici un po' più forti (sopra), Radici profonde dal livello 23 invece che 22 e i suoi due guardiani con due livelli in più invece di uno. Con `ramo=N` ogni eroe punta prima tutto sul ramo N, per vedere che ogni build regge:
+
+  | Dungeon | Goffo | Bravo | Bravo tutto Forza | Ramo 1 | Ramo 2 | Ramo 3 |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | Lettiera | 1,9 | 1,5 | 1,5 | 1,5 | 1,5 | 1,5 |
+  | Prato | 1,8 | 1,6 | 1,7 | 1,6 | 1,6 | 1,6 |
+  | Ceppo | 2,5 | 1,5 | 1,7 | 1,4 | 1,8 | 1,4 |
+  | Ruscello | 2,7 | 1,5 | 1,8 | 1,2 | 1,6 | 1,1 |
+  | Torbiera | 2,5 | 1,5 | 1,8 | 1,5 | 1,4 | 1,3 |
+  | Radici | 2,6 | 1,2 | 1,3 | 1,3 | 1,2 | 1,6 |
+
+  Guardiani battuti al primo incontro dal giocatore bravo: Cervo volante 93%, Madre Muffa 61%, Mantide 87%, squadra di Poggio Dorato 51%, Capitana Formica 66%, Tarlo Antico 94%, Ditisco 88%, Gambero grigio 57%, Rospo Grigio 95%, Grigiore 59%, Talpa Anziana 91%, Radice Madre 85%. Nessun ramo è una trappola e nessuno rompe il gioco (tra 1,1 e 1,8 tentativi); il min-maxing in Forza resta un po' peggio dei punti divisi.
 - 2-3 slot di Simbionti al posto dell'equipaggiamento.
 - Ridistribuzione libera all'Anello delle fate.
 
@@ -191,9 +205,9 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 - **Dialoghi**: ritratto su erba in una cornice di legno, nome su una targhetta. Il testo si scrive lettera per lettera (60 al secondo); Invio lo mostra tutto, poi passa alla battuta dopo.
 - **Scene** (`"scena"` nei momenti di `storia.json`): quando c'è una storia da raccontare si comincia accanto a Nonna Morchella; chi arriva (un compagno nuovo, i rivali di Poggio Dorato) entra camminando dalla tana delle spedizioni e si ferma vicino alla squadra; gli ospiti alla fine se ne vanno da dove sono venuti, anche a metà dialogo (`"escono"`).
 - **Camminata**: un passo ogni 0,24 secondi, con Maiusc si corre (0,12). Così non si finisce addosso a un nemico per sbaglio.
-- **Squadra** (Tab, `PartyPanel`): statistiche, barre e abilità di ogni eroe, anche in spedizione; Invio mette o toglie un'abilità.
+- **Squadra** (Tab, `PartyPanel`): statistiche, barre e abilità sbloccate di ogni eroe, anche in spedizione; Invio mette o toglie un'abilità, M apre il Micelio delle abilità per spendere i punti.
 - **Comandi**: una pagina nel menu di pausa.
-- **Battaglia**: dopo ogni mossa dei nemici si aspetta Invio, così due mosse di fila si leggono tutte e due. Gli eroi mostrano PV e linfa (numero e barra). A fine battaglia un riepilogo (esperienza, ghiande, livelli, abilità imparate, missioni) aspetta Invio; se un eroe impara un'abilità e ne porta già 4, si sceglie quale togliere (o si tengono quelle che ha). Ogni azione ha un effetto animato (fendente, colpo, fiamma, spore, cura, scudo, frecce di potenziamento, spirale di rallentamento, terra, acqua) da `art/fx/fx.png`; chi attacca si carica schiacciandosi e scatta, chi è colpito arretra; spore, brace e acqua volano come globi verso i bersagli.
+- **Battaglia**: dopo ogni mossa dei nemici si aspetta Invio, così due mosse di fila si leggono tutte e due. Gli eroi mostrano PV e linfa (numero e barra). A fine battaglia un riepilogo (esperienza, ghiande, livelli e punti Micelio da spendere, missioni) aspetta Invio. Ogni azione ha un effetto animato (fendente, colpo, fiamma, spore, cura, scudo, frecce di potenziamento, spirale di rallentamento, terra, acqua) da `art/fx/fx.png`; chi attacca si carica schiacciandosi e scatta, chi è colpito arretra; spore, brace e acqua volano come globi verso i bersagli.
 
 - **Titolo** (`scenes/title.tscn`, `TitleScreen`): la prima schermata, con la squadra che cammina sul sentiero. Continua (se c'è un salvataggio), Nuova partita (chiede conferma se cancella un salvataggio), Schermo intero, Esci.
 - **Pausa** (Esc sulla mappa, `PauseMenu`): Riprendi, Schermo intero, Torna al titolo, Esci.

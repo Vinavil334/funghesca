@@ -367,7 +367,7 @@
 		"name": "Assalto del grappolo",
 		"desc": "Quattro colpi rapidi sullo stesso nemico.",
 		"costo": 130,
-		"potenza": 0.45,
+		"potenza": 0.4,
 		"colpi": 4,
 		"linfa": 5,
 		"bersaglio": "nemico",
@@ -657,12 +657,15 @@
 		}
 	},
 	"terremoto": {
-		"name": "Terremoto",
-		"desc": "Le radici tremano: colpisce tutta la squadra.",
-		"costo": 150,
-		"potenza": 1.0,
-		"linfa": 4,
+		"name": "Terremoto del bosco",
+		"desc": "Porcino pesta il terreno: danno a tutti i nemici e turni che slittano molto.",
+		"costo": 170,
+		"potenza": 1.2,
+		"linfa": 13,
 		"bersaglio": "tutti_nemici",
+		"effetti": {
+			"ritardo": 35
+		},
 		"animazione": "terra"
 	},
 	"usa_oggetto": {
@@ -674,12 +677,12 @@
 	},
 	"volva_vorace": {
 		"name": "Volva vorace",
-		"desc": "Un morso profondo: danno forte e recuperi PV pari al 40% del danno. Di più sugli avvelenati.",
+		"desc": "Un morso profondo: danno forte e recuperi PV pari al 30% del danno. Di più sugli avvelenati.",
 		"costo": 120,
-		"potenza": 1.6,
-		"linfa": 5,
+		"potenza": 1.35,
+		"linfa": 6,
 		"bersaglio": "nemico",
-		"assorbe": 0.4,
+		"assorbe": 0.3,
 		"contro": {
 			"veleno": 1.3
 		}
@@ -788,8 +791,8 @@
 		"name": "Grappolo infinito",
 		"desc": "Tutti i fratelli insieme: sei colpi rapidi su un nemico.",
 		"costo": 140,
-		"potenza": 0.45,
-		"linfa": 9,
+		"potenza": 0.4,
+		"linfa": 10,
 		"bersaglio": "nemico",
 		"colpi": 6
 	},
@@ -1043,6 +1046,222 @@
 		"bersaglio": "nemico",
 		"effetti": {
 			"ritardo": 35
+		}
+	},
+	"schianto_rosso": {
+		"name": "Schianto rosso",
+		"desc": "Amanita si lancia a cappello basso: il colpo più forte del bosco, ma il turno dopo arriva molto tardi.",
+		"costo": 200,
+		"potenza": 2.2,
+		"linfa": 10,
+		"bersaglio": "nemico"
+	},
+	"polvere_rossa": {
+		"name": "Polvere rossa",
+		"desc": "Una nuvola rossa su tutti i nemici: turni che slittano e Cappello -2 per 3 turni.",
+		"costo": 110,
+		"potenza": 0.0,
+		"linfa": 5,
+		"bersaglio": "tutti_nemici",
+		"effetti": {
+			"ritardo": 25,
+			"difesa": {
+				"valore": -2,
+				"turni": 3
+			}
+		},
+		"animazione": "spore"
+	},
+	"anello_rosso": {
+		"name": "Anello rosso",
+		"desc": "Amanita chiama l'Anello: tutta la squadra Forza +2 per 3 turni e recupera 6 PV (+Spora/2).",
+		"costo": 120,
+		"potenza": 0.0,
+		"linfa": 12,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"forza_su": {
+				"valore": 2,
+				"turni": 3
+			},
+			"cura": 6
+		}
+	},
+	"fortezza": {
+		"name": "Fortezza",
+		"desc": "Porcino copre tutti col cappello: Cappello +4 per 3 turni.",
+		"costo": 120,
+		"potenza": 0.0,
+		"linfa": 10,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"difesa": {
+				"valore": 4,
+				"turni": 3
+			}
+		}
+	},
+	"rinascita": {
+		"name": "Rinascita",
+		"desc": "Il Micelio rimette in piedi un alleato: 30 PV (+Spora/2) e niente più veleno o bruciature.",
+		"costo": 110,
+		"potenza": 0.0,
+		"linfa": 10,
+		"bersaglio": "alleato",
+		"effetti": {
+			"cura": 30,
+			"cura_veleno": true
+		}
+	},
+	"mille_chiodi": {
+		"name": "Mille chiodi",
+		"desc": "Tutto il grappolo salta addosso ai nemici: tre colpi su ognuno.",
+		"costo": 150,
+		"potenza": 0.35,
+		"colpi": 3,
+		"linfa": 10,
+		"bersaglio": "tutti_nemici"
+	},
+	"tempo_del_micelio": {
+		"name": "Tempo del micelio",
+		"desc": "I fili accorciano l'attesa: tocca un po' prima a tutta la squadra, con Ifa +2 per 3 turni.",
+		"costo": 100,
+		"potenza": 0.0,
+		"linfa": 10,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"anticipo": 30,
+			"ifa_su": {
+				"valore": 2,
+				"turni": 3
+			}
+		}
+	},
+	"accecare": {
+		"name": "Accecare",
+		"desc": "Una manciata di spore lucenti negli occhi: il turno del nemico slitta molto e ha Cappello -4 per 3 turni.",
+		"costo": 100,
+		"potenza": 0.0,
+		"linfa": 8,
+		"bersaglio": "nemico",
+		"effetti": {
+			"ritardo": 60,
+			"difesa": {
+				"valore": -4,
+				"turni": 3
+			}
+		}
+	},
+	"fiamma_della_quercia": {
+		"name": "Fiamma della Quercia",
+		"desc": "Il fuoco antico della Vecchia Quercia: danno enorme e una bruciatura che dura.",
+		"costo": 190,
+		"potenza": 2.5,
+		"scala": "spora",
+		"elemento": "fuoco",
+		"linfa": 12,
+		"bersaglio": "nemico",
+		"effetti": {
+			"brucia": {
+				"turni": 4,
+				"danno": 5
+			}
+		}
+	},
+	"braci_protettive": {
+		"name": "Braci protettive",
+		"desc": "Un cerchio di braci attorno alla squadra: Cappello +3 per 3 turni e 6 PV a testa.",
+		"costo": 110,
+		"potenza": 0.0,
+		"linfa": 8,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"difesa": {
+				"valore": 3,
+				"turni": 3
+			},
+			"cura": 6
+		}
+	},
+	"fuoco_sacro": {
+		"name": "Fuoco sacro",
+		"desc": "Il focolare scalda tutti: Forza +3 per 3 turni e 10 PV a testa.",
+		"costo": 130,
+		"potenza": 0.0,
+		"linfa": 14,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"forza_su": {
+				"valore": 3,
+				"turni": 3
+			},
+			"cura": 10
+		}
+	},
+	"lama_del_sole": {
+		"name": "Lama del sole",
+		"desc": "Tre fendenti dorati di fila sullo stesso nemico.",
+		"costo": 150,
+		"potenza": 0.85,
+		"colpi": 3,
+		"linfa": 10,
+		"bersaglio": "nemico"
+	},
+	"sfida": {
+		"name": "Sfida",
+		"desc": "Ovolo chiama tutti i colpi su di sé: esca per 3 turni, Cappello +5 e 15 PV.",
+		"costo": 90,
+		"potenza": 0.0,
+		"linfa": 8,
+		"bersaglio": "sé",
+		"effetti": {
+			"esca": 3,
+			"difesa": {
+				"valore": 5,
+				"turni": 3
+			},
+			"cura": 15
+		}
+	},
+	"abbaglio": {
+		"name": "Abbaglio",
+		"desc": "Il cappello d'oro riflette il sole su tutti i nemici: poco danno e turni che slittano.",
+		"costo": 120,
+		"potenza": 0.4,
+		"linfa": 6,
+		"bersaglio": "tutti_nemici",
+		"effetti": {
+			"ritardo": 30
+		}
+	},
+	"bagliore": {
+		"name": "Bagliore",
+		"desc": "Un lampo dorato su un nemico: danno, turno che slitta e Cappello -4 per 3 turni.",
+		"costo": 110,
+		"potenza": 0.8,
+		"linfa": 7,
+		"bersaglio": "nemico",
+		"effetti": {
+			"ritardo": 30,
+			"difesa": {
+				"valore": -4,
+				"turni": 3
+			}
+		}
+	},
+	"alba_dorata": {
+		"name": "Alba dorata",
+		"desc": "Ovolo alza la spada: tocca un po' prima a tutta la squadra, con Forza +2 per 3 turni.",
+		"costo": 110,
+		"potenza": 0.0,
+		"linfa": 12,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"anticipo": 25,
+			"forza_su": {
+				"valore": 2,
+				"turni": 3
+			}
 		}
 	}
 }

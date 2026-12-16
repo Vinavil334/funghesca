@@ -258,7 +258,7 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 			if touched.guardian.get("sulla_scala", false):
 				summary.append("La scala è libera!")
 		# riepilogo prima di tornare sulla mappa, con Invio; le abilità nuove si possono scambiare
-		await battle.show_summary(summary, GameState.last_swaps.duplicate())
+		await battle.show_summary(summary)
 		for e in group:
 			foes.remove(e)
 		# chi è finito a terra si rialza con 1 punto vita

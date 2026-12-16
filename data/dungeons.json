@@ -384,7 +384,7 @@
 			"muffina": 4
 		},
 		"nemici_per_piano": 6,
-		"livello_base": 22,
+		"livello_base": 23,
 		"livello_per_piano": 0.5,
 		"oggetti": [
 			"rugiada",
@@ -403,7 +403,7 @@
 				"scorta": [
 					"talpa"
 				],
-				"livelli_extra": 1,
+				"livelli_extra": 2,
 				"sulla_scala": false,
 				"bottino": {
 					"pane_di_ghianda": 2,
@@ -418,7 +418,7 @@
 					"radice_grigia",
 					"radice_grigia"
 				],
-				"livelli_extra": 1,
+				"livelli_extra": 2,
 				"sulla_scala": true,
 				"bottino": {},
 				"annuncio": "L'ultima radice del Grigiore stringe qualcosa che brilla."
