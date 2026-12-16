@@ -28,11 +28,7 @@ func face(dir: Vector2i) -> void:
 
 
 func _draw() -> void:
-	var shadow := Palette.PRUGNA_NOTTE
-	shadow.a = 0.45
-	# ombra: tre righe di pixel a forma di ellisse sotto i piedi
-	draw_rect(Rect2(-7, 8, 14, 1), shadow)
-	draw_rect(Rect2(-9, 9, 18, 2), shadow)
-	draw_rect(Rect2(-7, 11, 14, 1), shadow)
+	# ombra ovale sotto i piedi, la stessa di nemici e oggetti
+	EnemyLayer.draw_shadow(self, Vector2(0, 10), 18)
 	var region := Rect2(frame * SIZE, ROWS[facing] * SIZE, SIZE, SIZE)
 	draw_texture_rect_region(sheet, Rect2(-SIZE / 2.0, -SIZE / 2.0 - 2, SIZE, SIZE), region)

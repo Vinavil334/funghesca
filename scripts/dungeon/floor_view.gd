@@ -117,6 +117,8 @@ func _draw_feature(cell: Vector2i, dest: Rect2) -> void:
 	var chest: Dictionary = features.chests[cell]
 	if features.chest_visible(cell, player_cell):
 		var faint: bool = chest["nascosto"] and not features.revealed and not chest["aperto"]
+		if not faint:
+			EnemyLayer.draw_shadow(self, dest.position + Vector2(TILE / 2.0, 20), 18)
 		draw_texture_rect_region(FEATURES, dest, Rect2((2 if chest["aperto"] else 1) * TILE, 0, TILE, TILE), Color(1, 1, 1, 0.55) if faint else Color.WHITE)
 	if chest["aperto"]:
 		return

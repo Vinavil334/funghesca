@@ -10,6 +10,7 @@ from pathlib import Path
 import math
 
 from mushroom_sprites import SPECIES
+from item_sprites import ICONS as ITEM_ICONS
 from fx_sprites import FX_ROWS, S as FX_SIZE, FRAMES as FX_FRAMES
 import random
 
@@ -996,66 +997,7 @@ def crayfish_pixels(frame):
     return p
 
 
-# ---------------------------------------------------------------- oggetti (icone 24x24, disegno al centro)
-
-def drop_pixels(main, light, dark):
-    """Goccia: punta in alto, pancia tonda."""
-    p = {}
-    for y in range(5, 20):
-        for x in range(4, 20):
-            dx, dy = (x - 11.5) / 6, (y - 14) / 5.5
-            tip = y < 11 and abs(x - 11.5) <= (y - 5) * 0.6
-            if dx * dx + dy * dy <= 1 or tip:
-                p[(x, y)] = main
-                if dx > 0.35 and dy > -0.2:
-                    p[(x, y)] = dark
-    for (x, y) in ((9, 12), (9, 13), (10, 11), (9, 14)):
-        p[(x, y)] = light
-    return p
-
-
-def seed_pixels():
-    p = {}
-    for y in range(7, 19):
-        for x in range(6, 18):
-            dx, dy = (x - 11.5) / 5, (y - 13) / 6
-            if dx * dx + dy * dy <= 1:
-                p[(x, y)] = "nocciola" if dx < 0.3 else "corteccia"
-    for y in range(8, 18):
-        p[(11, y)] = "humus"
-    for (x, y) in ((16, 4), (18, 6), (15, 3), (19, 4)):
-        p[(x, y)] = "lucciola"
-    p[(17, 5)] = "miele"
-    return p
-
-
-def return_seed_pixels():
-    """Seme di ritorno: seme chiaro che brilla, per tornare al villaggio."""
-    p = {}
-    for y in range(7, 19):
-        for x in range(6, 18):
-            dx, dy = (x - 11.5) / 5, (y - 13) / 6
-            if dx * dx + dy * dy <= 1:
-                p[(x, y)] = "rugiada" if dx < 0.3 else "stagno"
-    for y in range(8, 18):
-        p[(11, y)] = "panna" if y % 3 else "rugiada"
-    for (x, y) in ((4, 5), (19, 7), (5, 19), (18, 18)):
-        p[(x, y)] = "lucciola"
-    return p
-
-
-def moss_pixels():
-    p = {}
-    for y in range(10, 19):
-        for x in range(4, 20):
-            dx, dy = (x - 11.5) / 8, (y - 17) / 7
-            if dx * dx + dy * dy <= 1 and y <= 18:
-                p[(x, y)] = "felce" if (x + y) % 3 else "germoglio"
-                if y >= 16:
-                    p[(x, y)] = "muschio"
-    for x in (6, 10, 14, 17):
-        p[(x, 9 + x % 2)] = "germoglio"
-    return p
+# Le icone degli oggetti stanno in tools/item_sprites.py.
 
 
 # ---------------------------------------------------------------- decorazioni (24x24, senza contorno)
@@ -1112,23 +1054,6 @@ def deco_tiles():
         px(t, p[0], p[1], c)
     tiles.append(t)
     return tiles
-
-
-def shell_pixels():
-    """Conchiglia di lumaca a spirale (missione della Trombetta)."""
-    p = {}
-    for y in range(6, 19):
-        for x in range(5, 19):
-            dx, dy = x - 11.5, y - 12.5
-            d = (dx * dx + dy * dy) ** 0.5
-            if d <= 6.5:
-                ang = math.atan2(dy, dx)
-                band = int(d + ang * 1.1) % 3
-                p[(x, y)] = ("biglietto", "corteccia_chiara", "nocciola")[band]
-    for x in range(14, 20):  # bocca della conchiglia
-        p[(x, 17)] = "rosa_pallido"; p[(x, 18)] = "corallo"
-    p[(11, 12)] = "corteccia"; p[(12, 12)] = "corteccia"
-    return p
 
 
 def gray_roots_tile():
@@ -1189,90 +1114,6 @@ def spring_pixels():
     for y in range(2, 7):
         p[(12, y)] = "rugiada"
     p[(12, 7)] = "panna"
-    return p
-
-
-def honey_jar_pixels():
-    """Barattolo di miele con il coperchio di stoffa legato."""
-    p = {}
-    for y in range(8, 21):
-        for x in range(6, 18):
-            edge = x in (6, 17) or y == 20
-            p[(x, y)] = "miele_scuro" if edge else ("miele" if y > 11 else "lucciola")
-    for x in range(5, 19):
-        p[(x, 6)] = "rosa_canina"; p[(x, 7)] = "amanita_scura" if x % 2 else "rosa_canina"
-    for x in range(7, 17):
-        p[(x, 8)] = "biglietto"
-    p[(8, 13)] = "panna"; p[(8, 14)] = "panna"
-    return p
-
-
-def branch_pixels():
-    """Ramo secco della Quercia con due foglie."""
-    p = {}
-    for k in range(17):
-        x, y = 3 + k, 19 - k // 2 - (k // 6)
-        p[(x, y)] = "corteccia"; p[(x, y + 1)] = "humus"
-    for (x, y) in ((10, 14), (9, 13), (8, 12), (14, 11), (15, 10)):
-        p[(x, y)] = "corteccia"
-    for (cx, cy) in ((7, 10), (16, 7)):
-        for y in range(cy - 2, cy + 3):
-            for x in range(cx - 3, cx + 4):
-                if ((x - cx) / 3.2) ** 2 + ((y - cy) / 2) ** 2 <= 1:
-                    p[(x, y)] = "miele_scuro" if (x + y) % 3 else "ambra"
-    return p
-
-
-def bread_pixels():
-    """Pane di ghianda: pagnotta tonda con il taglio a croce."""
-    p = {}
-    for y in range(7, 19):
-        for x in range(3, 21):
-            d = ((x - 12) / 8.5) ** 2 + ((y - 13) / 5.5) ** 2
-            if d <= 1:
-                p[(x, y)] = "nocciola" if y > 14 else ("miele_scuro" if d > 0.5 else "miele")
-    for (x, y) in ((10, 10), (11, 11), (12, 12), (13, 11), (14, 10), (12, 10), (12, 11)):
-        p[(x, y)] = "biglietto"
-    return p
-
-
-def lantern_pixels():
-    """Lanterna di lucciola: gabbietta di legno con una luce dentro."""
-    p = {}
-    for y in range(6, 20):
-        for x in range(7, 17):
-            edge = x in (7, 16) or y in (6, 19)
-            p[(x, y)] = "corteccia" if edge else ("lucciola" if 9 <= x <= 14 and 9 <= y <= 16 else "miele")
-    for x in range(9, 15):
-        p[(x, 4)] = "corteccia"
-    p[(9, 5)] = "corteccia"; p[(14, 5)] = "corteccia"
-    p[(11, 12)] = "panna"; p[(12, 12)] = "panna"
-    return p
-
-
-def vial_pixels():
-    """Ampolla: vetro tondo con acqua scura di torba e un tappo di sughero."""
-    p = {}
-    for y in range(9, 21):
-        for x in range(5, 19):
-            d = ((x - 12) / 6.5) ** 2 + ((y - 15) / 5.5) ** 2
-            if d <= 1:
-                p[(x, y)] = "stagno_notte" if y > 13 else "rugiada"
-    for y in range(4, 10):
-        for x in range(10, 14):
-            p[(x, y)] = "rugiada" if y > 5 else "nocciola"
-    p[(8, 13)] = "panna"; p[(9, 12)] = "panna"
-    return p
-
-
-def oak_seed_pixels():
-    """Seme della Quercia: grossa ghianda dorata che brilla."""
-    p = acorn_pixels()
-    for k in list(p):
-        if p[k] in ("nocciola", "corteccia"):
-            p[k] = "miele" if p[k] == "nocciola" else "miele_scuro"
-    for (x, y) in ((4, 4), (19, 5), (3, 18), (20, 17), (12, 2)):
-        p[(x, y)] = "lucciola"
     return p
 
 
@@ -1570,10 +1411,8 @@ def main():
         for frame in range(2):
             sheet.paste(outlined(fn(frame)), (frame * T, 0))
         sheet.save(out / f"{name}.png")
-    icons = [drop_pixels("rugiada", "panna", "stagno"), drop_pixels("miele", "lucciola", "miele_scuro"),
-             seed_pixels(), moss_pixels(), return_seed_pixels(), acorn_pixels(),
-             bread_pixels(), lantern_pixels(), vial_pixels(), oak_seed_pixels(), honey_jar_pixels(), branch_pixels(),
-             shell_pixels()]
+    # icone degli oggetti, ombreggiate con la luce dall'alto a sinistra (tools/item_sprites.py)
+    icons = [fn() for fn in ITEM_ICONS]
     sheet = Image.new("RGBA", (T * len(icons), T), (0, 0, 0, 0))
     for i, p in enumerate(icons):
         sheet.paste(outlined(p), (i * T, 0))

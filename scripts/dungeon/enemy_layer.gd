@@ -35,8 +35,6 @@ func reset() -> void:
 func _draw() -> void:
 	if foes == null:
 		return
-	var shadow := Palette.PRUGNA_NOTTE
-	shadow.a = 0.45
 	if loot != null:
 		var bob := roundf(sin(_time * 3.0))
 		for c in loot.items:
@@ -45,18 +43,19 @@ func _draw() -> void:
 			var center := Vector2(c * TILE) + Vector2(TILE, TILE) / 2.0
 			var id: String = loot.items[c]
 			if id.begins_with("missione:"):
-				_draw_mission_target(Missions.by_id(id.substr(9)), center, bob, shadow)
+				_draw_mission_target(Missions.by_id(id.substr(9)), center, bob)
 				continue
 			var item: Dictionary = GameData.items()[id]
-			draw_rect(Rect2(center + Vector2(-6, 6), Vector2(12, 2)), shadow)
-			# icona a metà grandezza: sul pavimento gli oggetti sono piccoli
-			draw_texture_rect_region(ITEMS, Rect2(center + Vector2(-8, -10 + bob), Vector2(16, 16)), Rect2(int(item["icona"]) * SPRITE, 0, SPRITE, SPRITE))
+			# l'ombra si stringe quando l'oggetto si alza
+			draw_shadow(self, center + Vector2(0, 8), 14 if bob < 0 else 16)
+			# icona a grandezza vera (1:1): scalata perderebbe i pixel
+			draw_texture_rect_region(ITEMS, Rect2(center + Vector2(-12, -15 + bob), Vector2(SPRITE, SPRITE)), Rect2(int(item["icona"]) * SPRITE, 0, SPRITE, SPRITE))
 	for e in foes.enemies:
 		if not floor_view.visible_now.has(e.cell):
 			continue
 		var p: Vector2 = _shown.get(e, Vector2(e.cell * TILE))
 		p = p.round()
-		draw_rect(Rect2(p + Vector2(-9, 8), Vector2(18, 3)), shadow)
+		draw_shadow(self, p + Vector2(0, 9), 18)
 		if e.is_guardian():
 			# alone dorato che pulsa sotto i guardiani
 			var glow := Palette.MIELE
@@ -75,11 +74,11 @@ func _draw() -> void:
 
 
 ## Obiettivo di una missione sul piano: l'oggetto con un alone, o l'abitante smarrito con il "!".
-func _draw_mission_target(m: Dictionary, center: Vector2, bob: float, shadow: Color) -> void:
+func _draw_mission_target(m: Dictionary, center: Vector2, bob: float) -> void:
 	var glow := Palette.LUCCIOLA
 	glow.a = 0.3 + 0.2 * sin(_time * 4.0)
 	draw_rect(Rect2(center + Vector2(-10, -12), Vector2(20, 20)), glow)
-	draw_rect(Rect2(center + Vector2(-8, 8), Vector2(16, 3)), shadow)
+	draw_shadow(self, center + Vector2(0, 9), 18)
 	if m["tipo"] == "soccorri":
 		var path: String = GameData.villagers()[m["abitante"]]["sprite"]
 		if not _textures.has(path):
@@ -89,7 +88,22 @@ func _draw_mission_target(m: Dictionary, center: Vector2, bob: float, shadow: Co
 		draw_rect(Rect2(center + Vector2(7, -15 + bob), Vector2(2, 2)), Palette.MIELE)
 	else:
 		var item: Dictionary = GameData.items()[m["oggetto"]]
-		draw_texture_rect_region(ITEMS, Rect2(center + Vector2(-10, -12 + bob), Vector2(20, 20)), Rect2(int(item["icona"]) * SPRITE, 0, SPRITE, SPRITE))
+		draw_texture_rect_region(ITEMS, Rect2(center + Vector2(-12, -15 + bob), Vector2(SPRITE, SPRITE)), Rect2(int(item["icona"]) * SPRITE, 0, SPRITE, SPRITE))
+
+
+## Ombra ovale sotto oggetti, scrigni e nemici: un bordo tenue e un nucleo più scuro,
+## così le cose si staccano dal pavimento anche sulle texture più fitte. bottom = centro dell'ombra.
+static func draw_shadow(canvas: CanvasItem, bottom: Vector2, width: int) -> void:
+	var soft := Palette.INCHIOSTRO_PROFONDO
+	soft.a = 0.5
+	var core := Palette.INCHIOSTRO_PROFONDO
+	core.a = 0.6
+	var half := width / 2.0
+	var at := bottom.round()
+	canvas.draw_rect(Rect2(at + Vector2(-half + 2, -2), Vector2(width - 4, 1)), soft)
+	canvas.draw_rect(Rect2(at + Vector2(-half, -1), Vector2(width, 3)), soft)
+	canvas.draw_rect(Rect2(at + Vector2(-half + 2, 2), Vector2(width - 4, 1)), soft)
+	canvas.draw_rect(Rect2(at + Vector2(-half + 3, -1), Vector2(width - 6, 3)), core)
 
 
 func _texture_for(kind: String) -> Texture2D:
