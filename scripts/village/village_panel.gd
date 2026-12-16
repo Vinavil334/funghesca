@@ -22,6 +22,8 @@ var _hero_index := 0
 ## Anello: 0 = colonna delle statistiche, 1 = abilità, 2 = equipaggiamento.
 var _column := 0
 var _gear_index := 0
+## Sprite degli eroi già caricati (per il pozzo).
+var _faces_cache := {}
 var _skill_index := 0
 var _note := ""
 var _time := 0.0
@@ -117,8 +119,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	elif place == "partenza":
 		var ids := GameState.available_dungeons()
+		var side := -1 if event.is_action_pressed("ui_left") else (1 if event.is_action_pressed("ui_right") else 0)
 		if up or down:
 			_index = (_index + (1 if down else -1) + ids.size()) % ids.size()
+		elif side != 0 and Endless.is_endless(GameData.dungeons()[ids[_index]]):
+			# nel pozzo si scende da soli: sinistra/destra sceglie chi
+			var heroes: Array = GameState.recruited
+			var at := heroes.find(GameState.endless_hero_id())
+			GameState.endless_hero = String(heroes[(at + side + heroes.size()) % heroes.size()])
 		elif accept:
 			# l'input va segnato prima: partendo si cambia scena e il pannello esce dall'albero
 			visible = false
@@ -407,6 +415,9 @@ func _draw_depart(font: Font) -> void:
 	UiDraw.divider(self, 266, 58, 290)
 	UiFont.draw(self, Vector2(280, 72), dungeon["name"], 20, Palette.MIELE, HORIZONTAL_ALIGNMENT_LEFT, 310)
 	UiFont.draw_multiline(self, Vector2(280, 92), String(dungeon.get("descrizione", "")), 310, 12, Palette.AVENA)
+	if Endless.is_endless(dungeon):
+		_draw_endless(dungeon)
+		return
 	var names := PackedStringArray(dungeon["nemici"].keys().map(func(e: String) -> String: return GameData.combatants()["enemies"][e]["name"]))
 	var lines := [
 		Lang.t("%d piani · nemici dal livello %d al %d%s") % [int(dungeon["piani"]), Progression.enemy_level(dungeon, 1), Progression.enemy_level(dungeon, int(dungeon["piani"])), (" · " + Lang.t("buio")) if dungeon.get("buio", false) else ""],
@@ -418,8 +429,41 @@ func _draw_depart(font: Font) -> void:
 	for line in lines:
 		UiFont.draw_multiline(self, Vector2(280, y), line, 310, 12, Palette.LILLA_GRIGIO)
 		y += 34 if UiFont.width(line, 12) > 310 else 18
-	_text(font, Vector2(46, 304), "Se la squadra si ritira perdi metà delle ghiande trovate e metà dello zaino.", 10, Palette.TOPINA)
+	var risk := "Modalità facile: se la squadra si ritira non perdi niente." if BattleState.easy else "Se la squadra si ritira perdi metà delle ghiande trovate e metà dello zaino."
+	_text(font, Vector2(46, 304), risk, 10, Palette.TOPINA)
 	UiDraw.hints(self, Vector2(46, 326), [["↑/↓", "scegli"], ["Invio", "parti"], ["Esc", "resta al villaggio"]])
+
+
+## Il Pozzo delle ife: chi scende (sinistra/destra), record e regole della discesa.
+func _draw_endless(dungeon: Dictionary) -> void:
+	var hero_id := GameState.endless_hero_id()
+	var hero: Dictionary = GameData.combatants()["heroes"][hero_id]
+	var box := Rect2(280, 160, 310, 40)
+	draw_rect(box, Palette.INCHIOSTRO)
+	draw_rect(box, Palette.PRUGNA, false, 1.0)
+	if not _faces_cache.has(hero_id):
+		_faces_cache[hero_id] = load(String(hero["sprite"]))
+	draw_texture_rect_region(_faces_cache[hero_id], Rect2(box.position + Vector2(8, 8), Vector2(24, 24)), Rect2(0, 0, 24, 24))
+	UiFont.draw(self, box.position + Vector2(40, 17), "Scende:", 11, Palette.TOPINA)
+	UiFont.draw(self, box.position + Vector2(40, 33), hero["name"], 13, Palette.AVENA)
+	if GameState.recruited.size() > 1:
+		UiDraw.arrow(self, Vector2(box.end.x - 44, box.position.y + 20), Vector2i.LEFT, Palette.MIELE)
+		UiDraw.arrow(self, Vector2(box.end.x - 16, box.position.y + 20), Vector2i.RIGHT, Palette.MIELE)
+	var lines := [
+		"Piani senza fine, e nemici sempre più forti.",
+		"Ogni cinque piani cambia il bosco e un guardiano lascia un pezzo di equipaggiamento.",
+		(Lang.t("Record: piano %d.") % GameState.endless_best) if GameState.endless_best > 0 else "Record: nessuno, per ora.",
+	]
+	var y := 218
+	for line in lines:
+		UiFont.draw_multiline(self, Vector2(280, y), line, 310, 12, Palette.LILLA_GRIGIO)
+		y += 34 if UiFont.width(line, 12) > 310 else 18
+	_text(UiFont.text(), Vector2(46, 304), "Nel pozzo la crescita non resta: si tengono solo le ghiande trovate.", 10, Palette.TOPINA)
+	var pairs: Array = [["↑/↓", "scegli"]]
+	if GameState.recruited.size() > 1:
+		pairs.append(["←/→", "eroe"])
+	pairs.append_array([["Invio", "parti"], ["Esc", "resta al villaggio"]])
+	UiDraw.hints(self, Vector2(46, 326), pairs)
 
 
 ## La bacheca: bigliettini appuntati a sinistra, la lettera scelta a destra con il timbro.

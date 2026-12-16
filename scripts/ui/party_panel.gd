@@ -3,7 +3,8 @@ extends Control
 ## La squadra, sulla mappa (Tab, anche in spedizione): per ogni eroe PV, linfa, esperienza,
 ## statistiche e abilità. Sinistra/destra cambiano eroe, su/giù scorrono le abilità imparate,
 ## Invio ne mette o toglie una tra le 4 in battaglia, M apre il Micelio delle abilità per spendere
-## i punti Micelio. Esc o Tab chiudono.
+## i punti Micelio. Esc o Tab chiudono. Nel Pozzo delle ife (da soli) sinistra/destra passa dalle
+## abilità ai punti Nutrienti, che lì si spendono qui (Invio) invece che all'Anello.
 
 const SPRITE := 24
 const GEAR_TEX := preload("res://art/items/gear.png")
@@ -15,6 +16,9 @@ var _note := ""
 var _time := 0.0
 var _textures := {}
 var _micelio: MicelioPanel
+## Nel pozzo: vero quando a destra ci sono i Nutrienti da spendere invece delle abilità.
+var _nutrients := false
+const STAT_NAMES := {"vigore": "Vigore (PV)", "linfa": "Linfa", "forza": "Forza", "cappello": "Cappello (difesa)", "spora": "Spora (stati, cure)", "ifa": "Ifa (velocità)"}
 
 
 func _ready() -> void:
@@ -34,6 +38,7 @@ func _on_micelio_closed() -> void:
 
 func open() -> void:
 	_party = GameState.build_party()
+	_nutrients = false
 	_hero = clampi(_hero, 0, _party.size() - 1)
 	_index = 0
 	_note = ""
@@ -65,8 +70,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var close_key: bool = event.is_action_pressed("squadra")
 	var skills := _skills()
+	if _nutrients:
+		skills.assign(Progression.STATS)
 	if event.is_action_pressed("ui_cancel") or close_key:
 		visible = false
+	elif GameState.in_endless() and (event.is_action_pressed("ui_right") or event.is_action_pressed("ui_left")):
+		_nutrients = not _nutrients
+		_index = 0
+		_note = ""
+	elif _nutrients and event.is_action_pressed("ui_accept"):
+		var stat := String(Progression.STATS[_index])
+		if Progression.spend_point(_progress(), stat):
+			_note = Lang.t("+%d %s.") % [int(Progression.POINT_VALUE[stat]), Lang.t(STAT_NAMES[stat])]
+		else:
+			_note = "Non ci sono punti Nutrienti da spendere."
+		_party = GameState.build_party()
 	elif event.is_action_pressed("ui_right") or event.is_action_pressed("ui_left"):
 		var step := 1 if event.is_action_pressed("ui_right") else -1
 		_hero = (_hero + step + _party.size()) % _party.size()
@@ -135,12 +153,16 @@ func _draw() -> void:
 		var piece_id := String(worn.get(Equipment.SLOTS[i], ""))
 		if piece_id != "":
 			draw_texture_rect_region(GEAR_TEX, box, Rect2(int(Equipment.piece(piece_id)["icona"]) * SPRITE, 0, SPRITE, SPRITE))
-	UiFont.draw(self, Vector2(120, 226), "Equipaggiamento: si cambia all'Anello", 10, Palette.TOPINA)
+	UiFont.draw(self, Vector2(120, 226), "Lo lasciano i guardiani del pozzo" if GameState.in_endless() else "Si cambia all'Anello delle fate", 10, Palette.TOPINA)
 	var free := Progression.micelio_free(_data(), progress)
 	UiFont.draw(self, Vector2(50, 246), Lang.t("Punti Nutrienti da spendere: %d") % int(progress.get("nutrienti", 0)), 11, Palette.MIELE if int(progress.get("nutrienti", 0)) > 0 else Palette.TOPINA)
 	UiFont.draw(self, Vector2(50, 260), Lang.t("Punti Micelio da spendere: %d") % free, 11, Palette.MIELE if free > 0 else Palette.TOPINA)
-	UiFont.draw_multiline(self, Vector2(50, 274), "Nutrienti all'Anello delle fate, Micelio anche qui con M.", 230, 11, Palette.TOPINA)
+	var where := "Nel pozzo i Nutrienti si spendono qui: sinistra o destra." if GameState.in_endless() else "Nutrienti all'Anello delle fate, Micelio anche qui con M."
+	UiFont.draw_multiline(self, Vector2(50, 274), where, 230, 11, Palette.TOPINA)
 	UiDraw.divider(self, 290, 62, 290)
+	if _nutrients:
+		_draw_nutrients(c, progress)
+		return
 	# a destra: abilità
 	var skills := _skills()
 	var equipped := Progression.equipped(_data(), progress)
@@ -164,7 +186,26 @@ func _draw() -> void:
 		UiFont.draw(self, Vector2(520, y + 13), cost, 11, Palette.RUGIADA, HORIZONTAL_ALIGNMENT_RIGHT, 70)
 	draw_rect(Rect2(300, 286, 296, 1), Palette.PRUGNA_CHIARA)
 	UiFont.draw_multiline(self, Vector2(304, 298), desc if _note == "" else _note, 290, 11, Palette.LILLA_GRIGIO, 2)
-	UiDraw.hints(self, Vector2(46, 326), [["←/→", "eroe"], ["↑/↓", "abilità"], ["Invio", "metti o togli"], [Options.key("micelio"), "Micelio"], [Options.key("squadra"), "chiudi"]], 10)
+	UiDraw.hints(self, Vector2(46, 326), [["←/→", "Nutrienti" if GameState.in_endless() else "eroe"], ["↑/↓", "abilità"], ["Invio", "metti o togli"], [Options.key("micelio"), "Micelio"], [Options.key("squadra"), "chiudi"]], 10)
+
+
+## Nel pozzo: i punti Nutrienti si spendono da qui, una statistica alla volta.
+func _draw_nutrients(c: Combatant, progress: Dictionary) -> void:
+	var points := int(progress.get("nutrienti", 0))
+	UiFont.draw(self, Vector2(304, 72), Lang.t("Punti Nutrienti: %d") % points, 11, Palette.MIELE if points > 0 else Palette.TOPINA)
+	var values := {"vigore": c.max_hp, "linfa": c.max_linfa, "forza": c.forza, "cappello": c.cappello, "spora": c.spora, "ifa": c.ifa}
+	for i in Progression.STATS.size():
+		var stat := String(Progression.STATS[i])
+		var y := 82 + i * 22
+		if i == _index:
+			UiDraw.selection(self, Rect2(300, y, 296, 20), _time)
+		UiFont.draw(self, Vector2(310, y + 15), STAT_NAMES[stat], 13, Palette.AVENA)
+		UiFont.draw(self, Vector2(470, y + 15), str(values[stat]), 13, Palette.AVENA, HORIZONTAL_ALIGNMENT_RIGHT, 40)
+		UiFont.draw(self, Vector2(520, y + 15), Lang.t("+%d a punto") % int(Progression.POINT_VALUE[stat]), 11, Palette.RUGIADA, HORIZONTAL_ALIGNMENT_RIGHT, 70)
+	draw_rect(Rect2(300, 286, 296, 1), Palette.PRUGNA_CHIARA)
+	var desc := "I punti oltre uno per livello in una statistica valgono un terzo: conviene dividerli."
+	UiFont.draw_multiline(self, Vector2(304, 298), desc if _note == "" else _note, 290, 11, Palette.LILLA_GRIGIO, 2)
+	UiDraw.hints(self, Vector2(46, 326), [["←/→", "abilità"], ["↑/↓", "statistica"], ["Invio", "spendi un punto"], [Options.key("squadra"), "chiudi"]], 10)
 
 
 func _draw_face(c: Combatant, at: Vector2, scale: float) -> void:

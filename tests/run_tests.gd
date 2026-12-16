@@ -66,6 +66,8 @@ func _initialize() -> void:
 	test_equipment()
 	test_equipment_traits()
 	test_every_dungeon_is_reachable()
+	test_endless()
+	test_easy_mode()
 	test_save_roundtrip()
 	test_village_layout()
 	test_points_have_diminishing_returns()
@@ -1095,6 +1097,8 @@ func test_enemy_behaviors() -> void:
 func test_special_floors() -> void:
 	for id in GameData.dungeon_ids():
 		var dungeon: Dictionary = GameData.dungeons()[id]
+		if Endless.is_endless(dungeon):
+			continue
 		var info: Dictionary = dungeon.get("piano_speciale", {})
 		check(not info.is_empty(), "%s ha un piano speciale" % id)
 		if info.is_empty():
@@ -1166,6 +1170,10 @@ func test_every_dungeon_is_reachable() -> void:
 		var d: Dictionary = dungeons[id]
 		var needs := String(d.get("richiede", ""))
 		check(needs == "" or ids.find(needs) < ids.find(id), "%s richiede un dungeon che viene prima" % id)
+		if Endless.is_endless(d):
+			for theme in d["temi"]:
+				check(dungeons.has(theme) and not Endless.is_endless(dungeons[theme]), "%s: il tema %s è un dungeon" % [id, theme])
+			continue
 		var cols: Array = d["aspetto"]["pavimento"]
 		check(int(d["aspetto"]["muro_fronte"]) < 48 and cols.size() == 3, "%s: colonne dei tile valide" % id)
 		for g in d.get("guardiani", []):
@@ -1179,6 +1187,54 @@ func test_every_dungeon_is_reachable() -> void:
 				check(who.size() == 2 or (who.size() == 3 and String(who[2]) in ["felice", "arrabbiato", "preoccupato", "sorpreso"]), "%s: battuta malformata" % g["nemico"])
 	for path in ["res://art/characters/funghetto_volti.png", "res://art/characters/morchella_volti.png", "res://art/items/gear.png"]:
 		check(ResourceLoader.exists(path), "c'è %s" % path)
+
+
+func test_endless() -> void:
+	var dungeons := GameData.dungeons()
+	var base: Dictionary = dungeons["pozzo"]
+	check(Endless.is_endless(base) and String(base["richiede"]) == "radici", "il pozzo si apre dopo le Radici")
+	check(Endless.theme_id(base, 1) == "lettiera" and Endless.theme_id(base, 6) == "prato" and Endless.theme_id(base, 36) == "lettiera", "ogni 5 piani cambia tema, poi si ricomincia")
+	check(Endless.enemy_level(base, 1) == 1 and Endless.enemy_level(base, 30) > Endless.enemy_level(base, 10), "i nemici crescono con i piani")
+	var f3 := Endless.floor_dungeon(base, dungeons, 3, 7)
+	check(Progression.guardian(f3, 3).is_empty() and f3.has("aspetto") and not f3.has("piano_speciale"), "piano 3: aspetto del tema, niente guardiano")
+	check(Progression.enemy_level(f3, 3) == Endless.enemy_level(base, 3), "piano del pozzo: livello dei nemici giusto")
+	check(Progression.enemy_kinds(f3, 3).size() == dungeons["lettiera"]["nemici"].size(), "tutti i nemici del tema dal primo piano")
+	var f5 := Endless.floor_dungeon(base, dungeons, 5, 7)
+	var g := Progression.guardian(f5, 5)
+	check(not g.is_empty() and g["scorta"].size() <= 1 and not g.has("dialogo"), "piano 5: guardiano con poca scorta e senza scena")
+	check(Endless.floor_dungeon(base, dungeons, 5, 7) == f5, "stesso seme, stesso piano")
+	var first := Endless.gear_reward(base, dungeons, {}, 5, 1)
+	check(first != "" and Endless.gear_tier(first, dungeons, base["temi"]) <= 1, "il primo guardiano lascia un pezzo dei primi")
+	var gs = _game_state()
+	gs.new_game()
+	gs.completed["radici"] = true
+	gs.recruit("chiodino")
+	gs.hero_progress("amanita")["level"] = 20
+	gs.add_item("rugiada", 5)
+	check("pozzo" in gs.available_dungeons(), "il pozzo compare dopo il finale")
+	gs.endless_hero = "chiodino"
+	gs.start_expedition(11, "pozzo")
+	check(gs.in_endless() and gs.party_ids() == ["chiodino"] and int(gs.hero_progress("chiodino")["level"]) == 1, "nel pozzo si scende da soli dal livello 1")
+	check(Equipment.worn(gs.hero_progress("chiodino")).is_empty() and int(gs.inventory.get("rugiada", 0)) == 2, "senza equipaggiamento e con lo zaino del pozzo")
+	check(not gs.is_last_floor() and not gs.save_game(), "nel pozzo non c'è ultimo piano e non si salva")
+	gs.floor_number = 5
+	var piece: String = gs.endless_gear()
+	check(piece != "" and Equipment.worn(gs.hero_progress("chiodino")).values().has(piece), "il pezzo del guardiano si indossa subito")
+	gs.reward(500, 30)
+	gs.floor_number = 9
+	gs.end_expedition("sconfitta")
+	check(not gs.in_endless() and int(gs.hero_progress("amanita")["level"]) == 20 and int(gs.inventory.get("rugiada", 0)) > 2, "usciti dal pozzo tornano progressi e zaino veri")
+	check(gs.endless_best == 9 and int(gs.hero_progress("chiodino")["level"]) > 1 and Equipment.worn(gs.hero_progress("chiodino")).is_empty(), "record segnato, la crescita del pozzo non resta")
+	check("endless_best" in SaveGame.OPTIONAL_FIELDS, "il record si salva")
+
+
+func test_easy_mode() -> void:
+	BattleState.easy = false
+	var normal := BattleState.with_party([] as Array[Combatant], ["lombrico"], 1, 10)
+	BattleState.easy = true
+	var easy := BattleState.with_party([] as Array[Combatant], ["lombrico"], 1, 10)
+	BattleState.easy = false
+	check(easy.combatants[0].max_hp < normal.combatants[0].max_hp and easy.combatants[0].forza < normal.combatants[0].forza, "in modalità facile i nemici sono più deboli")
 
 
 func test_save_roundtrip() -> void:

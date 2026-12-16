@@ -25,6 +25,8 @@ var threat: Dictionary = {}
 const DEFENSE_SHARE := 0.6
 ## Chi ha colpito per ultimo ogni nemico (il nemico tende a rispondergli).
 var last_hit_by: Dictionary = {}
+## Modalità facile (opzione): i nemici hanno meno vita, forza e spora ("facile" in combatants.json).
+static var easy := false
 
 
 func _init(heroes: Array[Combatant], enemies: Array[Combatant], seed_value: int, action_data: Dictionary = {}, item_data: Dictionary = {}) -> void:
@@ -54,7 +56,8 @@ static func from_ids(party_ids: Array, enemy_ids: Array, seed_value: int) -> Bat
 ## Come from_ids, ma con una squadra già pronta (PV e linfa attuali).
 ## `enemy_level` = livello dei nemici (cresce con i piani del dungeon); `leader_bonus` = livelli in più
 ## solo per il primo nemico (il guardiano, quando c'è: la scorta resta al livello del piano).
-static func with_party(heroes: Array[Combatant], enemy_ids: Array, seed_value: int, enemy_level: int = 1, leader_bonus: int = 0) -> BattleState:
+## `soften` = moltiplicatori in più per vita, forza e spora dei nemici (il pozzo, dove si va da soli).
+static func with_party(heroes: Array[Combatant], enemy_ids: Array, seed_value: int, enemy_level: int = 1, leader_bonus: int = 0, soften: Dictionary = {}) -> BattleState:
 	var data := GameData.combatants()
 	var enemies: Array[Combatant] = []
 	for i in enemy_ids.size():
@@ -65,10 +68,12 @@ static func with_party(heroes: Array[Combatant], enemy_ids: Array, seed_value: i
 		var tuning: Dictionary = data.get("nemici", {})
 		var ramp := clampf(float(lv) / float(tuning.get("pieno_dal_livello", 1)), 0.0, 1.0)
 		var scale := func(stat: String) -> float: return 1.0 + (float(tuning.get(stat, 1.0)) - 1.0) * ramp
-		foe.max_hp = roundi(foe.max_hp * scale.call("vigore"))
+		var soft: Dictionary = data.get("facile", {}) if easy else {}
+		var less := func(stat: String) -> float: return float(soft.get(stat, 1.0)) * float(soften.get(stat, 1.0))
+		foe.max_hp = maxi(1, roundi(foe.max_hp * scale.call("vigore") * less.call("vigore")))
 		foe.hp = foe.max_hp
-		foe.forza = roundi(foe.forza * scale.call("forza"))
-		foe.spora = roundi(foe.spora * scale.call("spora"))
+		foe.forza = roundi(foe.forza * scale.call("forza") * less.call("forza"))
+		foe.spora = roundi(foe.spora * scale.call("spora") * less.call("spora"))
 		enemies.append(foe)
 	return BattleState.new(heroes, enemies, seed_value)
 

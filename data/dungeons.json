@@ -963,5 +963,53 @@
 				"########################################"
 			]
 		}
+	},
+	"pozzo": {
+		"name": "Pozzo delle ife",
+		"richiede": "radici",
+		"infinito": true,
+		"_nota": "Dungeon senza fondo (vedi Endless): si scende da soli dal livello 1, senza compagni né equipaggiamento. Ogni 5 piani il pozzo prende aspetto, nemici e guardiani del tema successivo in temi; livello dei nemici = livello_base + livello_per_piano × (piano - 1) + accelera × (piano - 1)². max_gruppo = nemici al massimo in una battaglia (uno solo prima del piano gruppi_dal_piano); zaino = oggetti con cui si parte. nemici_ridotti = moltiplicatori di vita, forza e spora dei nemici (si è da soli), guardiani_ridotti lo stesso per le battaglie con i guardiani; recupero = come in combatants.json, ma per il pozzo.",
+		"descrizione": "Sotto la Quercia guarita si apre un pozzo senza fondo. Si scende da soli, dal livello 1, senza compagni né equipaggiamento: più giù si va, più si cresce, e i nemici con voi.",
+		"temi": [
+			"lettiera",
+			"prato",
+			"ceppo",
+			"grotta",
+			"ruscello",
+			"torbiera",
+			"radici"
+		],
+		"nemici": {},
+		"nemici_per_piano": 4,
+		"max_gruppo": 2,
+		"gruppi_dal_piano": 11,
+		"nemici_ridotti": {
+			"vigore": 0.5,
+			"forza": 0.5,
+			"spora": 0.55
+		},
+		"guardiani_ridotti": {
+			"vigore": 0.4,
+			"forza": 0.42,
+			"spora": 0.45
+		},
+		"recupero": {
+			"linfa_dopo_battaglia": 3,
+			"pv_nuovo_piano": 0.75,
+			"linfa_nuovo_piano": 0.75
+		},
+		"livello_base": 1,
+		"livello_per_piano": 0.65,
+		"accelera": 0.012,
+		"scorta_guardiano": 0,
+		"livelli_guardiano": 0,
+		"zaino": {
+			"rugiada": 2,
+			"seme_di_ritorno": 1
+		},
+		"oggetti": [],
+		"oggetti_per_piano": 2,
+		"ghiande_per_piano": 2,
+		"premio": 0
 	}
 }

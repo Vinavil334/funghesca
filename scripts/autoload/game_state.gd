@@ -46,6 +46,13 @@ var gear: Dictionary = {}
 var day_time := 0.25
 ## Quanto avanza l'ora a ogni spedizione.
 const DAY_PER_EXPEDITION := 0.3
+## Pozzo delle ife (vedi Endless): piano più profondo raggiunto e l'eroe scelto per scendere.
+var endless_best := 0
+var endless_hero := ""
+## Durante una discesa nel pozzo: progressi, squadra e zaino veri, messi da parte (vuoto = no).
+var _main := {}
+## Il piano del pozzo già costruito ([seme, piano] -> dungeon), per non rifarlo a ogni chiamata.
+var _endless_floor := {}
 ## Chiacchierate con ogni abitante, per variare le battute (non si salvano).
 var _talks := {}
 var _last_newest := {}
@@ -73,6 +80,9 @@ func new_game() -> void:
 	bestiary.clear()
 	gear.clear()
 	day_time = 0.25
+	endless_best = 0
+	endless_hero = ""
+	_main.clear()
 	check_story()
 
 
@@ -82,7 +92,7 @@ var slot := 1
 
 ## Salva la partita nel suo slot (si chiama dal villaggio). Vero se è andata.
 func save_game() -> bool:
-	if not autosave:
+	if not autosave or in_endless():
 		return false
 	return SaveGame.write(SaveGame.snapshot(self), SaveGame.slot_path(slot))
 
@@ -109,7 +119,10 @@ func ensure_started() -> void:
 
 func start_expedition(seed_value: int = -1, dungeon: String = "lettiera") -> void:
 	ensure_started()
+	_leave_endless()
 	dungeon_id = dungeon
+	if Endless.is_endless(GameData.dungeons()[dungeon]):
+		_enter_endless()
 	expedition_seed = seed_value if seed_value >= 0 else randi()
 	floor_number = 1
 	party_status.clear()
@@ -119,6 +132,9 @@ func start_expedition(seed_value: int = -1, dungeon: String = "lettiera") -> voi
 
 ## Fine della spedizione: "completata", "fuga" o "sconfitta".
 func end_expedition(how: String) -> void:
+	if in_endless():
+		_end_endless(how)
+		return
 	var dungeon := current_dungeon()
 	match how:
 		"completata":
@@ -128,6 +144,8 @@ func end_expedition(how: String) -> void:
 			completed[dungeon_id] = true
 		"fuga":
 			return_message = "Siete tornati al villaggio con tutto lo zaino."
+		_ when BattleState.easy:
+			return_message = "La squadra si è ritirata. In modalità facile non si perde niente."
 		_:
 			var lost := expedition_ghiande / 2
 			ghiande -= lost
@@ -145,7 +163,76 @@ func end_expedition(how: String) -> void:
 
 
 func current_dungeon() -> Dictionary:
-	return GameData.dungeons()[dungeon_id]
+	var base: Dictionary = GameData.dungeons()[dungeon_id]
+	if not Endless.is_endless(base):
+		return base
+	var key := [expedition_seed, floor_number]
+	if _endless_floor.get("key", []) != key:
+		_endless_floor = {"key": key, "dungeon": Endless.floor_dungeon(base, GameData.dungeons(), floor_number, hash([expedition_seed, floor_number, "guardiano"]))}
+	return _endless_floor["dungeon"]
+
+
+## Vero durante una discesa nel Pozzo delle ife.
+func in_endless() -> bool:
+	return not _main.is_empty()
+
+
+## L'eroe che scende nel pozzo: quello scelto, se si è unito, altrimenti il capo della squadra.
+func endless_hero_id() -> String:
+	var heroes: Array = _main.get("recruited", recruited)
+	if endless_hero in heroes:
+		return endless_hero
+	var team: Array = _main.get("party", party_ids())
+	return String(team[0] if not team.is_empty() else heroes[0])
+
+
+## Si entra nel pozzo: i progressi veri si mettono da parte e l'eroe riparte dal livello 1, da solo,
+## senza equipaggiamento, con lo zaino del pozzo.
+func _enter_endless() -> void:
+	var hero := endless_hero_id()
+	_main = {"progress": progress, "party": party, "recruited": recruited, "inventory": inventory}
+	progress = {hero: Progression.new_progress()}
+	recruited = [hero]
+	party = [hero]
+	inventory = GameData.dungeons()[dungeon_id].get("zaino", {}).duplicate()
+
+
+## Si esce dal pozzo: tornano i progressi veri (la crescita del pozzo non resta).
+func _leave_endless() -> void:
+	if _main.is_empty():
+		return
+	progress = _main["progress"]
+	party = _main["party"]
+	recruited = _main["recruited"]
+	inventory = _main["inventory"]
+	_main = {}
+
+
+## Fine della discesa: si tengono le ghiande trovate e si segna il record.
+func _end_endless(how: String) -> void:
+	var reached := floor_number
+	_leave_endless()
+	var record := reached > endless_best
+	endless_best = maxi(endless_best, reached)
+	return_message = Lang.t("Pozzo delle ife: piano %d raggiunto. Ghiande trovate: %d.") % [reached, expedition_ghiande]
+	if record:
+		return_message += " " + Lang.t("Nuovo record!")
+	party_status.clear()
+	day_time = fmod(day_time + DAY_PER_EXPEDITION, 1.0)
+	check_story()
+
+
+## Il guardiano di un piano del pozzo lascia un pezzo, indossato subito dall'eroe (solo per questa
+## discesa). Restituisce l'id, o "" se non ce ne sono più.
+func endless_gear() -> String:
+	var hero := party_ids()[0] as String
+	var p := hero_progress(hero)
+	if not p.has("gear"):
+		p["gear"] = {}
+	var piece := Endless.gear_reward(GameData.dungeons()[dungeon_id], GameData.dungeons(), p["gear"], floor_number, hash([expedition_seed, floor_number, "pezzo"]))
+	if piece != "":
+		p["gear"][String(Equipment.piece(piece)["posto"])] = piece
+	return piece
 
 
 func is_last_floor() -> bool:
@@ -252,8 +339,12 @@ func current_hint() -> String:
 	for optional in [false, true]:
 		for id in available_dungeons():
 			var is_optional: bool = GameData.dungeons()[id].has("richiede_missione")
-			if not completed.has(id) and is_optional == optional:
+			if not completed.has(id) and is_optional == optional and not Endless.is_endless(GameData.dungeons()[id]):
 				return String(hints.get(id, ""))
+	# alla fine, il consiglio per il Pozzo delle ife (se c'è) e poi quello di chiusura
+	for id in available_dungeons():
+		if Endless.is_endless(GameData.dungeons()[id]) and endless_best == 0:
+			return String(hints.get(id, hints.get("fine", "")))
 	return String(hints.get("fine", ""))
 
 
@@ -404,7 +495,7 @@ func build_party() -> Array[Combatant]:
 ## Salva PV e linfa della squadra dopo una battaglia vinta. Chi è a terra si rialza con 1 PV;
 ## tutti riprendono un po' di linfa (recupero.linfa_dopo_battaglia in combatants.json).
 func store_party(party: Array, after_battle: bool = true) -> void:
-	var bonus := int(GameData.combatants().get("recupero", {}).get("linfa_dopo_battaglia", 0)) if after_battle else 0
+	var bonus := int(current_dungeon().get("recupero", GameData.combatants().get("recupero", {})).get("linfa_dopo_battaglia", 0)) if after_battle else 0
 	for c in party:
 		party_status[c.id] = {"hp": maxi(1, c.hp), "linfa": mini(c.max_linfa, c.linfa + bonus)}
 
@@ -420,7 +511,8 @@ func learned_by_hero() -> Dictionary:
 
 ## Scendendo di piano la squadra riprende fiato: una parte di PV e linfa massimi.
 func rest_between_floors() -> void:
-	var rest: Dictionary = GameData.combatants().get("recupero", {})
+	# il pozzo ha il suo recupero (si va da soli)
+	var rest: Dictionary = current_dungeon().get("recupero", GameData.combatants().get("recupero", {}))
 	for c in build_party():
 		var hp := mini(c.max_hp, c.hp + int(c.max_hp * float(rest.get("pv_nuovo_piano", 0.0))))
 		var linfa := mini(c.max_linfa, c.linfa + int(c.max_linfa * float(rest.get("linfa_nuovo_piano", 0.0))))
@@ -479,6 +571,8 @@ func add_gear(id: String) -> void:
 ## Il pezzo che un guardiano lascia la prima volta che cade ("" se l'ha già lasciato o non ne ha).
 ## Si tiene anche se la spedizione va male: l'equipaggiamento non sta nello zaino.
 func guardian_gear(enemy_id: String) -> String:
+	if in_endless():
+		return ""
 	var id := Equipment.guardian_drop(enemy_id)
 	if id == "" or gear.has(id):
 		return ""

@@ -140,6 +140,7 @@ Tra un atto e l'altro, al villaggio, partono piccole scene tra gli eroi: Amanita
 ## Cosa c'è già nel gioco
 
 - Sette dungeon: quattro atti, due intermezzi con i rivali e la Grotta facoltativa.
+- Dopo il finale, il Pozzo delle ife: si apre dove stava la Radice Madre, senza fondo. Nonna Morchella spiega che fa passare uno alla volta e che chi scende lascia sopra tutto (livelli, amici, cappelli): si riparte come il primo giorno nel bosco, e il bosco si ricorda del più coraggioso (il record).
 - Il Nodo del Micelio con diciannove missioni, otto abitanti al villaggio (quattro arrivano con le missioni), l'epilogo.
 - Cinque eroi (Ovolo dopo il Ruscello), nove scene dei rapporti tra i personaggi e quindici scene legate alle build del Micelio.
 - Nonna Morchella al villaggio: racconta l'inizio e ogni svolta (`data/storia.json`).

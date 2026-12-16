@@ -1333,5 +1333,11 @@
 		"spora": 1.15,
 		"pieno_dal_livello": 8
 	},
+	"facile": {
+		"_nota": "Modalità facile (opzione di accessibilità): moltiplica vita, forza e spora dei nemici dopo \"nemici\". Se la squadra cade non si perde niente.",
+		"vigore": 0.7,
+		"forza": 0.75,
+		"spora": 0.8
+	},
 	"max_squadra": 3
 }

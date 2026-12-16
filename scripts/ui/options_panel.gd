@@ -1,12 +1,13 @@
 class_name OptionsPanel
 extends Control
-## Opzioni (dal titolo e dalla pausa): velocità del testo, volume, schermo intero e tasti.
+## Opzioni (dal titolo e dalla pausa): lingua, velocità del testo, volume, schermo intero, testo grande,
+## difficoltà, filtro per daltonici e tasti.
 ## Su/giù sceglie, sinistra/destra cambia il valore, Invio apre i tasti o conferma, Esc torna indietro.
 ## Nella pagina dei tasti: Invio su un'azione, poi si preme il tasto nuovo (Esc annulla).
 
 signal closed
 
-const ROWS := ["lingua", "testo", "volume", "schermo", "tasti", "indietro"]
+const ROWS := ["lingua", "testo", "volume", "schermo", "grande", "difficolta", "daltonismo", "tasti", "indietro"]
 
 var _index := 0
 var _keys_page := false
@@ -89,6 +90,15 @@ func _change(row: String, step: int, accept: bool) -> void:
 			Options.save()
 		"schermo":
 			WindowKeys.toggle_fullscreen()
+		"grande":
+			Options.text_size = (Options.text_size + step + Options.TEXT_SIZES.size()) % Options.TEXT_SIZES.size()
+			_apply()
+		"difficolta":
+			Options.difficulty = (Options.difficulty + step + Options.DIFFICULTIES.size()) % Options.DIFFICULTIES.size()
+			_apply()
+		"daltonismo":
+			Options.color_filter = (Options.color_filter + step + Options.COLOR_FILTERS.size()) % Options.COLOR_FILTERS.size()
+			_apply()
 		"tasti":
 			if accept:
 				_keys_page = true
@@ -97,6 +107,11 @@ func _change(row: String, step: int, accept: bool) -> void:
 		"indietro":
 			if accept:
 				_close()
+
+
+func _apply() -> void:
+	Options.apply_accessibility()
+	Options.save()
 
 
 func _keys_input(event: InputEvent) -> void:
@@ -127,6 +142,12 @@ func _row_text(row: String) -> Array:
 			return ["Volume", Lang.t("%d su %d") % [Options.volume, Options.VOLUME_STEPS]]
 		"schermo":
 			return ["Schermo intero", "sì" if WindowKeys.is_fullscreen() else "no"]
+		"grande":
+			return ["Testo", String(Options.TEXT_SIZES[Options.text_size])]
+		"difficolta":
+			return ["Difficoltà", String(Options.DIFFICULTIES[Options.difficulty])]
+		"daltonismo":
+			return ["Colori per daltonici", String(Options.COLOR_FILTERS[Options.color_filter][0])]
 		"tasti":
 			return ["Tasti", ""]
 	return ["Indietro", ""]
@@ -137,33 +158,35 @@ func _draw() -> void:
 	if _keys_page:
 		_draw_keys()
 		return
-	var r := Rect2(150, 50, 340, 262)
+	var r := Rect2(130, 12, 380, 330)
 	UiDraw.panel(self, r, "Opzioni")
 	for i in ROWS.size():
-		var y := r.position.y + 34 + i * 30
+		var y := r.position.y + 28 + i * 25
 		var row: String = ROWS[i]
 		var texts := _row_text(row)
 		var selected := i == _index
 		if selected:
-			UiDraw.selection(self, Rect2(r.position.x + 14, y - 2, r.size.x - 28, 24), _time)
+			UiDraw.selection(self, Rect2(r.position.x + 14, y - 2, r.size.x - 28, 23), _time)
 		UiFont.draw(self, Vector2(r.position.x + 26, y + 15), texts[0], 13, Palette.AVENA if selected else Palette.LILLA_GRIGIO)
 		if row == "volume":
-			UiDraw.bar(self, Rect2(r.position.x + 186, y + 8, 90, 5), float(Options.volume) / Options.VOLUME_STEPS, Palette.MIELE)
-			UiFont.draw(self, Vector2(r.position.x + 284, y + 15), str(Options.volume), 13, Palette.MIELE)
+			UiDraw.bar(self, Rect2(r.position.x + 196, y + 8, 90, 5), float(Options.volume) / Options.VOLUME_STEPS, Palette.MIELE)
+			UiFont.draw(self, Vector2(r.position.x + 294, y + 15), str(Options.volume), 13, Palette.MIELE)
 		elif texts[1] != "":
-			UiFont.draw(self, Vector2(r.position.x + 186, y + 15), texts[1], 13, Palette.MIELE)
-		if selected and row in ["lingua", "testo", "volume", "schermo"]:
-			UiDraw.arrow(self, Vector2(r.position.x + 176, y + 10), Vector2i.LEFT, Palette.MIELE)
+			UiFont.draw(self, Vector2(r.position.x + 196, y + 15), texts[1], 13, Palette.MIELE)
+		if selected and row in ["lingua", "testo", "volume", "schermo", "grande", "difficolta", "daltonismo"]:
+			UiDraw.arrow(self, Vector2(r.position.x + 186, y + 10), Vector2i.LEFT, Palette.MIELE)
 			UiDraw.arrow(self, Vector2(r.end.x - 20, y + 10), Vector2i.RIGHT, Palette.MIELE)
-	var note := "Il testo dei dialoghi si scrive a questa velocità; Invio lo mostra subito tutto."
-	if ROWS[_index] == "lingua":
-		note = "Italiano o inglese: cambia tutto il testo del gioco, anche i dialoghi."
-	elif ROWS[_index] == "volume":
-		note = "Volume generale del gioco: vale per la musica e i suoni che arriveranno."
-	elif ROWS[_index] == "tasti":
-		note = "Scegli i tasti per camminare, correre, zaino, squadra e gli altri comandi."
-	UiFont.draw_multiline(self, Vector2(r.position.x + 20, r.end.y - 40), note, r.size.x - 40, 11, Palette.TOPINA)
-	UiDraw.hints(self, Vector2(r.position.x + 20, r.end.y + 24), [["↑/↓", "scegli"], ["←/→", "cambia"], ["Esc", "indietro"]], 10)
+	var notes := {
+		"lingua": "Italiano o inglese: cambia tutto il testo del gioco, anche i dialoghi.",
+		"volume": "Volume generale del gioco: vale per la musica e i suoni che arriveranno.",
+		"tasti": "Scegli i tasti per camminare, correre, zaino, squadra e gli altri comandi.",
+		"grande": "Testo grande: dialoghi, elenchi e suggerimenti più facili da leggere.",
+		"difficolta": "Facile: nemici più deboli, e se la squadra si ritira non perdi ghiande né oggetti. Si cambia quando vuoi.",
+		"daltonismo": "Corregge i colori di tutto il gioco per chi distingue male rosso e verde, o blu e giallo.",
+	}
+	var note := String(notes.get(ROWS[_index], "Il testo dei dialoghi si scrive a questa velocità; Invio lo mostra subito tutto."))
+	UiFont.draw_multiline(self, Vector2(r.position.x + 20, r.end.y - 52), note, r.size.x - 40, 11, Palette.TOPINA, 2)
+	UiDraw.hints(self, Vector2(r.position.x + 20, r.end.y - 8), [["↑/↓", "scegli"], ["←/→", "cambia"], ["Esc", "indietro"]], 10)
 
 
 func _draw_keys() -> void:

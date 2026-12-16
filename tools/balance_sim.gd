@@ -13,7 +13,10 @@ extends SceneTree
 ## nell'ordine consigliato (senza "bravo" i nodi si sbloccano a caso tra quelli aperti).
 ## Con ramo=N (0, 1 o 2) ogni eroe punta prima tutto sul suo ramo N: serve a vedere che ogni
 ## build regge, non solo quella pensata per l'eroe. L'equipaggiamento si compra alla Bottega (tenendo
-## 40 ghiande per le gocce) e lo lasciano i guardiani; con senza_equip si gioca senza.
+## 40 ghiande per le gocce) e lo lasciano i guardiani; con senza_equip si gioca senza. Con facile si
+## gioca in modalità facile (nemici più deboli, niente perso quando la squadra cade).
+## Con pozzo simula solo il Pozzo delle ife: ogni eroe scende da solo dal livello 1 finché non cade
+## (eroe=chiodino per uno solo); stampa il piano raggiunto (media, mediana, 10% e 90%).
 
 const MAX_TRIES := 8
 
@@ -27,6 +30,8 @@ var smart := false
 var branch := -1
 ## Con "senza_equip" il simulatore ignora l'equipaggiamento (per confrontare).
 var use_gear := true
+## Nel pozzo: dove finiscono le discese (id del guardiano o "piano").
+var deaths := {}
 
 
 func hero_move(state: BattleState, hero: Combatant) -> Dictionary:
@@ -123,10 +128,13 @@ func _move(state: BattleState, hero: Combatant, id: String, foes: Array[Combatan
 	return {"kind": "action", "id": id, "target": target}
 
 
-func fight(gs: Node, ids: Array, level: int, bonus: int) -> bool:
+func fight(gs: Node, ids: Array, level: int, bonus: int, guardian := false) -> bool:
 	var party: Array[Combatant] = []
 	party.assign(gs.build_party())
-	var state := BattleState.with_party(party, ids, rng.randi(), level, bonus)
+	var soften: Dictionary = gs.current_dungeon().get("nemici_ridotti", {})
+	if guardian:
+		soften = gs.current_dungeon().get("guardiani_ridotti", soften)
+	var state := BattleState.with_party(party, ids, rng.randi(), level, bonus, soften)
 	state.inventory = gs.inventory
 	while state.outcome() == "" and state.turn_count < 500:
 		var actor := state.next_actor()
@@ -317,6 +325,88 @@ func unlock_micelio(data: Dictionary, pr: Dictionary) -> void:
 		Progression.auto_equip(data, pr, fresh)
 
 
+## Una discesa nel Pozzo delle ife: piani su piani finché l'eroe non cade. Restituisce il piano.
+func endless_run(gs: Node) -> int:
+	gs.start_expedition(rng.randi() % 100000, "pozzo")
+	var fl := 0
+	while fl < 300:
+		fl += 1
+		gs.floor_number = fl
+		if fl > 1:
+			gs.rest_between_floors()
+		var dungeon: Dictionary = gs.current_dungeon()
+		spend_points(gs)
+		var items: Array = dungeon["oggetti"]
+		gs.add_item(items[rng.randi_range(0, items.size() - 1)])
+		_specials(gs, dungeon, fl)
+		var kinds := Progression.enemy_kinds(dungeon, fl)
+		var level := Progression.enemy_level(dungeon, fl)
+		var lost := false
+		for b in 3:
+			var ids := []
+			for k in (1 if rng.randf() < 0.55 else int(dungeon.get("max_gruppo", 3))):
+				ids.append(kinds[rng.randi_range(0, kinds.size() - 1)])
+			if not fight(gs, ids, level, 0):
+				lost = true
+				deaths["piano"] = int(deaths.get("piano", 0)) + 1
+				break
+		var g := Progression.guardian(dungeon, fl)
+		if not lost and not g.is_empty():
+			var ids: Array = [g["nemico"]]
+			ids.append_array(g["scorta"])
+			if fight(gs, ids, level, int(g["livelli_extra"]), true):
+				gs.endless_gear()
+			else:
+				lost = true
+				deaths[g["nemico"]] = int(deaths.get(g["nemico"], 0)) + 1
+		if lost:
+			break
+	gs.end_expedition("sconfitta")
+	return fl
+
+
+## Spende i punti Nutrienti e Micelio (nel pozzo si fa in spedizione, dopo ogni salita di livello).
+func spend_points(gs: Node) -> void:
+	for hid in gs.recruited:
+		var pr: Dictionary = gs.hero_progress(hid)
+		var turn := 0
+		while int(pr["nutrienti"]) > 0:
+			var stat: String = all_in
+			if stat == "":
+				# il bravo divide tra Vigore, Cappello e la statistica d'attacco dell'eroe (Forza o Spora)
+				var growth: Dictionary = GameData.combatants()["heroes"][hid]["crescita"]
+				var attack := "spora" if float(growth.get("spora", 0)) > float(growth.get("forza", 0)) else "forza"
+				stat = ["vigore", attack, "cappello"][turn % 3] if smart else ["vigore", "forza", "cappello", "spora", "linfa"][rng.randi_range(0, 4)]
+			turn += 1
+			Progression.spend_point(pr, stat)
+		unlock_micelio(GameData.combatants()["heroes"][hid], pr)
+
+
+func endless_report(gs: Node, runs: int, only: String) -> void:
+	for hero in GameData.combatants()["heroes"]:
+		if only != "" and hero != only:
+			continue
+		var floors: Array[int] = []
+		for r in runs:
+			rng.seed = r
+			gs.new_game()
+			for h in GameData.combatants()["heroes"]:
+				gs.recruit(h)
+			gs.completed["radici"] = true
+			gs.endless_hero = hero
+			floors.append(endless_run(gs))
+		floors.sort()
+		var total := 0
+		for f in floors:
+			total += f
+		var ends := PackedStringArray()
+		for key in deaths:
+			ends.append("%s %d" % [key, deaths[key]])
+		deaths = {}
+		print("%-9s piano medio %.1f · mediana %d · 10%% %d · 90%% %d · massimo %d" % [hero, float(total) / runs, floors[runs / 2], floors[runs / 10], floors[runs * 9 / 10], floors[runs - 1]])
+		print("          cade su: %s" % ", ".join(ends))
+
+
 func _initialize() -> void:
 	var gs := root.get_node("GameState")
 	var runs := int(OS.get_cmdline_user_args()[0]) if OS.get_cmdline_user_args().size() > 0 else 200
@@ -330,15 +420,25 @@ func _initialize() -> void:
 			smart = true
 		if arg == "senza_equip":
 			use_gear = false
+		if arg == "facile":
+			BattleState.easy = true
 		if arg.begins_with("ramo="):
 			branch = int(arg.substr(5))
 	var stats := {}
 	var guardians := {}
+	if "pozzo" in OS.get_cmdline_user_args():
+		var only := ""
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("eroe="):
+				only = arg.substr(5)
+		endless_report(gs, runs, only)
+		quit()
+		return
 	for r in runs:
 		rng.seed = r
 		gs.new_game()
 		for id in GameData.dungeon_ids():
-			if id in skip:
+			if id in skip or Endless.is_endless(GameData.dungeons()[id]):
 				continue
 			# Un dungeon chiuso da una missione: si fa come se il giocatore l'avesse già consegnata
 			var gate := String(GameData.dungeons()[id].get("richiede_missione", ""))

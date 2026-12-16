@@ -17,6 +17,10 @@ const BODY_PATH := "res://art/fonts/Fredoka.ttf"
 const TITLE_PATH := "res://art/fonts/Jersey10.ttf"
 
 static var _fonts := {}
+## Testo grande (opzione di accessibilità): il testo di Fredoka si disegna due punti più grande
+## (uno solo per le etichette piccole, che stanno in righe strette come i suggerimenti dei tasti).
+## I titoli in Jersey 10 sono già grandi e restano uguali.
+static var large := false
 
 
 static func _load(path: String) -> Font:
@@ -37,12 +41,13 @@ static func _body() -> Font:
 
 ## Font e dimensione per una dimensione chiesta.
 static func pick(size: int) -> Array:
+	var extra := 2 if large else 0
 	if size <= 11:
-		return [_body(), 11]
+		return [_body(), 11 + extra / 2]
 	if size <= 16:
-		return [_body(), 13]
+		return [_body(), 13 + extra]
 	if size == 17:
-		return [_body(), 15]
+		return [_body(), 15 + extra]
 	if size <= 25:
 		return [_load(TITLE_PATH), 19]
 	if size <= 40:

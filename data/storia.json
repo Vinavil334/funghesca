@@ -554,6 +554,37 @@
 			]
 		},
 		{
+			"id": "pozzo_delle_ife",
+			"titolo": "Il pozzo sotto la Quercia",
+			"quando": "completato:radici",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"C'è un'ultima cosa. Dove stava la Radice Madre si è aperto un pozzo: le ife scendono giù, giù, e nessuno ne ha mai visto il fondo.",
+					"preoccupato"
+				],
+				[
+					"Amanita",
+					"Un pozzo senza fondo? Ci andiamo tutti insieme!",
+					"felice"
+				],
+				[
+					"Nonna Morchella",
+					"Il pozzo fa passare uno alla volta, e chi scende lascia sopra tutto: livelli, amici, cappelli. Si riparte come il primo giorno nel bosco."
+				],
+				[
+					"Porcino",
+					"E perché qualcuno dovrebbe scenderci?",
+					"sorpreso"
+				],
+				[
+					"Nonna Morchella",
+					"Per vedere quanto giù arriva. Le ghiande che trovi te le tieni, e il bosco si ricorda del più coraggioso.",
+					"felice"
+				]
+			]
+		},
+		{
 			"id": "epilogo",
 			"titolo": "Il seme della Quercia",
 			"quando": "missione:seme_antico",
@@ -1232,6 +1263,7 @@
 		"grotta": "Nella Grotta delle lucciole si vede solo a due passi: la Brace del Fungo dell'esca fa luce anche sulla mappa (tasto F).",
 		"radici": "Le Radici profonde sono la prova più dura. Le radici grigie temono il fuoco del Fungo dell'esca.",
 		"prato": "Nel Prato delle ortiche la Mantide sta ferma finché non sei vicino. Russola è svelta e Lattario cura gli altri: colpite prima lui.",
-		"ruscello": "Nel Ruscello i girini resistono al fuoco. Il Gambero grigio rompe i cappelli: lo Scudo di terra di Porcino aiuta."
+		"ruscello": "Nel Ruscello i girini resistono al fuoco. Il Gambero grigio rompe i cappelli: lo Scudo di terra di Porcino aiuta.",
+		"pozzo": "Nel Pozzo delle ife si cresce in fretta: spendi i Nutrienti dalla squadra (Tab, poi sinistra o destra). Ogni cinque piani un guardiano lascia un pezzo da indossare."
 	}
 }

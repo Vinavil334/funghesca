@@ -309,7 +309,7 @@ func try_step(dir: Vector2i) -> bool:
 	return true
 
 
-## Apre la schermata di battaglia con il nemico toccato e quelli vicini (al massimo 3).
+## Apre la schermata di battaglia con il nemico toccato e quelli vicini (al massimo 3, o max_gruppo).
 func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	if touched.is_guardian():
 		await _guardian_scene(touched)
@@ -322,12 +322,16 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 		level_bonus = int(touched.guardian.get("livelli_extra", 0))
 	else:
 		for e in foes.near(touched.cell, 3):
-			if e != touched and group.size() < 3:
+			if e != touched and group.size() < int(GameState.current_dungeon().get("max_gruppo", 3)):
 				group.append(e)
 				kinds.append(e.kind)
 	GameState.note_seen(kinds)
+	# nel pozzo (da soli) i nemici sono più deboli, e i guardiani a modo loro
+	var soften: Dictionary = GameState.current_dungeon().get("nemici_ridotti", {})
+	if touched.is_guardian():
+		soften = GameState.current_dungeon().get("guardiani_ridotti", soften)
 	var state := BattleState.with_party(GameState.build_party(), kinds, GameState.next_battle_seed(),
-			Progression.enemy_level(GameState.current_dungeon(), GameState.floor_number), level_bonus)
+			Progression.enemy_level(GameState.current_dungeon(), GameState.floor_number), level_bonus, soften)
 	state.inventory = GameState.inventory
 	battle = BATTLE_SCENE.instantiate()
 	battle.autoplay = autoplay_battles
@@ -355,6 +359,10 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 			for item_id in loot_given:
 				GameState.add_item(item_id, int(loot_given[item_id]))
 				summary.append(Lang.t("Bottino: %s x%d") % [GameData.items()[item_id]["name"], int(loot_given[item_id])])
+			if GameState.in_endless():
+				var found_piece := GameState.endless_gear()
+				if found_piece != "":
+					summary.append(Lang.t("Equipaggiamento: %s, indossato subito!") % Equipment.piece(found_piece)["name"])
 			var piece := GameState.guardian_gear(touched.kind)
 			if piece != "":
 				summary.append(Lang.t("Equipaggiamento: %s! Si indossa all'Anello.") % Equipment.piece(piece)["name"])
@@ -488,6 +496,12 @@ static func make_followers(owner: Node2D, first: PlayerAvatar) -> Array[PlayerAv
 	var result: Array[PlayerAvatar] = []
 	var heroes: Dictionary = GameData.combatants()["heroes"]
 	var others: Array = GameState.party_ids().filter(func(id: String) -> bool: return not heroes[id].get("capo", false))
+	if others.size() == GameState.party_ids().size() and not others.is_empty():
+		# senza il capo (nel pozzo si scende da soli): il primo della squadra cammina davanti
+		var lead: String = others.pop_front()
+		var avatar := owner.get_node_or_null("Player") as PlayerAvatar
+		if avatar != null:
+			avatar.sheet = load(heroes[lead]["sprite"])
 	for i in others.size():
 		var f: PlayerAvatar = first if i == 0 else PlayerAvatar.new()
 		f.sheet = load(heroes[others[i]]["sprite"])
