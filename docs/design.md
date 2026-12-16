@@ -113,6 +113,20 @@ I dungeon della seconda metà non sono tutti uguali: in `dungeons.json` il campo
 
 Sono enigmi leggeri che premiano chi usa le abilità di esplorazione e chi porta in squadra l'eroe giusto. Valori attuali: uno scrigno per piano in Grotta, Ruscello, Torbiera e Radici, stanza segreta dal 40% (Grotta, Ruscello) al 60% (Radici), fonte dal 30% al 20%. Più generosi rendevano i boss finali troppo facili.
 
+### Piani speciali fatti a mano
+
+Ogni dungeon ha un piano disegnato a mano (`piano_speciale` in `dungeons.json`: numero del piano, nome, annuncio e la mappa come righe di testo; logica in `SpecialFloor`, `scripts/dungeon/special_floor.gd`). Legenda: `#` roccia, `.` pavimento, `@` ingresso, `>` scala, `e` nemico, `*` oggetto, `c` scrigno, `h` scrigno nascosto, `s` fonte, `r` radici secche (quello che c'è dietro diventa una stanza segreta). Il nome compare sul cartello delle scale e accanto al piano, l'annuncio come avviso all'arrivo. Mai sul piano del guardiano. I test controllano che scala, nemici, oggetti e scrigni siano raggiungibili (o dietro le radici).
+
+| Dungeon | Piano | Nome |
+| --- | --- | --- |
+| Lettiera di foglie | 4 | Il cerchio di foglie |
+| Prato delle ortiche | 2 | Il labirinto d'erba |
+| Ceppo cavo | 5 | Le gallerie dei tarli |
+| Grotta delle lucciole | 3 | Il lago delle lucciole |
+| Ruscello di muschio | 5 | Il guado dei sassi |
+| Torbiera nebbiosa | 6 | Il santuario nella nebbia |
+| Radici profonde | 7 | Il cuore delle radici (due scrigni dietro le radici) |
+
 ## Combattimento
 
 Linea di iniziativa: una barra mostra i prossimi 6-8 turni; le azioni pesanti spingono più avanti il turno di chi le usa.
@@ -224,20 +238,22 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 - **Camminata**: un passo ogni 0,24 secondi, con Maiusc si corre (0,12). Così non si finisce addosso a un nemico per sbaglio.
 - **Squadra** (Tab, `PartyPanel`): statistiche, barre e abilità sbloccate di ogni eroe, anche in spedizione; Invio mette o toglie un'abilità, M apre il Micelio delle abilità per spendere i punti.
 - **Comandi**: una pagina nel menu di pausa.
+- **Diario** (J, L3 sul pad, o Diario nel menu di pausa; `Journal` logica pura, `JournalPanel` grafica): tre pagine. Missioni (in corso e fatte, con avanzamento e premio), Storia (il consiglio attuale di Nonna Morchella e i momenti già visti, con il `titolo` di `storia.json`; Invio li fa rivedere), Bestiario (i nemici incontrati, nell'ordine dei dati, con sprite, la descrizione `bestiario` di `combatants.json`, debolezze, comportamento sulla mappa, dove vive, bottino e quanti ne hai battuti). Il bestiario si riempie in `GameState.bestiary` (`visti`, `sconfitti`), salvato con la partita.
+- **Lingua** (Opzioni > Lingua): italiano o inglese; la prima volta si sceglie dalla lingua del sistema. L'italiano è anche la chiave: `data/lang/en.json` traduce ogni frase. `Lang.t()` traduce, `UiFont.draw` traduce da solo, `GameData` traduce i dati quando li legge (non le stringhe minuscole senza spazi, che sono id). Le frasi con segnaposto si traducono prima di riempirle: `Lang.t("Hai trovato %d ghiande.") % n`. I nomi propri dei funghi restano in italiano; gli altri hanno un nome inglese (Nonna Morchella è Granny Morchella, la Lettiera è Leaf Litter, il Micelio è Mycelium). `python3 tools/i18n.py en` aggiunge le frasi nuove, `--check` dice cosa manca.
 - **Battaglia**: dopo ogni mossa dei nemici si aspetta Invio, così due mosse di fila si leggono tutte e due. Gli eroi mostrano PV e linfa (numero e barra). A fine battaglia un riepilogo (esperienza, ghiande, livelli e punti Micelio da spendere, missioni) aspetta Invio. Ogni azione ha un effetto animato (fendente, colpo, fiamma, spore, cura, scudo, frecce di potenziamento, spirale di rallentamento, terra, acqua) da `art/fx/fx.png`; chi attacca si carica schiacciandosi e scatta, chi è colpito arretra; spore, brace e acqua volano come globi verso i bersagli.
 
 - **Titolo** (`scenes/title.tscn`, `TitleScreen`): la prima schermata, con la squadra che cammina sul sentiero. Continua (l'ultimo salvataggio), Carica partita e Nuova partita (scelta tra tre slot, con livello, dungeon completati e ghiande; chiede conferma se sovrascrive), Opzioni, Esci.
-- **Pausa** (Esc sulla mappa, `PauseMenu`): Riprendi, Comandi, Schermo intero, Opzioni, Torna al titolo, Esci.
+- **Pausa** (Esc sulla mappa, `PauseMenu`): Riprendi, Diario, Comandi, Opzioni, Schermo intero, Torna al titolo, Esci.
 - **Controller**: si gioca anche col pad, con comandi fissi (`PadBindings`): croce o levetta sinistra per camminare e scegliere, A conferma, B indietro, Start pausa, X zaino, Y squadra, RB abilità di esplorazione, Select mappa grande e Micelio, RT (tenuto) per correre; nei pannelli LB/RB cambiano eroe, X mette in squadra, Y ridistribuisce. Appena si preme un pulsante del pad, i suggerimenti a schermo e la pagina Comandi mostrano i pulsanti invece dei tasti; un tasto della tastiera li rimette.
 - **Icona e avvio**: icona del gioco (Amanita in un tondo di muschio) nella finestra e nell'eseguibile, immagine di avvio con il titolo e tre eroi sul sentiero (`tools/make_icon.py`).
 - **Schermata di caricamento** (`Transition`): tra titolo, villaggio e dungeon lo schermo si scurisce, compare il nome del posto con un funghetto che cammina, la scena si carica in un altro thread e poi si schiarisce. Anche scendendo le scale compare il cartello con il piano nuovo. Mentre lo schermo è coperto i tasti non arrivano al gioco.
-- **Opzioni** (`OptionsPanel`, dal titolo e dalla pausa): velocità del testo, volume (0-10, sul bus principale: pronto per quando ci sarà l'audio), schermo intero, tasti. Nella pagina dei tasti si sceglie un comando e si preme il tasto nuovo; se è già usato i due comandi si scambiano. Si possono cambiare movimento (oltre alle frecce, che restano), corsa, zaino, squadra, abilità di esplorazione, mappa e Micelio; Invio, Esc, frecce, Spazio, E, Q, R, T e F11 sono fissi. `KeyBindings` (logica pura, `scripts/settings/key_bindings.gd`) tiene l'assegnazione, l'autoload `Options` la applica a `InputMap` e salva tutto in `user://impostazioni.cfg`. I suggerimenti dei pannelli mostrano il tasto scelto.
+- **Opzioni** (`OptionsPanel`, dal titolo e dalla pausa): lingua, velocità del testo, volume (0-10, sul bus principale: pronto per quando ci sarà l'audio), schermo intero, tasti. Nella pagina dei tasti si sceglie un comando e si preme il tasto nuovo; se è già usato i due comandi si scambiano. Si possono cambiare movimento (oltre alle frecce, che restano), corsa, zaino, squadra, abilità di esplorazione, mappa, Micelio e diario; Invio, Esc, frecce, Spazio, E, Q, R, T e F11 sono fissi. `KeyBindings` (logica pura, `scripts/settings/key_bindings.gd`) tiene l'assegnazione, l'autoload `Options` la applica a `InputMap` e salva tutto in `user://impostazioni.cfg`. I suggerimenti dei pannelli mostrano il tasto scelto.
 
 Idee per dopo: icone delle abilità, ritratti più grandi per i dialoghi, transizioni tra villaggio e dungeon, volumi separati per musica ed effetti.
 
 ## Salvataggio
 
-`SaveGame` (logica pura) scrive in uno di tre slot (`user://salvataggio.save` per il primo, che è quello dei salvataggi vecchi, poi `salvataggio_2.save` e `salvataggio_3.save`) in testo di Godot (`var_to_str`, tiene i tipi). Si salva da solo al villaggio: all'arrivo (anche dal ritorno di una spedizione), alla chiusura di ogni pannello, dopo ogni momento della storia, uscendo dal menu di pausa o chiudendo la finestra. Una spedizione in corso non si salva: chi esce a metà riparte dall'ultimo ritorno al villaggio, come nei dungeon a piani del genere. Dentro: ghiande, progressi degli eroi, zaino, squadra, dungeon completati, storia, missioni, abitanti. Il campo `versione` serve a leggere i salvataggi vecchi quando lo stato cambierà. Continua carica lo slot salvato più di recente. I campi in `OPTIONAL_FIELDS` possono mancare nei salvataggi vecchi. Le impostazioni (schermo intero, volume, velocità del testo, tasti) stanno a parte in `user://impostazioni.cfg` e valgono per tutti gli slot.
+`SaveGame` (logica pura) scrive in uno di tre slot (`user://salvataggio.save` per il primo, che è quello dei salvataggi vecchi, poi `salvataggio_2.save` e `salvataggio_3.save`) in testo di Godot (`var_to_str`, tiene i tipi). Si salva da solo al villaggio: all'arrivo (anche dal ritorno di una spedizione), alla chiusura di ogni pannello, dopo ogni momento della storia, uscendo dal menu di pausa o chiudendo la finestra. Una spedizione in corso non si salva: chi esce a metà riparte dall'ultimo ritorno al villaggio, come nei dungeon a piani del genere. Dentro: ghiande, progressi degli eroi, zaino, squadra, dungeon completati, storia, missioni, abitanti. Il campo `versione` serve a leggere i salvataggi vecchi quando lo stato cambierà. Continua carica lo slot salvato più di recente. I campi in `OPTIONAL_FIELDS` possono mancare nei salvataggi vecchi. Le impostazioni (lingua, schermo intero, volume, velocità del testo, tasti) stanno a parte in `user://impostazioni.cfg` e valgono per tutti gli slot.
 
 ## Personaggi e mondo
 

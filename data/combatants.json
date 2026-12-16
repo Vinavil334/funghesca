@@ -1,5 +1,5 @@
 {
-	"_nota": "Statistiche al livello 1. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, spora = potenza di veleno, cure, difese, rallentamenti e abilità di spore, ifa = velocità (più alta, più turni). crescita = statistiche guadagnate a ogni livello (anche decimali: si arrotonda per difetto). Eroi: le abilità si sbloccano nel loro Micelio (data/miceli.json), se ne portano al massimo 4 in battaglia. Nemici: actions = tutte le mosse; il livello dipende dal piano (dungeons.json); xp e ghiande crescono con il livello. Guardiani (mini-boss e boss): rango = mini o boss (sprite più grande, nome in oro); aggressivita = probabilità di usare una mossa speciale (di base 0.35); fase2 = {soglia: frazione di PV, effetti, mosse aggiunte, messaggio}: scatta una volta sola quando i PV scendono sotto la soglia. livello_iniziale = livello con cui un eroe si unisce alla squadra. debolezze = moltiplicatori del danno per elemento (es. fuoco: 1.5 = prende il 50% in più, 0.6 = resiste). mappa = come si muove sulla mappa del dungeon: insegue (di base), pattuglia (avanti e indietro, insegue solo da vicino), agguato (fermo e nascosto finché non ci si avvicina), timido (scappa). rango raro = nemico raro (timido, compare con raro in dungeons.json): bottino = oggetti che lascia quando è sconfitto.",
+	"_nota": "Statistiche al livello 1. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, spora = potenza di veleno, cure, difese, rallentamenti e abilità di spore, ifa = velocità (più alta, più turni). crescita = statistiche guadagnate a ogni livello (anche decimali: si arrotonda per difetto). Eroi: le abilità si sbloccano nel loro Micelio (data/miceli.json), se ne portano al massimo 4 in battaglia. Nemici: actions = tutte le mosse; il livello dipende dal piano (dungeons.json); xp e ghiande crescono con il livello. Guardiani (mini-boss e boss): rango = mini o boss (sprite più grande, nome in oro); aggressivita = probabilità di usare una mossa speciale (di base 0.35); fase2 = {soglia: frazione di PV, effetti, mosse aggiunte, messaggio}: scatta una volta sola quando i PV scendono sotto la soglia. livello_iniziale = livello con cui un eroe si unisce alla squadra. debolezze = moltiplicatori del danno per elemento (es. fuoco: 1.5 = prende il 50% in più, 0.6 = resiste). mappa = come si muove sulla mappa del dungeon: insegue (di base), pattuglia (avanti e indietro, insegue solo da vicino), agguato (fermo e nascosto finché non ci si avvicina), timido (scappa). rango raro = nemico raro (timido, compare con raro in dungeons.json): bottino = oggetti che lascia quando è sconfitto. bestiario = descrizione nel diario.",
 	"heroes": {
 		"amanita": {
 			"name": "Amanita",
@@ -118,7 +118,8 @@
 				"bava"
 			],
 			"xp": 4,
-			"ghiande": 3
+			"ghiande": 3,
+			"bestiario": "Lenta ma testarda: lascia una bava che appiccica i piedi. Il primo nemico di ogni fungo."
 		},
 		"coleottero": {
 			"name": "Coleottero",
@@ -142,7 +143,8 @@
 			],
 			"xp": 5,
 			"ghiande": 4,
-			"mappa": "pattuglia"
+			"mappa": "pattuglia",
+			"bestiario": "Corazza lucida e carica a testa bassa. Fa la ronda come una guardia."
 		},
 		"ragnetto": {
 			"name": "Ragnetto",
@@ -166,7 +168,8 @@
 			],
 			"xp": 5,
 			"ghiande": 4,
-			"mappa": "agguato"
+			"mappa": "agguato",
+			"bestiario": "Aspetta immobile tra le foglie e morde col veleno. Guardate dove mettete i piedi."
 		},
 		"lombrico": {
 			"name": "Lombrico",
@@ -190,7 +193,8 @@
 			],
 			"xp": 7,
 			"ghiande": 5,
-			"mappa": "agguato"
+			"mappa": "agguato",
+			"bestiario": "Si rintana nella terra per riprendere fiato. Sbuca quando meno te lo aspetti."
 		},
 		"muffina": {
 			"name": "Muffina grigia",
@@ -216,7 +220,8 @@
 			"ghiande": 6,
 			"debolezze": {
 				"fuoco": 1.5
-			}
+			},
+			"bestiario": "Un batuffolo di Grigiore. Sputa nubi di muffa e teme il fuoco."
 		},
 		"cervo_volante": {
 			"name": "Cervo volante",
@@ -256,7 +261,8 @@
 					"volo_in_picchiata"
 				],
 				"messaggio": "Il Cervo volante apre le ali e si infuria!"
-			}
+			},
+			"bestiario": "Il guardiano della Lettiera: tenaglie enormi e una corazza che si indurisce."
 		},
 		"madre_muffa": {
 			"name": "Madre Muffa",
@@ -299,7 +305,8 @@
 			},
 			"debolezze": {
 				"fuoco": 1.5
-			}
+			},
+			"bestiario": "La muffa che ha messo radici nella Lettiera. Dove passa, le foglie diventano grigie."
 		},
 		"formica": {
 			"name": "Formica soldato",
@@ -324,7 +331,8 @@
 			],
 			"xp": 5,
 			"ghiande": 4,
-			"mappa": "pattuglia"
+			"mappa": "pattuglia",
+			"bestiario": "Non viaggia mai da sola: i feromoni rendono più forti le compagne."
 		},
 		"millepiedi": {
 			"name": "Millepiedi",
@@ -348,7 +356,8 @@
 				"cento_zampe"
 			],
 			"xp": 6,
-			"ghiande": 5
+			"ghiande": 5,
+			"bestiario": "Cento zampe, cento colpi piccoli. Meglio fermarlo prima che prenda il ritmo."
 		},
 		"tarlo": {
 			"name": "Tarlo",
@@ -373,7 +382,8 @@
 			],
 			"xp": 5,
 			"ghiande": 4,
-			"mappa": "pattuglia"
+			"mappa": "pattuglia",
+			"bestiario": "Rosicchia il legno e le difese di chi gli sta davanti."
 		},
 		"capitana_formica": {
 			"name": "Capitana Formica",
@@ -413,7 +423,8 @@
 					"carica_della_colonna"
 				],
 				"messaggio": "La Capitana Formica chiama a raccolta la colonna!"
-			}
+			},
+			"bestiario": "Guida la colonna del Ceppo. Quando chiama, le formiche caricano tutte insieme."
 		},
 		"tarlo_antico": {
 			"name": "Tarlo Antico",
@@ -453,7 +464,8 @@
 					"morso_grigio"
 				],
 				"messaggio": "Il Grigiore sale negli occhi del Tarlo Antico!"
-			}
+			},
+			"bestiario": "Vecchissimo e affamato: il Grigiore gli ha fatto mangiare il cuore del Ceppo."
 		},
 		"rana": {
 			"name": "Rana di torba",
@@ -481,7 +493,8 @@
 			"debolezze": {
 				"fuoco": 0.6
 			},
-			"mappa": "agguato"
+			"mappa": "agguato",
+			"bestiario": "Sta ferma tra i sassi e allunga la lingua all'improvviso. Resiste al fuoco."
 		},
 		"zanzara": {
 			"name": "Zanzara",
@@ -506,7 +519,8 @@
 			],
 			"xp": 6,
 			"ghiande": 4,
-			"mappa": "pattuglia"
+			"mappa": "pattuglia",
+			"bestiario": "Ronza in cerchio e punge per bere linfa. Veloce e fastidiosa."
 		},
 		"sanguisuga": {
 			"name": "Sanguisuga",
@@ -534,7 +548,8 @@
 			"debolezze": {
 				"fuoco": 0.8
 			},
-			"mappa": "agguato"
+			"mappa": "agguato",
+			"bestiario": "Si attacca e succhia la vita. Nascosta nell'acqua bassa, resiste al fuoco."
 		},
 		"rospo_grigio": {
 			"name": "Rospo Grigio",
@@ -581,7 +596,8 @@
 					"salto_schiacciante"
 				],
 				"messaggio": "Il Rospo Grigio si gonfia fino a scoppiare di muffa!"
-			}
+			},
+			"bestiario": "Un rospo gonfio di Grigiore. Più si arrabbia, più colpisce forte."
 		},
 		"grigiore": {
 			"name": "Il Grigiore",
@@ -629,7 +645,8 @@
 					"pioggia_grigia"
 				],
 				"messaggio": "Il Grigiore si spaventa del fuoco e diventa una tempesta grigia!"
-			}
+			},
+			"bestiario": "Il cuore della muffa grigia, nella Torbiera. Ha paura del fuoco, ma non lo dice."
 		},
 		"lucciola_selvatica": {
 			"name": "Lucciola selvatica",
@@ -653,7 +670,8 @@
 				"abbagliare"
 			],
 			"xp": 6,
-			"ghiande": 4
+			"ghiande": 4,
+			"bestiario": "Ha perso la strada nella Grotta. La sua luce abbaglia e fa perdere il turno."
 		},
 		"falena": {
 			"name": "Falena",
@@ -680,7 +698,8 @@
 			"ghiande": 5,
 			"debolezze": {
 				"fuoco": 1.3
-			}
+			},
+			"bestiario": "Polvere d'ali che rallenta. Vola sempre verso la luce più forte."
 		},
 		"tritone": {
 			"name": "Tritone di grotta",
@@ -708,7 +727,8 @@
 			"debolezze": {
 				"fuoco": 0.7
 			},
-			"mappa": "agguato"
+			"mappa": "agguato",
+			"bestiario": "Si rigenera nell'acqua fresca della Grotta. Va finito in fretta."
 		},
 		"falena_regina": {
 			"name": "Falena Regina",
@@ -751,7 +771,8 @@
 					"tempesta_di_polvere"
 				],
 				"messaggio": "La Falena Regina spalanca le ali: la grotta si riempie di polvere luccicante!"
-			}
+			},
+			"bestiario": "Voleva tutte le lucciole per sé, al buio. Abbaglia e rallenta."
 		},
 		"talpa": {
 			"name": "Talpa",
@@ -776,7 +797,8 @@
 			],
 			"xp": 9,
 			"ghiande": 6,
-			"mappa": "agguato"
+			"mappa": "agguato",
+			"bestiario": "Scava gallerie e torna su più forte. Si nasconde e aspetta."
 		},
 		"radice_grigia": {
 			"name": "Radice grigia",
@@ -804,7 +826,8 @@
 			"debolezze": {
 				"fuoco": 1.4
 			},
-			"mappa": "agguato"
+			"mappa": "agguato",
+			"bestiario": "Una radice del Grigiore: stringe e avvelena. Teme il fuoco."
 		},
 		"talpa_anziana": {
 			"name": "Talpa Anziana",
@@ -844,7 +867,8 @@
 					"terremoto"
 				],
 				"messaggio": "La Talpa Anziana si arrabbia e fa tremare le radici!"
-			}
+			},
+			"bestiario": "Non sente più le voci delle radici, solo grigio. Quando si arrabbia, trema tutto."
 		},
 		"radice_madre": {
 			"name": "Radice Madre",
@@ -892,7 +916,8 @@
 					"pioggia_grigia"
 				],
 				"messaggio": "L'ultima radice del Grigiore si contorce: non vuole lasciare il seme!"
-			}
+			},
+			"bestiario": "L'ultima radice del Grigiore, avvolta attorno al seme della Quercia. Non vuole lasciarlo."
 		},
 		"cavalletta": {
 			"name": "Cavalletta",
@@ -917,7 +942,8 @@
 			],
 			"xp": 5,
 			"ghiande": 4,
-			"mappa": "pattuglia"
+			"mappa": "pattuglia",
+			"bestiario": "Salta tra l'erba alta del Prato. Veloce, ma fragile."
 		},
 		"bombo": {
 			"name": "Bombo",
@@ -943,7 +969,8 @@
 			],
 			"xp": 6,
 			"ghiande": 5,
-			"mappa": "pattuglia"
+			"mappa": "pattuglia",
+			"bestiario": "Ronza forte per stordire, poi punge. Gira sempre per la stessa strada."
 		},
 		"mantide": {
 			"name": "Mantide",
@@ -983,7 +1010,8 @@
 					"volo_in_picchiata"
 				],
 				"messaggio": "La Mantide apre le ali e si alza sull'erba!"
-			}
+			},
+			"bestiario": "La guardiana del Prato. Prega, poi colpisce con la falce."
 		},
 		"ovolo_rivale": {
 			"name": "Ovolo",
@@ -1024,7 +1052,8 @@
 					"doppio_inchino"
 				],
 				"messaggio": "Ovolo si toglie la polvere dal cappello: «Adesso faccio sul serio!»"
-			}
+			},
+			"bestiario": "Il campione di Poggio Dorato. Elegante, orgoglioso, e davvero bravo."
 		},
 		"russola": {
 			"name": "Russola",
@@ -1048,7 +1077,8 @@
 				"sgambetto"
 			],
 			"xp": 8,
-			"ghiande": 6
+			"ghiande": 6,
+			"bestiario": "La compagna di Ovolo: fa lo sgambetto e rallenta."
 		},
 		"lattario": {
 			"name": "Lattario",
@@ -1072,7 +1102,8 @@
 				"latte_amaro"
 			],
 			"xp": 8,
-			"ghiande": 6
+			"ghiande": 6,
+			"bestiario": "Cura i compagni di Poggio Dorato con il suo latte amaro."
 		},
 		"gerride": {
 			"name": "Gerride",
@@ -1097,7 +1128,8 @@
 			],
 			"xp": 8,
 			"ghiande": 6,
-			"mappa": "pattuglia"
+			"mappa": "pattuglia",
+			"bestiario": "Pattina sull'acqua senza bagnarsi. Fa avanti e indietro sul ruscello."
 		},
 		"girino": {
 			"name": "Girino grigio",
@@ -1124,7 +1156,8 @@
 			"ghiande": 5,
 			"debolezze": {
 				"fuoco": 0.7
-			}
+			},
+			"bestiario": "Piccolo e grigio di muffa. Schizza acqua negli occhi."
 		},
 		"ditisco": {
 			"name": "Ditisco",
@@ -1167,7 +1200,8 @@
 					"schizzo"
 				],
 				"messaggio": "Il Ditisco si chiude nella corazza lucida!"
-			}
+			},
+			"bestiario": "Si tuffa dal nulla e ha la corazza dura. Il guardiano del guado."
 		},
 		"gambero_grigio": {
 			"name": "Gambero grigio",
@@ -1211,7 +1245,8 @@
 					"tenaglie"
 				],
 				"messaggio": "Il Gambero grigio fa schioccare le chele: l'acqua diventa torbida!"
-			}
+			},
+			"bestiario": "Chele che rompono i cappelli e una piena che travolge. Trentadue zampe, dice Ovolo."
 		},
 		"scarabeo_dorato": {
 			"name": "Scarabeo dorato",
@@ -1240,7 +1275,8 @@
 			"bottino": {
 				"linfa_dolce": 1,
 				"seme_scoppiettante": 2
-			}
+			},
+			"bestiario": "Raro. Luccica tra le foglie e scappa appena ti vede. Chi lo prende trova un tesoro."
 		},
 		"lumaca_opalina": {
 			"name": "Lumaca opalina",
@@ -1270,7 +1306,8 @@
 			"bottino": {
 				"linfa_dolce": 2,
 				"pane_di_ghianda": 1
-			}
+			},
+			"bestiario": "Rara. Il guscio di madreperla brilla nell'umido; scappa lenta, ma sparisce in fretta."
 		}
 	},
 	"party": [

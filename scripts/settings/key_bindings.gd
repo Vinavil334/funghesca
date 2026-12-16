@@ -17,6 +17,7 @@ const ACTIONS := [
 	["abilita_mappa", "Abilità sulla mappa", KEY_F],
 	["mappa", "Mappa grande", KEY_M],
 	["micelio", "Micelio delle abilità", KEY_M],
+	["diario", "Diario", KEY_J],
 ]
 ## Tasti che servono già ad altro in tutti i menu: non si assegnano.
 const RESERVED := [KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE, KEY_F11, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
@@ -79,15 +80,15 @@ func assign(action: String, key: int) -> String:
 	if not keys.has(action):
 		return "Azione sconosciuta."
 	if key in RESERVED:
-		return "%s serve già nei menu: scegli un altro tasto." % key_name(key)
+		return Lang.t("%s serve già nei menu: scegli un altro tasto.") % key_name(key)
 	var old := int(keys[action])
 	for other in keys:
 		if other != action and int(keys[other]) == key and not _shareable(action, String(other)):
 			keys[other] = old
 			keys[action] = key
-			return "%s su %s; %s passa a %s." % [label(action), key_name(key), label(String(other)), key_name(old)]
+			return Lang.t("%s su %s; %s passa a %s.") % [label(action), key_name(key), label(String(other)), key_name(old)]
 	keys[action] = key
-	return "%s su %s." % [label(action), key_name(key)]
+	return Lang.t("%s su %s.") % [label(action), key_name(key)]
 
 
 ## Registra le azioni nell'InputMap del gioco.

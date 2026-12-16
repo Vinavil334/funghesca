@@ -47,7 +47,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func use(i: int) -> void:
 	var option := _options[i]
 	if not FieldSkills.can_use(option):
-		_note = "%s non ha abbastanza linfa." % option["hero"].name
+		_note = Lang.t("%s non ha abbastanza linfa.") % option["hero"].name
 		return
 	_note = FieldSkills.use(option, _party)
 	GameState.store_party(_party, false)
@@ -68,14 +68,14 @@ func _draw() -> void:
 		var color := Palette.AVENA if FieldSkills.can_use(o) else Palette.TOPINA
 		UiFont.draw(self, Vector2(58, y + 17), o["name"], 14, color, HORIZONTAL_ALIGNMENT_LEFT, 150)
 		UiFont.draw(self, Vector2(206, y + 17), o["hero"].name, 11, Palette.LILLA_GRIGIO, HORIZONTAL_ALIGNMENT_LEFT, 90)
-		UiFont.draw(self, Vector2(296, y + 17), "%d L" % int(o["linfa"]), 12, Palette.RUGIADA)
+		UiFont.draw(self, Vector2(296, y + 17), Lang.t("%d L") % int(o["linfa"]), 12, Palette.RUGIADA)
 	if not _options.is_empty():
 		UiFont.draw_multiline(self, Vector2(360, 80), _options[_index]["desc"], 220, 14, Palette.LILLA_GRIGIO)
 	for i in _party.size():
 		var c := _party[i]
 		var y := 190 + i * 34
 		UiFont.draw(self, Vector2(360, y + 12), c.name, 14, Palette.AVENA)
-		UiFont.draw(self, Vector2(450, y + 9), "PV %d/%d  L %d/%d" % [c.hp, c.max_hp, c.linfa, c.max_linfa], 11, Palette.LILLA_GRIGIO)
+		UiFont.draw(self, Vector2(450, y + 9), Lang.t("PV %d/%d  L %d/%d") % [c.hp, c.max_hp, c.linfa, c.max_linfa], 11, Palette.LILLA_GRIGIO)
 		UiDraw.bar(self, Rect2(450, y + 14, 64, 3), float(c.hp) / c.max_hp, Palette.GERMOGLIO if c.hp * 3 > c.max_hp else Palette.CORALLO)
 		UiDraw.bar(self, Rect2(520, y + 14, 50, 3), float(c.linfa) / maxi(1, c.max_linfa), Palette.RUGIADA)
 	UiDraw.hints(self, Vector2(56, 318), [["↑/↓", "scegli"], ["Invio", "usa"], [Options.key("abilita_mappa"), "chiudi"]])

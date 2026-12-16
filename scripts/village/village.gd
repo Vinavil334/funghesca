@@ -195,6 +195,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		pause_menu.open()
 		get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed("diario"):
+		pause_menu.open_journal()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("zaino"):
 		inventory_panel.open()
 		get_viewport().set_input_as_handled()
@@ -330,7 +334,7 @@ func _tell_pending_story() -> void:
 	_refresh_followers()
 	if moment.has("unisce"):
 		var hero: Dictionary = heroes[moment["unisce"]]
-		toast.show_message("%s si unisce alla squadra (livello %d)!" % [hero["name"], int(hero.get("livello_iniziale", 1))])
+		toast.show_message(Lang.t("%s si unisce alla squadra (livello %d)!") % [hero["name"], int(hero.get("livello_iniziale", 1))])
 	_tell_pending_story()
 
 
@@ -489,7 +493,7 @@ func _depart(dungeon_id: String) -> void:
 
 
 func _update_title() -> void:
-	title_label.text = "%s   ·   %d ghiande" % [GameData.village()["name"], GameState.ghiande]
+	title_label.text = Lang.t("%s   ·   %d ghiande") % [GameData.village()["name"], GameState.ghiande]
 
 
 func _center(c: Vector2i) -> Vector2:

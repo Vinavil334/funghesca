@@ -112,13 +112,13 @@ func _draw() -> void:
 	draw_rect(face, Palette.MUSCHIO_SCURO)
 	draw_rect(face, Palette.CORTECCIA, false, 2.0)
 	_draw_face(c, face.position + Vector2(3, 3 + roundf(sin(_time * 4.0))), 2.0)
-	UiFont.draw(self, Vector2(112, 76), "%s · livello %d" % [c.name, c.level], 13, Palette.MIELE)
+	UiFont.draw(self, Vector2(112, 76), Lang.t("%s · livello %d") % [c.name, c.level], 13, Palette.MIELE)
 	var need := Progression.xp_to_next(c.level)
-	UiFont.draw(self, Vector2(112, 92), "esperienza %d/%d" % [int(progress.get("xp", 0)), need], 11, Palette.TOPINA)
+	UiFont.draw(self, Vector2(112, 92), Lang.t("esperienza %d/%d") % [int(progress.get("xp", 0)), need], 11, Palette.TOPINA)
 	UiDraw.bar(self, Rect2(112, 98, 160, 4), float(progress.get("xp", 0)) / maxf(1.0, need), Palette.MIELE)
-	UiFont.draw(self, Vector2(112, 116), "PV %d/%d" % [c.hp, c.max_hp], 11, Palette.LILLA_GRIGIO)
+	UiFont.draw(self, Vector2(112, 116), Lang.t(Lang.t("PV %d/%d")) % [c.hp, c.max_hp], 11, Palette.LILLA_GRIGIO)
 	UiDraw.bar(self, Rect2(170, 110, 102, 4), float(c.hp) / c.max_hp, Palette.GERMOGLIO)
-	UiFont.draw(self, Vector2(112, 130), "Linfa %d/%d" % [c.linfa, c.max_linfa], 11, Palette.LILLA_GRIGIO)
+	UiFont.draw(self, Vector2(112, 130), Lang.t("Linfa %d/%d") % [c.linfa, c.max_linfa], 11, Palette.LILLA_GRIGIO)
 	UiDraw.bar(self, Rect2(170, 124, 102, 4), float(c.linfa) / maxf(1.0, c.max_linfa), Palette.RUGIADA)
 	var stats := [["Forza", c.forza], ["Cappello (difesa)", c.cappello], ["Spora (stati, cure)", c.spora], ["Ifa (velocità)", c.ifa]]
 	for i in stats.size():
@@ -126,14 +126,14 @@ func _draw() -> void:
 		UiFont.draw(self, Vector2(50, y), stats[i][0], 13, Palette.LILLA_GRIGIO)
 		UiFont.draw(self, Vector2(230, y), str(stats[i][1]), 13, Palette.AVENA, HORIZONTAL_ALIGNMENT_RIGHT, 40)
 	var free := Progression.micelio_free(_data(), progress)
-	UiFont.draw(self, Vector2(50, 240), "Punti Nutrienti da spendere: %d" % int(progress.get("nutrienti", 0)), 11, Palette.MIELE if int(progress.get("nutrienti", 0)) > 0 else Palette.TOPINA)
-	UiFont.draw(self, Vector2(50, 256), "Punti Micelio da spendere: %d" % free, 11, Palette.MIELE if free > 0 else Palette.TOPINA)
+	UiFont.draw(self, Vector2(50, 240), Lang.t("Punti Nutrienti da spendere: %d") % int(progress.get("nutrienti", 0)), 11, Palette.MIELE if int(progress.get("nutrienti", 0)) > 0 else Palette.TOPINA)
+	UiFont.draw(self, Vector2(50, 256), Lang.t("Punti Micelio da spendere: %d") % free, 11, Palette.MIELE if free > 0 else Palette.TOPINA)
 	UiFont.draw_multiline(self, Vector2(50, 272), "Nutrienti all'Anello delle fate, Micelio anche qui con M.", 230, 11, Palette.TOPINA)
 	UiDraw.divider(self, 290, 62, 290)
 	# a destra: abilità
 	var skills := _skills()
 	var equipped := Progression.equipped(_data(), progress)
-	UiFont.draw(self, Vector2(304, 72), "In battaglia: %d su %d" % [equipped.size(), Progression.MAX_EQUIPPED], 11, Palette.MIELE)
+	UiFont.draw(self, Vector2(304, 72), Lang.t("In battaglia: %d su %d") % [equipped.size(), Progression.MAX_EQUIPPED], 11, Palette.MIELE)
 	var desc := ""
 	for i in skills.size():
 		var id := skills[i]
@@ -149,7 +149,7 @@ func _draw() -> void:
 		UiFont.draw(self, Vector2(320, y + 13), String(action["name"]), 12, Palette.AVENA)
 		if action.has("esplorazione"):
 			UiDraw.sparkle(self, Vector2(326 + UiFont.width(String(action["name"]), 12), y + 8), Palette.AVENA)
-		var cost := "%d linfa" % int(action.get("linfa", 0)) if int(action.get("spore", 0)) == 0 else "%d spore" % int(action["spore"])
+		var cost := Lang.t("%d linfa") % int(action.get("linfa", 0)) if int(action.get("spore", 0)) == 0 else Lang.t("%d spore") % int(action["spore"])
 		UiFont.draw(self, Vector2(520, y + 13), cost, 11, Palette.RUGIADA, HORIZONTAL_ALIGNMENT_RIGHT, 70)
 	draw_rect(Rect2(300, 286, 296, 1), Palette.PRUGNA_CHIARA)
 	UiFont.draw_multiline(self, Vector2(304, 298), desc if _note == "" else _note, 290, 11, Palette.LILLA_GRIGIO, 2)

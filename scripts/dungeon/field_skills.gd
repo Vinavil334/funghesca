@@ -35,7 +35,7 @@ static func can_use(option: Dictionary) -> bool:
 ## gli effetti sulla mappa (rivelare, luce, intimidire) li applica chi chiama, in base a option.effect.
 static func use(option: Dictionary, party: Array[Combatant]) -> String:
 	if not can_use(option):
-		return "%s non ha abbastanza linfa." % option["hero"].name
+		return Lang.t("%s non ha abbastanza linfa.") % option["hero"].name
 	var hero: Combatant = option["hero"]
 	hero.linfa -= int(option["linfa"])
 	match String(option["effect"]):
@@ -44,15 +44,15 @@ static func use(option: Dictionary, party: Array[Combatant]) -> String:
 			for c in party:
 				if c.is_alive():
 					c.hp = mini(c.max_hp, c.hp + amount)
-			return "%s: la squadra recupera %d PV." % [option["name"], amount]
+			return Lang.t("%s: la squadra recupera %d PV.") % [option["name"], amount]
 		"rivela_oggetti":
-			return "%s: gli oggetti del piano sono segnati sulla mappa." % option["name"]
+			return Lang.t("%s: gli oggetti del piano sono segnati sulla mappa.") % option["name"]
 		"rivela_scala":
-			return "%s: la scala è segnata sulla mappa." % option["name"]
+			return Lang.t("%s: la scala è segnata sulla mappa.") % option["name"]
 		"rivela_pianta":
-			return "%s: le stanze del piano sono segnate sulla mappa." % option["name"]
+			return Lang.t("%s: le stanze del piano sono segnate sulla mappa.") % option["name"]
 		"luce":
-			return "%s: il buio si dirada per tutto il piano." % option["name"]
+			return Lang.t("%s: il buio si dirada per tutto il piano.") % option["name"]
 		"intimidire":
-			return "%s: per %d passi i nemici vi stanno alla larga." % [option["name"], int(option["steps"])]
+			return Lang.t("%s: per %d passi i nemici vi stanno alla larga.") % [option["name"], int(option["steps"])]
 	return String(option["name"])

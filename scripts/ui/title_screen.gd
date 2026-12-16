@@ -223,16 +223,16 @@ func _draw_slots() -> void:
 		var selected := i == _slot_index
 		if selected:
 			UiDraw.selection(self, Rect2(r.position.x + 12, y, r.size.x - 24, 40), _time)
-		UiFont.draw(self, Vector2(r.position.x + 24, y + 17), "Slot %d" % (i + 1), 13, Palette.MIELE if selected else Palette.LILLA_GRIGIO)
+		UiFont.draw(self, Vector2(r.position.x + 24, y + 17), Lang.t("Slot %d") % (i + 1), 13, Palette.MIELE if selected else Palette.LILLA_GRIGIO)
 		if info.is_empty():
 			UiFont.draw(self, Vector2(r.position.x + 90, y + 17), "vuoto", 13, Palette.TOPINA)
 			continue
-		UiFont.draw(self, Vector2(r.position.x + 90, y + 17), "Amanita livello %d · %d dungeon · %d ghiande" % [info["livello"], info["completati"], info["ghiande"]], 13, Palette.AVENA)
+		UiFont.draw(self, Vector2(r.position.x + 90, y + 17), Lang.t("Amanita livello %d · %d dungeon · %d ghiande") % [info["livello"], info["completati"], info["ghiande"]], 13, Palette.AVENA)
 		UiFont.draw(self, Vector2(r.position.x + 90, y + 33), String(info["salvato"]).replace("T", " ").left(16), 11, Palette.TOPINA)
 	if _confirm:
 		var c := Rect2(r.position.x + 20, r.end.y - 4, r.size.x - 40, 44)
 		UiDraw.panel(self, c, "", false)
-		UiFont.draw_multiline(self, c.position + Vector2(12, 18), "Lo slot %d ha già una partita: la nuova la cancella. Sicuro?" % (_slot_index + 1), c.size.x - 24, 11, Palette.ROSA_PALLIDO)
+		UiFont.draw_multiline(self, c.position + Vector2(12, 18), Lang.t("Lo slot %d ha già una partita: la nuova la cancella. Sicuro?") % (_slot_index + 1), c.size.x - 24, 11, Palette.ROSA_PALLIDO)
 		UiDraw.hints(self, Vector2(12, 348), [["Invio", "sì, cancella"], ["Esc", "no"]], 10)
 		return
 	UiDraw.hints(self, Vector2(12, 348), [["↑/↓", "slot"], ["Invio", "carica" if _slots_mode == "carica" else "comincia qui"], ["Esc", "indietro"]], 10)

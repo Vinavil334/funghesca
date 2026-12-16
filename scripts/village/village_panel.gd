@@ -97,7 +97,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif Missions.status(GameState.missions, m["id"]) == "":
 				_note = Missions.accept(GameState.missions, m["id"])
 			else:
-				_note = "Già in corso: %s" % Missions.progress_text(m, GameState.missions)
+				_note = Lang.t("Già in corso: %s") % Missions.progress_text(m, GameState.missions)
 			_index = clampi(_index, 0, maxi(0, Missions.board(GameState.missions, GameState.completed).size() - 1))
 		else:
 			return
@@ -164,7 +164,7 @@ func _buy(id: String) -> void:
 		return
 	GameState.ghiande -= price
 	GameState.add_item(id)
-	_note = "Comprato: %s." % item["name"]
+	_note = Lang.t("Comprato: %s.") % item["name"]
 
 
 func _process(delta: float) -> void:
@@ -213,8 +213,8 @@ func _draw_shop(font: Font) -> void:
 		draw_texture_rect_region(ITEMS_TEX, Rect2(52, y, ICON, ICON) , Rect2(int(item["icona"]) * ICON, 0, ICON, ICON))
 		var affordable := GameState.ghiande >= int(item["prezzo"])
 		_text(font, Vector2(84, y + 16), item["name"], 13, Palette.AVENA if affordable else Palette.PRUGNA_CHIARA)
-		_text(font, Vector2(250, y + 16), "%d gh." % int(item["prezzo"]), 12, Palette.MIELE if affordable else Palette.PRUGNA_CHIARA)
-		_text(font, Vector2(310, y + 16), "×%d" % int(GameState.inventory.get(ids[i], 0)), 11, Palette.TOPINA)
+		_text(font, Vector2(250, y + 16), Lang.t("%d gh.") % int(item["prezzo"]), 12, Palette.MIELE if affordable else Palette.PRUGNA_CHIARA)
+		_text(font, Vector2(310, y + 16), "x%d" % int(GameState.inventory.get(ids[i], 0)), 11, Palette.TOPINA)
 	UiDraw.divider(self, 368, 58, 290)
 	var sel: Dictionary = GameData.items()[ids[_index]]
 	draw_texture_rect_region(ITEMS_TEX, Rect2(384, 58, ICON * 2, ICON * 2), Rect2(int(sel["icona"]) * ICON, 0, ICON, ICON))
@@ -242,11 +242,11 @@ func _draw_ring(font: Font) -> void:
 		draw_texture_rect_region(_textures[hero["sprite"]], Rect2(x, 32, 24, 24), Rect2(0, 0, 24, 24), Color.WHITE if in_party else Color(1, 1, 1, 0.45))
 		var name: String = hero["name"]
 		_text(font, Vector2(x + 25, 48), name if name.length() <= 9 else name.substr(0, 8) + ".", 10, Palette.AVENA if in_party else Palette.TOPINA)
-	UiFont.draw(self, Vector2(46, 80), "%s · livello %d" % [data["name"], level], 20, Palette.MIELE)
+	UiFont.draw(self, Vector2(46, 80), Lang.t("%s · livello %d") % [data["name"], level], 20, Palette.MIELE)
 	UiDraw.bar(self, Rect2(46, 88, 150, 4), float(progress["xp"]) / Progression.xp_to_next(level), Palette.RUGIADA)
-	_text(font, Vector2(202, 93), "esp. %d/%d" % [int(progress["xp"]), Progression.xp_to_next(level)], 10, Palette.TOPINA)
+	_text(font, Vector2(202, 93), Lang.t("esp. %d/%d") % [int(progress["xp"]), Progression.xp_to_next(level)], 10, Palette.TOPINA)
 	var points := int(progress["nutrienti"])
-	_text(font, Vector2(46, 110), "Punti Nutrienti: %d" % points, 12, Palette.ROSA_PALLIDO if points > 0 else Palette.TOPINA)
+	_text(font, Vector2(46, 110), Lang.t("Punti Nutrienti: %d") % points, 12, Palette.ROSA_PALLIDO if points > 0 else Palette.TOPINA)
 	# statistiche
 	for i in Progression.STATS.size():
 		var stat: String = Progression.STATS[i]
@@ -258,7 +258,7 @@ func _draw_ring(font: Font) -> void:
 		var spent := int(progress["bonus"].get(stat, 0))
 		if spent > 0:
 			_text(font, Vector2(212, y + 14), "+%d" % spent, 11, Palette.GERMOGLIO)
-		_text(font, Vector2(244, y + 14), "+%d/punto" % int(Progression.POINT_VALUE[stat]), 10, Palette.TOPINA)
+		_text(font, Vector2(244, y + 14), Lang.t("+%d/punto") % int(Progression.POINT_VALUE[stat]), 10, Palette.TOPINA)
 	# abilità
 	var actions := GameData.actions()
 	var skills: Array = Progression.learned(data, progress)
@@ -266,8 +266,8 @@ func _draw_ring(font: Font) -> void:
 	var free := Progression.micelio_free(data, progress)
 	var equipped := Progression.equipped(data, progress)
 	UiDraw.divider(self, 324, 66, 262)
-	_text(font, Vector2(336, 80), "In battaglia: %d su %d" % [equipped.size(), Progression.MAX_EQUIPPED], 12, Palette.MIELE)
-	_text(font, Vector2(506, 80), "Micelio: %d punti" % free, 11, Palette.ROSA_PALLIDO if free > 0 else Palette.TOPINA)
+	_text(font, Vector2(336, 80), Lang.t("In battaglia: %d su %d") % [equipped.size(), Progression.MAX_EQUIPPED], 12, Palette.MIELE)
+	_text(font, Vector2(506, 80), Lang.t("Micelio: %d punti") % free, 11, Palette.ROSA_PALLIDO if free > 0 else Palette.TOPINA)
 	var row_h := mini(20, 160 / maxi(1, skills.size()))
 	for i in skills.size():
 		var skill: String = skills[i]
@@ -286,7 +286,7 @@ func _draw_ring(font: Font) -> void:
 			UiDraw.sparkle(self, Vector2(358 + UiFont.width(name, 12), y + 8), name_color)
 		var cost := ""
 		if known:
-			cost = "%d spore" % int(actions[skill]["spore"]) if actions[skill].has("spore") else "%d linfa" % int(actions[skill].get("linfa", 0))
+			cost = Lang.t("%d spore") % int(actions[skill]["spore"]) if actions[skill].has("spore") else Lang.t("%d linfa") % int(actions[skill].get("linfa", 0))
 		_text(font, Vector2(534, y + 13), cost, 10, Palette.RUGIADA if known else Palette.PRUGNA_CHIARA)
 	# descrizione della riga scelta
 	var desc := ""
@@ -317,17 +317,17 @@ func _draw_depart(font: Font) -> void:
 			UiDraw.check(self, Vector2(236, y + 12), Palette.GERMOGLIO)
 	var locked := GameData.dungeon_ids().size() - ids.size()
 	if locked > 0:
-		_text(font, Vector2(52, 58 + ids.size() * 26 + 14), "%d ancora nascost%s..." % [locked, "o" if locked == 1 else "i"], 11, Palette.TOPINA)
+		_text(font, Vector2(52, 58 + ids.size() * 26 + 14), (Lang.t("1 ancora nascosto...") if locked == 1 else Lang.t("%d ancora nascosti...") % locked), 11, Palette.TOPINA)
 	var dungeon: Dictionary = GameData.dungeons()[ids[_index]]
 	UiDraw.divider(self, 266, 58, 290)
 	UiFont.draw(self, Vector2(280, 72), dungeon["name"], 20, Palette.MIELE, HORIZONTAL_ALIGNMENT_LEFT, 310)
 	UiFont.draw_multiline(self, Vector2(280, 92), String(dungeon.get("descrizione", "")), 310, 12, Palette.AVENA)
 	var names := PackedStringArray(dungeon["nemici"].keys().map(func(e: String) -> String: return GameData.combatants()["enemies"][e]["name"]))
 	var lines := [
-		"%d piani · nemici dal livello %d al %d%s" % [int(dungeon["piani"]), Progression.enemy_level(dungeon, 1), Progression.enemy_level(dungeon, int(dungeon["piani"])), " · buio" if dungeon.get("buio", false) else ""],
-		"Ci vivono: %s." % ", ".join(names),
-		"Premio in fondo: %d ghiande." % int(dungeon["premio"]),
-		"Squadra: %s." % ", ".join(PackedStringArray(GameState.party_ids().map(func(h: String) -> String: return GameData.combatants()["heroes"][h]["name"]))),
+		Lang.t("%d piani · nemici dal livello %d al %d%s") % [int(dungeon["piani"]), Progression.enemy_level(dungeon, 1), Progression.enemy_level(dungeon, int(dungeon["piani"])), (" · " + Lang.t("buio")) if dungeon.get("buio", false) else ""],
+		Lang.t("Ci vivono: %s.") % ", ".join(names),
+		Lang.t("Premio in fondo: %d ghiande.") % int(dungeon["premio"]),
+		Lang.t("Squadra: %s.") % ", ".join(PackedStringArray(GameState.party_ids().map(func(h: String) -> String: return GameData.combatants()["heroes"][h]["name"]))),
 	]
 	var y := 156
 	for line in lines:
@@ -339,7 +339,7 @@ func _draw_depart(font: Font) -> void:
 
 ## La bacheca: bigliettini appuntati a sinistra, la lettera scelta a destra con il timbro.
 func _draw_board(font: Font) -> void:
-	_text(font, Vector2(430, 48), "In corso: %d/%d" % [Missions.count_active(GameState.missions), Missions.max_active()], 12, Palette.LILLA_GRIGIO)
+	_text(font, Vector2(430, 48), Lang.t("In corso: %d/%d") % [Missions.count_active(GameState.missions), Missions.max_active()], 12, Palette.LILLA_GRIGIO)
 	var board := Missions.board(GameState.missions, GameState.completed)
 	if board.is_empty():
 		UiFont.draw_multiline(self, Vector2(52, 100), "Il Micelio tace, per ora. Tornate dopo la prossima spedizione: qualcuno avrà bisogno di voi.", 520, 13, Palette.LILLA_GRIGIO)
@@ -368,20 +368,20 @@ func _draw_board(font: Font) -> void:
 	var y := letter.position.y + 140
 	var where := Missions.where(sel)
 	if where != "":
-		_text(font, Vector2(letter.position.x + 12, y), "Dove: " + where, 12, Palette.HUMUS)
+		_text(font, Vector2(letter.position.x + 12, y), Lang.t("Dove: %s") % where, 12, Palette.HUMUS)
 		y += 17
 	if sel["tipo"] == "sconfiggi" and Missions.status(GameState.missions, sel["id"]) == Missions.ACTIVE:
-		_text(font, Vector2(letter.position.x + 12, y), "Avanzamento: " + Missions.progress_text(sel, GameState.missions), 12, Palette.HUMUS)
+		_text(font, Vector2(letter.position.x + 12, y), Lang.t("Avanzamento: %s") % Lang.t(Missions.progress_text(sel, GameState.missions)), 12, Palette.HUMUS)
 		y += 17
 	var prize: Dictionary = sel.get("premio", {})
-	var parts := ["%d ghiande" % int(prize.get("ghiande", 0))]
+	var parts := [Lang.t("%d ghiande") % int(prize.get("ghiande", 0))]
 	for item_id in prize.get("oggetti", {}):
-		parts.append("%s ×%d" % [GameData.items()[item_id]["name"], int(prize["oggetti"][item_id])])
+		parts.append("%s x%d" % [GameData.items()[item_id]["name"], int(prize["oggetti"][item_id])])
 	if sel.get("sblocca", {}).has("dungeon"):
-		parts.append("una strada nuova")
+		parts.append(Lang.t("una strada nuova"))
 	if sel.get("sblocca", {}).has("abitante"):
-		parts.append("un nuovo vicino")
-	UiFont.draw_multiline(self, Vector2(letter.position.x + 12, y), "Premio: " + ", ".join(PackedStringArray(parts)), 196, 12, Palette.HUMUS, 3)
+		parts.append(Lang.t("un nuovo vicino"))
+	UiFont.draw_multiline(self, Vector2(letter.position.x + 12, y), Lang.t("Premio: %s") % ", ".join(PackedStringArray(parts)), 196, 12, Palette.HUMUS, 3)
 	UiFont.draw(self, Vector2(letter.position.x + 12, letter.end.y - 12), "— " + String(sel["mittente"]), 16, Palette.CORTECCIA)
 	var st := Missions.status(GameState.missions, sel["id"])
 	var stamp: Array = {Missions.DONE: ["FATTA!", Palette.MUSCHIO], Missions.ACTIVE: ["IN CORSO", Palette.STAGNO]}.get(st, ["NUOVA", Palette.ROSA_CANINA])

@@ -6,7 +6,7 @@ extends Control
 
 signal closed
 
-const ROWS := ["testo", "volume", "schermo", "tasti", "indietro"]
+const ROWS := ["lingua", "testo", "volume", "schermo", "tasti", "indietro"]
 
 var _index := 0
 var _keys_page := false
@@ -76,6 +76,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _change(row: String, step: int, accept: bool) -> void:
 	match row:
+		"lingua":
+			Options.set_language((Options.language_index() + step + Lang.LANGUAGES.size()) % Lang.LANGUAGES.size())
 		"testo":
 			Options.text_speed = (Options.text_speed + step + Options.TEXT_SPEEDS.size()) % Options.TEXT_SPEEDS.size()
 			Options.save()
@@ -112,15 +114,17 @@ func _keys_input(event: InputEvent) -> void:
 			_note = "Tasti di base ripristinati."
 		else:
 			_waiting = true
-			_note = "Premi il tasto nuovo per %s (Esc annulla)." % KeyBindings.label(KeyBindings.action_ids()[_key_index])
+			_note = Lang.t("Premi il tasto nuovo per %s (Esc annulla).") % Lang.t(KeyBindings.label(KeyBindings.action_ids()[_key_index]))
 
 
 func _row_text(row: String) -> Array:
 	match row:
+		"lingua":
+			return ["Lingua", String(Lang.LANGUAGES[Options.language_index()][1])]
 		"testo":
 			return ["Velocità del testo", Options.text_speed_name()]
 		"volume":
-			return ["Volume", "%d su %d" % [Options.volume, Options.VOLUME_STEPS]]
+			return ["Volume", Lang.t("%d su %d") % [Options.volume, Options.VOLUME_STEPS]]
 		"schermo":
 			return ["Schermo intero", "sì" if WindowKeys.is_fullscreen() else "no"]
 		"tasti":
@@ -133,7 +137,7 @@ func _draw() -> void:
 	if _keys_page:
 		_draw_keys()
 		return
-	var r := Rect2(150, 60, 340, 240)
+	var r := Rect2(150, 50, 340, 262)
 	UiDraw.panel(self, r, "Opzioni")
 	for i in ROWS.size():
 		var y := r.position.y + 34 + i * 30
@@ -148,11 +152,13 @@ func _draw() -> void:
 			UiFont.draw(self, Vector2(r.position.x + 284, y + 15), str(Options.volume), 13, Palette.MIELE)
 		elif texts[1] != "":
 			UiFont.draw(self, Vector2(r.position.x + 186, y + 15), texts[1], 13, Palette.MIELE)
-		if selected and row in ["testo", "volume", "schermo"]:
+		if selected and row in ["lingua", "testo", "volume", "schermo"]:
 			UiDraw.arrow(self, Vector2(r.position.x + 176, y + 10), Vector2i.LEFT, Palette.MIELE)
 			UiDraw.arrow(self, Vector2(r.end.x - 20, y + 10), Vector2i.RIGHT, Palette.MIELE)
 	var note := "Il testo dei dialoghi si scrive a questa velocità; Invio lo mostra subito tutto."
-	if ROWS[_index] == "volume":
+	if ROWS[_index] == "lingua":
+		note = "Italiano o inglese: cambia tutto il testo del gioco, anche i dialoghi."
+	elif ROWS[_index] == "volume":
 		note = "Volume generale del gioco: vale per la musica e i suoni che arriveranno."
 	elif ROWS[_index] == "tasti":
 		note = "Scegli i tasti per camminare, correre, zaino, squadra e gli altri comandi."
@@ -165,7 +171,7 @@ func _draw_keys() -> void:
 	UiDraw.panel(self, r, "Tasti")
 	var ids := KeyBindings.action_ids()
 	for i in ids.size() + 1:
-		var y := r.position.y + 24 + i * 21
+		var y := r.position.y + 24 + i * 20
 		var selected := i == _key_index
 		if selected:
 			UiDraw.selection(self, Rect2(r.position.x + 14, y - 2, r.size.x - 28, 20), _time)

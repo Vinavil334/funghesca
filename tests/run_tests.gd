@@ -7,6 +7,7 @@ var failures := 0
 
 
 func _initialize() -> void:
+	Lang.use("it")
 	test_generator_is_deterministic()
 	test_every_floor_is_connected()
 	test_stairs_are_far_from_start()
@@ -59,6 +60,9 @@ func _initialize() -> void:
 	test_field_skills()
 	test_scared_enemies_keep_away()
 	test_enemy_behaviors()
+	test_special_floors()
+	test_journal()
+	test_language()
 	test_every_dungeon_is_reachable()
 	test_save_roundtrip()
 	test_village_layout()
@@ -1030,7 +1034,7 @@ func test_enemy_behaviors() -> void:
 	var foes := FloorEnemies.new(level, 3, ["ragnetto"] as Array[String], 0)
 	var spider := FloorEnemies.MapEnemy.new("ragnetto", player + Vector2i(4, 0))
 	foes.enemies.append(spider)
-	foes._set_behavior(spider, "agguato", RandomNumberGenerator.new())
+	foes.set_behavior(spider, "agguato", RandomNumberGenerator.new())
 	if level.get_tile(spider.cell) == DungeonFloor.FLOOR and level.get_tile(player + Vector2i(2, 0)) == DungeonFloor.FLOOR:
 		var start := spider.cell
 		foes.take_turn(player)
@@ -1042,7 +1046,7 @@ func test_enemy_behaviors() -> void:
 	var walker := FloorEnemies.MapEnemy.new("formica", room.get_center())
 	var guard := FloorEnemies.new(level, 3, ["formica"] as Array[String], 0)
 	guard.enemies.append(walker)
-	guard._set_behavior(walker, "pattuglia", RandomNumberGenerator.new())
+	guard.set_behavior(walker, "pattuglia", RandomNumberGenerator.new())
 	if walker.behavior == "pattuglia":
 		var far_away := Vector2i(-100, -100)
 		var reached := false
@@ -1084,6 +1088,73 @@ func test_enemy_behaviors() -> void:
 	for id in GameData.dungeon_ids():
 		var raro: Dictionary = GameData.dungeons()[id].get("raro", {})
 		check(raro.is_empty() or data.has(raro["nemico"]), "%s: il nemico raro esiste" % id)
+
+
+func test_special_floors() -> void:
+	for id in GameData.dungeon_ids():
+		var dungeon: Dictionary = GameData.dungeons()[id]
+		var info: Dictionary = dungeon.get("piano_speciale", {})
+		check(not info.is_empty(), "%s ha un piano speciale" % id)
+		if info.is_empty():
+			continue
+		var n := int(info["piano"])
+		check(n >= 1 and n <= int(dungeon["piani"]) and Progression.guardian(dungeon, n).is_empty(), "%s: il piano speciale esiste e non ha guardiani" % id)
+		var sf := SpecialFloor.new(info["mappa"])
+		var level := sf.level
+		var dist := level.walk_distances(level.start)
+		check(dist.has(level.stairs), "%s: dall'ingresso si arriva alla scala" % id)
+		check(level.get_tile(level.start) == DungeonFloor.FLOOR and not level.rooms.is_empty(), "%s: ingresso e stanze" % id)
+		for c in sf.enemy_cells + sf.item_cells:
+			check(dist.has(c), "%s: %s raggiungibile" % [id, c])
+		var features := FloorFeatures.new(level, 0, {}, {})
+		sf.fill_features(features)
+		for c in features.chests:
+			# gli scrigni dietro le radici si raggiungono dopo averle bruciate
+			check(dist.has(c) or features.chests[c]["segreto"], "%s: scrigno %s raggiungibile" % [id, c])
+		for r in features.roots.duplicate():
+			features.burn_near(r)
+		var open_dist := level.walk_distances(level.start)
+		var floor_cells := 0
+		for y in level.height:
+			for x in level.width:
+				if level.is_walkable(Vector2i(x, y)):
+					floor_cells += 1
+		check(open_dist.size() == floor_cells, "%s: bruciate le radici, tutto il piano è raggiungibile" % id)
+	var radici := SpecialFloor.new(GameData.dungeons()["radici"]["piano_speciale"]["mappa"])
+	var f := FloorFeatures.new(radici.level, 0, {}, {})
+	radici.fill_features(f)
+	var secret := 0
+	for c in f.chests:
+		if f.chests[c]["segreto"]:
+			secret += 1
+	check(secret == 2 and f.secret_rooms.size() == 2, "Radici: due scrigni dietro le radici (%d, stanze %d)" % [secret, f.secret_rooms.size()])
+
+
+func test_journal() -> void:
+	var gs = _game_state()
+	gs.new_game()
+	check(Journal.bestiary(gs.bestiary).is_empty(), "il bestiario parte vuoto")
+	gs.note_seen(["muffina", "muffina", "ragnetto"])
+	gs.note_defeated(["muffina", "muffina"])
+	var list := Journal.bestiary(gs.bestiary)
+	check(list.size() == 2 and list[0]["id"] == "ragnetto", "nemici incontrati nell'ordine dei dati")
+	check(int(gs.bestiary["muffina"]["sconfitti"]) == 2 and int(gs.bestiary["muffina"]["visti"]) == 2, "conta dei nemici")
+	var facts := "\n".join(Journal.enemy_facts("muffina", gs.bestiary["muffina"]))
+	check(facts.contains("Debole a: fuoco") and facts.contains("Sconfitti: 2") and facts.contains("Lettiera"), "scheda della muffina (%s)" % facts)
+	check("\n".join(Journal.enemy_facts("scarabeo_dorato", {})).contains("Bottino"), "la scheda del nemico raro mostra il bottino")
+	check("\n".join(Journal.enemy_facts("ragnetto", {})).contains("nascosto"), "la scheda dice come si muove")
+	var story := Journal.story(gs.story_seen)
+	check(story.size() == gs.story_seen.size() and not story.is_empty() and story[0]["titolo"] != "", "la storia vista ha i titoli")
+	for m in GameData.story()["momenti"]:
+		check(String(m.get("titolo", "")) != "", "%s ha un titolo" % m["id"])
+	for id in GameData.combatants()["enemies"]:
+		check(String(GameData.combatants()["enemies"][id].get("bestiario", "")) != "", "%s ha la voce del bestiario" % id)
+	Missions.accept(gs.missions, "prime_spore")
+	var ms := Journal.missions(gs.missions)
+	check(ms.size() == 1 and ms[0]["stato"] == Missions.ACTIVE, "le missioni prese finiscono nel diario")
+	var snap := SaveGame.snapshot(gs)
+	check(snap.has("bestiary") and snap["bestiary"].has("muffina"), "il bestiario si salva")
+	gs.new_game()
 
 
 func test_every_dungeon_is_reachable() -> void:
@@ -1211,3 +1282,19 @@ func test_enemies_spread_their_attacks() -> void:
 		if state.pick_target(foe, heroes) == heroes[0]:
 			count += 1
 	check(count > 110, "chi fa più danni attira più colpi")
+
+
+func test_language() -> void:
+	Lang.use("en")
+	check(Lang.t("Goccia di rugiada") == "Dewdrop", "le frasi si traducono")
+	check(Lang.t("Hai trovato %d ghiande.") % 3 == "You found 3 acorns.", "le frasi con segnaposto si traducono prima di riempirle")
+	check(String(GameData.items()["rugiada"]["name"]) == "Dewdrop", "i dati si leggono tradotti")
+	check(String(GameData.combatants()["heroes"]["amanita"]["sprite"]).begins_with("res://"), "id e percorsi non si traducono")
+	Lang.use("it")
+	check(String(GameData.items()["rugiada"]["name"]) == "Goccia di rugiada", "si torna all'italiano")
+	var en: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/lang/en.json"))
+	var missing := 0
+	for key in en:
+		if not String(key).begins_with("_") and String(en[key]) == "":
+			missing += 1
+	check(missing == 0, "tutto il testo ha la traduzione inglese (tools/i18n.py en)")

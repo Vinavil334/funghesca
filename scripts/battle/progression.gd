@@ -140,14 +140,14 @@ static func unlock_problem(data: Dictionary, progress: Dictionary, id: String) -
 	if is_unlocked(data, progress, id):
 		return "Già sbloccato."
 	if int(progress.get("level", 1)) < int(node["livello"]):
-		return "Serve il livello %d." % int(node["livello"])
+		return Lang.t("Serve il livello %d.") % int(node["livello"])
 	var pos := int(node["pos"])
 	if pos > 0:
 		var before: Dictionary = branches(data)[int(node["ramo"])]["nodi"][pos - 1]
 		if not is_unlocked(data, progress, String(before["id"])):
-			return "Prima va sbloccato %s." % node_name(before)
+			return Lang.t("Prima va sbloccato %s.") % node_name(before)
 	if micelio_free(data, progress) < int(node["costo"]):
-		return "Servono %d punti Micelio." % int(node["costo"])
+		return Lang.t("Servono %d punti Micelio.") % int(node["costo"])
 	return ""
 
 
@@ -159,7 +159,7 @@ static func unlock(data: Dictionary, progress: Dictionary, id: String) -> String
 	if not progress.has("micelio"):
 		progress["micelio"] = []
 	progress["micelio"].append(id)
-	return "%s sbloccato!" % node_name(find_node(data, id))
+	return Lang.t("%s sbloccato!") % node_name(find_node(data, id))
 
 
 ## Punti spesi per minimo nel ramo principale perché "conti" come scelta (dialoghi).
@@ -266,7 +266,7 @@ static func toggle_equip(data: Dictionary, progress: Dictionary, id: String) -> 
 		progress["equip"] = current
 		return "Tolta."
 	if current.size() >= MAX_EQUIPPED:
-		return "Al massimo %d abilità: togline prima una." % MAX_EQUIPPED
+		return Lang.t("Al massimo %d abilità: togline prima una.") % MAX_EQUIPPED
 	current.append(id)
 	progress["equip"] = current
 	return "Equipaggiata."

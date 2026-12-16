@@ -1,5 +1,5 @@
 {
-	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano). richiede = dungeon da completare prima (vuoto = aperto dall'inizio). aspetto = colonne dell'atlante dei tile (pavimento, speciale, muro_sopra, muro_fronte) e colore di sfondo (un nome della Palette). richiede_missione = missione da consegnare perché il dungeon compaia. buio = si vede solo vicino a sé, anche nelle stanze. dialogo (nei guardiani) = battute [chi parla, testo] prima della battaglia; la seconda volta si rilegge solo l'ultima battuta del guardiano. forma (facoltativa) = misure dei piani: larghezza, altezza, stanze, lato_min, lato_max. speciali (facoltativo) = cose dei dungeon avanzati (FloorFeatures): scrigni nascosti per piano (si vedono con Odore di tartufo o da vicino), stanza_segreta e fonte (probabilità per piano: stanzetta chiusa da radici grigie che si sciolgono con la Brace; fonte di rugiada che rimette in forze). scrigno = contenuto degli scrigni: oggetti possibili e ghiande. raro = {nemico, probabilita}: in ogni piano può comparire un nemico raro che scappa e lascia bottino.",
+	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano). richiede = dungeon da completare prima (vuoto = aperto dall'inizio). aspetto = colonne dell'atlante dei tile (pavimento, speciale, muro_sopra, muro_fronte) e colore di sfondo (un nome della Palette). richiede_missione = missione da consegnare perché il dungeon compaia. buio = si vede solo vicino a sé, anche nelle stanze. dialogo (nei guardiani) = battute [chi parla, testo] prima della battaglia; la seconda volta si rilegge solo l'ultima battuta del guardiano. forma (facoltativa) = misure dei piani: larghezza, altezza, stanze, lato_min, lato_max. speciali (facoltativo) = cose dei dungeon avanzati (FloorFeatures): scrigni nascosti per piano (si vedono con Odore di tartufo o da vicino), stanza_segreta e fonte (probabilità per piano: stanzetta chiusa da radici grigie che si sciolgono con la Brace; fonte di rugiada che rimette in forze). scrigno = contenuto degli scrigni: oggetti possibili e ghiande. raro = {nemico, probabilita}: in ogni piano può comparire un nemico raro che scappa e lascia bottino. piano_speciale = un piano disegnato a mano (SpecialFloor): piano, nome, annuncio, mappa con '#' roccia, '.' pavimento, '@' ingresso, '>' scala, 'e' nemico, 'c' scrigno, 'h' scrigno nascosto, 's' fonte, 'r' radici secche, '*' oggetto. Mai su un piano con un guardiano.",
 	"lettiera": {
 		"name": "Lettiera di foglie",
 		"piani": 5,
@@ -95,6 +95,32 @@
 		"raro": {
 			"nemico": "scarabeo_dorato",
 			"probabilita": 0.15
+		},
+		"piano_speciale": {
+			"piano": 4,
+			"nome": "Il cerchio di foglie",
+			"annuncio": "Le foglie qui sono disposte in cerchio, come se qualcuno le avesse sistemate apposta.",
+			"mappa": [
+				"################################",
+				"#.......###########............#",
+				"#..@....###########....e.......#",
+				"#.......###########............#",
+				"#.......#####....#####.........#",
+				"####.#######......########.#####",
+				"####.#####..........######.#####",
+				"####.####....######..#####.#####",
+				"####.....e...#.c..#.......*#####",
+				"#########....#....#...##########",
+				"#########....##.###...##########",
+				"##########..........e.##########",
+				"###########........#############",
+				"#############....###############",
+				"##############.#################",
+				"#######.................e.....##",
+				"#######.*..............#......##",
+				"#######................#...>..##",
+				"################################"
+			]
 		}
 	},
 	"prato": {
@@ -199,6 +225,31 @@
 		"raro": {
 			"nemico": "scarabeo_dorato",
 			"probabilita": 0.15
+		},
+		"piano_speciale": {
+			"piano": 2,
+			"nome": "Il labirinto d'erba",
+			"annuncio": "L'erba alta forma corridoi che si incrociano. Qualcuno ci si è perso, prima di voi.",
+			"mappa": [
+				"##################################",
+				"#@....#.........#........#.......#",
+				"#.....#.###.###.#.######.#.#####.#",
+				"#.....#.#*#...#...#....#...#.....#",
+				"###.###.#.###.#####.e..#####.#####",
+				"#.....#.#...#.......#..#.....#...#",
+				"#.###.#.###.#########..#.#####.#.#",
+				"#.#.....#...#.......####.#.....#.#",
+				"#.#.e.#.#.###.#####......#.#####.#",
+				"#.#####.#.....#.c.#.######.#...#.#",
+				"#.......#####.#...#......#...#.#.#",
+				"#####.#.....#.##.#######.#####.#.#",
+				"#.....#####.#..........#.....#.#.#",
+				"#.#########.#####.####.#####.#.#.#",
+				"#.........#.....#.#..e.....#...#.#",
+				"#########.#####.#.#.######.#####.#",
+				"#h..........#.....#......#....>..#",
+				"##################################"
+			]
 		}
 	},
 	"ceppo": {
@@ -299,6 +350,29 @@
 		"raro": {
 			"nemico": "scarabeo_dorato",
 			"probabilita": 0.15
+		},
+		"piano_speciale": {
+			"piano": 5,
+			"nome": "Le gallerie dei tarli",
+			"annuncio": "Il legno è tutto un buco: gallerie strette, e dentro qualcosa che rosicchia nel buio.",
+			"mappa": [
+				"##################################",
+				"#@...##########################..#",
+				"#....#..e.......##.......*.....#.#",
+				"#....#.#######..##.#######.###.#.#",
+				"##.###.#.....#.....#.....#.#.#...#",
+				"##.....#..h..#######..e..#.#.#####",
+				"######.#.....#.....#.....#.#.....#",
+				"######.###.###.###.###.###.#####.#",
+				"######.........#.#.......#.......#",
+				"############.###.#########.#######",
+				"#..........#.#...#.......#.#.....#",
+				"#.###.####.#.#.###.......#.#.###.#",
+				"#.#*#.#..#...#.....c.....#...#e#.#",
+				"#.#.#.#..#######.####.####.###.#.#",
+				"#...#.e..........#.......#.....#>#",
+				"##################################"
+			]
 		}
 	},
 	"grotta": {
@@ -389,6 +463,30 @@
 		"raro": {
 			"nemico": "scarabeo_dorato",
 			"probabilita": 0.15
+		},
+		"piano_speciale": {
+			"piano": 3,
+			"nome": "Il lago delle lucciole",
+			"annuncio": "Un lago sotterraneo: sull'acqua ferma si specchiano mille lucine.",
+			"mappa": [
+				"####################################",
+				"#@....##############################",
+				"#.....##############################",
+				"#.....####.....................#####",
+				"###.######.e.......................#",
+				"###.######...####################..#",
+				"###........######################..#",
+				"##########...####################..#",
+				"##########...########......######..#",
+				"##########...###.....s.....######..#",
+				"####*.......####.....c.....###.....#",
+				"####........####...........###.e...#",
+				"####..e.....#######.....#####......#",
+				"####........###########.#####...####",
+				"##############..........#######.####",
+				"##############.>....*...........####",
+				"####################################"
+			]
 		}
 	},
 	"ruscello": {
@@ -507,6 +605,28 @@
 		"raro": {
 			"nemico": "lumaca_opalina",
 			"probabilita": 0.15
+		},
+		"piano_speciale": {
+			"piano": 5,
+			"nome": "Il guado dei sassi",
+			"annuncio": "Il ruscello taglia il piano in tre: si passa solo sui sassi del guado.",
+			"mappa": [
+				"######################################",
+				"#@......####.........####............#",
+				"#.......####..*......####....e.......#",
+				"#.......####.........####............#",
+				"#...................................##",
+				"#######.#########.#########.##########",
+				"#######.#########.#########.##########",
+				"#######.#########.#########.##########",
+				"#.........e......#.........e.........#",
+				"#.......*........#..c................#",
+				"#................#...................#",
+				"#######.##################.###########",
+				"#######.##################.###########",
+				"#######.......h................>.....#",
+				"######################################"
+			]
 		}
 	},
 	"torbiera": {
@@ -632,6 +752,29 @@
 		"raro": {
 			"nemico": "lumaca_opalina",
 			"probabilita": 0.15
+		},
+		"piano_speciale": {
+			"piano": 6,
+			"nome": "Il santuario nella nebbia",
+			"annuncio": "Nella nebbia, un cerchio di pietre antiche. Qui il Grigiore non osa entrare.",
+			"mappa": [
+				"######################################",
+				"#@.....###############################",
+				"#......###############################",
+				"#......##########.......##############",
+				"###.#############.......##############",
+				"###.####.........e...................#",
+				"###.####.#######.......#############.#",
+				"###......#######.......#############.#",
+				"################.##.####..........##.#",
+				"#########.........s.........e.....##.#",
+				"#########..##.........##...........#.#",
+				"#########..##....c....##..........##.#",
+				"#########.........*.........#######..#",
+				"##############.......##############.##",
+				"##############.......#####....>......#",
+				"######################################"
+			]
 		}
 	},
 	"radici": {
@@ -758,6 +901,31 @@
 		"raro": {
 			"nemico": "lumaca_opalina",
 			"probabilita": 0.15
+		},
+		"piano_speciale": {
+			"piano": 7,
+			"nome": "Il cuore delle radici",
+			"annuncio": "Le radici grigie qui battono come un cuore. Dietro i grovigli secchi, qualcosa luccica.",
+			"mappa": [
+				"########################################",
+				"#@.....#################################",
+				"#......#####......########......########",
+				"#......#####..c...r......r..c...########",
+				"###.########......####.###......########",
+				"###.##################.#################",
+				"###.........e.......................####",
+				"#########.##########.###########.#.#####",
+				"#########.#.........e.........#..#.#####",
+				"#########.#..####.......####..#.##.#####",
+				"#########.#..####...s...####..#....#####",
+				"#########.#..####.......####..#.########",
+				"#########.#.........*.........#.########",
+				"#########.#####.###########.###.########",
+				"#########.......#.........#..........###",
+				"#################.e............h#.>..###",
+				"#################.........######....####",
+				"########################################"
+			]
 		}
 	}
 }

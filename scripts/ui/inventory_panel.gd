@@ -93,7 +93,7 @@ func _use(item_id: String, target: Combatant) -> void:
 	GameState.inventory[item_id] = int(GameState.inventory[item_id]) - 1
 	if GameState.inventory[item_id] <= 0:
 		GameState.inventory.erase(item_id)
-	_note = "%s: %s usato." % [target.name, item["name"]]
+	_note = Lang.t("%s: %s usato.") % [target.name, item["name"]]
 	_choosing_target = false
 	_refresh()
 
@@ -112,7 +112,7 @@ func _draw() -> void:
 		draw_texture_rect_region(ITEMS_TEX, Rect2(56, y, ICON, ICON), Rect2(int(item["icona"]) * ICON, 0, ICON, ICON))
 		var color := Palette.AVENA if item.get("fuori_battaglia", false) else Palette.TOPINA
 		UiFont.draw(self, Vector2(88, y + 17), item["name"], 14, color, HORIZONTAL_ALIGNMENT_LEFT, 200)
-		UiFont.draw(self, Vector2(300, y + 17), "×%d" % int(GameState.inventory[_ids[i]]), 14, Palette.AVENA)
+		UiFont.draw(self, Vector2(300, y + 17), "x%d" % int(GameState.inventory[_ids[i]]), 14, Palette.AVENA)
 	if not _ids.is_empty():
 		var item: Dictionary = GameData.items()[_ids[_index]]
 		UiFont.draw_multiline(self, Vector2(360, 80), item["desc"], 220, 14, Palette.LILLA_GRIGIO)
@@ -123,7 +123,7 @@ func _draw() -> void:
 		if _choosing_target and i == _target_index:
 			UiDraw.selection(self, Rect2(352, y - 4, 236, 30))
 		UiFont.draw(self, Vector2(360, y + 12), c.name, 14, Palette.AVENA)
-		UiFont.draw(self, Vector2(450, y + 9), "PV %d/%d  L %d/%d" % [c.hp, c.max_hp, c.linfa, c.max_linfa], 11, Palette.LILLA_GRIGIO)
+		UiFont.draw(self, Vector2(450, y + 9), Lang.t("PV %d/%d  L %d/%d") % [c.hp, c.max_hp, c.linfa, c.max_linfa], 11, Palette.LILLA_GRIGIO)
 		UiDraw.bar(self, Rect2(450, y + 14, 64, 3), float(c.hp) / c.max_hp, Palette.GERMOGLIO if c.hp * 3 > c.max_hp else Palette.CORALLO)
 		UiDraw.bar(self, Rect2(520, y + 14, 50, 3), float(c.linfa) / maxi(1, c.max_linfa), Palette.RUGIADA)
 	if _choosing_target:

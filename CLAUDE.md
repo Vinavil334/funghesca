@@ -22,11 +22,14 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`. Quando cambi numeri 
 - `scripts/autoload/`: singleton globali (`Palette`, `GameState`, `WindowKeys` per lo schermo intero con F11 / Alt+Invio, `Options` per volume, velocità del testo e tasti, salvati in `user://impostazioni.cfg`, `Transition` per la schermata di caricamento: cambia scena sempre con `Transition.change_scene(percorso, titolo)`, mai `change_scene_to_file`)
 - `scripts/settings/key_bindings.gd` (`KeyBindings`): tasti dei comandi (logica pura: assegnare con scambio, tasti fissi, `InputMap`). Nei nodi usa le azioni (`zaino`, `squadra`, `abilita_mappa`, `mappa`, `micelio`, `corri`, `su`...) e `Options.key(azione)` nei suggerimenti, mai tasti scritti nel codice
 - `scripts/settings/pad_bindings.gd` (`PadBindings`): comandi fissi del controller e tasti fissi dei pannelli (`eroe_prec`/`eroe_succ` Q/E, `scegli_squadra` T, `ridistribuisci` R); `UiDraw.hints` e `Options.key` mostrano i pulsanti del pad quando si gioca col controller
-- `scripts/ui/options_panel.gd` (`OptionsPanel`): opzioni, dal titolo e dalla pausa
+- `scripts/ui/options_panel.gd` (`OptionsPanel`): opzioni, dal titolo e dalla pausa (anche la lingua)
+- `scripts/settings/lang.gd` (`Lang`): lingue del gioco. L'italiano è la chiave, `data/lang/en.json` la traduzione inglese; `Lang.t(frase)` traduce, `UiFont.draw` e `GameData` traducono da soli (nei dati non si traducono le stringhe minuscole senza spazi: sono id)
+- `scripts/ui/journal.gd` (`Journal`, logica pura) e `scripts/ui/journal_panel.gd` (`JournalPanel`): il diario (J) con missioni, storia e bestiario
 - `scripts/dungeon/`: logica dei piani (`DungeonGenerator`, `DungeonFloor`) e scena della spedizione (`DungeonRun`, `FloorView`, `PlayerAvatar`, `Minimap`)
 - `scripts/battle/`: battaglia (`BattleState`, `Combatant` = logica; `BattleScreen` = grafica e input; `GameData` = lettura di `data/*.json`)
 - `scripts/dungeon/floor_enemies.gd`: nemici sulla mappa (logica, con i comportamenti `mappa` di combatants.json: insegue, pattuglia, agguato, timido; nemici rari da `raro` in dungeons.json), disegnati da `EnemyLayer`
 - `scripts/dungeon/floor_items.gd`: oggetti sul piano (logica)
+- `scripts/dungeon/special_floor.gd` (`SpecialFloor`): il piano fatto a mano di ogni dungeon (`piano_speciale` in `dungeons.json`, mappa come righe di testo con la legenda nel `_nota`)
 - `scripts/dungeon/floor_features.gd` (`FloorFeatures`): scrigni nascosti, stanza segreta dietro le radici secche, fonte (logica; `forma` e `speciali` in `dungeons.json`, grafica in `art/dungeon/features.png`)
 - `scripts/ui/`: interfaccia sulla mappa (`Toast`, `InventoryPanel`, `DialoguePanel` per i dialoghi con ritratto); `UiDraw` (cornici, targhette, selezione, tasti, carta della bacheca) e `UiFont` (font e dimensioni nitide) usati da tutti i pannelli
 - `art/fonts/`: font con licenza OFL: Fredoka per il testo (con antialiasing, il gioco si disegna alla risoluzione della finestra), Jersey 10 pixel per i titoli
@@ -53,6 +56,7 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`. Quando cambi numeri 
 ## Regole
 
 - Lingua: commenti, testi di gioco e documenti in italiano. Nomi di file, classi, funzioni e variabili in inglese.
+- Traduzione: il testo nuovo si scrive in italiano; le frasi con segnaposto vanno tradotte prima di riempirle (`Lang.t("Hai trovato %d ghiande.") % n`), le parole dei suggerimenti in `UiDraw.hints` si traducono da sole. Dopo aver aggiunto testo lancia `python3 tools/i18n.py en`, scrivi le traduzioni vuote in `data/lang/en.json` e controlla con `python3 tools/i18n.py en --check` (un test fallisce se manca qualcosa). Nel codice confronta id, mai nomi o testi mostrati.
 - GDScript tipizzato: `var x: int`, `:=`, tipi di ritorno sulle funzioni.
 - Logica di gioco separata dai nodi: classi `RefCounted` pure (come `DungeonGenerator`) che si possono testare da riga di comando. I nodi disegnano e leggono l'input.
 - Casualità sempre da un `RandomNumberGenerator` con seme esplicito, mai `randi()` globale dentro la logica: un piano o uno scontro devono essere riproducibili.

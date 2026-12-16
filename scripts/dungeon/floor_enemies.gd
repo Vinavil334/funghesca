@@ -74,10 +74,10 @@ func _init(floor_level: DungeonFloor, seed_value: int, kinds: Array[String], cou
 	var side := RandomNumberGenerator.new()
 	side.seed = hash([seed_value, "comportamenti"])
 	for e in enemies:
-		_set_behavior(e, String(behaviors.get(e.kind, "insegue")), side)
+		set_behavior(e, String(behaviors.get(e.kind, "insegue")), side)
 
 
-func _set_behavior(e: MapEnemy, behavior: String, side: RandomNumberGenerator) -> void:
+func set_behavior(e: MapEnemy, behavior: String, side: RandomNumberGenerator) -> void:
 	e.behavior = behavior
 	if behavior == "agguato":
 		e.hidden = true

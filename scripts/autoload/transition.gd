@@ -42,7 +42,7 @@ class _Screen extends Control:
 		var at := Vector2(size.x - 150, size.y - 40)
 		draw_texture_rect_region(WALKER, Rect2(at, Vector2(24, 24)), Rect2(frame * 24, 3 * 24, 24, 24), _fade(Color.WHITE))
 		var dots := ".".repeat(1 + int(time * 3.0) % 3)
-		UiFont.draw(self, at + Vector2(30, 17), "Caricamento" + dots, 11, _fade(Palette.TOPINA))
+		UiFont.draw(self, at + Vector2(30, 17), Lang.t("Caricamento") + dots, 11, _fade(Palette.TOPINA))
 
 	func _fade(c: Color) -> Color:
 		c.a = card

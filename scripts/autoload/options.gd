@@ -8,6 +8,8 @@ const TEXT_SPEEDS := [["Lenta", 30.0], ["Normale", 60.0], ["Veloce", 120.0], ["S
 const VOLUME_STEPS := 10
 
 var text_speed := 1
+## Lingua del gioco (codice di Lang.LANGUAGES). La prima volta segue quella del sistema.
+var language := "it"
 ## Volume generale, da 0 a VOLUME_STEPS.
 var volume := 8
 var bindings := KeyBindings.new()
@@ -18,12 +20,15 @@ var using_pad := false
 
 func _ready() -> void:
 	var config := ConfigFile.new()
+	language = "it" if OS.get_locale_language() == "it" else "en"
 	if config.load(SETTINGS_PATH) == OK:
+		language = String(config.get_value("opzioni", "lingua", language))
 		text_speed = clampi(int(config.get_value("opzioni", "testo", text_speed)), 0, TEXT_SPEEDS.size() - 1)
 		volume = clampi(int(config.get_value("opzioni", "volume", volume)), 0, VOLUME_STEPS)
 		bindings.from_dict(config.get_value("tasti", "azioni", {}))
 	bindings.apply()
 	apply_volume()
+	Lang.use(language)
 
 
 func _input(event: InputEvent) -> void:
@@ -38,8 +43,22 @@ func save() -> void:
 	config.load(SETTINGS_PATH)
 	config.set_value("opzioni", "testo", text_speed)
 	config.set_value("opzioni", "volume", volume)
+	config.set_value("opzioni", "lingua", language)
 	config.set_value("tasti", "azioni", bindings.to_dict())
 	config.save(SETTINGS_PATH)
+
+
+func language_index() -> int:
+	for i in Lang.LANGUAGES.size():
+		if Lang.LANGUAGES[i][0] == language:
+			return i
+	return 0
+
+
+func set_language(index: int) -> void:
+	language = String(Lang.LANGUAGES[index][0])
+	Lang.use(language)
+	save()
 
 
 func characters_per_second() -> float:

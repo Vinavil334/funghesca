@@ -14,8 +14,15 @@ static func load_json(path: String) -> Dictionary:
 	if typeof(parsed) != TYPE_DICTIONARY:
 		push_error("GameData: %s non è un oggetto JSON valido" % path)
 		return {}
+	# nella lingua scelta (vedi Lang): le frasi si traducono, gli id restano
+	parsed = Lang.translate_data(parsed)
 	_cache[path] = parsed
 	return parsed
+
+
+## Dimentica i dati letti: si rileggono (per esempio dopo un cambio di lingua).
+static func clear_cache() -> void:
+	_cache.clear()
 
 
 ## Gli eroi portano con sé il loro Micelio delle abilità (data/miceli.json) sotto "micelio".

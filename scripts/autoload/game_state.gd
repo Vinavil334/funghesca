@@ -37,6 +37,8 @@ var missions: Dictionary = {}
 var villagers: Array = []
 ## Scene prima dei guardiani già viste (id del nemico = true): la seconda volta si accorciano.
 var boss_scenes: Dictionary = {}
+## Bestiario del diario: id del nemico -> {"visti": battaglie in cui c'era, "sconfitti": quanti battuti}.
+var bestiary: Dictionary = {}
 ## Chiacchierate con ogni abitante, per variare le battute (non si salvano).
 var _talks := {}
 var _last_newest := {}
@@ -61,6 +63,7 @@ func new_game() -> void:
 	missions.clear()
 	villagers.clear()
 	boss_scenes.clear()
+	bestiary.clear()
 	check_story()
 
 
@@ -112,7 +115,7 @@ func end_expedition(how: String) -> void:
 		"completata":
 			var prize := int(dungeon.get("premio", 0))
 			ghiande += prize
-			return_message = "%s completata! Premio: %d ghiande." % [dungeon["name"], prize]
+			return_message = Lang.t("%s completata! Premio: %d ghiande.") % [dungeon["name"], prize]
 			completed[dungeon_id] = true
 		"fuga":
 			return_message = "Siete tornati al villaggio con tutto lo zaino."
@@ -126,7 +129,7 @@ func end_expedition(how: String) -> void:
 				lost_items += half
 				if inventory[id] <= 0:
 					inventory.erase(id)
-			return_message = "La squadra si è ritirata: perse %d ghiande e %d oggetti." % [lost, lost_items]
+			return_message = Lang.t("La squadra si è ritirata: perse %d ghiande e %d oggetti.") % [lost, lost_items]
 	party_status.clear()
 	check_story()
 
@@ -194,16 +197,16 @@ func recruit(id: String) -> void:
 func toggle_party(id: String) -> String:
 	var data: Dictionary = GameData.combatants()["heroes"][id]
 	if data.get("capo", false):
-		return "%s guida la squadra: resta sempre." % data["name"]
+		return Lang.t("%s guida la squadra: resta sempre.") % data["name"]
 	if id in party:
 		if party.size() <= 1:
 			return "Serve almeno un eroe."
 		party.erase(id)
-		return "%s resta al villaggio." % data["name"]
+		return Lang.t("%s resta al villaggio.") % data["name"]
 	if party.size() >= int(GameData.combatants().get("max_squadra", 3)):
-		return "La squadra è piena: al massimo %d." % int(GameData.combatants().get("max_squadra", 3))
+		return Lang.t("La squadra è piena: al massimo %d.") % int(GameData.combatants().get("max_squadra", 3))
 	party.append(id)
-	return "%s entra in squadra." % data["name"]
+	return Lang.t("%s entra in squadra.") % data["name"]
 
 
 ## Il prossimo momento della storia da raccontare, tolto dalla coda ({} se non ce ne sono).
@@ -215,6 +218,21 @@ func next_story() -> Dictionary:
 		if m["id"] == id:
 			return m
 	return {}
+
+
+## Il bestiario: questi nemici sono entrati in battaglia (uno per voce dell'elenco, anche ripetuti).
+func note_seen(kinds: Array) -> void:
+	for kind in kinds:
+		var entry: Dictionary = bestiary.get(kind, {"visti": 0, "sconfitti": 0})
+		entry["visti"] = int(entry["visti"]) + 1
+		bestiary[kind] = entry
+
+
+func note_defeated(kinds: Array) -> void:
+	for kind in kinds:
+		var entry: Dictionary = bestiary.get(kind, {"visti": 1, "sconfitti": 0})
+		entry["sconfitti"] = int(entry["sconfitti"]) + 1
+		bestiary[kind] = entry
 
 
 ## Il consiglio di Nonna Morchella: per il primo dungeon non ancora completato.
@@ -318,16 +336,16 @@ func deliver_mission(id: String) -> String:
 		return ""
 	var prize: Dictionary = m.get("premio", {})
 	ghiande += int(prize.get("ghiande", 0))
-	var parts: Array[String] = ["+%d ghiande" % int(prize.get("ghiande", 0))]
+	var parts: Array[String] = [Lang.t("+%d ghiande") % int(prize.get("ghiande", 0))]
 	for item_id in prize.get("oggetti", {}):
 		add_item(item_id, int(prize["oggetti"][item_id]))
-		parts.append("%s ×%d" % [GameData.items()[item_id]["name"], int(prize["oggetti"][item_id])])
+		parts.append("%s x%d" % [GameData.items()[item_id]["name"], int(prize["oggetti"][item_id])])
 	var unlocks: Dictionary = m.get("sblocca", {})
 	if unlocks.has("abitante"):
 		villagers.append(String(unlocks["abitante"]))
-		parts.append("%s si trasferisce al villaggio" % GameData.villagers()[unlocks["abitante"]]["name"])
+		parts.append(Lang.t("%s si trasferisce al villaggio") % GameData.villagers()[unlocks["abitante"]]["name"])
 	if unlocks.has("dungeon"):
-		parts.append("si apre %s" % GameData.dungeons()[unlocks["dungeon"]]["name"])
+		parts.append(Lang.t("si apre %s") % GameData.dungeons()[unlocks["dungeon"]]["name"])
 	check_story()
 	return "%s: %s." % [m["titolo"], ", ".join(parts)]
 
@@ -335,7 +353,7 @@ func deliver_mission(id: String) -> String:
 func _titles(ids: Array[String]) -> Array[String]:
 	var result: Array[String] = []
 	for id in ids:
-		result.append("Missione compiuta: %s!" % Missions.by_id(id)["titolo"])
+		result.append(Lang.t("Missione compiuta: %s!") % Missions.by_id(id)["titolo"])
 	return result
 
 
@@ -413,7 +431,7 @@ func reward(xp: int, acorns: int) -> Array[String]:
 		var share := xp if id in party_ids() else xp / 2
 		if Progression.add_xp(progress, share) == 0:
 			continue
-		messages.append("%s sale al livello %d! Punti Micelio da spendere: %d (Tab, poi M)" % [hero["name"], progress["level"], Progression.micelio_free(hero, progress)])
+		messages.append(Lang.t("%s sale al livello %d! Punti Micelio da spendere: %d (Tab, poi M)") % [hero["name"], progress["level"], Progression.micelio_free(hero, progress)])
 	return messages
 
 

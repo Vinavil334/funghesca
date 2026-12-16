@@ -13,6 +13,7 @@ const BUTTONS := {
 	"squadra": [JOY_BUTTON_Y],
 	"abilita_mappa": [JOY_BUTTON_RIGHT_SHOULDER],
 	"mappa": [JOY_BUTTON_BACK],
+	"diario": [JOY_BUTTON_LEFT_STICK],
 	"micelio": [JOY_BUTTON_BACK],
 	"su": [JOY_BUTTON_DPAD_UP],
 	"giu": [JOY_BUTTON_DPAD_DOWN],
@@ -49,7 +50,7 @@ const HINT_NAMES := {
 const BUTTON_NAMES := {
 	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
 	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
-	JOY_BUTTON_BACK: "Select", JOY_BUTTON_START: "Start",
+	JOY_BUTTON_BACK: "Select", JOY_BUTTON_START: "Start", JOY_BUTTON_LEFT_STICK: "L3",
 }
 
 

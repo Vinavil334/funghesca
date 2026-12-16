@@ -10,7 +10,8 @@ extends RefCounted
 ## - da 26 a 40: Jersey 10 a 28 (banner);
 ## - oltre: Jersey 10 a 56 (il titolo del gioco).
 ## Fredoka ha l'antialiasing, Jersey no (è disegnato su una griglia di pixel).
-## Tutto il testo si disegna da qui.
+## Tutto il testo si disegna da qui, ed è qui che si traduce (Lang.t): le frasi fisse del codice
+## arrivano in italiano e si mostrano nella lingua scelta.
 
 const BODY_PATH := "res://art/fonts/Fredoka.ttf"
 const TITLE_PATH := "res://art/fonts/Jersey10.ttf"
@@ -59,17 +60,17 @@ static func title() -> Font:
 
 static func width(s: String, size: int) -> float:
 	var f: Array = pick(size)
-	return f[0].get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, f[1]).x
+	return f[0].get_string_size(Lang.t(s), HORIZONTAL_ALIGNMENT_LEFT, -1, f[1]).x
 
 
 static func draw(ci: CanvasItem, pos: Vector2, s: String, size: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
 	var f: Array = pick(size)
-	ci.draw_string(f[0], pos.round(), s, align, w, f[1], color)
+	ci.draw_string(f[0], pos.round(), Lang.t(s), align, w, f[1], color)
 
 
 static func draw_multiline(ci: CanvasItem, pos: Vector2, s: String, w: float, size: int, color: Color, max_lines := -1) -> void:
 	var f: Array = pick(size)
-	ci.draw_multiline_string(f[0], pos.round(), s, HORIZONTAL_ALIGNMENT_LEFT, w, f[1], max_lines, color)
+	ci.draw_multiline_string(f[0], pos.round(), Lang.t(s), HORIZONTAL_ALIGNMENT_LEFT, w, f[1], max_lines, color)
 
 
 ## Divide il testo in righe larghe al massimo `w` (a capo tra le parole).

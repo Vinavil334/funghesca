@@ -43,6 +43,8 @@ var moving := false
 var foes: FloorEnemies
 var loot: FloorItems
 var features: FloorFeatures
+## Il piano disegnato a mano, se questo lo è.
+var special: SpecialFloor
 var battle: BattleScreen
 var field_panel := FieldSkillPanel.new()
 var pause_menu := PauseMenu.new()
@@ -72,6 +74,14 @@ func _ready() -> void:
 	new_floor()
 
 
+## Il piano disegnato a mano di questo dungeon, se è questo piano; altrimenti null.
+func _special_floor() -> SpecialFloor:
+	var info: Dictionary = GameState.current_dungeon().get("piano_speciale", {})
+	if info.is_empty() or int(info["piano"]) != GameState.floor_number:
+		return null
+	return SpecialFloor.new(info["mappa"])
+
+
 func new_floor() -> void:
 	# forma dei piani: i dungeon più avanti hanno stanze di misure e numero diversi
 	var shape: Dictionary = GameState.current_dungeon().get("forma", {})
@@ -80,7 +90,8 @@ func new_floor() -> void:
 	generator.max_rooms = int(shape.get("stanze", 10))
 	generator.room_min = int(shape.get("lato_min", 5))
 	generator.room_max = int(shape.get("lato_max", 10))
-	level = generator.generate(GameState.floor_seed())
+	special = _special_floor()
+	level = special.level if special != null else generator.generate(GameState.floor_seed())
 	cell = level.start
 	player.position = _cell_center(cell)
 	trail.place(level, cell, followers.size())
@@ -103,12 +114,26 @@ func new_floor() -> void:
 	var behaviors := {}
 	for kind in enemy_kinds:
 		behaviors[kind] = String(GameData.combatants()["enemies"][kind].get("mappa", "insegue"))
-	foes = FloorEnemies.new(level, hash([GameState.floor_seed(), "nemici"]), enemy_kinds, int(dungeon["nemici_per_piano"]), behaviors)
+	foes = FloorEnemies.new(level, hash([GameState.floor_seed(), "nemici"]), enemy_kinds,
+			0 if special != null else int(dungeon["nemici_per_piano"]), behaviors)
+	if special != null:
+		# piano disegnato a mano: i nemici stanno dove li ha messi il disegno
+		var pick := RandomNumberGenerator.new()
+		pick.seed = hash([GameState.floor_seed(), "nemici_speciali"])
+		for c in special.enemy_cells:
+			var e := FloorEnemies.MapEnemy.new(enemy_kinds[pick.randi_range(0, enemy_kinds.size() - 1)], c)
+			foes.enemies.append(e)
+			foes.set_behavior(e, String(behaviors[e.kind]), pick)
 	# chi è molto più forte dei nemici del piano li vede scappare
 	foes.outclassed = _party_level() >= Progression.enemy_level(dungeon, GameState.floor_number) + OUTCLASS_LEVELS
 	var item_ids: Array[String] = []
 	item_ids.assign(dungeon["oggetti"])
-	loot = FloorItems.new(level, hash([GameState.floor_seed(), "oggetti"]), item_ids, int(dungeon["oggetti_per_piano"]))
+	loot = FloorItems.new(level, hash([GameState.floor_seed(), "oggetti"]), item_ids, 0 if special != null else int(dungeon["oggetti_per_piano"]))
+	if special != null:
+		var pick_item := RandomNumberGenerator.new()
+		pick_item.seed = hash([GameState.floor_seed(), "oggetti_speciali"])
+		for c in special.item_cells:
+			loot.items[c] = item_ids[pick_item.randi_range(0, item_ids.size() - 1)]
 	var acorns := FloorItems.new(level, hash([GameState.floor_seed(), "ghiande"]), ["ghiande"] as Array[String], int(dungeon["ghiande_per_piano"]))
 	for c in acorns.items:
 		if not loot.items.has(c):
@@ -125,7 +150,11 @@ func new_floor() -> void:
 	busy[level.stairs] = true
 	for e in foes.enemies:
 		busy[e.cell] = true
-	features = FloorFeatures.new(level, hash([GameState.floor_seed(), "speciali"]), dungeon.get("speciali", {}), busy)
+	if special != null:
+		features = FloorFeatures.new(level, 0, {}, busy)
+		special.fill_features(features)
+	else:
+		features = FloorFeatures.new(level, hash([GameState.floor_seed(), "speciali"]), dungeon.get("speciali", {}), busy)
 	floor_view.features = features
 	minimap.features = features
 	enemy_layer.foes = foes
@@ -134,7 +163,10 @@ func new_floor() -> void:
 	enemy_layer.floor_view = floor_view
 	enemy_layer.reset()
 	_look_around()
-	floor_label.text = "%s · P%d" % [dungeon["name"], GameState.floor_number]
+	floor_label.text = Lang.t("%s · P%d") % [dungeon["name"], GameState.floor_number]
+	if special != null:
+		floor_label.text += " · " + String(dungeon["piano_speciale"]["nome"])
+		toast.show_message(String(dungeon["piano_speciale"]["annuncio"]))
 	floor_changed.emit(GameState.floor_number)
 	var reached := GameState.mission_floor(GameState.dungeon_id, GameState.floor_number)
 	if not reached.is_empty():
@@ -156,6 +188,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		pause_menu.open()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("diario"):
+		pause_menu.open_journal()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("zaino"):
@@ -238,18 +274,18 @@ func try_step(dir: Vector2i) -> bool:
 		var m := Missions.by_id(found.substr(9))
 		GameState.mission_found(m["id"])
 		if m["tipo"] == "soccorri":
-			toast.show_message("Hai trovato %s! Missione compiuta: torna al Nodo del Micelio." % GameData.villagers()[m["abitante"]]["name"])
+			toast.show_message(Lang.t("Hai trovato %s! Missione compiuta: torna al Nodo del Micelio.") % GameData.villagers()[m["abitante"]]["name"])
 		else:
-			toast.show_message("Hai trovato: %s! Missione compiuta." % GameData.items()[m["oggetto"]]["name"])
+			toast.show_message(Lang.t("Hai trovato: %s! Missione compiuta.") % GameData.items()[m["oggetto"]]["name"])
 	elif found != "":
 		var item: Dictionary = GameData.items()[found]
 		if item.has("valuta"):
 			GameState.ghiande += int(item["valuta"])
 			GameState.expedition_ghiande += int(item["valuta"])
-			toast.show_message("Hai trovato %d ghiande." % int(item["valuta"]))
+			toast.show_message(Lang.t("Hai trovato %d ghiande.") % int(item["valuta"]))
 		else:
 			GameState.add_item(found)
-			toast.show_message("Hai raccolto: %s" % item["name"])
+			toast.show_message(Lang.t("Hai raccolto: %s") % item["name"])
 	stepped.emit(cell)
 	moving = false
 	if level.get_tile(cell) == DungeonFloor.STAIRS:
@@ -260,7 +296,11 @@ func try_step(dir: Vector2i) -> bool:
 		GameState.rest_between_floors()
 		if get_tree() != null and get_tree().current_scene == self:
 			# scendendo le scale lo schermo si scurisce e mostra il piano nuovo
-			Transition.cover(new_floor, String(GameState.current_dungeon()["name"]), "Piano %d" % GameState.floor_number)
+			var subtitle := Lang.t("Piano %d") % GameState.floor_number
+			var info: Dictionary = GameState.current_dungeon().get("piano_speciale", {})
+			if not info.is_empty() and int(info["piano"]) == GameState.floor_number:
+				subtitle = Lang.t("Piano %d: %s") % [GameState.floor_number, info["nome"]]
+			Transition.cover(new_floor, String(GameState.current_dungeon()["name"]), subtitle)
 		else:
 			new_floor()
 	elif touching != null:
@@ -284,6 +324,7 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 			if e != touched and group.size() < 3:
 				group.append(e)
 				kinds.append(e.kind)
+	GameState.note_seen(kinds)
 	var state := BattleState.with_party(GameState.build_party(), kinds, GameState.next_battle_seed(),
 			Progression.enemy_level(GameState.current_dungeon(), GameState.floor_number), level_bonus)
 	state.inventory = GameState.inventory
@@ -296,22 +337,23 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	var outcome: String = result[0]
 	if outcome == "win":
 		var messages := GameState.reward(int(result[1]), state.total_ghiande())
-		var summary: Array[String] = ["+%d esperienza   +%d ghiande" % [int(result[1]), state.total_ghiande()]]
+		var summary: Array[String] = [Lang.t("+%d esperienza   +%d ghiande") % [int(result[1]), state.total_ghiande()]]
 		summary.append_array(messages)
 		for c in state.combatants:
 			if c.side == Combatant.Side.ENEMIES:
 				summary.append_array(GameState.mission_defeat(c.id))
+		GameState.note_defeated(kinds)
 		for e in group:
 			# i nemici rari lasciano il loro bottino
 			var dropped: Dictionary = GameData.combatants()["enemies"][e.kind].get("bottino", {})
 			for item_id in dropped:
 				GameState.add_item(item_id, int(dropped[item_id]))
-				summary.append("Bottino raro: %s x%d" % [GameData.items()[item_id]["name"], int(dropped[item_id])])
+				summary.append(Lang.t("Bottino raro: %s x%d") % [GameData.items()[item_id]["name"], int(dropped[item_id])])
 		if touched.is_guardian():
 			var loot_given: Dictionary = touched.guardian.get("bottino", {})
 			for item_id in loot_given:
 				GameState.add_item(item_id, int(loot_given[item_id]))
-				summary.append("Bottino: %s ×%d" % [GameData.items()[item_id]["name"], int(loot_given[item_id])])
+				summary.append(Lang.t("Bottino: %s x%d") % [GameData.items()[item_id]["name"], int(loot_given[item_id])])
 			if touched.guardian.get("sulla_scala", false):
 				summary.append("La scala è libera!")
 		# riepilogo prima di tornare sulla mappa, con Invio; le abilità nuove si possono scambiare
@@ -343,11 +385,11 @@ func _enemy_events() -> void:
 		var name := String(GameData.combatants()["enemies"][e.kind]["name"])
 		match String(ev["tipo"]):
 			"agguato":
-				toast.show_message("Agguato! %s salta fuori." % name)
+				toast.show_message(Lang.t("Agguato! %s salta fuori.") % name)
 			"raro_visto":
-				toast.show_message("%s! Scappa: prendilo prima che sparisca." % name)
+				toast.show_message(Lang.t("%s! Scappa: prendilo prima che sparisca.") % name)
 			"fuga_rara":
-				toast.show_message("%s si è dileguato." % name)
+				toast.show_message(Lang.t("%s si è dileguato.") % name)
 
 
 ## Scrigni e fonte sotto i piedi del capo.
@@ -364,7 +406,7 @@ func _check_feature() -> void:
 				names.append("%s x%d" % [GameData.items()[id]["name"], int(loot_given["oggetti"][id])])
 			GameState.ghiande += int(loot_given["ghiande"])
 			GameState.expedition_ghiande += int(loot_given["ghiande"])
-			names.append("%d ghiande" % int(loot_given["ghiande"]))
+			names.append(Lang.t("%d ghiande") % int(loot_given["ghiande"]))
 			var what := "Uno scrigno segreto!" if found["segreto"] else "Uno scrigno nascosto!"
 			toast.show_message("%s %s" % [what, ", ".join(names)])
 		"fonte":

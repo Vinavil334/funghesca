@@ -75,9 +75,9 @@ static func count_active(state: Dictionary) -> int:
 ## Accetta una missione. Restituisce un messaggio per il giocatore.
 static func accept(state: Dictionary, id: String) -> String:
 	if count_active(state) >= max_active():
-		return "Hai già %d missioni in corso: completane una." % max_active()
+		return Lang.t("Hai già %d missioni in corso: completane una.") % max_active()
 	state[id] = {"stato": ACTIVE, "conta": 0}
-	return "Missione accettata: %s." % by_id(id)["titolo"]
+	return Lang.t("Missione accettata: %s.") % by_id(id)["titolo"]
 
 
 ## Un nemico sconfitto. Restituisce le missioni appena compiute.
@@ -145,4 +145,4 @@ static func progress_text(m: Dictionary, state: Dictionary) -> String:
 static func where(m: Dictionary) -> String:
 	if not m.has("dungeon"):
 		return ""
-	return "%s, piano %d" % [GameData.dungeons()[m["dungeon"]]["name"], int(m["piano"])]
+	return Lang.t("%s, piano %d") % [GameData.dungeons()[m["dungeon"]]["name"], int(m["piano"])]

@@ -135,7 +135,7 @@ func _unlock() -> void:
 	if equipped.size() < Progression.MAX_EQUIPPED:
 		var ids: Array[String] = [id]
 		Progression.auto_equip(_data(), _progress(), ids)
-		_note += " Pronta per la battaglia."
+		_note += " " + Lang.t("Pronta per la battaglia.")
 	else:
 		_swap_new = id
 		_swap_index = 0
@@ -155,9 +155,9 @@ func _swap_input(event: InputEvent) -> void:
 		if _swap_index < equipped.size():
 			var old := equipped[_swap_index]
 			Progression.replace_equip(_data(), _progress(), old, _swap_new)
-			_note = "%s al posto di %s." % [new_name, GameData.actions()[old]["name"]]
+			_note = Lang.t("%s al posto di %s.") % [new_name, GameData.actions()[old]["name"]]
 		else:
-			_note = "%s resta a riposo: puoi equipaggiarla all'Anello." % new_name
+			_note = Lang.t("%s resta a riposo: puoi equipaggiarla all'Anello.") % new_name
 		_swap_new = ""
 	queue_redraw()
 
@@ -176,8 +176,8 @@ func _draw() -> void:
 	var progress := _progress()
 	var level := int(progress["level"])
 	var free := Progression.micelio_free(data, progress)
-	UiFont.draw(self, Vector2(200, 40), "%s · livello %d" % [data["name"], level], 13, Palette.MIELE)
-	UiFont.draw(self, Vector2(424, 40), "Punti Micelio: %d" % free, 13, Palette.ROSA_PALLIDO if free > 0 else Palette.TOPINA, HORIZONTAL_ALIGNMENT_RIGHT, 180)
+	UiFont.draw(self, Vector2(200, 40), Lang.t("%s · livello %d") % [data["name"], level], 13, Palette.MIELE)
+	UiFont.draw(self, Vector2(424, 40), Lang.t("Punti Micelio: %d") % free, 13, Palette.ROSA_PALLIDO if free > 0 else Palette.TOPINA, HORIZONTAL_ALIGNMENT_RIGHT, 180)
 	var rami := Progression.branches(data)
 	# radici: dal ritratto alla base di ogni ramo
 	for b in rami.size():
@@ -274,7 +274,7 @@ func _draw_node(at: Vector2, node: Dictionary, color: Color, data: Dictionary, p
 	if GameData.actions().has(id) and id in Progression.equipped(data, progress):
 		UiDraw.check(self, at + Vector2(NODE_R - 1, -NODE_R + 1), Palette.GERMOGLIO)
 	if not unlocked:
-		var label := "Lv %d" % int(node["livello"]) if not reached else "%d pt" % int(node["costo"])
+		var label := Lang.t("Lv %d") % int(node["livello"]) if not reached else Lang.t("%d pt") % int(node["costo"])
 		UiFont.draw(self, at + Vector2(NODE_R + 4, 4), label, 10, Palette.TOPINA if not reached else Palette.MIELE)
 	if selected:
 		var nudge := roundf(sin(_time * 6.0))
@@ -304,8 +304,8 @@ func _draw_info(data: Dictionary, progress: Dictionary) -> void:
 		desc = String(node["desc"])
 	else:
 		var action: Dictionary = GameData.actions()[id]
-		kind = "%d linfa" % int(action.get("linfa", 0)) if int(action.get("spore", 0)) == 0 else "%d spore" % int(action["spore"])
-		kind = "Abilità · " + kind
+		kind = Lang.t("%d linfa") % int(action.get("linfa", 0)) if int(action.get("spore", 0)) == 0 else Lang.t("%d spore") % int(action["spore"])
+		kind = Lang.t("Abilità") + " · " + kind
 		desc = String(action["desc"])
 		if action.has("desc_esplorazione"):
 			desc += " " + String(action["desc_esplorazione"])
@@ -320,7 +320,7 @@ func _draw_info(data: Dictionary, progress: Dictionary) -> void:
 	# il ramo: a cosa serve
 	var branch_lines := UiFont.wrap_lines(String(ramo["desc"]), w, 11)
 	var by := 240 - branch_lines.size() * 14
-	UiFont.draw(self, Vector2(x, by - 2), "Ramo " + String(ramo["nome"]), 11, color)
+	UiFont.draw(self, Vector2(x, by - 2), Lang.t("Ramo %s") % String(ramo["nome"]), 11, color)
 	for i in branch_lines.size():
 		UiFont.draw(self, Vector2(x, by + 12 + i * 14), branch_lines[i], 11, Palette.TOPINA)
 	draw_rect(Rect2(x, 244, w, 1), Palette.PRUGNA)
@@ -330,7 +330,7 @@ func _draw_info(data: Dictionary, progress: Dictionary) -> void:
 		status = "Sbloccato."
 		status_color = Palette.GERMOGLIO
 	else:
-		UiFont.draw(self, Vector2(x, 260), "Livello %d · %d punti" % [int(node["livello"]), int(node["costo"])], 11, Palette.AVENA)
+		UiFont.draw(self, Vector2(x, 260), Lang.t("Livello %d · %d punti") % [int(node["livello"]), int(node["costo"])], 11, Palette.AVENA)
 		var problem := Progression.unlock_problem(data, progress, id)
 		status = "Invio per sbloccarlo." if problem == "" else problem
 		status_color = Palette.MIELE if problem == "" else Palette.TOPINA
@@ -343,7 +343,7 @@ func _draw_info(data: Dictionary, progress: Dictionary) -> void:
 func _draw_swap(data: Dictionary, progress: Dictionary, x: float, w: float) -> void:
 	var new_name := String(GameData.actions()[_swap_new]["name"])
 	UiFont.draw(self, Vector2(x, 74), new_name, 14, Palette.MIELE)
-	UiFont.draw_multiline(self, Vector2(x, 92), "Le abilità in battaglia sono già %d. Quale lascia il posto?" % Progression.MAX_EQUIPPED, w, 11, Palette.LILLA_GRIGIO, 3)
+	UiFont.draw_multiline(self, Vector2(x, 92), Lang.t("Le abilità in battaglia sono già %d. Quale lascia il posto?") % Progression.MAX_EQUIPPED, w, 11, Palette.LILLA_GRIGIO, 3)
 	var equipped := Progression.equipped(data, progress)
 	var labels: Array[String] = []
 	for id in equipped:

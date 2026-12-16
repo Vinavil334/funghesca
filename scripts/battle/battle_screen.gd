@@ -107,9 +107,9 @@ func _ready() -> void:
 	if leader == null:
 		_say("Uno scontro nel sottobosco!")
 	elif leader.rank == "boss":
-		_say("%s vi sbarra la strada!" % leader.name)
+		_say(Lang.t("%s vi sbarra la strada!") % leader.name)
 	else:
-		_say("Un guardiano: %s!" % leader.name)
+		_say(Lang.t("Un guardiano: %s!") % leader.name)
 	_run.call_deferred()
 
 
@@ -163,7 +163,7 @@ func _run() -> void:
 	var outcome := state.outcome()
 	banner = "Vittoria!" if outcome == "win" else "La squadra si ritira..."
 	if outcome == "win":
-		_say("Avete guadagnato %d punti esperienza e %d ghiande." % [state.total_xp(), state.total_ghiande()])
+		_say(Lang.t("Avete guadagnato %d punti esperienza e %d ghiande.") % [state.total_xp(), state.total_ghiande()])
 		_burst(Vector2(320, 150), [Palette.LUCCIOLA, Palette.MIELE, Palette.PANNA], 40, 160.0)
 	await get_tree().create_timer(0.8).timeout
 	await _confirm("end")
@@ -374,7 +374,7 @@ func _show_events(events: Array[Dictionary], anim := "", actor: Combatant = null
 				_float(head, "+%d" % int(e["amount"]), Palette.GERMOGLIO, 18)
 			"linfa":
 				_sparkle(t, [Palette.RUGIADA, Palette.STAGNO])
-				_float(head, "+%d linfa" % int(e["amount"]), Palette.RUGIADA, 14)
+				_float(head, Lang.t("+%d linfa") % int(e["amount"]), Palette.RUGIADA, 14)
 			"status":
 				var color := Palette.ROSA_PALLIDO if e["status"] == "veleno" else Palette.MIELE
 				_float(head + Vector2(0, 18), _status_label(t, e["status"]), color, 13)
@@ -398,7 +398,7 @@ func _show_events(events: Array[Dictionary], anim := "", actor: Combatant = null
 				_fx("difesa", body, 0.45)
 				_float(head, "Riparo", Palette.NOCCIOLA, 14)
 			"defeated":
-				_say("%s è fuori combattimento." % t.name)
+				_say(Lang.t("%s è fuori combattimento.") % t.name)
 				_burst(positions[t] + Vector2(0, -30), [Palette.TOPINA, Palette.LILLA_GRIGIO, Palette.AVENA], 22, 90.0)
 			"phase":
 				_say(String(e["text"]))
@@ -795,7 +795,7 @@ func _draw_combatant(c: Combatant, font: Font) -> void:
 	# nomi lunghi più piccoli, per non invadere il vicino; il livello va sulla riga dei PV
 	var name_size := 12 if UiFont.width(c.name, 12) <= 56 else 10
 	_text(font, Vector2(bx, positions[c].y + 28), c.name, name_size, Palette.MIELE if c.rank != "" else Palette.AVENA)
-	_text(font, Vector2(bx + UiFont.width(c.name, name_size) + 4, positions[c].y + 28), "Lv%d" % c.level, 10, Palette.MIELE)
+	_text(font, Vector2(bx + UiFont.width(c.name, name_size) + 4, positions[c].y + 28), Lang.t("Lv%d") % c.level, 10, Palette.MIELE)
 	var ratio := float(c.hp) / c.max_hp
 	var shown_ratio: float = hp_shown[c] / c.max_hp
 	_draw_bar(Rect2(bx, positions[c].y + 31, bar_w, 4), ratio, shown_ratio, Palette.GERMOGLIO if c.hp * 3 > c.max_hp else Palette.CORALLO)
@@ -804,10 +804,10 @@ func _draw_combatant(c: Combatant, font: Font) -> void:
 		var lr := float(c.linfa) / c.max_linfa
 		_draw_bar(Rect2(bx, positions[c].y + 36, bar_w, 3), lr, lr, Palette.RUGIADA)
 	# con tre cifre il prefisso "PV" non ci sta accanto al livello
-	var hp_text := ("%d/%d" if c.max_hp >= 100 else "PV %d/%d") % [c.hp, c.max_hp]
+	var hp_text := ("%d/%d" if c.max_hp >= 100 else Lang.t("PV %d/%d")) % [c.hp, c.max_hp]
 	_text(font, Vector2(bx, positions[c].y + 50), hp_text, 11, Palette.LILLA_GRIGIO)
 	if heroes_bar:
-		_text(font, Vector2(bx, positions[c].y + 50), "L %d" % c.linfa, 11, Palette.RUGIADA, HORIZONTAL_ALIGNMENT_RIGHT, bar_w)
+		_text(font, Vector2(bx, positions[c].y + 50), Lang.t("L %d") % c.linfa, 11, Palette.RUGIADA, HORIZONTAL_ALIGNMENT_RIGHT, bar_w)
 
 
 func _draw_bottom_panel(font: Font) -> void:
@@ -850,16 +850,16 @@ func _draw_bottom_panel(font: Font) -> void:
 			if showing_items:
 				var item: Dictionary = GameData.items()[id]
 				label = item["name"]
-				cost = "×%d" % int(state.inventory[id])
+				cost = "x%d" % int(state.inventory[id])
 				draw_texture_rect_region(ITEMS_TEX, Rect2(146, y, 16, 16), Rect2(int(item["icona"]) * 24, 0, 24, 24))
 			else:
 				var action: Dictionary = state.actions[id]
 				label = action["name"]
 				usable = state.can_use(current, id)
 				if int(action.get("linfa", 0)) > 0:
-					cost = "%d linfa" % int(action["linfa"])
+					cost = Lang.t("%d linfa") % int(action["linfa"])
 				if int(action.get("spore", 0)) > 0:
-					cost = "%d spore" % int(action["spore"])
+					cost = Lang.t("%d spore") % int(action["spore"])
 			if i == list_index:
 				if mode != "target":
 					UiDraw.selection(self, Rect2(144, y, 248, 17), _time)
@@ -870,10 +870,10 @@ func _draw_bottom_panel(font: Font) -> void:
 			_text(font, Vector2(x, y + 13), label, 13, Palette.AVENA if usable else Palette.PRUGNA_CHIARA)
 			_text(font, Vector2(330, y + 13), cost, 11, Palette.RUGIADA if usable else Palette.PRUGNA_CHIARA)
 	else:
-		var hints := ["Un colpo semplice. Fa guadagnare 1 spora alla squadra.", "Le abilità di %s." % current.name,
+		var hints := ["Un colpo semplice. Fa guadagnare 1 spora alla squadra.", Lang.t("Le abilità di %s.") % current.name,
 			"Usa un oggetto dello zaino.", "Ti ripari: il prossimo colpo fa metà danno. Turno rapido."]
 		desc = hints[root_index]
-		_text(font, Vector2(148, PANEL_Y + 19), "Turno di %s" % current.name, 13, Palette.MIELE)
+		_text(font, Vector2(148, PANEL_Y + 19), Lang.t("Turno di %s") % current.name, 13, Palette.MIELE)
 	UiDraw.divider(self, 400, PANEL_Y + 8, PANEL_Y + 72)
 	if mode == "target":
 		desc = "Scegli il bersaglio con le frecce, Invio per confermare, Esc per tornare."
