@@ -156,6 +156,9 @@ func _run_title() -> void:
 		await _capture()
 	title.set("_has_save", false)
 	title.call("choose", "Nuova partita")
+	for i in 30:
+		await _capture()
+	title.call("_new_game", 1)
 	for i in 60:
 		await _capture()
 	print("fotogrammi: ", frame_index)

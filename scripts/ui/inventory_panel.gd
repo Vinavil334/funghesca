@@ -45,7 +45,7 @@ func _refresh() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	var close_key: bool = event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_I
+	var close_key: bool = event.is_action_pressed("zaino")
 	if event.is_action_pressed("ui_cancel") or close_key:
 		if _choosing_target:
 			_choosing_target = false
@@ -129,6 +129,6 @@ func _draw() -> void:
 	if _choosing_target:
 		UiDraw.hints(self, Vector2(56, 318), [["↑/↓", "su chi lo usi?"], ["Invio", "conferma"], ["Esc", "indietro"]])
 	else:
-		UiDraw.hints(self, Vector2(56, 318), [["↑/↓", "scegli"], ["Invio", "usa"], ["I", "chiudi"]])
+		UiDraw.hints(self, Vector2(56, 318), [["↑/↓", "scegli"], ["Invio", "usa"], [Options.key("zaino"), "chiudi"]])
 	if _note != "":
 		UiFont.draw(self, Vector2(360, 300), _note, 12, Palette.GERMOGLIO, HORIZONTAL_ALIGNMENT_LEFT, 230)

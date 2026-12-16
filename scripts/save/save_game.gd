@@ -6,7 +6,9 @@ extends RefCounted
 ## Lo stato è un oggetto qualsiasi con i campi elencati in FIELDS (in gioco è GameState).
 
 const VERSION := 1
+## Il file delle versioni con un solo salvataggio: diventa lo slot 1.
 const PATH := "user://salvataggio.save"
+const SLOTS := 3
 ## I campi di GameState che fanno la partita. Quelli della spedizione in corso restano fuori.
 const FIELDS := ["ghiande", "progress", "inventory", "recruited", "party", "completed",
 		"story_seen", "story_pending", "missions", "villagers", "battles_fought"]
@@ -64,6 +66,38 @@ static func read(path := PATH) -> Dictionary:
 		return {}
 	var value: Variant = str_to_var(FileAccess.get_file_as_string(path))
 	return value if value is Dictionary else {}
+
+
+## Percorso dello slot (da 1 a SLOTS). Lo slot 1 usa ancora il file di prima, così i
+## salvataggi delle versioni vecchie restano lì senza spostarli.
+static func slot_path(slot: int) -> String:
+	return PATH if slot <= 1 else "user://salvataggio_%d.save" % slot
+
+
+## Riassunto di uno slot per il menu: {} se è vuoto, altrimenti livello di Amanita,
+## dungeon completati, ghiande e data.
+static func slot_summary(slot: int, path := "") -> Dictionary:
+	var data := read(path if path != "" else slot_path(slot))
+	if data.is_empty():
+		return {}
+	var level := 1
+	var progress: Dictionary = data.get("progress", {})
+	if progress.has("amanita"):
+		level = int(progress["amanita"].get("level", 1))
+	return {"livello": level, "completati": (data.get("completed", {}) as Dictionary).size(),
+		"ghiande": int(data.get("ghiande", 0)), "salvato": String(data.get("salvato", ""))}
+
+
+## Lo slot salvato per ultimo (0 se non ce n'è nessuno).
+static func latest_slot() -> int:
+	var best := 0
+	var best_time := ""
+	for slot in range(1, SLOTS + 1):
+		var info := slot_summary(slot)
+		if not info.is_empty() and (best == 0 or String(info["salvato"]) > best_time):
+			best = slot
+			best_time = String(info["salvato"])
+	return best
 
 
 static func exists(path := PATH) -> bool:

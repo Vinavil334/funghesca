@@ -1,5 +1,5 @@
 {
-	"_nota": "Abitanti del villaggio. lettera = dove stanno nella mappa (village.json). richiede = abitante sbloccato da una missione (vuoto = c'è dall'inizio). battute = {quando, testo}: testo è una frase o un elenco di frasi. Contano tutte le battute la cui condizione è vera: la prima volta che si parla a un abitante dopo una novità dice la battuta più nuova, poi a ogni chiacchierata passa alla successiva, dalle più nuove alle più vecchie, così non ripete sempre la stessa. quando: sempre, completato:<dungeon>, missione:<id consegnata>, livello:<N di Amanita>.",
+	"_nota": "Abitanti del villaggio. lettera = dove stanno nella mappa (village.json). richiede = abitante sbloccato da una missione (vuoto = c'è dall'inizio). battute = {quando, testo}: testo è una frase o un elenco di frasi. Contano tutte le battute la cui condizione è vera: la prima volta che si parla a un abitante dopo una novità dice la battuta più nuova, poi a ogni chiacchierata passa alla successiva, dalle più nuove alle più vecchie, così non ripete sempre la stessa. quando: sempre, completato:<dungeon>, missione:<id consegnata>, livello:<N di Amanita>. Le condizioni si possono unire con '&'; ramo:<eroe>:<ramo> = il ramo del Micelio su cui l'eroe ha speso di più (battute che reagiscono alla build).",
 	"abitanti": {
 		"vescia": {
 			"name": "Zia Vescia",
@@ -51,6 +51,18 @@
 						"Il Micelio canta e io sbuffo spore di gioia. Scusate, sbuffo anche quando sono contenta.",
 						"Alla festa di Poggio Dorato porto le mie frittelle di muschio. Le hanno chieste. Più o meno."
 					]
+				},
+				{
+					"quando": "ramo:amanita:cappello_rosso",
+					"testo": "Amanita, con tutta quella forza mi hai rotto il bancone appoggiandoti. Lo pago io, va bene. Ma solo stavolta."
+				},
+				{
+					"quando": "ramo:porcino:micelio",
+					"testo": "Porcino viene a comprare gocce di rugiada e poi le regala tutte. Dice che con il Micelio cura meglio lui. Allora perché le compra?"
+				},
+				{
+					"quando": "ramo:esca:incendio",
+					"testo": "Il Fungo dell'esca è passato davanti alla bottega e mi è salita una nuvoletta di fumo. Era sua, non mia. Questa volta."
 				}
 			]
 		},
@@ -97,6 +109,18 @@
 						"Il Micelio canta! Non lo sentivo così da quando ero una sporetta.",
 						"Però sotto il canto c'è una nota bassa, dalle radici. Nonna Morchella la sente anche lei."
 					]
+				},
+				{
+					"quando": "ramo:chiodino:fili",
+					"testo": "Chiodino corre sui Fili del Micelio come su un sentiero. I messaggi arrivano prima di partire. Non so se è un bene."
+				},
+				{
+					"quando": "ramo:amanita:cuore_di_spora",
+					"testo": "Le spore di Amanita passano nel Micelio e la rete si rinforza. Lo sento nel Nodo: è come una mano calda."
+				},
+				{
+					"quando": "ramo:ovolo:riflesso",
+					"testo": "Il Riflesso di Ovolo arriva fin qui: ieri il Nodo ha brillato d'oro per un minuto intero. Ovolo era molto soddisfatto."
 				}
 			]
 		},
@@ -155,6 +179,18 @@
 				{
 					"quando": "completato:radici",
 					"testo": "Il registro dice: tutte le spedizioni tornate. Non ho mai scritto una pagina più bella."
+				},
+				{
+					"quando": "ramo:porcino:cappello",
+					"testo": "Porcino ha un cappello quasi largo come il mio. Quasi. Gliel'ho misurato, perché sono una guardia seria."
+				},
+				{
+					"quando": "ramo:chiodino:grappolo",
+					"testo": "Ho contato i colpi di Chiodino dal registro: undici in un turno. Sette fratelli. Il conto non torna. Non chiedo."
+				},
+				{
+					"quando": "ramo:esca:focolare",
+					"testo": "Il Fungo dell'esca stanotte ha lasciato una brace accesa davanti alla tana. Per me, ha detto. Hm, ha detto."
 				}
 			]
 		},
@@ -183,6 +219,14 @@
 				{
 					"quando": "completato:torbiera",
 					"testo": "Per la festa ho fatto il pane grande, quello con il buco in mezzo. Il buco è la parte che preferisco."
+				},
+				{
+					"quando": "ramo:amanita:spore_velenose",
+					"testo": "Ho analizzato le spore di Amanita. Sono velenosissime! Ne ho toccata una. Sto bene. Credo."
+				},
+				{
+					"quando": "ramo:ovolo:lama_d_oro",
+					"testo": "Ovolo mi ha insegnato il Fendente dorato. Con un cucchiaio. Ho tagliato il pane in perfette fette dorate."
 				}
 			]
 		},
@@ -230,6 +274,88 @@
 				{
 					"quando": "completato:torbiera",
 					"testo": "Russola vuole fare una gara anche alla festa. Le ho detto che le feste non si vincono. Non mi ha ascoltato."
+				}
+			]
+		},
+		"trombetta": {
+			"name": "Trombetta",
+			"sprite": "res://art/characters/trombetta.png",
+			"lettera": "T",
+			"richiede": false,
+			"battute": [
+				{
+					"quando": "sempre",
+					"testo": [
+						"Sono la Trombetta. Suono. Cioè, suonavo: da quando la rete tace, il bosco non risponde più alle mie note.",
+						"Ogni fungo ha la sua nota. Tu, Amanita, sei un do acuto. Squillante. Un po' fastidioso, in senso buono.",
+						"Mi chiamano trombetta dei morti, per via del colore. Io preferisco trombetta e basta. Suona meglio."
+					]
+				},
+				{
+					"quando": "completato:lettiera",
+					"testo": "Nel Prato delle ortiche le lumache lasciano conchiglie vuote. Una che canta, però, la trovi solo al piano 4. Se me la porti..."
+				},
+				{
+					"quando": "missione:conchiglia_cantante",
+					"testo": [
+						"La conchiglia canta! Senti? È un la. Il bosco ha risposto con un la. Non succedeva da mesi.",
+						"Ora suono ogni sera vicino all'Anello. Nonna Morchella dice che il Micelio ascolta. Io dico che ascolta lei."
+					]
+				},
+				{
+					"quando": "ramo:amanita:spore_velenose",
+					"testo": "Le tue spore fanno un rumore basso basso, Amanita. Come un contrabbasso che sa di veleno."
+				},
+				{
+					"quando": "ramo:chiodino:luce",
+					"testo": "Chiodino brilla e io suono: insieme facciamo uno spettacolo. Lui non sta mai fermo sul tempo, però."
+				},
+				{
+					"quando": "missione:canto_delle_rane",
+					"testo": "Le rane della Torbiera hanno smesso di gracidare grigio. Adesso gracidano in tono. Più o meno."
+				},
+				{
+					"quando": "completato:radici",
+					"testo": "Ho scritto una canzone per voi. Dura quanto una spedizione. Non preoccupatevi, la suono a pezzi."
+				}
+			]
+		},
+		"gelone": {
+			"name": "Gelone",
+			"sprite": "res://art/characters/gelone.png",
+			"lettera": "O",
+			"richiede": true,
+			"battute": [
+				{
+					"quando": "sempre",
+					"testo": [
+						"Gelone, traghettatore del Ruscello di muschio. Con l'acqua grigia la mia zattera di foglia non galleggia più.",
+						"Noi orecchioni cresciamo sui tronchi caduti, uno sopra l'altro. Come una scala. Una scala che non porta da nessuna parte, però.",
+						"Qui alla Radura l'erba non si muove. Strano. Mi manca il dondolio."
+					]
+				},
+				{
+					"quando": "completato:ruscello",
+					"testo": "Il ruscello torna a scorrere: lo sento nelle lamelle. Ma sul fondo ci sono ancora le sanguisughe grigie."
+				},
+				{
+					"quando": "missione:sanguisughe",
+					"testo": [
+						"Senza sanguisughe la zattera riparte. Se volete un passaggio, è gratis. Per voi. Per Ovolo costa doppio.",
+						"Ovolo ha provato a guidare la zattera. Ci siamo girati tre volte. Poi ha detto che era voluto."
+					]
+				},
+				{
+					"quando": "ramo:porcino:radici",
+					"testo": "Porcino pesta così forte che sento il ruscello tremare da qui. Digli di farlo piano vicino alla mia zattera."
+				},
+				{
+					"quando": "ramo:ovolo:portamento",
+					"testo": "Ovolo si mette sempre davanti. Anche sulla zattera. Soprattutto sulla zattera. Si bagna sempre per primo."
+				},
+				{
+					"quando": "completato:torbiera",
+					"testo": "La nebbia se n'è andata dalla torbiera. L'acqua è scura, ma è la sua: non è più grigia."
 				}
 			]
 		}

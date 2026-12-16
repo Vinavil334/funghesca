@@ -101,6 +101,16 @@ Regole delle spedizioni:
 - **Punti di riposo.** A metà dei dungeon lunghi un piano sicuro con un piccolo mercante e la possibilità di tornare.
 - **Sconfitta gentile.** Si torna al villaggio, si perdono gli oggetti dello zaino e metà delle ghiande portate, si tengono livelli ed esperienza. La Dispensa è sempre al sicuro.
 
+### Piani dei dungeon finali (forme e stanze speciali)
+
+I dungeon della seconda metà non sono tutti uguali: in `dungeons.json` il campo `forma` cambia la griglia del generatore (la Torbiera ha poche stanze grandi e nebbiose, il Ruscello è lungo e stretto con tante stanzette, le Radici sono un labirinto grande) e `speciali` decide cosa si nasconde nei piani (logica in `scripts/dungeon/floor_features.gd`, `FloorFeatures`, grafica in `art/dungeon/features.png`):
+
+- **Scrigni nascosti** (`scrigni` per piano): non si vedono finché non si è a due caselle (un luccichio) o finché Porcino non usa **Odore di tartufo**. Dentro ghiande e un oggetto del dungeon (`scrigno` in `dungeons.json`).
+- **Stanza segreta** (probabilità `stanza_segreta`): una stanzetta 3×3 dietro la roccia, chiusa da **radici secche** che non si attraversano. Il **Riflesso dorato** di Ovolo dice che c'è una stanza nascosta e la segna sulla mappa; la **Brace** del Fungo dell'esca brucia le radici vicine (3 caselle). Lo scrigno della stanza segreta è più ricco (due oggetti, ghiande doppie).
+- **Fonte** (probabilità `fonte`): un piccolo stagno di rugiada che restituisce il 40% dei PV e metà della linfa, una volta sola.
+
+Sono enigmi leggeri che premiano chi usa le abilità di esplorazione e chi porta in squadra l'eroe giusto. Valori attuali: uno scrigno per piano in Grotta, Ruscello, Torbiera e Radici, stanza segreta dal 40% (Grotta, Ruscello) al 60% (Radici), fonte dal 30% al 20%. Più generosi rendevano i boss finali troppo facili.
+
 ## Combattimento
 
 Linea di iniziativa: una barra mostra i prossimi 6-8 turni; le azioni pesanti spingono più avanti il turno di chi le usa.
@@ -195,6 +205,8 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
   Guardiani battuti al primo incontro dal giocatore bravo: Cervo volante 93%, Madre Muffa 61%, Mantide 87%, squadra di Poggio Dorato 51%, Capitana Formica 66%, Tarlo Antico 94%, Ditisco 88%, Gambero grigio 57%, Rospo Grigio 95%, Grigiore 59%, Talpa Anziana 91%, Radice Madre 85%. Nessun ramo è una trappola e nessuno rompe il gioco (tra 1,1 e 1,8 tentativi); il min-maxing in Forza resta un po' peggio dei punti divisi.
 
   **Tre guardiani più duri** (cadevano al primo incontro più del 90% delle volte): Rospo Grigio (vita 90, forza 11, in seconda fase anche Forza +3, due livelli in più), Tarlo Antico (vita 115, forza 10, cappello 7, tre livelli in più), Talpa Anziana (vita 120, forza 13, scorta talpa e millepiedi, cinque livelli in più). La Talpa usava per errore la Scossa del bosco di Porcino (le due mosse avevano lo stesso id, ora ha di nuovo il suo Terremoto). Al primo incontro ora cadono così: Rospo Grigio 70% (goffo 34%), Tarlo Antico 76% (goffo 25%), Talpa Anziana 82% (goffo 57%). Tentativi del giocatore bravo: Ceppo 1,6, Torbiera 1,7, Radici 1,3; del goffo 2,7, 3,1 e 2,9.
+
+  **Scrigni, stanze segrete e fonti** (dungeon finali): con due scrigni per piano e fonti frequenti i boss finali diventavano troppo facili, quindi uno scrigno per piano e fonti tra il 20% e il 30%. Il simulatore trova metà degli scrigni nascosti, entra nella stanza segreta solo con l'Esca in squadra e beve alla fonte. Tentativi del bravo: Ruscello 1,4, Torbiera 1,6, Radici 1,4 (goffo 2,4, 3,0, 2,9). Guardiani al primo incontro, bravo (goffo): Ditisco 90% (85%), Gambero grigio 71% (20%), Rospo Grigio 67% (39%), Talpa Anziana 73% (60%), Radice Madre 88% (15%), Grigiore 70% (29%). La Radice Madre è poco sopra l'obiettivo per il bravo, ma resta un muro per il goffo.
 - 2-3 slot di Simbionti al posto dell'equipaggiamento.
 - Ridistribuzione libera all'Anello delle fate.
 
@@ -204,21 +216,22 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 - **Font** (licenza OFL, in `art/fonts`): Fredoka (peso medio, con antialiasing) per tutto il testo, a 11, 13 e 15 (dialoghi); Jersey 10, pixel, per titoli e targhette (19, 28 e 56 per il titolo del gioco). `UiFont` sceglie font e dimensione. Il primo giro con soli font pixel (Jersey 15, Pixelify Sans) disegnati a 640×360 si leggeva male. Le frecce dei tasti e i simboli (spunta, stellina) si disegnano con `UiDraw`, perché i font non li hanno.
 - **Pannelli** (`UiDraw`): cornice di corteccia con le venature e due cappellini agli angoli, titolo su una targhetta di carta, riga scelta con la barretta miele e la freccina che pulsa, tasti dei comandi disegnati come tasti veri.
 - **Bacheca del Nodo del Micelio**: le missioni sono bigliettini appuntati con una puntina colorata (rossa nuova, azzurra in corso, verde fatta); quella scelta si legge come una lettera, con la firma di chi la manda e un timbro.
-- **Dialoghi**: ritratto su erba in una cornice di legno, nome su una targhetta. Il testo si scrive lettera per lettera (60 al secondo); Invio lo mostra tutto, poi passa alla battuta dopo.
+- **Dialoghi**: ritratto su erba in una cornice di legno, nome su una targhetta. Il testo si scrive lettera per lettera (velocità dalle Opzioni: lenta 30, normale 60, veloce 120 lettere al secondo, o subito); Invio lo mostra tutto, poi passa alla battuta dopo.
 - **Scene** (`"scena"` nei momenti di `storia.json`): quando c'è una storia da raccontare si comincia accanto a Nonna Morchella; chi arriva (un compagno nuovo, i rivali di Poggio Dorato) entra camminando dalla tana delle spedizioni e si ferma vicino alla squadra; gli ospiti alla fine se ne vanno da dove sono venuti, anche a metà dialogo (`"escono"`).
 - **Camminata**: un passo ogni 0,24 secondi, con Maiusc si corre (0,12). Così non si finisce addosso a un nemico per sbaglio.
 - **Squadra** (Tab, `PartyPanel`): statistiche, barre e abilità sbloccate di ogni eroe, anche in spedizione; Invio mette o toglie un'abilità, M apre il Micelio delle abilità per spendere i punti.
 - **Comandi**: una pagina nel menu di pausa.
 - **Battaglia**: dopo ogni mossa dei nemici si aspetta Invio, così due mosse di fila si leggono tutte e due. Gli eroi mostrano PV e linfa (numero e barra). A fine battaglia un riepilogo (esperienza, ghiande, livelli e punti Micelio da spendere, missioni) aspetta Invio. Ogni azione ha un effetto animato (fendente, colpo, fiamma, spore, cura, scudo, frecce di potenziamento, spirale di rallentamento, terra, acqua) da `art/fx/fx.png`; chi attacca si carica schiacciandosi e scatta, chi è colpito arretra; spore, brace e acqua volano come globi verso i bersagli.
 
-- **Titolo** (`scenes/title.tscn`, `TitleScreen`): la prima schermata, con la squadra che cammina sul sentiero. Continua (se c'è un salvataggio), Nuova partita (chiede conferma se cancella un salvataggio), Schermo intero, Esci.
-- **Pausa** (Esc sulla mappa, `PauseMenu`): Riprendi, Schermo intero, Torna al titolo, Esci.
+- **Titolo** (`scenes/title.tscn`, `TitleScreen`): la prima schermata, con la squadra che cammina sul sentiero. Continua (l'ultimo salvataggio), Carica partita e Nuova partita (scelta tra tre slot, con livello, dungeon completati e ghiande; chiede conferma se sovrascrive), Opzioni, Esci.
+- **Pausa** (Esc sulla mappa, `PauseMenu`): Riprendi, Comandi, Schermo intero, Opzioni, Torna al titolo, Esci.
+- **Opzioni** (`OptionsPanel`, dal titolo e dalla pausa): velocità del testo, volume (0-10, sul bus principale: pronto per quando ci sarà l'audio), schermo intero, tasti. Nella pagina dei tasti si sceglie un comando e si preme il tasto nuovo; se è già usato i due comandi si scambiano. Si possono cambiare movimento (oltre alle frecce, che restano), corsa, zaino, squadra, abilità di esplorazione, mappa e Micelio; Invio, Esc, frecce, Spazio, E, Q, R, T e F11 sono fissi. `KeyBindings` (logica pura, `scripts/settings/key_bindings.gd`) tiene l'assegnazione, l'autoload `Options` la applica a `InputMap` e salva tutto in `user://impostazioni.cfg`. I suggerimenti dei pannelli mostrano il tasto scelto.
 
-Idee per dopo: icone delle abilità, ritratti più grandi per i dialoghi, transizioni tra villaggio e dungeon, menu delle impostazioni (volume, tasti).
+Idee per dopo: icone delle abilità, ritratti più grandi per i dialoghi, transizioni tra villaggio e dungeon, volumi separati per musica ed effetti.
 
 ## Salvataggio
 
-`SaveGame` (logica pura) scrive `user://salvataggio.save` in testo di Godot (`var_to_str`, tiene i tipi). Si salva da solo al villaggio: all'arrivo (anche dal ritorno di una spedizione), alla chiusura di ogni pannello, dopo ogni momento della storia, uscendo dal menu di pausa o chiudendo la finestra. Una spedizione in corso non si salva: chi esce a metà riparte dall'ultimo ritorno al villaggio, come nei dungeon a piani del genere. Dentro: ghiande, progressi degli eroi, zaino, squadra, dungeon completati, storia, missioni, abitanti. Il campo `versione` serve a leggere i salvataggi vecchi quando lo stato cambierà. Le impostazioni (schermo intero) stanno a parte in `user://impostazioni.cfg`.
+`SaveGame` (logica pura) scrive in uno di tre slot (`user://salvataggio.save` per il primo, che è quello dei salvataggi vecchi, poi `salvataggio_2.save` e `salvataggio_3.save`) in testo di Godot (`var_to_str`, tiene i tipi). Si salva da solo al villaggio: all'arrivo (anche dal ritorno di una spedizione), alla chiusura di ogni pannello, dopo ogni momento della storia, uscendo dal menu di pausa o chiudendo la finestra. Una spedizione in corso non si salva: chi esce a metà riparte dall'ultimo ritorno al villaggio, come nei dungeon a piani del genere. Dentro: ghiande, progressi degli eroi, zaino, squadra, dungeon completati, storia, missioni, abitanti. Il campo `versione` serve a leggere i salvataggi vecchi quando lo stato cambierà. Continua carica lo slot salvato più di recente. I campi in `OPTIONAL_FIELDS` possono mancare nei salvataggi vecchi. Le impostazioni (schermo intero, volume, velocità del testo, tasti) stanno a parte in `user://impostazioni.cfg` e valgono per tutti gli slot.
 
 ## Personaggi e mondo
 
@@ -244,13 +257,13 @@ Alcune abilità servono anche sulla mappa del dungeon (tasto **F**): le usa chi 
 | Micelio curativo | Porcino | Cura tutta la squadra (12 + Spora/2), 4 linfa |
 | Odore di tartufo | Porcino | Segna gli oggetti del piano sulla minimappa |
 | Filo di linfa | Chiodino | Segna la scala sulla minimappa |
-| Brace | Fungo dell'esca | Fa luce: niente buio per tutto il piano (Grotta) |
-| Riflesso dorato | Ovolo | Segna le stanze del piano sulla minimappa |
+| Brace | Fungo dell'esca | Fa luce: niente buio per tutto il piano (Grotta); brucia le radici secche vicine |
+| Riflesso dorato | Ovolo | Segna le stanze del piano sulla minimappa, anche la stanza segreta |
 
-Logica in `scripts/dungeon/field_skills.gd`, dati nel campo `esplorazione` di `data/actions.json`. Idee per dopo: abilità che aprono passaggi (la brace che brucia una macchia di muffa, le radici di Porcino che fanno da ponte).
+Odore di tartufo mostra anche gli scrigni nascosti. Logica in `scripts/dungeon/field_skills.gd`, dati nel campo `esplorazione` di `data/actions.json`. Idee per dopo: le radici di Porcino che fanno da ponte.
 
 Nemici con meccaniche proprie: la squadra rivale (Lattario cura, Russola rallenta), il Gambero grigio rompe i cappelli, colpi multipli (Millepiedi), risucchio di vita (Zanzara, Sanguisuga), difesa abbassata (Tarlo), potenziamenti di gruppo (Formiche).
 
 Al villaggio **Nonna Morchella** racconta la storia: al ritorno da un dungeon completato il nuovo momento parte da solo, poi parlandole (Invio guardandola) dà un consiglio sul prossimo dungeon. Testi in `data/storia.json`.
 
-Domande aperte: scene dei boss prima della battaglia.
+**Dialoghi che reagiscono alla partita.** Le condizioni di `storia.json` e `abitanti.json` si combinano con `&` e, oltre a `livello:N`, `completato:`, `missione:`, conoscono `unito:<eroe>` (l'eroe è in squadra) e `ramo:<eroe>:<ramo>` (il ramo del Micelio dove l'eroe ha speso più punti, almeno 4 e senza pari: `Progression.main_branch`). Così ci sono scene di legame tra gli eroi a livelli diversi (Amanita e Chiodino, Porcino e l'Esca, Chiodino e Ovolo, l'Esca e Nonna Morchella, la notte prima delle Radici), una scena per ogni ramo di ogni eroe (l'eroe si accorge di cosa sta diventando) e battute degli abitanti che commentano la build.

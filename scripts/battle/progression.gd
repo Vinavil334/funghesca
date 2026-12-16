@@ -162,6 +162,32 @@ static func unlock(data: Dictionary, progress: Dictionary, id: String) -> String
 	return "%s sbloccato!" % node_name(find_node(data, id))
 
 
+## Punti spesi per minimo nel ramo principale perché "conti" come scelta (dialoghi).
+const MAIN_BRANCH_POINTS := 4
+
+
+## Il ramo su cui l'eroe ha speso più punti Micelio, se sono almeno MAIN_BRANCH_POINTS e più
+## di ogni altro ramo; "" se non c'è una strada chiara.
+static func main_branch(data: Dictionary, progress: Dictionary) -> String:
+	var best := ""
+	var best_points := 0
+	var tie := false
+	for r in branches(data):
+		var spent := 0
+		for node in r["nodi"]:
+			if String(node["id"]) in progress.get("micelio", []):
+				spent += int(node["costo"])
+		if spent > best_points:
+			best = String(r["id"])
+			best_points = spent
+			tie = false
+		elif spent == best_points and spent > 0:
+			tie = true
+	if tie or best_points < MAIN_BRANCH_POINTS:
+		return ""
+	return best
+
+
 ## Rimette a disposizione tutti i punti Micelio (all'Anello). Restano i nodi iniziali.
 static func refund_micelio(data: Dictionary, progress: Dictionary) -> void:
 	progress["micelio"] = []

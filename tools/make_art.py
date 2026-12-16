@@ -1114,6 +1114,84 @@ def deco_tiles():
     return tiles
 
 
+def shell_pixels():
+    """Conchiglia di lumaca a spirale (missione della Trombetta)."""
+    p = {}
+    for y in range(6, 19):
+        for x in range(5, 19):
+            dx, dy = x - 11.5, y - 12.5
+            d = (dx * dx + dy * dy) ** 0.5
+            if d <= 6.5:
+                ang = math.atan2(dy, dx)
+                band = int(d + ang * 1.1) % 3
+                p[(x, y)] = ("biglietto", "corteccia_chiara", "nocciola")[band]
+    for x in range(14, 20):  # bocca della conchiglia
+        p[(x, 17)] = "rosa_pallido"; p[(x, 18)] = "corallo"
+    p[(11, 12)] = "corteccia"; p[(12, 12)] = "corteccia"
+    return p
+
+
+def gray_roots_tile():
+    """Radici grigie che sbarrano un passaggio (stanza segreta): grovigli su fondo scuro."""
+    p = {}
+    for y in range(T):
+        for x in range(T):
+            p[(x, y)] = "inchiostro"
+    for k, (x0, slope) in enumerate(((3, 0.5), (9, -0.4), (14, 0.3), (19, -0.6), (6, 0.9))):
+        for y in range(T):
+            x = int(x0 + math.sin(y / 3.0 + k) * 2 + (y - 12) * slope * 0.3)
+            for dx in (0, 1):
+                if 0 <= x + dx < T:
+                    p[(x + dx, y)] = "topina" if dx == 0 else "prugna_chiara"
+    for (x, y) in ((4, 5), (12, 9), (17, 15), (8, 19), (20, 4)):
+        p[(x, y)] = "lilla_grigio"; p[(x + 1, y)] = "lilla_grigio"
+    return p
+
+
+def chest_pixels(open_=False):
+    """Scrigno di corteccia con la fibbia di miele; aperto mostra il dentro vuoto."""
+    p = {}
+    top = 9 if not open_ else 11
+    for y in range(top, 20):
+        for x in range(4, 20):
+            c = "nocciola" if (y - top) % 4 else "corteccia"
+            if x in (4, 19) or y == 19:
+                c = "corteccia"
+            p[(x, y)] = c
+    if open_:
+        for y in range(11, 14):  # il dentro, vuoto e scuro
+            for x in range(5, 19):
+                p[(x, y)] = "inchiostro"
+        for y in range(5, 9):  # coperchio ribaltato all'indietro, più stretto
+            for x in range(6, 18):
+                p[(x, y)] = "corteccia" if y in (5, 8) or x in (6, 17) else "corteccia_chiara"
+        p[(11, 12)] = "miele"; p[(14, 13)] = "miele_scuro"  # una briciola d'oro rimasta
+    else:
+        for x in range(4, 20):
+            p[(x, 9)] = "corteccia_chiara"
+        for y in range(12, 16):
+            p[(11, y)] = "miele"; p[(12, y)] = "miele"
+        p[(11, 13)] = "ambra"; p[(12, 13)] = "miele_scuro"
+    return p
+
+
+def spring_pixels():
+    """Fonte di rugiada: una pozza tonda con il bordo di muschio e una goccia che cade."""
+    p = {}
+    for y in range(T):
+        for x in range(T):
+            dx, dy = (x - 11.5) / 9.5, (y - 14) / 6.5
+            d = dx * dx + dy * dy
+            if d <= 1:
+                p[(x, y)] = "felce" if d > 0.7 else ("rugiada" if dy < -0.2 and dx < 0.1 else "stagno")
+    for (x, y) in ((8, 12), (13, 15), (10, 16)):
+        p[(x, y)] = "panna"
+    for y in range(2, 7):
+        p[(12, y)] = "rugiada"
+    p[(12, 7)] = "panna"
+    return p
+
+
 def honey_jar_pixels():
     """Barattolo di miele con il coperchio di stoffa legato."""
     p = {}
@@ -1494,7 +1572,8 @@ def main():
         sheet.save(out / f"{name}.png")
     icons = [drop_pixels("rugiada", "panna", "stagno"), drop_pixels("miele", "lucciola", "miele_scuro"),
              seed_pixels(), moss_pixels(), return_seed_pixels(), acorn_pixels(),
-             bread_pixels(), lantern_pixels(), vial_pixels(), oak_seed_pixels(), honey_jar_pixels(), branch_pixels()]
+             bread_pixels(), lantern_pixels(), vial_pixels(), oak_seed_pixels(), honey_jar_pixels(), branch_pixels(),
+             shell_pixels()]
     sheet = Image.new("RGBA", (T * len(icons), T), (0, 0, 0, 0))
     for i, p in enumerate(icons):
         sheet.paste(outlined(p), (i * T, 0))
@@ -1510,6 +1589,13 @@ def main():
                     fx.putpixel((frame * FX_SIZE + x, row * FX_SIZE + y), C[c])
     out = ROOT / "art/fx"; out.mkdir(parents=True, exist_ok=True)
     fx.save(out / "fx.png")
+
+    # cose speciali dei dungeon (FloorFeatures): radici grigie, scrigno chiuso e aperto, fonte
+    feats = [outlined(gray_roots_tile()), outlined(chest_pixels()), outlined(chest_pixels(True)), outlined(spring_pixels())]
+    sheet = Image.new("RGBA", (T * len(feats), T), (0, 0, 0, 0))
+    for i, f in enumerate(feats):
+        sheet.paste(f, (i * T, 0))
+    sheet.save(ROOT / "art/dungeon/features.png")
 
     decos = deco_tiles()
     sheet = Image.new("RGBA", (T * len(decos), T), (0, 0, 0, 0))

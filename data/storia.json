@@ -1,5 +1,5 @@
 {
-	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice dopo quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano.",
+	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice dopo quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano. Più condizioni si uniscono con '&'. Altre condizioni: unito:<eroe> (l'eroe è nel gruppo), ramo:<eroe>:<ramo> (il ramo del Micelio su cui l'eroe ha speso di più, almeno 4 punti: le battute che reagiscono alla build).",
 	"momenti": [
 		{
 			"id": "inizio",
@@ -531,6 +531,508 @@
 					"lattario"
 				]
 			}
+		},
+		{
+			"id": "legame_chiodino",
+			"quando": "livello:12",
+			"richiede": "completato:ceppo&unito:chiodino",
+			"battute": [
+				[
+					"Chiodino",
+					"Amanita! Amanita. Possiamo parlarti? Tutti noi, cioè. Il grappolo."
+				],
+				[
+					"Amanita",
+					"Tutti? Siete in sette e ne vedo uno solo."
+				],
+				[
+					"Chiodino",
+					"Gli altri sono rimasti nel Micelio ad ascoltare. Noi siamo quello che corre. Il più piccolo, quello svelto."
+				],
+				[
+					"Chiodino",
+					"Prima di voi portavamo messaggi e basta. Arrivavamo, li lasciavamo, ripartivamo. Nessuno ci chiedeva di restare."
+				],
+				[
+					"Amanita",
+					"Allora resta. Non ti chiedo di correre meno, solo di tornare sempre qui."
+				],
+				[
+					"Chiodino",
+					"...Lo diciamo agli altri. Sono contenti. Uno piange un po'. Quello piange sempre."
+				]
+			]
+		},
+		{
+			"id": "porcino_esca",
+			"quando": "livello:15",
+			"richiede": "completato:ceppo&unito:esca",
+			"battute": [
+				[
+					"Porcino",
+					"Fungo dell'esca, scusa. La brace... la tieni proprio vicino alla dispensa?"
+				],
+				[
+					"Fungo dell'esca",
+					"Hm. La dispensa è asciutta. Alla brace piace l'asciutto."
+				],
+				[
+					"Porcino",
+					"Anche alle ghiande piace l'asciutto. Non bruciate, però."
+				],
+				[
+					"Fungo dell'esca",
+					"Sessant'anni che tengo una brace accesa su un tronco. Mai bruciato niente che non volessi."
+				],
+				[
+					"Porcino",
+					"...D'accordo. Però stasera faccio le castagne. Ci sediamo vicino al fuoco?"
+				],
+				[
+					"Fungo dell'esca",
+					"Hm. Se proprio devi. Le castagne vanno girate spesso, ragazzo. Te lo faccio vedere."
+				]
+			]
+		},
+		{
+			"id": "chiodino_ovolo",
+			"quando": "livello:20",
+			"richiede": "completato:ruscello&unito:ovolo",
+			"battute": [
+				[
+					"Ovolo",
+					"Tu. Piccolo. Perché corri sempre davanti a me in fila?"
+				],
+				[
+					"Chiodino",
+					"Perché siamo più veloci. È scritto nelle nostre gambe. Sono sottili, vedi?"
+				],
+				[
+					"Ovolo",
+					"A Poggio Dorato chi è d'oro va davanti. È la regola."
+				],
+				[
+					"Chiodino",
+					"Qui alla Radura chi arriva prima va davanti. E chi arriva dopo porta le ghiande."
+				],
+				[
+					"Ovolo",
+					"Io non porto le ghiande."
+				],
+				[
+					"Chiodino",
+					"Allora corri, cappello d'oro. Ti aspettiamo all'uscita della tana. Forse."
+				]
+			]
+		},
+		{
+			"id": "esca_morchella",
+			"quando": "livello:23",
+			"richiede": "completato:ruscello&unito:esca",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"Siediti un momento, vecchio mio. Vicino all'Anello la brace scalda meglio."
+				],
+				[
+					"Fungo dell'esca",
+					"Hm. Ti ricordi quando la Quercia ci faceva ombra a tutti e due?"
+				],
+				[
+					"Nonna Morchella",
+					"Mi ricordo che tu brontolavi già allora. E che ogni inverno la tua brace teneva caldo il mio Anello."
+				],
+				[
+					"Fungo dell'esca",
+					"Questi ragazzi... corrono troppo. Ma tengono acceso quello che conta."
+				],
+				[
+					"Nonna Morchella",
+					"Come noi alla loro età. Solo che noi avevamo la Quercia. Loro hanno noi due."
+				],
+				[
+					"Fungo dell'esca",
+					"Allora dobbiamo durare ancora un po'. Hm."
+				]
+			]
+		},
+		{
+			"id": "notte_prima",
+			"quando": "livello:26",
+			"richiede": "completato:torbiera&unito:esca&unito:ovolo",
+			"battute": [
+				[
+					"Amanita",
+					"Domani le Radici profonde. Nessuno riesce a dormire, eh?"
+				],
+				[
+					"Porcino",
+					"Ho contato le ghiande tre volte. Sono sempre le stesse. È rassicurante."
+				],
+				[
+					"Chiodino",
+					"Noi abbiamo contato le stelle. Sono di più delle ghiande. Non è rassicurante."
+				],
+				[
+					"Fungo dell'esca",
+					"Hm. Dormite. Ai piedi della Quercia ci si arriva riposati, o non ci si arriva."
+				],
+				[
+					"Ovolo",
+					"Io sono riposatissimo. Ho solo gli occhi aperti per controllare il buio."
+				],
+				[
+					"Amanita",
+					"Allora restiamo svegli tutti insieme. Un'ultima notte così, prima che finisca."
+				],
+				[
+					"Nonna Morchella",
+					"Che bella squadra. La Quercia sarebbe contenta. Lo è, credo: sento il Micelio che vi ascolta."
+				]
+			]
+		},
+		{
+			"id": "build_amanita_cappello_rosso",
+			"quando": "ramo:amanita:cappello_rosso",
+			"richiede": "livello:6",
+			"battute": [
+				[
+					"Porcino",
+					"Amanita, oggi hai colpito così forte che il Coleottero è volato via. Con tutto il guscio."
+				],
+				[
+					"Amanita",
+					"Il Cappello rosso! Sento la forza che sale dal gambo. Basta mirare e... bum."
+				],
+				[
+					"Porcino",
+					"Io sto davanti per pararti i colpi. Tu prova almeno a non correre più veloce di me."
+				]
+			]
+		},
+		{
+			"id": "build_amanita_spore_velenose",
+			"quando": "ramo:amanita:spore_velenose",
+			"richiede": "livello:6",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"Hai le spore più scure, piccola. Le sento fin da qui."
+				],
+				[
+					"Amanita",
+					"Veleno, Nonna. Lento, ma non perdona. Il Grigiore secca tutto: io gli restituisco il favore."
+				],
+				[
+					"Nonna Morchella",
+					"Il veleno è una medicina che ha sbagliato strada. Usalo per riportare il bosco sulla sua, mi raccomando."
+				]
+			]
+		},
+		{
+			"id": "build_amanita_cuore_di_spora",
+			"quando": "ramo:amanita:cuore_di_spora",
+			"richiede": "livello:6",
+			"battute": [
+				[
+					"Porcino",
+					"Stamattina le tue spore mi hanno fatto starnutire. Ma poi stavo meglio. È normale?"
+				],
+				[
+					"Amanita",
+					"È il Cuore di spora! Le mie spore aiutano anche voi, non solo fanno male agli altri."
+				],
+				[
+					"Porcino",
+					"Allora starnutisco volentieri."
+				]
+			]
+		},
+		{
+			"id": "build_porcino_radici",
+			"quando": "ramo:porcino:radici",
+			"richiede": "livello:7&unito:chiodino",
+			"battute": [
+				[
+					"Chiodino",
+					"Porcino, quando pesti il terreno noi tremiamo fino all'ultimo fratello."
+				],
+				[
+					"Porcino",
+					"Le radici mi ascoltano. Rallento i nemici, così Amanita ha il tempo di pensare. Ogni tanto."
+				],
+				[
+					"Amanita",
+					"Ho sentito."
+				]
+			]
+		},
+		{
+			"id": "build_porcino_cappello",
+			"quando": "ramo:porcino:cappello",
+			"richiede": "livello:7",
+			"battute": [
+				[
+					"Amanita",
+					"Porcino, il tuo cappello è diventato enorme. O sei tu che ti metti sempre davanti?"
+				],
+				[
+					"Porcino",
+					"Tutti e due. Se i colpi arrivano a me, non arrivano alla dispensa. Cioè a voi."
+				],
+				[
+					"Amanita",
+					"Siamo la tua dispensa?"
+				],
+				[
+					"Porcino",
+					"La più preziosa. Non ditelo alle ghiande."
+				]
+			]
+		},
+		{
+			"id": "build_porcino_micelio",
+			"quando": "ramo:porcino:micelio",
+			"richiede": "livello:7",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"Porcino, sento il Micelio passare dalle tue radici. Curi gli altri come faceva la Quercia."
+				],
+				[
+					"Porcino",
+					"Io volevo solo che nessuno si facesse male. Poi ho scoperto che si può anche rimettere a posto."
+				],
+				[
+					"Nonna Morchella",
+					"È la cosa più rara del bosco. Tienila stretta."
+				]
+			]
+		},
+		{
+			"id": "build_chiodino_grappolo",
+			"quando": "ramo:chiodino:grappolo",
+			"richiede": "livello:9&unito:chiodino",
+			"battute": [
+				[
+					"Amanita",
+					"Chiodino, oggi ti ho visto colpire dieci volte prima che il Lombrico si girasse."
+				],
+				[
+					"Chiodino",
+					"Undici. Uno è il fratello che non si vede mai. Il Grappolo colpisce insieme, sempre."
+				],
+				[
+					"Amanita",
+					"Ricordami di non litigare mai con voi."
+				]
+			]
+		},
+		{
+			"id": "build_chiodino_fili",
+			"quando": "ramo:chiodino:fili",
+			"richiede": "livello:9&unito:chiodino",
+			"battute": [
+				[
+					"Porcino",
+					"Chiodino, come fai ad arrivare sempre prima che io finisca di pensare?"
+				],
+				[
+					"Chiodino",
+					"I Fili! Tiriamo il tempo come un filo d'erba: per voi si accorcia, per i nemici si allunga."
+				],
+				[
+					"Porcino",
+					"Allora tiralo un po' anche per le castagne. Ci mettono sempre troppo."
+				]
+			]
+		},
+		{
+			"id": "build_chiodino_luce",
+			"quando": "ramo:chiodino:luce",
+			"richiede": "livello:9&unito:chiodino",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"Chiodino, brilli. Proprio brilli, di notte, come una lucciola."
+				],
+				[
+					"Chiodino",
+					"La Luce, Nonna! I nemici non vedono più niente e noi ricuciamo i veleni. Le lucciole ci hanno insegnato."
+				],
+				[
+					"Nonna Morchella",
+					"Allora la notte nella Radura farà un po' meno paura."
+				]
+			]
+		},
+		{
+			"id": "build_esca_brace",
+			"quando": "ramo:esca:brace",
+			"richiede": "livello:16&unito:esca",
+			"battute": [
+				[
+					"Amanita",
+					"Fungo dell'esca, la tua fiamma oggi era più alta di me."
+				],
+				[
+					"Fungo dell'esca",
+					"Hm. Un solo colpo, ma che resti. La Brace non spreca legna su chi non conta."
+				],
+				[
+					"Amanita",
+					"E come sai chi conta?"
+				],
+				[
+					"Fungo dell'esca",
+					"Chi brucia di più, ragazza. Sempre quello."
+				]
+			]
+		},
+		{
+			"id": "build_esca_incendio",
+			"quando": "ramo:esca:incendio",
+			"richiede": "livello:16&unito:esca",
+			"battute": [
+				[
+					"Porcino",
+					"Fungo dell'esca, scusa. Il sentiero dietro di noi è ancora caldo."
+				],
+				[
+					"Fungo dell'esca",
+					"L'Incendio. Il Grigiore odia il fuoco, e io odio il Grigiore. Brucio tutto quello che ha toccato."
+				],
+				[
+					"Porcino",
+					"Basta che non tocchi la dispensa."
+				],
+				[
+					"Fungo dell'esca",
+					"Hm. La dispensa non l'ha toccata nessuno. Per ora."
+				]
+			]
+		},
+		{
+			"id": "build_esca_focolare",
+			"quando": "ramo:esca:focolare",
+			"richiede": "livello:16&unito:esca&unito:chiodino",
+			"battute": [
+				[
+					"Chiodino",
+					"Fungo dell'esca, da quando stai vicino a noi in battaglia abbiamo le mani calde."
+				],
+				[
+					"Fungo dell'esca",
+					"Il Focolare. Una brace serve anche a scaldare, non solo a bruciare. L'avevo dimenticato."
+				],
+				[
+					"Chiodino",
+					"Chi te l'ha ricordato?"
+				],
+				[
+					"Fungo dell'esca",
+					"Un grappolo di piccoli rumorosi. Hm."
+				]
+			]
+		},
+		{
+			"id": "build_ovolo_lama_d_oro",
+			"quando": "ramo:ovolo:lama_d_oro",
+			"richiede": "livello:21&unito:ovolo",
+			"battute": [
+				[
+					"Amanita",
+					"Ovolo, quel fendente... dove l'hai imparato?"
+				],
+				[
+					"Ovolo",
+					"La Lama d'oro è un'arte di Poggio Dorato. Eleganza, precisione, e un inchino prima del colpo."
+				],
+				[
+					"Amanita",
+					"L'inchino serve?"
+				],
+				[
+					"Ovolo",
+					"No. Ma è bellissimo."
+				]
+			]
+		},
+		{
+			"id": "build_ovolo_portamento",
+			"quando": "ramo:ovolo:portamento",
+			"richiede": "livello:21&unito:ovolo",
+			"battute": [
+				[
+					"Porcino",
+					"Ovolo, oggi ti sei messo davanti a me. Era il mio posto."
+				],
+				[
+					"Ovolo",
+					"Il Portamento, Porcino. Un cappello d'oro attira tutti gli sguardi. Anche quelli dei nemici."
+				],
+				[
+					"Porcino",
+					"...Grazie. Però domani tocca di nuovo a me."
+				],
+				[
+					"Ovolo",
+					"Faremo a turno. Come due cappelli sotto la stessa pioggia."
+				]
+			]
+		},
+		{
+			"id": "build_ovolo_riflesso",
+			"quando": "ramo:ovolo:riflesso",
+			"richiede": "livello:21&unito:ovolo",
+			"battute": [
+				[
+					"Chiodino",
+					"Ovolo! Ovolo! Il tuo cappello riflette il sole e i nemici non vedono più niente!"
+				],
+				[
+					"Ovolo",
+					"Il Riflesso dorato. Un tempo lo usavo per farmi notare. Ora serve a voi."
+				],
+				[
+					"Chiodino",
+					"Ti si nota lo stesso. Tantissimo."
+				],
+				[
+					"Ovolo",
+					"Lo so. È un effetto collaterale."
+				]
+			]
+		},
+		{
+			"id": "concerto",
+			"quando": "missione:canto_delle_rane",
+			"battute": [
+				[
+					"Trombetta",
+					"Venite tutti all'Anello! Stasera si suona."
+				],
+				[
+					"Amanita",
+					"Anche io? Io non so suonare niente."
+				],
+				[
+					"Trombetta",
+					"Tu batti il tempo. Porcino fa il basso, Chiodino fa il ritmo. Il grappolo intero, mi raccomando."
+				],
+				[
+					"Chiodino",
+					"Siamo sette ritmi diversi. Ci proviamo."
+				],
+				[
+					"Trombetta",
+					"E il bosco risponde. Sentite? Le rane della Torbiera, lontano. Sono intonate."
+				],
+				[
+					"Nonna Morchella",
+					"Il Micelio canta di nuovo. Non lo sentivo così da quando c'era la Quercia."
+				]
+			]
 		}
 	],
 	"consigli": {

@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 Palette="*res://scripts/autoload/palette.gd"
 GameState="*res://scripts/autoload/game_state.gd"
 WindowKeys="*res://scripts/autoload/window_keys.gd"
+Options="*res://scripts/autoload/options.gd"
 
 [display]
 

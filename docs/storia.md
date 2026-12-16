@@ -46,6 +46,8 @@ Oltre il ruscello, il villaggio degli Ovoli: cappelli d'oro, case più grandi, l
 - **Mazza di tamburo.** Altissimo, con il cappello piatto: fa la guardia alla tana delle spedizioni e vede "quasi tutto". Ha perso la sua lanterna nel Ceppo cavo.
 - **Prataiolo.** Bianco, rotondo, giura di non essersi perso ("stavo esplorando molto a lungo"). Salvato, porta in bottega il pane di ghianda.
 - **Chiodinetto.** Il fratellino di Chiodino rimasto indietro nella Torbiera. Soccorso, il grappolo è di nuovo al completo.
+- **Trombetta.** Fungo a trombetta scuro e cavo, il musicista del villaggio: suona soffiando nel suo stesso gambo. Ha perso la sua conchiglia cantante nel Prato e sogna un concerto con le rane del Ruscello.
+- **Gelone.** Fungo a ventaglio storto, il traghettatore del Ruscello di muschio: la piena lo ha lasciato su un sasso. Salvato, viene a vivere al villaggio e racconta delle sanguisughe che infestano l'acqua.
 
 ### Gli avversari
 
@@ -122,6 +124,12 @@ Sotto il bosco, tra le radici della Quercia: humus, gallerie di talpa, radici gr
 
 Il Micelio collega tutti i funghi, quindi chi ha bisogno d'aiuto ci lascia un messaggio: al villaggio lo raccoglie Gallinaccio, al Nodo del Micelio. Le missioni sono il modo di allargare la storia senza toccare la strada principale: aprono dungeon facoltativi, portano nuovi abitanti al villaggio, raccontano piccole storie (il nipote di Zia Vescia, il fratellino di Chiodino, la lanterna di Mazza di tamburo). Elenco e regole in `docs/design.md`.
 
+Missioni nuove: la Conchiglia cantante (Prato), il Traghettatore (Ruscello), le Sanguisughe e il Canto delle rane, che finisce con un piccolo concerto al villaggio.
+
+## Scene di legame e build
+
+Tra un atto e l'altro, al villaggio, partono piccole scene tra gli eroi: Amanita e Chiodino (la fretta e la pazienza), Porcino e il Fungo dell'esca (chi protegge e chi brucia), Chiodino e Ovolo (il rivale diventato amico), l'Esca e Nonna Morchella (il fuoco che fa paura), la notte prima delle Radici. Ogni eroe ha anche tre scene sul ramo del Micelio che sta seguendo: si accorge di cosa sta diventando, e gli abitanti lo commentano.
+
 ## Dopo il finale (idee)
 
 - **Cima del faggio** (verso l'alto, nemici volanti).
@@ -132,11 +140,11 @@ Il Micelio collega tutti i funghi, quindi chi ha bisogno d'aiuto ci lascia un me
 ## Cosa c'è già nel gioco
 
 - Sette dungeon: quattro atti, due intermezzi con i rivali e la Grotta facoltativa.
-- Il Nodo del Micelio con quindici missioni, sei abitanti al villaggio (tre arrivano con le missioni), l'epilogo.
-- Cinque eroi (Ovolo dopo il Ruscello), quattro momenti dei rapporti tra i personaggi.
+- Il Nodo del Micelio con diciannove missioni, otto abitanti al villaggio (quattro arrivano con le missioni), l'epilogo.
+- Cinque eroi (Ovolo dopo il Ruscello), nove scene dei rapporti tra i personaggi e quindici scene legate alle build del Micelio.
 - Nonna Morchella al villaggio: racconta l'inizio e ogni svolta (`data/storia.json`).
 - Chiodino e il Fungo dell'esca si uniscono dopo i boss; all'Anello si sceglie la squadra di tre (Amanita guida sempre).
 
 Scene in movimento: con `"scena"` in `storia.json` i compagni nuovi arrivano camminando e i rivali di Poggio Dorato se ne vanno a metà dialogo. Gli abitanti hanno più battute per ogni momento della storia e le alternano.
 
-Da fare (prossimi passi sui dialoghi): dialoghi dei boss prima e dopo la battaglia, battute di squadra durante le spedizioni, la festa di Poggio Dorato come scena giocabile, scena finale vera. `storia.json` è già pensato per crescere: ogni momento è una lista di battute con condizioni (`quando`, `richiede`).
+Da fare (prossimi passi sui dialoghi): dialoghi dei boss dopo la battaglia, battute di squadra durante le spedizioni, la festa di Poggio Dorato come scena giocabile, scena finale vera. `storia.json` è già pensato per crescere: ogni momento è una lista di battute con condizioni (`quando`, `richiede`).

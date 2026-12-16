@@ -6,6 +6,8 @@ extends Node2D
 const TILE := 24
 const ATLAS := preload("res://art/dungeon/tiles.png")
 const DECOS := preload("res://art/dungeon/decorations.png")
+## Radici grigie, scrigno chiuso, scrigno aperto, fonte (tools/make_art.py).
+const FEATURES := preload("res://art/dungeon/features.png")
 ## Decorazioni per tema: colonne di art/dungeon/decorations.png (vedi tools/make_art.py).
 ## 0-2 foglie, 3 sassi, 4 felce, 5 funghetti, 6 radice, 7 ghianda.
 var deco_columns: Array[int] = [0, 1, 2, 0, 3, 4, 5, 6]
@@ -23,6 +25,11 @@ var wall_rims := true
 var level: DungeonFloor
 ## Caselle visibili ora (chiave Vector2i -> true).
 var visible_now: Dictionary = {}
+## Scrigni, fonte e radici del piano (vuoto nei dungeon senza cose speciali).
+var features: FloorFeatures
+## Dove sta il capo: gli scrigni nascosti luccicano da vicino.
+var player_cell := Vector2i.ZERO
+var _time := 0.0
 
 
 func show_floor(new_level: DungeonFloor) -> void:
@@ -38,7 +45,8 @@ func set_visible_cells(cells: Array[Vector2i]) -> void:
 	queue_redraw()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_time += delta
 	# la telecamera si muove con morbidezza: ridisegniamo l'inquadratura a ogni fotogramma
 	queue_redraw()
 
@@ -60,6 +68,8 @@ func _draw() -> void:
 			var dest := Rect2(Vector2(cell * TILE), Vector2(TILE, TILE))
 			draw_texture_rect_region(ATLAS, dest, Rect2(column * TILE, 0, TILE, TILE))
 			_draw_details(cell, dest, column)
+			if features != null:
+				_draw_feature(cell, dest)
 			if not visible_now.has(cell):
 				draw_rect(dest, shade)
 
@@ -93,11 +103,37 @@ func _draw_details(cell: Vector2i, dest: Rect2, column: int) -> void:
 			draw_rect(Rect2(dest.position + Vector2(0, 2), Vector2(TILE, 1)), Palette.PRUGNA_NOTTE)
 
 
+## Radici grigie, scrigni e fonte sopra il pavimento.
+func _draw_feature(cell: Vector2i, dest: Rect2) -> void:
+	if level.get_tile(cell) == DungeonFloor.ROOTS:
+		draw_texture_rect_region(FEATURES, dest, Rect2(0, 0, TILE, TILE))
+		return
+	if cell == features.spring:
+		var src := Rect2(3 * TILE, 0, TILE, TILE)
+		draw_texture_rect_region(FEATURES, dest, src, Color(1, 1, 1, 0.45) if features.spring_used else Color.WHITE)
+		return
+	if not features.chests.has(cell):
+		return
+	var chest: Dictionary = features.chests[cell]
+	if features.chest_visible(cell, player_cell):
+		var faint: bool = chest["nascosto"] and not features.revealed and not chest["aperto"]
+		draw_texture_rect_region(FEATURES, dest, Rect2((2 if chest["aperto"] else 1) * TILE, 0, TILE, TILE), Color(1, 1, 1, 0.55) if faint else Color.WHITE)
+	if chest["aperto"]:
+		return
+	# luccichio: sempre sugli scrigni visibili, solo da vicino su quelli nascosti
+	if features.chest_visible(cell, player_cell):
+		var glint := Palette.LUCCIOLA
+		glint.a = 0.5 + 0.5 * sin(_time * 5.0 + cell.x)
+		var at := dest.position + Vector2(17, 5 + roundf(sin(_time * 3.0)))
+		draw_rect(Rect2(at, Vector2(1, 5)), glint)
+		draw_rect(Rect2(at + Vector2(-2, 2), Vector2(5, 1)), glint)
+
+
 func _atlas_column(cell: Vector2i) -> int:
 	match level.get_tile(cell):
 		DungeonFloor.STAIRS:
 			return STAIRS
-		DungeonFloor.FLOOR:
+		DungeonFloor.FLOOR, DungeonFloor.ROOTS:
 			# variante stabile per casella, così il pavimento non "sfarfalla"
 			var h := absi(hash(cell))
 			if h % 23 == 0:

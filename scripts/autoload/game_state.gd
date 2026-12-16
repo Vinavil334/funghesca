@@ -64,19 +64,30 @@ func new_game() -> void:
 	check_story()
 
 
-## Salva la partita (si chiama dal villaggio). Vero se è andata.
+## Lo slot di salvataggio della partita in corso (da 1 a SaveGame.SLOTS).
+var slot := 1
+
+
+## Salva la partita nel suo slot (si chiama dal villaggio). Vero se è andata.
 func save_game() -> bool:
 	if not autosave:
 		return false
-	return SaveGame.write(SaveGame.snapshot(self))
+	return SaveGame.write(SaveGame.snapshot(self), SaveGame.slot_path(slot))
 
 
-## Carica la partita salvata. Falso se non c'è o non si legge.
-func load_game() -> bool:
-	var data := SaveGame.read()
+## Carica la partita di uno slot (0 = quello salvato per ultimo). Falso se non c'è o non si legge.
+func load_game(from_slot := 0) -> bool:
+	if from_slot <= 0:
+		from_slot = SaveGame.latest_slot()
+	if from_slot <= 0:
+		return false
+	var data := SaveGame.read(SaveGame.slot_path(from_slot))
 	if data.is_empty():
 		return false
-	return SaveGame.restore(self, data)
+	if not SaveGame.restore(self, data):
+		return false
+	slot = from_slot
+	return true
 
 
 func ensure_started() -> void:
@@ -220,9 +231,25 @@ func current_hint() -> String:
 
 ## Vera se la condizione di una battuta o di un momento è soddisfatta:
 ## "sempre", "inizio", "completato:<dungeon>", "missione:<id consegnata>", "livello:<N>" (livello di Amanita).
+## Condizioni di storia, abitanti e missioni. Più condizioni insieme si uniscono con "&".
+## ramo:<eroe>:<ramo> = il ramo del Micelio su cui l'eroe ha speso di più (vedi Progression.main_branch);
+## unito:<eroe> = l'eroe è nel gruppo (in squadra o al villaggio).
 func condition_met(when: String) -> bool:
+	if when.contains("&"):
+		for part in when.split("&"):
+			if not condition_met(part.strip_edges()):
+				return false
+		return true
 	if when == "sempre" or when == "inizio":
 		return true
+	if when.begins_with("unito:"):
+		return when.substr(6) in recruited
+	if when.begins_with("ramo:"):
+		var bits := when.split(":")
+		if bits.size() != 3 or not bits[1] in recruited:
+			return false
+		var data: Dictionary = GameData.combatants()["heroes"][bits[1]]
+		return Progression.main_branch(data, hero_progress(bits[1])) == bits[2]
 	if when.begins_with("livello:"):
 		return int(hero_progress(String(GameData.combatants()["party"][0]))["level"]) >= int(when.substr(8))
 	if when.begins_with("completato:"):
@@ -409,3 +436,15 @@ func boss_scene_lines(guardian: Dictionary) -> Array:
 		return [lines[lines.size() - 1]]
 	boss_scenes[id] = true
 	return lines
+
+
+## Fonte di rugiada nei dungeon: la squadra recupera parte dei PV e della linfa.
+const SPRING_HP := 0.4
+const SPRING_LINFA := 0.5
+
+
+func drink_spring() -> void:
+	for c in build_party():
+		var hp := mini(c.max_hp, c.hp + int(c.max_hp * SPRING_HP))
+		var linfa := mini(c.max_linfa, c.linfa + int(c.max_linfa * SPRING_LINFA))
+		party_status[c.id] = {"hp": maxi(1, hp), "linfa": linfa}

@@ -40,6 +40,7 @@ var turns := 0
 var moving := false
 var foes: FloorEnemies
 var loot: FloorItems
+var features: FloorFeatures
 var battle: BattleScreen
 var field_panel := FieldSkillPanel.new()
 var pause_menu := PauseMenu.new()
@@ -70,6 +71,13 @@ func _ready() -> void:
 
 
 func new_floor() -> void:
+	# forma dei piani: i dungeon più avanti hanno stanze di misure e numero diversi
+	var shape: Dictionary = GameState.current_dungeon().get("forma", {})
+	generator.width = int(shape.get("larghezza", 48))
+	generator.height = int(shape.get("altezza", 32))
+	generator.max_rooms = int(shape.get("stanze", 10))
+	generator.room_min = int(shape.get("lato_min", 5))
+	generator.room_max = int(shape.get("lato_max", 10))
 	level = generator.generate(GameState.floor_seed())
 	cell = level.start
 	player.position = _cell_center(cell)
@@ -103,6 +111,13 @@ func new_floor() -> void:
 	var guardian_info := Progression.guardian(dungeon, GameState.floor_number)
 	if not guardian_info.is_empty():
 		foes.place_guardian(guardian_info)
+	var busy := loot.items.duplicate()
+	busy[level.stairs] = true
+	for e in foes.enemies:
+		busy[e.cell] = true
+	features = FloorFeatures.new(level, hash([GameState.floor_seed(), "speciali"]), dungeon.get("speciali", {}), busy)
+	floor_view.features = features
+	minimap.features = features
 	enemy_layer.foes = foes
 	enemy_layer.loot = loot
 	minimap.loot = loot
@@ -133,15 +148,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		pause_menu.open()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_I:
+	if event.is_action_pressed("zaino"):
 		inventory_panel.open()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_TAB:
+	if event.is_action_pressed("squadra"):
 		party_panel.open()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F:
+	if event.is_action_pressed("abilita_mappa"):
 		field_panel.open()
 		get_viewport().set_input_as_handled()
 		return
@@ -152,15 +167,27 @@ func _on_field_skill(option: Dictionary) -> void:
 	match String(option["effect"]):
 		"rivela_oggetti":
 			minimap.show_items = true
+			if features != null and features.reveal_hidden() > 0:
+				_extra_message("Il fiuto trova anche qualcosa di nascosto: uno scrigno!")
 		"rivela_scala":
 			minimap.show_stairs = true
 		"rivela_pianta":
 			minimap.show_rooms = true
+			if features != null and not features.secret_rooms.is_empty():
+				_extra_message("Il riflesso rivela una stanzetta nascosta dietro le radici.")
 		"luce":
 			level.dark = false
+			if features != null and features.burn_near(cell) > 0:
+				_extra_message("La brace scioglie le radici grigie: il passaggio è libero!")
 			_look_around()
 		"intimidire":
 			foes.scared = int(option["steps"])
+
+
+## Un messaggio in più dopo quello dell'abilità, appena il primo è stato letto.
+func _extra_message(text: String) -> void:
+	await get_tree().create_timer(1.6).timeout
+	toast.show_message(text)
 
 
 ## Prova a fare un passo. Un passo è un turno: qui in futuro si muoveranno anche i nemici.
@@ -173,6 +200,9 @@ func try_step(dir: Vector2i) -> bool:
 	if bumped != null:
 		start_battle(bumped)
 		return true
+	if features != null and features.is_roots(target):
+		toast.show_message("Radici grigie sbarrano il passaggio. Solo il fuoco le scioglie.")
+		return false
 	if not level.is_walkable(target):
 		return false
 	moving = true
@@ -191,6 +221,7 @@ func try_step(dir: Vector2i) -> bool:
 	for f in followers:
 		f.set_walking(false)
 	_look_around()
+	_check_feature()
 	var found := loot.pick_up(cell)
 	if found.begins_with("missione:"):
 		var m := Missions.by_id(found.substr(9))
@@ -278,6 +309,28 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 		finish("sconfitta")
 
 
+## Scrigni e fonte sotto i piedi del capo.
+func _check_feature() -> void:
+	if features == null:
+		return
+	var found := features.step_on(cell)
+	match String(found.get("tipo", "")):
+		"scrigno":
+			var loot_given := FloorFeatures.chest_loot(GameState.current_dungeon(), bool(found["segreto"]), hash([GameState.floor_seed(), cell]))
+			var names: Array[String] = []
+			for id in loot_given["oggetti"]:
+				GameState.add_item(id, int(loot_given["oggetti"][id]))
+				names.append("%s x%d" % [GameData.items()[id]["name"], int(loot_given["oggetti"][id])])
+			GameState.ghiande += int(loot_given["ghiande"])
+			GameState.expedition_ghiande += int(loot_given["ghiande"])
+			names.append("%d ghiande" % int(loot_given["ghiande"]))
+			var what := "Uno scrigno segreto!" if found["segreto"] else "Uno scrigno nascosto!"
+			toast.show_message("%s %s" % [what, ", ".join(names)])
+		"fonte":
+			GameState.drink_spring()
+			toast.show_message("Fonte di rugiada: la squadra beve e riprende forze.")
+
+
 ## Prima di un guardiano: la telecamera scivola verso di lui, si parla, poi torna sulla squadra.
 func _guardian_scene(guardian: FloorEnemies.MapEnemy) -> void:
 	var lines := GameState.boss_scene_lines(guardian.guardian)
@@ -346,7 +399,7 @@ static func walk_followers(list: Array[PlayerAvatar], before: Array[Vector2i], a
 
 ## Quanto dura un passo adesso: con Maiusc premuto si corre.
 static func step_time() -> float:
-	return RUN_STEP_TIME if Input.is_physical_key_pressed(KEY_SHIFT) else STEP_TIME
+	return RUN_STEP_TIME if Input.is_action_pressed("corri") else STEP_TIME
 
 
 ## Oggetti da recuperare e abitanti da soccorrere delle missioni attive: al centro della stanza
@@ -369,6 +422,7 @@ func _place_mission_targets() -> void:
 
 
 func _look_around() -> void:
+	floor_view.player_cell = cell
 	level.reveal_from(cell)
 	floor_view.set_visible_cells(level.visible_cells(cell))
 	minimap.player = cell
@@ -379,12 +433,12 @@ func _cell_center(c: Vector2i) -> Vector2:
 
 
 func _held_direction() -> Vector2i:
-	if Input.is_action_pressed("ui_left") or Input.is_physical_key_pressed(KEY_A):
+	if Input.is_action_pressed("ui_left") or Input.is_action_pressed("sinistra"):
 		return Vector2i.LEFT
-	if Input.is_action_pressed("ui_right") or Input.is_physical_key_pressed(KEY_D):
+	if Input.is_action_pressed("ui_right") or Input.is_action_pressed("destra"):
 		return Vector2i.RIGHT
-	if Input.is_action_pressed("ui_up") or Input.is_physical_key_pressed(KEY_W):
+	if Input.is_action_pressed("ui_up") or Input.is_action_pressed("su"):
 		return Vector2i.UP
-	if Input.is_action_pressed("ui_down") or Input.is_physical_key_pressed(KEY_S):
+	if Input.is_action_pressed("ui_down") or Input.is_action_pressed("giu"):
 		return Vector2i.DOWN
 	return Vector2i.ZERO

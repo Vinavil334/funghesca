@@ -28,7 +28,7 @@ func open() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
-	var close_key: bool = event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_F
+	var close_key: bool = event.is_action_pressed("abilita_mappa")
 	if event.is_action_pressed("ui_cancel") or close_key:
 		visible = false
 	elif event.is_action_pressed("ui_down") and not _options.is_empty():
@@ -78,6 +78,6 @@ func _draw() -> void:
 		UiFont.draw(self, Vector2(450, y + 9), "PV %d/%d  L %d/%d" % [c.hp, c.max_hp, c.linfa, c.max_linfa], 11, Palette.LILLA_GRIGIO)
 		UiDraw.bar(self, Rect2(450, y + 14, 64, 3), float(c.hp) / c.max_hp, Palette.GERMOGLIO if c.hp * 3 > c.max_hp else Palette.CORALLO)
 		UiDraw.bar(self, Rect2(520, y + 14, 50, 3), float(c.linfa) / maxi(1, c.max_linfa), Palette.RUGIADA)
-	UiDraw.hints(self, Vector2(56, 318), [["↑/↓", "scegli"], ["Invio", "usa"], ["F", "chiudi"]])
+	UiDraw.hints(self, Vector2(56, 318), [["↑/↓", "scegli"], ["Invio", "usa"], [Options.key("abilita_mappa"), "chiudi"]])
 	if _note != "":
 		UiFont.draw_multiline(self, Vector2(360, 292), _note, 230, 12, Palette.GERMOGLIO)

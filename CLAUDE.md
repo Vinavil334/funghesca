@@ -19,11 +19,14 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`. Quando cambi numeri 
 
 ## Struttura
 
-- `scripts/autoload/`: singleton globali (`Palette`, `GameState`, `WindowKeys` per lo schermo intero con F11 / Alt+Invio)
+- `scripts/autoload/`: singleton globali (`Palette`, `GameState`, `WindowKeys` per lo schermo intero con F11 / Alt+Invio, `Options` per volume, velocità del testo e tasti, salvati in `user://impostazioni.cfg`)
+- `scripts/settings/key_bindings.gd` (`KeyBindings`): tasti dei comandi (logica pura: assegnare con scambio, tasti fissi, `InputMap`). Nei nodi usa le azioni (`zaino`, `squadra`, `abilita_mappa`, `mappa`, `micelio`, `corri`, `su`...) e `Options.key(azione)` nei suggerimenti, mai tasti scritti nel codice
+- `scripts/ui/options_panel.gd` (`OptionsPanel`): opzioni, dal titolo e dalla pausa
 - `scripts/dungeon/`: logica dei piani (`DungeonGenerator`, `DungeonFloor`) e scena della spedizione (`DungeonRun`, `FloorView`, `PlayerAvatar`, `Minimap`)
 - `scripts/battle/`: battaglia (`BattleState`, `Combatant` = logica; `BattleScreen` = grafica e input; `GameData` = lettura di `data/*.json`)
 - `scripts/dungeon/floor_enemies.gd`: nemici sulla mappa (logica), disegnati da `EnemyLayer`
 - `scripts/dungeon/floor_items.gd`: oggetti sul piano (logica)
+- `scripts/dungeon/floor_features.gd` (`FloorFeatures`): scrigni nascosti, stanza segreta dietro le radici secche, fonte (logica; `forma` e `speciali` in `dungeons.json`, grafica in `art/dungeon/features.png`)
 - `scripts/ui/`: interfaccia sulla mappa (`Toast`, `InventoryPanel`, `DialoguePanel` per i dialoghi con ritratto); `UiDraw` (cornici, targhette, selezione, tasti, carta della bacheca) e `UiFont` (font e dimensioni nitide) usati da tutti i pannelli
 - `art/fonts/`: font con licenza OFL: Fredoka per il testo (con antialiasing, il gioco si disegna alla risoluzione della finestra), Jersey 10 pixel per i titoli
 - `art/fx/fx.png`: effetti animati di battaglia, generati da `tools/fx_sprites.py`
@@ -34,10 +37,10 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`. Quando cambi numeri 
 - `scripts/battle/progression.gd`: livelli, esperienza, punti Nutrienti, Micelio delle abilità (punti, sblocco con livello e nodo precedente, passivi), abilità equipaggiate, livello dei nemici e guardiani per piano (logica pura)
 - `scripts/ui/micelio_panel.gd` (`MicelioPanel`): la schermata del Micelio delle abilità, aperta con M dall'Anello delle fate e dalla squadra (Tab) in spedizione
 - `scripts/autoload/game_state.gd`: stato della partita tra villaggio e spedizioni (ghiande, zaino, progressi, esito); `save_game` / `load_game`
-- `scripts/save/save_game.gd`: salvataggio (logica pura, `user://salvataggio.save`); si salva solo al villaggio. Un campo nuovo di `GameState` che fa parte della partita va aggiunto a `SaveGame.FIELDS`
+- `scripts/save/save_game.gd`: salvataggio (logica pura, tre slot, `SaveGame.slot_path`); si salva solo al villaggio. Un campo nuovo di `GameState` che fa parte della partita va aggiunto a `SaveGame.FIELDS` (e a `OPTIONAL_FIELDS` se i salvataggi vecchi non lo hanno)
 - `scripts/ui/party_panel.gd` (Tab: la squadra con statistiche e abilità, anche in spedizione)
 - `scripts/ui/title_screen.gd` (`scenes/title.tscn`, scena principale) e `scripts/ui/pause_menu.gd` (Esc sulla mappa)
-- `data/`: statistiche di eroi e nemici (`combatants.json`), abilità (`actions.json`), Micelio delle abilità di ogni eroe (`miceli.json`: tre rami di nodi con livello e costo, passivi, ordine consigliato), oggetti (`items.json`), dungeon (`dungeons.json`: piani, nemici per piano, livelli, guardiani con la scena di dialogo prima della battaglia, oggetti, premio), mappa del villaggio (`village.json`: strato `layout` con edifici e abitanti, strato `terreno` con sentieri e piazza), storia (`storia.json`: momenti con battute, chi si unisce, `scena` con chi arriva camminando e chi se ne va, consigli di Nonna Morchella), missioni (`missioni.json`), abitanti del villaggio (`abitanti.json`: posto nella mappa e battute legate ai progressi). Una nuova abilità o un nuovo oggetto si aggiunge qui; gli effetti possibili sono elencati nel campo `_nota` e applicati in `BattleState._apply_effects`
+- `data/`: statistiche di eroi e nemici (`combatants.json`), abilità (`actions.json`), Micelio delle abilità di ogni eroe (`miceli.json`: tre rami di nodi con livello e costo, passivi, ordine consigliato), oggetti (`items.json`), dungeon (`dungeons.json`: piani, nemici per piano, livelli, guardiani con la scena di dialogo prima della battaglia, oggetti, premio), mappa del villaggio (`village.json`: strato `layout` con edifici e abitanti, strato `terreno` con sentieri e piazza), storia (`storia.json`: momenti con battute e condizioni combinabili con `&`, anche `unito:<eroe>` e `ramo:<eroe>:<ramo>` per la build del Micelio, chi si unisce, `scena` con chi arriva camminando e chi se ne va, consigli di Nonna Morchella), missioni (`missioni.json`), abitanti del villaggio (`abitanti.json`: posto nella mappa e battute legate ai progressi). Una nuova abilità o un nuovo oggetto si aggiunge qui; gli effetti possibili sono elencati nel campo `_nota` e applicati in `BattleState._apply_effects`
 - `art/dungeon/`, `art/characters/`, `art/items/`: grafica segnaposto generata da `tools/make_art.py`
 - `tools/`: script di supporto (grafica, registrazione dell'anteprima). Le sagome dei funghi (eroi e abitanti) stanno in `tools/mushroom_sprites.py`, una funzione per specie: un fungo nuovo ha una forma sua, non solo colori diversi
 - `scenes/`: scene `.tscn`

@@ -5,6 +5,8 @@ extends RefCounted
 const WALL := 0
 const FLOOR := 1
 const STAIRS := 2
+## Radici grigie: sbarrano il passaggio finché il fuoco non le scioglie (FloorFeatures).
+const ROOTS := 3
 
 const DIRECTIONS: Array[Vector2i] = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 
@@ -47,7 +49,8 @@ func set_tile(cell: Vector2i, value: int) -> void:
 
 
 func is_walkable(cell: Vector2i) -> bool:
-	return get_tile(cell) != WALL
+	var t := get_tile(cell)
+	return t != WALL and t != ROOTS
 
 
 func carve_rect(rect: Rect2i) -> void:
@@ -85,7 +88,7 @@ func walk_distances(origin: Vector2i) -> Dictionary:
 func walkable_count() -> int:
 	var count := 0
 	for t in tiles:
-		if t != WALL:
+		if t != WALL and t != ROOTS:
 			count += 1
 	return count
 

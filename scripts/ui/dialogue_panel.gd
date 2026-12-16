@@ -8,8 +8,7 @@ signal finished
 ## Una battuta nuova comincia (serve alle scene: chi deve camminare, cammina).
 signal line_started(index: int)
 
-## Caratteri al secondo.
-const TYPE_SPEED := 60.0
+## I caratteri al secondo vengono dalle opzioni (Options.characters_per_second).
 
 const SIZE := 24
 ## Ritratti di chi non è un eroe della squadra.
@@ -49,7 +48,7 @@ func line_complete() -> bool:
 func _process(delta: float) -> void:
 	if visible:
 		_time += delta
-		_typed += delta * TYPE_SPEED
+		_typed += delta * Options.characters_per_second()
 		queue_redraw()
 
 

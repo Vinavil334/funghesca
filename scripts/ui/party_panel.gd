@@ -62,7 +62,7 @@ func _skills() -> Array[String]:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or _micelio.visible:
 		return
-	var close_key: bool = event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_TAB
+	var close_key: bool = event.is_action_pressed("squadra")
 	var skills := _skills()
 	if event.is_action_pressed("ui_cancel") or close_key:
 		visible = false
@@ -75,7 +75,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_index = (_index + 1) % skills.size()
 	elif event.is_action_pressed("ui_up") and not skills.is_empty():
 		_index = (_index - 1 + skills.size()) % skills.size()
-	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_M:
+	elif event.is_action_pressed("micelio"):
 		var ids: Array = _party.map(func(c: Combatant) -> String: return c.id)
 		_micelio.open(_hero, ids)
 	elif event.is_action_pressed("ui_accept") and not skills.is_empty():
@@ -153,7 +153,7 @@ func _draw() -> void:
 		UiFont.draw(self, Vector2(520, y + 13), cost, 11, Palette.RUGIADA, HORIZONTAL_ALIGNMENT_RIGHT, 70)
 	draw_rect(Rect2(300, 286, 296, 1), Palette.PRUGNA_CHIARA)
 	UiFont.draw_multiline(self, Vector2(304, 298), desc if _note == "" else _note, 290, 11, Palette.LILLA_GRIGIO, 2)
-	UiDraw.hints(self, Vector2(46, 326), [["←/→", "eroe"], ["↑/↓", "abilità"], ["Invio", "metti o togli"], ["M", "Micelio"], ["Tab", "chiudi"]], 10)
+	UiDraw.hints(self, Vector2(46, 326), [["←/→", "eroe"], ["↑/↓", "abilità"], ["Invio", "metti o togli"], [Options.key("micelio"), "Micelio"], [Options.key("squadra"), "chiudi"]], 10)
 
 
 func _draw_face(c: Combatant, at: Vector2, scale: float) -> void:

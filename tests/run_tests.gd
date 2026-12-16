@@ -29,6 +29,11 @@ func _initialize() -> void:
 	test_skills_learned_by_level()
 	test_micelio_trees_are_sound()
 	test_guardian_scenes()
+	test_floor_features()
+	test_key_bindings()
+	test_save_slots()
+	test_conditions_and_build_scenes()
+	test_new_villagers_and_missions()
 	test_equip_limit()
 	test_spora_strengthens_effects()
 	test_enemy_level_scaling()
@@ -428,6 +433,132 @@ func test_guardian_scenes() -> void:
 	check(SaveGame.restore(gs, snap) and gs.boss_scenes.has("tarlo_antico"), "le scene viste si salvano")
 	snap.erase("boss_scenes")
 	check(SaveGame.restore(gs, snap), "un salvataggio vecchio senza scene viste si carica")
+	gs.new_game()
+
+
+func test_floor_features() -> void:
+	var config := {"scrigni": 2, "stanza_segreta": 1.0, "fonte": 1.0}
+	var secrets := 0
+	for seed_value in 40:
+		var gen := DungeonGenerator.new()
+		gen.max_rooms = 8
+		var level := gen.generate(seed_value)
+		var stairs_before := level.walk_distances(level.start).has(level.stairs)
+		var f := FloorFeatures.new(level, seed_value, config, {level.stairs: true})
+		check(level.walk_distances(level.start).has(level.stairs) == stairs_before, "le cose speciali non chiudono la scala (seme %d)" % seed_value)
+		check(f.spring.x >= 0 and level.is_walkable(f.spring), "la fonte sta sul pavimento")
+		var hidden := 0
+		for c in f.chests:
+			if f.chests[c]["nascosto"]:
+				hidden += 1
+				check(level.walk_distances(level.start).has(c), "gli scrigni nascosti si raggiungono")
+		check(hidden == 2, "due scrigni nascosti (%d)" % hidden)
+		if f.secret_rooms.is_empty():
+			continue
+		secrets += 1
+		var inside := f.secret_rooms[0].get_center()
+		check(not level.walk_distances(level.start).has(inside), "la stanza segreta è chiusa dalle radici")
+		check(f.burn_near(f.roots[0] + Vector2i(9, 9)) == 0, "da lontano la brace non scioglie le radici")
+		var door := f.roots[0]
+		check(f.burn_near(door) == 1 and level.is_walkable(door), "la brace vicina scioglie le radici")
+		check(level.walk_distances(level.start).has(inside), "poi la stanza segreta si raggiunge")
+		check(f.step_on(inside).get("segreto", false), "dentro c'è lo scrigno segreto")
+		check(f.step_on(inside).is_empty(), "uno scrigno si apre una volta sola")
+	check(secrets >= 25, "la stanza segreta si riesce a scavare quasi sempre (%d su 40)" % secrets)
+	var gen := DungeonGenerator.new()
+	var level := gen.generate(3)
+	var f := FloorFeatures.new(level, 3, {"scrigni": 1}, {})
+	var chest: Vector2i = f.chests.keys()[0]
+	check(not f.chest_visible(chest, chest + Vector2i(5, 0)), "uno scrigno nascosto non si vede da lontano")
+	check(f.chest_visible(chest, chest + Vector2i(1, 1)), "da vicino luccica")
+	f.reveal_hidden()
+	check(f.chest_visible(chest, chest + Vector2i(9, 0)), "Odore di tartufo lo rivela")
+	var dungeon: Dictionary = GameData.dungeons()["radici"]
+	var loot := FloorFeatures.chest_loot(dungeon, true, 5)
+	check(loot == FloorFeatures.chest_loot(dungeon, true, 5), "il contenuto di uno scrigno è riproducibile")
+	check(int(loot["ghiande"]) >= 2 * int(dungeon["scrigno"]["ghiande_min"]), "lo scrigno segreto vale di più")
+	for id in loot["oggetti"]:
+		check(GameData.items().has(id), "l'oggetto %s dello scrigno esiste" % id)
+	check(FloorFeatures.new(level, 1, {}, {}).chests.is_empty(), "senza speciali niente scrigni")
+
+
+func test_key_bindings() -> void:
+	var kb := KeyBindings.new()
+	check(int(kb.keys["zaino"]) == KEY_I, "lo zaino di base è I")
+	var msg := kb.assign("zaino", KEY_TAB)
+	check(int(kb.keys["zaino"]) == KEY_TAB and int(kb.keys["squadra"]) == KEY_I, "un tasto già usato si scambia (%s)" % msg)
+	kb.assign("mappa", KEY_G)
+	kb.assign("micelio", KEY_G)
+	check(int(kb.keys["mappa"]) == KEY_G and int(kb.keys["micelio"]) == KEY_G, "mappa e Micelio possono condividere il tasto")
+	check(kb.assign("corri", KEY_ESCAPE).contains("serve già") and int(kb.keys["corri"]) == KEY_SHIFT, "Esc non si assegna")
+	var copy := KeyBindings.new()
+	copy.from_dict(kb.to_dict())
+	check(copy.keys == kb.keys, "i tasti si salvano e si rileggono")
+	copy.from_dict({"zaino": KEY_ENTER, "sconosciuta": KEY_P})
+	check(int(copy.keys["zaino"]) == KEY_I and not copy.keys.has("sconosciuta"), "tasti salvati non validi tornano di base")
+
+
+func test_save_slots() -> void:
+	check(SaveGame.slot_path(1) == SaveGame.PATH, "lo slot 1 è il salvataggio di prima")
+	check(SaveGame.slot_path(2) != SaveGame.slot_path(3), "ogni slot ha il suo file")
+	var gs = _game_state()
+	gs.new_game()
+	gs.hero_progress("amanita")["level"] = 7
+	gs.completed["lettiera"] = true
+	var path := "user://prova_slot.save"
+	SaveGame.write(SaveGame.snapshot(gs), path)
+	var info := SaveGame.slot_summary(0, path)
+	check(int(info["livello"]) == 7 and int(info["completati"]) == 1, "il riassunto dello slot (%s)" % [info])
+	SaveGame.erase(path)
+	check(SaveGame.slot_summary(0, path).is_empty(), "uno slot vuoto non ha riassunto")
+	gs.new_game()
+
+
+func test_conditions_and_build_scenes() -> void:
+	var gs = _game_state()
+	gs.new_game()
+	gs.story_pending.clear()
+	check(gs.condition_met("unito:porcino") and not gs.condition_met("unito:esca"), "unito: chi è nel gruppo")
+	check(not gs.condition_met("sempre&unito:esca") and gs.condition_met("sempre&unito:amanita"), "le condizioni con & devono valere tutte")
+	var data: Dictionary = GameData.combatants()["heroes"]["amanita"]
+	var pr: Dictionary = gs.hero_progress("amanita")
+	pr["level"] = 9
+	check(Progression.main_branch(data, pr) == "", "senza punti spesi nessun ramo principale")
+	Progression.unlock(data, pr, "ardore")
+	Progression.unlock(data, pr, "gambo_robusto")
+	check(Progression.main_branch(data, pr) == "cappello_rosso", "4 punti nel Cappello rosso lo rendono il ramo principale")
+	Progression.unlock(data, pr, "pioggia_di_spore")
+	Progression.unlock(data, pr, "pelle_di_volva")
+	check(Progression.main_branch(data, pr) == "", "a pari punti nessun ramo principale")
+	Progression.unlock(data, pr, "infestazione")
+	Progression.refund_micelio(data, pr)
+	Progression.unlock(data, pr, "infestazione")
+	Progression.unlock(data, pr, "fioritura_tossica")
+	check(gs.condition_met("ramo:amanita:spore_velenose"), "ramo: la build di Amanita sul veleno")
+	gs.check_story()
+	check("build_amanita_spore_velenose" in gs.story_pending, "la scena sulla build arriva al villaggio")
+	check(not "build_amanita_cappello_rosso" in gs.story_pending, "solo quella del ramo scelto")
+	gs.new_game()
+
+
+func test_new_villagers_and_missions() -> void:
+	var villagers := GameData.villagers()
+	for id in ["trombetta", "gelone"]:
+		check(villagers.has(id) and ResourceLoader.exists(villagers[id]["sprite"]), "%s abita al villaggio con il suo sprite" % id)
+	var rows: Array = GameData.village()["layout"]
+	for id in villagers:
+		var letter := String(villagers[id]["lettera"])
+		check(rows.any(func(r: String) -> bool: return r.contains(letter)), "%s ha il suo posto nella mappa" % id)
+	var ids := []
+	for m in GameData.missions()["missioni"]:
+		ids.append(m["id"])
+	for id in ["conchiglia_cantante", "traghettatore", "sanguisughe", "canto_delle_rane"]:
+		check(id in ids, "la missione %s esiste" % id)
+	var gs = _game_state()
+	gs.new_game()
+	gs.villagers.clear()
+	check(not "gelone" in gs.present_villagers(), "Gelone arriva solo dopo il salvataggio")
+	check("trombetta" in gs.present_villagers(), "la Trombetta c'è dall'inizio")
 	gs.new_game()
 
 

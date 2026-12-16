@@ -129,7 +129,7 @@ func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
 		_hero_index = (_hero_index + (1 if key.physical_keycode == KEY_E else party.size() - 1)) % party.size()
 		_skill_index = 0
 		_note = ""
-	elif pressed and key.physical_keycode == KEY_M:
+	elif event.is_action_pressed("micelio"):
 		_micelio.open(_hero_index)
 	elif pressed and key.physical_keycode == KEY_T:
 		_note = GameState.toggle_party(id)
@@ -303,7 +303,7 @@ func _draw_ring(font: Font) -> void:
 			"ifa": "Velocità: più è alta, più spesso tocca a te."}[Progression.STATS[_index]]
 	draw_rect(Rect2(40, 268, 560, 1), Palette.PRUGNA)
 	UiFont.draw_multiline(self, Vector2(46, 286), desc, 548, 12, Palette.LILLA_GRIGIO)
-	UiDraw.hints(self, Vector2(46, 326), [["Q/E", "eroe"], ["T", "squadra"], ["←/→", "colonna"], ["Invio", "scegli"], ["M", "Micelio"], ["R", "ridai Nutrienti"], ["Esc", "esci"]], 9)
+	UiDraw.hints(self, Vector2(46, 326), [["Q/E", "eroe"], ["T", "squadra"], ["←/→", "colonna"], ["Invio", "scegli"], [Options.key("micelio"), "Micelio"], ["R", "ridai Nutrienti"], ["Esc", "esci"]], 9)
 
 
 func _draw_depart(font: Font) -> void:

@@ -159,6 +159,7 @@ func expedition(gs: Node, id: String, guardians: Dictionary) -> String:
 			gs.rest_between_floors()
 		var items: Array = dungeon["oggetti"]
 		gs.add_item(items[rng.randi_range(0, items.size() - 1)])
+		_specials(gs, dungeon, fl)
 		var kinds := Progression.enemy_kinds(dungeon, fl)
 		var level := Progression.enemy_level(dungeon, fl)
 		for b in 3:
@@ -185,6 +186,26 @@ func expedition(gs: Node, id: String, guardians: Dictionary) -> String:
 			if not won:
 				return "sconfitta"
 	return "completata"
+
+
+## Le cose speciali dei dungeon avanzati, come le troverebbe un giocatore: metà degli scrigni
+## nascosti, la stanza segreta se c'è il Fungo dell'esca in squadra, la fonte prima degli scontri.
+func _specials(gs: Node, dungeon: Dictionary, fl: int) -> void:
+	var spec: Dictionary = dungeon.get("speciali", {})
+	if spec.is_empty():
+		return
+	var chests := 0
+	for i in int(spec.get("scrigni", 0)):
+		if rng.randf() < 0.5:
+			chests += 1
+	var secret: bool = rng.randf() < float(spec.get("stanza_segreta", 0.0)) and "esca" in gs.party_ids()
+	for i in chests + (1 if secret else 0):
+		var loot := FloorFeatures.chest_loot(dungeon, secret and i == chests, rng.randi())
+		for id in loot["oggetti"]:
+			gs.add_item(id, int(loot["oggetti"][id]))
+		gs.ghiande += int(loot["ghiande"])
+	if rng.randf() < float(spec.get("fonte", 0.0)):
+		gs.drink_spring()
 
 
 func prepare(gs: Node) -> void:

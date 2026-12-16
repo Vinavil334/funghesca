@@ -505,8 +505,81 @@ def lattario(direction, frame):
     return p
 
 
+@mirror
+def trombetta(direction, frame):
+    """Trombetta: un corno cavo grigio scuro che si apre verso l'alto, con la bocca nera
+    e l'orlo arricciato; niente gambo vero, il corno si stringe fino ai piedi."""
+    p = {}
+    bob = 1 if frame else 0
+    cx = 11 if direction == "left" else 11.5
+    for i, y in enumerate(range(3 + bob, 18)):
+        half = max(2.0, 8.5 - i * 0.55)
+        for x in range(int(cx - half), int(cx + half) + 1):
+            c = "prugna"
+            if x > cx + half - 1.5:
+                c = "inchiostro"
+            elif x < cx - half + 1.5:
+                c = "prugna_chiara"
+            elif (x + i) % 4 == 0 and i > 2:
+                c = "prugna_chiara"  # venature che scendono
+            p[(x, y)] = c
+    # bocca del corno: vuota e scura, con l'orlo arricciato
+    for x in range(int(cx - 7), int(cx + 8)):
+        p[(x, 4 + bob)] = "inchiostro_profondo"
+    for x in range(int(cx - 5), int(cx + 6)):
+        p[(x, 5 + bob)] = "inchiostro_profondo"
+    for x in range(int(cx - 9), int(cx + 10)):
+        if x % 3 != 0:
+            p[(x, 3 + bob)] = "topina"
+    if direction == "up":
+        for x in range(int(cx - 6), int(cx + 7)):
+            p[(x, 4 + bob)] = "prugna"
+    if direction != "up":
+        eyes(p, direction, cx, 10 + bob)
+        mouth(p, direction, cx, 14 + bob, blush=False)
+    arms(p, direction, cx, 12 + bob, frame, 4, color="prugna_chiara", shade="prugna")
+    feet(p, direction, cx, frame, color="prugna", dark="inchiostro")
+    return p
+
+
+@mirror
+def gelone(direction, frame):
+    """Gelone (orecchione): un ventaglio grigio azzurro piegato da una parte, come una mensola,
+    con le lamelle che scendono lungo un gambo corto e storto, attaccato di lato."""
+    p = {}
+    bob = 1 if frame else 0
+    cx = 11 if direction == "left" else 11.5
+    lean = -1 if direction == "left" else 1
+    def cap(x, y, dx, dy, d):
+        if y > 10 + bob:
+            return None
+        if dy > 0.45:
+            return "stagno"
+        if dx * lean > 0.35 and d > 0.45:
+            return "stagno"
+        if dx * lean < -0.3 and dy < -0.2:
+            return "lichene"
+        return "rugiada"
+    # il ventaglio è spostato da un lato rispetto al gambo
+    ellipse(p, cx + 2 * lean, 8 + bob, 10, 6, cap)
+    for x in range(int(cx + 2 * lean - 9), int(cx + 2 * lean + 10)):  # orlo a onde
+        if (x % 4 == 0) and (x, 3 + bob) in p:
+            p.pop((x, 3 + bob))
+    for x in range(int(cx + 2 * lean - 7), int(cx + 2 * lean + 8), 2):  # lamelle sotto
+        if (x, 10 + bob) in p:
+            p[(x, 11 + bob)] = "lilla_grigio"
+    stem(p, 10 - lean, 13 - lean, 11 + bob, 19, main="lilla_grigio", shade="topina", light="panna")
+    if direction != "up":
+        eyes(p, direction, cx - lean, 13 + bob, big=False, brows="prugna")
+        mouth(p, direction, cx - lean, 16 + bob)
+    arms(p, direction, cx - lean, 14 + bob, frame, 3, color="lilla_grigio", shade="topina")
+    feet(p, direction, cx - lean, frame, color="topina", dark="prugna")
+    return p
+
+
 SPECIES = {
     "funghetto": amanita, "porcino": porcino, "chiodino": chiodino, "esca": esca, "morchella": morchella,
     "vescia": vescia, "gallinaccio": gallinaccio, "prataiolo": prataiolo, "mazza": mazza,
     "ovolo": ovolo, "russola": russola, "lattario": lattario,
+    "trombetta": trombetta, "gelone": gelone,
 }

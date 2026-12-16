@@ -15,25 +15,31 @@ const WALKERS := ["res://art/characters/funghetto.png", "res://art/characters/po
 var _index := 0
 var _time := 0.0
 var _has_save := false
-## Vero mentre si chiede conferma prima di cancellare il salvataggio con una nuova partita.
+## Scelta dello slot: "" = menu principale, "carica" o "nuova".
+var _slots_mode := ""
+var _slot_index := 0
+## Vero mentre si chiede conferma prima di sovrascrivere uno slot con una nuova partita.
 var _confirm := false
 var _sheets: Array[Texture2D] = []
+var _options := OptionsPanel.new()
 
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	RenderingServer.set_default_clear_color(Palette.MUSCHIO_PROFONDO)
-	_has_save = SaveGame.exists()
+	_has_save = SaveGame.latest_slot() > 0
 	for path in WALKERS:
 		_sheets.append(load(path))
+	add_child(_options)
 
 
 func _items() -> Array[String]:
 	var items: Array[String] = []
 	if _has_save:
 		items.append("Continua")
+		items.append("Carica partita")
 	items.append("Nuova partita")
-	items.append("Schermo intero: %s" % ("sì" if WindowKeys.is_fullscreen() else "no"))
+	items.append("Opzioni")
 	items.append("Esci")
 	return items
 
@@ -44,15 +50,14 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _options.visible:
+		return
+	if _slots_mode != "":
+		_slots_input(event)
+		get_viewport().set_input_as_handled()
+		return
 	var items := _items()
-	if _confirm:
-		if event.is_action_pressed("ui_accept"):
-			_new_game()
-		elif event.is_action_pressed("ui_cancel"):
-			_confirm = false
-		else:
-			return
-	elif event.is_action_pressed("ui_down"):
+	if event.is_action_pressed("ui_down"):
 		_index = (_index + 1) % items.size()
 	elif event.is_action_pressed("ui_up"):
 		_index = (_index - 1 + items.size()) % items.size()
@@ -63,6 +68,31 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+func _slots_input(event: InputEvent) -> void:
+	if _confirm:
+		if event.is_action_pressed("ui_accept"):
+			_new_game(_slot_index + 1)
+		elif event.is_action_pressed("ui_cancel"):
+			_confirm = false
+		return
+	if event.is_action_pressed("ui_cancel"):
+		_slots_mode = ""
+	elif event.is_action_pressed("ui_down"):
+		_slot_index = (_slot_index + 1) % SaveGame.SLOTS
+	elif event.is_action_pressed("ui_up"):
+		_slot_index = (_slot_index - 1 + SaveGame.SLOTS) % SaveGame.SLOTS
+	elif event.is_action_pressed("ui_accept"):
+		var slot := _slot_index + 1
+		var used := not SaveGame.slot_summary(slot).is_empty()
+		if _slots_mode == "carica":
+			if used and GameState.load_game(slot):
+				get_tree().change_scene_to_file.call_deferred(VILLAGE_SCENE)
+		elif used:
+			_confirm = true
+		else:
+			_new_game(slot)
+
+
 ## Sceglie una voce per nome (serve anche alle prove automatiche).
 func choose(item: String) -> void:
 	if item == "Continua":
@@ -71,19 +101,25 @@ func choose(item: String) -> void:
 		else:
 			_has_save = false
 			_index = 0
+	elif item == "Carica partita":
+		_slots_mode = "carica"
+		_slot_index = maxi(0, SaveGame.latest_slot() - 1)
 	elif item == "Nuova partita":
-		if _has_save:
-			_confirm = true
-		else:
-			_new_game()
-	elif item.begins_with("Schermo intero"):
-		WindowKeys.toggle_fullscreen()
+		_slots_mode = "nuova"
+		_slot_index = 0
+		for slot in range(1, SaveGame.SLOTS + 1):
+			if SaveGame.slot_summary(slot).is_empty():
+				_slot_index = slot - 1
+				break
+	elif item == "Opzioni":
+		_options.open()
 	elif item == "Esci":
 		get_tree().quit()
 
 
-func _new_game() -> void:
+func _new_game(slot := 1) -> void:
 	GameState.new_game()
+	GameState.slot = slot
 	GameState.save_game()
 	get_tree().change_scene_to_file.call_deferred(VILLAGE_SCENE)
 
@@ -157,16 +193,42 @@ func _draw_logo() -> void:
 
 
 func _draw_menu() -> void:
+	if _options.visible:
+		return
+	if _slots_mode != "":
+		_draw_slots()
+		return
 	var items := _items()
 	var r := Rect2(220, 140, 200, 30 + items.size() * 24)
 	UiDraw.panel(self, r, "", false)
-	if _confirm:
-		UiFont.draw_multiline(self, Vector2(r.position.x + 14, r.position.y + 22), "Una nuova partita cancella quella salvata. Sicuro?", r.size.x - 28, 13, Palette.AVENA)
-		UiDraw.hints(self, Vector2(r.position.x + 14, r.end.y - 12), [["Invio", "sì"], ["Esc", "no"]])
-		return
 	for i in items.size():
 		var y := r.position.y + 14 + i * 24
 		if i == _index:
 			UiDraw.selection(self, Rect2(r.position.x + 10, y, r.size.x - 20, 21), _time)
 		UiFont.draw(self, Vector2(r.position.x + 22, y + 15), items[i], 13, Palette.AVENA if i == _index else Palette.LILLA_GRIGIO)
 	UiDraw.hints(self, Vector2(12, 348), [["↑/↓", "scegli"], ["Invio", "conferma"], ["F11", "schermo intero"]], 10)
+
+
+## Gli slot di salvataggio: livello di Amanita, dungeon completati, ghiande e data.
+func _draw_slots() -> void:
+	var r := Rect2(150, 132, 340, 40 + SaveGame.SLOTS * 44)
+	UiDraw.panel(self, r, "Carica partita" if _slots_mode == "carica" else "Nuova partita")
+	for i in SaveGame.SLOTS:
+		var info := SaveGame.slot_summary(i + 1)
+		var y := r.position.y + 22 + i * 44
+		var selected := i == _slot_index
+		if selected:
+			UiDraw.selection(self, Rect2(r.position.x + 12, y, r.size.x - 24, 40), _time)
+		UiFont.draw(self, Vector2(r.position.x + 24, y + 17), "Slot %d" % (i + 1), 13, Palette.MIELE if selected else Palette.LILLA_GRIGIO)
+		if info.is_empty():
+			UiFont.draw(self, Vector2(r.position.x + 90, y + 17), "vuoto", 13, Palette.TOPINA)
+			continue
+		UiFont.draw(self, Vector2(r.position.x + 90, y + 17), "Amanita livello %d · %d dungeon · %d ghiande" % [info["livello"], info["completati"], info["ghiande"]], 13, Palette.AVENA)
+		UiFont.draw(self, Vector2(r.position.x + 90, y + 33), String(info["salvato"]).replace("T", " ").left(16), 11, Palette.TOPINA)
+	if _confirm:
+		var c := Rect2(r.position.x + 20, r.end.y - 4, r.size.x - 40, 44)
+		UiDraw.panel(self, c, "", false)
+		UiFont.draw_multiline(self, c.position + Vector2(12, 18), "Lo slot %d ha già una partita: la nuova la cancella. Sicuro?" % (_slot_index + 1), c.size.x - 24, 11, Palette.ROSA_PALLIDO)
+		UiDraw.hints(self, Vector2(12, 348), [["Invio", "sì, cancella"], ["Esc", "no"]], 10)
+		return
+	UiDraw.hints(self, Vector2(12, 348), [["↑/↓", "slot"], ["Invio", "carica" if _slots_mode == "carica" else "comincia qui"], ["Esc", "indietro"]], 10)

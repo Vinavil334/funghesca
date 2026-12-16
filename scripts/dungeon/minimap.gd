@@ -11,6 +11,8 @@ var player := Vector2i.ZERO
 var big := false
 ## Rivelati dalle abilità di esplorazione: oggetti (dalle celle di loot), scala, stanze.
 var loot: FloorItems
+## Scrigni e radici grigie: si segnano quando si vedono o con le abilità.
+var features: FloorFeatures
 var show_items := false
 var show_stairs := false
 var show_rooms := false
@@ -29,7 +31,7 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_M:
+	if event.is_action_pressed("mappa"):
 		big = not big
 		get_viewport().set_input_as_handled()
 
@@ -72,6 +74,16 @@ func _draw() -> void:
 		for c in loot.items:
 			var r := Rect2(origin + Vector2(c) * cell_size, Vector2(cell_size, cell_size))
 			draw_rect(r.grow(1 if big else 0), Palette.LUCCIOLA if String(loot.items[c]) != "ghiande" else Palette.MIELE_SCURO)
+	if features != null:
+		for c in features.chests:
+			var chest: Dictionary = features.chests[c]
+			var seen := features.revealed or (level.is_explored(c) and features.chest_visible(c, player))
+			if chest["aperto"] or not seen:
+				continue
+			draw_rect(Rect2(origin + Vector2(c) * cell_size, Vector2(cell_size, cell_size)).grow(1), Palette.MIELE)
+		for c in features.roots:
+			if level.is_explored(c) or show_rooms:
+				draw_rect(Rect2(origin + Vector2(c) * cell_size, Vector2(cell_size, cell_size)), Palette.LILLA_GRIGIO)
 	if _blink < 0.55:
 		var p := Rect2(origin + Vector2(player) * cell_size, Vector2(cell_size, cell_size)).grow(1)
 		draw_rect(p, Palette.LUCCIOLA)

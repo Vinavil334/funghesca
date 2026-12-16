@@ -311,6 +311,98 @@
 					"seme_di_ritorno": 1
 				}
 			}
+		},
+		{
+			"id": "conchiglia_cantante",
+			"titolo": "Una conchiglia che canta",
+			"mittente": "Trombetta",
+			"testo": "Al piano 4 del Prato delle ortiche c'è una conchiglia di lumaca che canta, quando ci passa il vento. Mi serve per riaccordare il bosco.",
+			"tipo": "recupera",
+			"oggetto": "conchiglia_cantante",
+			"dungeon": "prato",
+			"piano": 4,
+			"richiede": {
+				"completati": [
+					"lettiera"
+				]
+			},
+			"premio": {
+				"ghiande": 50,
+				"oggetti": {
+					"linfa_dolce": 2
+				}
+			}
+		},
+		{
+			"id": "traghettatore",
+			"titolo": "Il traghettatore",
+			"mittente": "Gallinaccio",
+			"testo": "Dal Ruscello di muschio, piano 5, il Micelio porta una voce: un orecchione bloccato su una zattera di foglia nell'acqua grigia. Andate a prenderlo.",
+			"tipo": "soccorri",
+			"abitante": "gelone",
+			"dungeon": "ruscello",
+			"piano": 5,
+			"richiede": {
+				"completati": [
+					"ceppo"
+				]
+			},
+			"premio": {
+				"ghiande": 90,
+				"oggetti": {
+					"rugiada": 2
+				}
+			},
+			"sblocca": {
+				"abitante": "gelone"
+			}
+		},
+		{
+			"id": "sanguisughe",
+			"titolo": "Sanguisughe sul fondo",
+			"mittente": "Gelone",
+			"testo": "Le sanguisughe grigie si attaccano alla mia zattera e la tirano giù. Nella Torbiera ce ne sono tante: toglietene cinque dal fondo.",
+			"tipo": "sconfiggi",
+			"bersaglio": "sanguisuga",
+			"quantita": 5,
+			"richiede": {
+				"completati": [
+					"ruscello"
+				],
+				"missioni": [
+					"traghettatore"
+				]
+			},
+			"premio": {
+				"ghiande": 110,
+				"oggetti": {
+					"pane_di_ghianda": 2
+				}
+			}
+		},
+		{
+			"id": "canto_delle_rane",
+			"titolo": "Il canto delle rane",
+			"mittente": "Trombetta",
+			"testo": "Le rane della Torbiera gracidano grigio, tutte stonate. Battetene sei e le altre ritroveranno la nota. Io porto il diapason.",
+			"tipo": "sconfiggi",
+			"bersaglio": "rana",
+			"quantita": 6,
+			"richiede": {
+				"completati": [
+					"ruscello"
+				],
+				"missioni": [
+					"conchiglia_cantante"
+				]
+			},
+			"premio": {
+				"ghiande": 100,
+				"oggetti": {
+					"seme_di_ritorno": 1,
+					"linfa_dolce": 2
+				}
+			}
 		}
 	]
 }

@@ -195,10 +195,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		pause_menu.open()
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_I:
+	if event.is_action_pressed("zaino"):
 		inventory_panel.open()
 		get_viewport().set_input_as_handled()
-	elif event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_TAB:
+	elif event.is_action_pressed("squadra"):
 		party_panel.open()
 		get_viewport().set_input_as_handled()
 	elif not moving and (event.is_action_pressed("ui_accept") or (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_E)):
@@ -497,12 +497,12 @@ func _center(c: Vector2i) -> Vector2:
 
 
 func _held_direction() -> Vector2i:
-	if Input.is_action_pressed("ui_left") or Input.is_physical_key_pressed(KEY_A):
+	if Input.is_action_pressed("ui_left") or Input.is_action_pressed("sinistra"):
 		return Vector2i.LEFT
-	if Input.is_action_pressed("ui_right") or Input.is_physical_key_pressed(KEY_D):
+	if Input.is_action_pressed("ui_right") or Input.is_action_pressed("destra"):
 		return Vector2i.RIGHT
-	if Input.is_action_pressed("ui_up") or Input.is_physical_key_pressed(KEY_W):
+	if Input.is_action_pressed("ui_up") or Input.is_action_pressed("su"):
 		return Vector2i.UP
-	if Input.is_action_pressed("ui_down") or Input.is_physical_key_pressed(KEY_S):
+	if Input.is_action_pressed("ui_down") or Input.is_action_pressed("giu"):
 		return Vector2i.DOWN
 	return Vector2i.ZERO

@@ -108,5 +108,12 @@
 		"icona": 11,
 		"missione": true,
 		"bersaglio": "sé"
+	},
+	"conchiglia_cantante": {
+		"name": "Conchiglia che canta",
+		"desc": "Una conchiglia di lumaca a spirale. Se ci soffi dentro, suona. Per la Trombetta.",
+		"bersaglio": "sé",
+		"icona": 12,
+		"missione": true
 	}
 }
