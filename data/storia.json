@@ -1,5 +1,5 @@
 {
-	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice dopo quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano. Più condizioni si uniscono con '&'. Altre condizioni: unito:<eroe> (l'eroe è nel gruppo), ramo:<eroe>:<ramo> (il ramo del Micelio su cui l'eroe ha speso di più, almeno 4 punti: le battute che reagiscono alla build). titolo = nome del momento nel diario (pagina Storia, dove si può rileggere).",
+	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice dopo quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano. Più condizioni si uniscono con '&'. Altre condizioni: unito:<eroe> (l'eroe è nel gruppo), ramo:<eroe>:<ramo> (il ramo del Micelio su cui l'eroe ha speso di più, almeno 4 punti: le battute che reagiscono alla build). titolo = nome del momento nel diario (pagina Storia, dove si può rileggere). Una battuta è [chi parla, testo] o [chi parla, testo, espressione]: felice, arrabbiato, preoccupato o sorpreso (ritratto e segno sopra la testa; senza = normale).",
 	"momenti": [
 		{
 			"id": "inizio",
@@ -8,19 +8,23 @@
 			"battute": [
 				[
 					"Nonna Morchella",
-					"Amanita, Porcino, avvicinatevi all'Anello. Le mie radici sentono una cosa brutta."
+					"Amanita, Porcino, avvicinatevi all'Anello. Le mie radici sentono una cosa brutta.",
+					"preoccupato"
 				],
 				[
 					"Nonna Morchella",
-					"Il Micelio, la rete che ci tiene insieme, si sta strappando. E dove tace, arriva il Grigiore."
+					"Il Micelio, la rete che ci tiene insieme, si sta strappando. E dove tace, arriva il Grigiore.",
+					"preoccupato"
 				],
 				[
 					"Amanita",
-					"Quella macchia grigia al bordo della radura? Ci penso io!"
+					"Quella macchia grigia al bordo della radura? Ci penso io!",
+					"felice"
 				],
 				[
 					"Porcino",
-					"Ci pensiamo noi. E ci portiamo qualche goccia di rugiada."
+					"Ci pensiamo noi. E ci portiamo qualche goccia di rugiada.",
+					"felice"
 				],
 				[
 					"Nonna Morchella",
@@ -36,15 +40,18 @@
 			"battute": [
 				[
 					"Nonna Morchella",
-					"La Madre Muffa si è sciolta, e la lettiera respira di nuovo. Bravi."
+					"La Madre Muffa si è sciolta, e la lettiera respira di nuovo. Bravi.",
+					"felice"
 				],
 				[
 					"Chiodino",
-					"Permesso! Siamo Chiodino, corriere del Micelio. Abbiamo corso tutta la notte!"
+					"Permesso! Siamo Chiodino, corriere del Micelio. Abbiamo corso tutta la notte!",
+					"sorpreso"
 				],
 				[
 					"Chiodino",
-					"La rete è tagliata al Ceppo cavo, dentro quello che resta della Vecchia Quercia. Qualcuno rosicchia le radici."
+					"La rete è tagliata al Ceppo cavo, dentro quello che resta della Vecchia Quercia. Qualcuno rosicchia le radici.",
+					"preoccupato"
 				],
 				[
 					"Amanita",
@@ -52,7 +59,8 @@
 				],
 				[
 					"Chiodino",
-					"Veniamo, veniamo! Ma c'è un'altra cosa. Sul Micelio abbiamo sentito anche quelli di Poggio Dorato."
+					"Veniamo, veniamo! Ma c'è un'altra cosa. Sul Micelio abbiamo sentito anche quelli di Poggio Dorato.",
+					"felice"
 				],
 				[
 					"Nonna Morchella",
@@ -60,11 +68,13 @@
 				],
 				[
 					"Chiodino",
-					"Hanno mandato la loro squadra al Ceppo. Dicono che ci pensano loro, che noi della radura siamo troppo piccoli."
+					"Hanno mandato la loro squadra al Ceppo. Dicono che ci pensano loro, che noi della radura siamo troppo piccoli.",
+					"preoccupato"
 				],
 				[
 					"Amanita",
-					"Ovolo. Mio cugino. Figuriamoci."
+					"Ovolo. Mio cugino. Figuriamoci.",
+					"arrabbiato"
 				],
 				[
 					"Porcino",
@@ -88,27 +98,33 @@
 			"battute": [
 				[
 					"Ovolo",
-					"Va bene, va bene. Avete vinto una volta. Una."
+					"Va bene, va bene. Avete vinto una volta. Una.",
+					"arrabbiato"
 				],
 				[
 					"Russola",
-					"Due, se conti la volta che sei inciampato nella tua volva."
+					"Due, se conti la volta che sei inciampato nella tua volva.",
+					"felice"
 				],
 				[
 					"Lattario",
-					"Siete forti, gente della radura. Il Ceppo è vostro... ma state attenti. Là sotto qualcosa ha fame."
+					"Siete forti, gente della radura. Il Ceppo è vostro... ma state attenti. Là sotto qualcosa ha fame.",
+					"preoccupato"
 				],
 				[
 					"Amanita",
-					"Potresti venire con noi, Ovolo. Siamo cugini, no?"
+					"Potresti venire con noi, Ovolo. Siamo cugini, no?",
+					"felice"
 				],
 				[
 					"Ovolo",
-					"Un Ovolo non segue nessuno. Gli Ovoli guidano."
+					"Un Ovolo non segue nessuno. Gli Ovoli guidano.",
+					"arrabbiato"
 				],
 				[
 					"Ovolo",
-					"...Ci rivediamo, cugina."
+					"...Ci rivediamo, cugina.",
+					"preoccupato"
 				],
 				[
 					"Nonna Morchella",
@@ -140,19 +156,23 @@
 			"battute": [
 				[
 					"Porcino",
-					"Amanita, hai un minuto? Sono in dispensa. Conto le ghiande."
+					"Amanita, hai un minuto? Sono in dispensa. Conto le ghiande.",
+					"preoccupato"
 				],
 				[
 					"Amanita",
-					"Di nuovo? Le hai contate ieri."
+					"Di nuovo? Le hai contate ieri.",
+					"sorpreso"
 				],
 				[
 					"Porcino",
-					"Lo faccio quando ho paura. Nel prato, con la Mantide, ho pensato che non saremmo tornati."
+					"Lo faccio quando ho paura. Nel prato, con la Mantide, ho pensato che non saremmo tornati.",
+					"preoccupato"
 				],
 				[
 					"Amanita",
-					"Ma siamo tornati. Tu c'eri, davanti a tutti, come sempre."
+					"Ma siamo tornati. Tu c'eri, davanti a tutti, come sempre.",
+					"felice"
 				],
 				[
 					"Porcino",
@@ -160,11 +180,13 @@
 				],
 				[
 					"Amanita",
-					"...Ci provo. Promesso. Però tu continua a stare davanti."
+					"...Ci provo. Promesso. Però tu continua a stare davanti.",
+					"preoccupato"
 				],
 				[
 					"Porcino",
-					"Sempre."
+					"Sempre.",
+					"felice"
 				]
 			]
 		},
@@ -176,11 +198,13 @@
 			"battute": [
 				[
 					"Nonna Morchella",
-					"Il Tarlo Antico dorme. Aveva solo fame, povera bestia: il Grigiore gliel'aveva fatta diventare infinita."
+					"Il Tarlo Antico dorme. Aveva solo fame, povera bestia: il Grigiore gliel'aveva fatta diventare infinita.",
+					"preoccupato"
 				],
 				[
 					"Fungo dell'esca",
-					"Hm. Ho vissuto cent'anni su quella Quercia. Nessuno l'aveva mai lasciata così sola."
+					"Hm. Ho vissuto cent'anni su quella Quercia. Nessuno l'aveva mai lasciata così sola.",
+					"preoccupato"
 				],
 				[
 					"Fungo dell'esca",
@@ -192,7 +216,8 @@
 				],
 				[
 					"Nonna Morchella",
-					"La Torbiera è oltre il Ruscello di muschio. E il ruscello, sento, è inquieto."
+					"La Torbiera è oltre il Ruscello di muschio. E il ruscello, sento, è inquieto.",
+					"preoccupato"
 				],
 				[
 					"Nonna Morchella",
@@ -212,11 +237,13 @@
 			"battute": [
 				[
 					"Fungo dell'esca",
-					"Questo ramo. Era il più basso della Quercia: ci passavo le sere d'estate."
+					"Questo ramo. Era il più basso della Quercia: ci passavo le sere d'estate.",
+					"preoccupato"
 				],
 				[
 					"Chiodino",
-					"Lo piantiamo? Lo pianti? Cresce?"
+					"Lo piantiamo? Lo pianti? Cresce?",
+					"sorpreso"
 				],
 				[
 					"Fungo dell'esca",
@@ -224,15 +251,18 @@
 				],
 				[
 					"Chiodino",
-					"Ma è triste!"
+					"Ma è triste!",
+					"preoccupato"
 				],
 				[
 					"Fungo dell'esca",
-					"È il contrario, piccolo. Finché brucia, la Quercia mi scalda ancora."
+					"È il contrario, piccolo. Finché brucia, la Quercia mi scalda ancora.",
+					"felice"
 				],
 				[
 					"Chiodino",
-					"...Allora stasera ci sediamo tutti vicino a te. Il grappolo intero."
+					"...Allora stasera ci sediamo tutti vicino a te. Il grappolo intero.",
+					"felice"
 				],
 				[
 					"Fungo dell'esca",
@@ -247,35 +277,43 @@
 			"battute": [
 				[
 					"Lattario",
-					"Scusate... Nonna Morchella? Vengo da Poggio Dorato. Ho camminato lungo il ruscello per due giorni."
+					"Scusate... Nonna Morchella? Vengo da Poggio Dorato. Ho camminato lungo il ruscello per due giorni.",
+					"preoccupato"
 				],
 				[
 					"Nonna Morchella",
-					"Lattario. Sei bagnato fino al gambo. Cos'è successo?"
+					"Lattario. Sei bagnato fino al gambo. Cos'è successo?",
+					"sorpreso"
 				],
 				[
 					"Lattario",
-					"Il ruscello è in piena di acqua grigia. Un gambero enorme ha chiuso la diga e il villaggio si allaga."
+					"Il ruscello è in piena di acqua grigia. Un gambero enorme ha chiuso la diga e il villaggio si allaga.",
+					"preoccupato"
 				],
 				[
 					"Lattario",
-					"Ovolo è andato da solo a fermarlo. Non è tornato. Non vuole chiedere aiuto... allora lo chiedo io."
+					"Ovolo è andato da solo a fermarlo. Non è tornato. Non vuole chiedere aiuto... allora lo chiedo io.",
+					"preoccupato"
 				],
 				[
 					"Amanita",
-					"Andiamo a prenderlo. Testa di cappello d'oro."
+					"Andiamo a prenderlo. Testa di cappello d'oro.",
+					"arrabbiato"
 				],
 				[
 					"Porcino",
-					"L'acqua. Tanta acqua."
+					"L'acqua. Tanta acqua.",
+					"preoccupato"
 				],
 				[
 					"Amanita",
-					"Tu stai davanti, io mi fermo un attimo prima di saltare. Ricordi?"
+					"Tu stai davanti, io mi fermo un attimo prima di saltare. Ricordi?",
+					"felice"
 				],
 				[
 					"Porcino",
-					"...Ricordo."
+					"...Ricordo.",
+					"felice"
 				]
 			],
 			"scena": {
@@ -292,23 +330,28 @@
 			"battute": [
 				[
 					"Ovolo",
-					"Ero quasi riuscito. Quasi. Il gambero aveva trentadue zampe."
+					"Ero quasi riuscito. Quasi. Il gambero aveva trentadue zampe.",
+					"preoccupato"
 				],
 				[
 					"Russola",
-					"Ne aveva dieci."
+					"Ne aveva dieci.",
+					"felice"
 				],
 				[
 					"Ovolo",
-					"Grosse, però."
+					"Grosse, però.",
+					"arrabbiato"
 				],
 				[
 					"Lattario",
-					"La diga è aperta e Poggio Dorato è all'asciutto. Grazie, gente della radura."
+					"La diga è aperta e Poggio Dorato è all'asciutto. Grazie, gente della radura.",
+					"felice"
 				],
 				[
 					"Ovolo",
-					"Cugina. Io... Il Micelio dice che il cuore del Grigiore è nella Torbiera. Nessuno di Poggio Dorato ci è mai entrato."
+					"Cugina. Io... Il Micelio dice che il cuore del Grigiore è nella Torbiera. Nessuno di Poggio Dorato ci è mai entrato.",
+					"preoccupato"
 				],
 				[
 					"Ovolo",
@@ -316,7 +359,8 @@
 				],
 				[
 					"Amanita",
-					"Benvenuto, allora. Ma guido io."
+					"Benvenuto, allora. Ma guido io.",
+					"felice"
 				],
 				[
 					"Ovolo",
@@ -324,7 +368,8 @@
 				],
 				[
 					"Nonna Morchella",
-					"Ora siete cinque. All'Anello sceglierete i tre giusti per ogni strada."
+					"Ora siete cinque. All'Anello sceglierete i tre giusti per ogni strada.",
+					"felice"
 				],
 				[
 					"Fungo dell'esca",
@@ -349,15 +394,18 @@
 			"battute": [
 				[
 					"Ovolo",
-					"Posso dirti una cosa, Amanita? Senza che la racconti a Russola."
+					"Posso dirti una cosa, Amanita? Senza che la racconti a Russola.",
+					"preoccupato"
 				],
 				[
 					"Amanita",
-					"Dipende da quanto è imbarazzante."
+					"Dipende da quanto è imbarazzante.",
+					"sorpreso"
 				],
 				[
 					"Ovolo",
-					"Quando eravamo piccoli, Nonna Morchella scelse te per custodire l'Anello. Non me. Io ero quello d'oro."
+					"Quando eravamo piccoli, Nonna Morchella scelse te per custodire l'Anello. Non me. Io ero quello d'oro.",
+					"preoccupato"
 				],
 				[
 					"Ovolo",
@@ -365,27 +413,33 @@
 				],
 				[
 					"Amanita",
-					"Io non sapevo nemmeno che mi avesse scelta. Pensavo solo che fossi antipatico."
+					"Io non sapevo nemmeno che mi avesse scelta. Pensavo solo che fossi antipatico.",
+					"sorpreso"
 				],
 				[
 					"Ovolo",
-					"Lo ero. Lo sono ancora un po'."
+					"Lo ero. Lo sono ancora un po'.",
+					"felice"
 				],
 				[
 					"Amanita",
-					"Un po' sì. Ma combatti bene. E al ruscello sei andato da solo per il tuo villaggio."
+					"Un po' sì. Ma combatti bene. E al ruscello sei andato da solo per il tuo villaggio.",
+					"felice"
 				],
 				[
 					"Ovolo",
-					"Non dirlo a Russola."
+					"Non dirlo a Russola.",
+					"preoccupato"
 				],
 				[
 					"Amanita",
-					"Troppo tardi: è dietro di te."
+					"Troppo tardi: è dietro di te.",
+					"felice"
 				],
 				[
 					"Russola",
-					"Ho sentito tutto. Lo sapevo già, comunque."
+					"Ho sentito tutto. Lo sapevo già, comunque.",
+					"felice"
 				]
 			],
 			"scena": {
@@ -401,15 +455,18 @@
 			"battute": [
 				[
 					"Nonna Morchella",
-					"Lo sentite? Il Micelio canta di nuovo, da un capo all'altro del bosco."
+					"Lo sentite? Il Micelio canta di nuovo, da un capo all'altro del bosco.",
+					"felice"
 				],
 				[
 					"Ovolo",
-					"Gli Ovoli racconteranno di questa battaglia per cent'anni. Ovviamente io ero davanti."
+					"Gli Ovoli racconteranno di questa battaglia per cent'anni. Ovviamente io ero davanti.",
+					"felice"
 				],
 				[
 					"Amanita",
-					"Il Grigiore... non è sparito. È diventato piccolo, tra le foglie."
+					"Il Grigiore... non è sparito. È diventato piccolo, tra le foglie.",
+					"preoccupato"
 				],
 				[
 					"Nonna Morchella",
@@ -417,19 +474,23 @@
 				],
 				[
 					"Porcino",
-					"Allora abbiamo finito?"
+					"Allora abbiamo finito?",
+					"sorpreso"
 				],
 				[
 					"Nonna Morchella",
-					"Ma il Grigiore ha messo radici profonde, sotto il bosco. Laggiù, dicono le mie radici, c'è ancora una cosa della Vecchia Quercia."
+					"Ma il Grigiore ha messo radici profonde, sotto il bosco. Laggiù, dicono le mie radici, c'è ancora una cosa della Vecchia Quercia.",
+					"preoccupato"
 				],
 				[
 					"Amanita",
-					"Allora andiamo a prenderla!"
+					"Allora andiamo a prenderla!",
+					"felice"
 				],
 				[
 					"Porcino",
-					"Dopo una cena. Una cena vera."
+					"Dopo una cena. Una cena vera.",
+					"felice"
 				]
 			]
 		},
@@ -440,15 +501,18 @@
 			"battute": [
 				[
 					"Mazza di tamburo",
-					"La mia lanterna! E guardate: appena l'ho riaccesa, le lucciole si sono messe in fila."
+					"La mia lanterna! E guardate: appena l'ho riaccesa, le lucciole si sono messe in fila.",
+					"felice"
 				],
 				[
 					"Mazza di tamburo",
-					"Tornano verso la loro grotta, oltre il Ceppo cavo. Ma laggiù è buio pesto: si vede solo a due passi."
+					"Tornano verso la loro grotta, oltre il Ceppo cavo. Ma laggiù è buio pesto: si vede solo a due passi.",
+					"preoccupato"
 				],
 				[
 					"Chiodino",
-					"Il Micelio dice che anche lì qualcosa ha spento le luci. Andiamo a vedere?"
+					"Il Micelio dice che anche lì qualcosa ha spento le luci. Andiamo a vedere?",
+					"sorpreso"
 				]
 			]
 		},
@@ -463,7 +527,8 @@
 				],
 				[
 					"Amanita",
-					"Allora aveva paura anche lei."
+					"Allora aveva paura anche lei.",
+					"preoccupato"
 				],
 				[
 					"Nonna Morchella",
@@ -478,11 +543,13 @@
 			"battute": [
 				[
 					"Nonna Morchella",
-					"La Radice Madre si è sciolta. Il Grigiore non ha più dove nascondersi: ora è solo muffa buona, che fa terra."
+					"La Radice Madre si è sciolta. Il Grigiore non ha più dove nascondersi: ora è solo muffa buona, che fa terra.",
+					"felice"
 				],
 				[
 					"Fungo dell'esca",
-					"Hm. La mia brace è più calda. Forse sente che la Quercia può tornare."
+					"Hm. La mia brace è più calda. Forse sente che la Quercia può tornare.",
+					"felice"
 				]
 			]
 		},
@@ -493,23 +560,28 @@
 			"battute": [
 				[
 					"Nonna Morchella",
-					"Il seme della Quercia. È tiepido, lo sentite? Respira."
+					"Il seme della Quercia. È tiepido, lo sentite? Respira.",
+					"sorpreso"
 				],
 				[
 					"Nonna Morchella",
-					"Lo pianterò nel Ceppo cavo, dove c'era la sua mamma. Tra cento anni ci sarà di nuovo una Quercia a nutrire il Micelio."
+					"Lo pianterò nel Ceppo cavo, dove c'era la sua mamma. Tra cento anni ci sarà di nuovo una Quercia a nutrire il Micelio.",
+					"felice"
 				],
 				[
 					"Chiodino",
-					"E noi la terremo d'occhio! Tutti noi, il grappolo intero!"
+					"E noi la terremo d'occhio! Tutti noi, il grappolo intero!",
+					"felice"
 				],
 				[
 					"Amanita",
-					"E nel frattempo?"
+					"E nel frattempo?",
+					"sorpreso"
 				],
 				[
 					"Nonna Morchella",
-					"Nel frattempo il bosco è grande, e il Micelio ha sempre qualcosa da chiedere. Fine... per ora."
+					"Nel frattempo il bosco è grande, e il Micelio ha sempre qualcosa da chiedere. Fine... per ora.",
+					"felice"
 				]
 			]
 		},
@@ -521,23 +593,28 @@
 			"battute": [
 				[
 					"Russola",
-					"Ehi, radura! Poggio Dorato fa festa per il Micelio che canta. Siete invitati. Obbligatorio."
+					"Ehi, radura! Poggio Dorato fa festa per il Micelio che canta. Siete invitati. Obbligatorio.",
+					"felice"
 				],
 				[
 					"Lattario",
-					"C'è il pane di Prataiolo, la musica dei grilli e una gara di salto delle cavallette."
+					"C'è il pane di Prataiolo, la musica dei grilli e una gara di salto delle cavallette.",
+					"felice"
 				],
 				[
 					"Porcino",
-					"C'è da mangiare?"
+					"C'è da mangiare?",
+					"sorpreso"
 				],
 				[
 					"Lattario",
-					"Tantissimo."
+					"Tantissimo.",
+					"felice"
 				],
 				[
 					"Porcino",
-					"Allora è una missione."
+					"Allora è una missione.",
+					"felice"
 				]
 			],
 			"scena": {
@@ -555,11 +632,13 @@
 			"battute": [
 				[
 					"Chiodino",
-					"Amanita! Amanita. Possiamo parlarti? Tutti noi, cioè. Il grappolo."
+					"Amanita! Amanita. Possiamo parlarti? Tutti noi, cioè. Il grappolo.",
+					"sorpreso"
 				],
 				[
 					"Amanita",
-					"Tutti? Siete in sette e ne vedo uno solo."
+					"Tutti? Siete in sette e ne vedo uno solo.",
+					"sorpreso"
 				],
 				[
 					"Chiodino",
@@ -567,15 +646,18 @@
 				],
 				[
 					"Chiodino",
-					"Prima di voi portavamo messaggi e basta. Arrivavamo, li lasciavamo, ripartivamo. Nessuno ci chiedeva di restare."
+					"Prima di voi portavamo messaggi e basta. Arrivavamo, li lasciavamo, ripartivamo. Nessuno ci chiedeva di restare.",
+					"preoccupato"
 				],
 				[
 					"Amanita",
-					"Allora resta. Non ti chiedo di correre meno, solo di tornare sempre qui."
+					"Allora resta. Non ti chiedo di correre meno, solo di tornare sempre qui.",
+					"felice"
 				],
 				[
 					"Chiodino",
-					"...Lo diciamo agli altri. Sono contenti. Uno piange un po'. Quello piange sempre."
+					"...Lo diciamo agli altri. Sono contenti. Uno piange un po'. Quello piange sempre.",
+					"felice"
 				]
 			]
 		},
@@ -587,7 +669,8 @@
 			"battute": [
 				[
 					"Porcino",
-					"Fungo dell'esca, scusa. La brace... la tieni proprio vicino alla dispensa?"
+					"Fungo dell'esca, scusa. La brace... la tieni proprio vicino alla dispensa?",
+					"preoccupato"
 				],
 				[
 					"Fungo dell'esca",
@@ -595,19 +678,23 @@
 				],
 				[
 					"Porcino",
-					"Anche alle ghiande piace l'asciutto. Non bruciate, però."
+					"Anche alle ghiande piace l'asciutto. Non bruciate, però.",
+					"preoccupato"
 				],
 				[
 					"Fungo dell'esca",
-					"Sessant'anni che tengo una brace accesa su un tronco. Mai bruciato niente che non volessi."
+					"Sessant'anni che tengo una brace accesa su un tronco. Mai bruciato niente che non volessi.",
+					"arrabbiato"
 				],
 				[
 					"Porcino",
-					"...D'accordo. Però stasera faccio le castagne. Ci sediamo vicino al fuoco?"
+					"...D'accordo. Però stasera faccio le castagne. Ci sediamo vicino al fuoco?",
+					"felice"
 				],
 				[
 					"Fungo dell'esca",
-					"Hm. Se proprio devi. Le castagne vanno girate spesso, ragazzo. Te lo faccio vedere."
+					"Hm. Se proprio devi. Le castagne vanno girate spesso, ragazzo. Te lo faccio vedere.",
+					"felice"
 				]
 			]
 		},
@@ -619,27 +706,33 @@
 			"battute": [
 				[
 					"Ovolo",
-					"Tu. Piccolo. Perché corri sempre davanti a me in fila?"
+					"Tu. Piccolo. Perché corri sempre davanti a me in fila?",
+					"arrabbiato"
 				],
 				[
 					"Chiodino",
-					"Perché siamo più veloci. È scritto nelle nostre gambe. Sono sottili, vedi?"
+					"Perché siamo più veloci. È scritto nelle nostre gambe. Sono sottili, vedi?",
+					"felice"
 				],
 				[
 					"Ovolo",
-					"A Poggio Dorato chi è d'oro va davanti. È la regola."
+					"A Poggio Dorato chi è d'oro va davanti. È la regola.",
+					"arrabbiato"
 				],
 				[
 					"Chiodino",
-					"Qui alla Radura chi arriva prima va davanti. E chi arriva dopo porta le ghiande."
+					"Qui alla Radura chi arriva prima va davanti. E chi arriva dopo porta le ghiande.",
+					"felice"
 				],
 				[
 					"Ovolo",
-					"Io non porto le ghiande."
+					"Io non porto le ghiande.",
+					"arrabbiato"
 				],
 				[
 					"Chiodino",
-					"Allora corri, cappello d'oro. Ti aspettiamo all'uscita della tana. Forse."
+					"Allora corri, cappello d'oro. Ti aspettiamo all'uscita della tana. Forse.",
+					"felice"
 				]
 			]
 		},
@@ -651,7 +744,8 @@
 			"battute": [
 				[
 					"Nonna Morchella",
-					"Siediti un momento, vecchio mio. Vicino all'Anello la brace scalda meglio."
+					"Siediti un momento, vecchio mio. Vicino all'Anello la brace scalda meglio.",
+					"felice"
 				],
 				[
 					"Fungo dell'esca",
@@ -659,7 +753,8 @@
 				],
 				[
 					"Nonna Morchella",
-					"Mi ricordo che tu brontolavi già allora. E che ogni inverno la tua brace teneva caldo il mio Anello."
+					"Mi ricordo che tu brontolavi già allora. E che ogni inverno la tua brace teneva caldo il mio Anello.",
+					"felice"
 				],
 				[
 					"Fungo dell'esca",
@@ -667,11 +762,13 @@
 				],
 				[
 					"Nonna Morchella",
-					"Come noi alla loro età. Solo che noi avevamo la Quercia. Loro hanno noi due."
+					"Come noi alla loro età. Solo che noi avevamo la Quercia. Loro hanno noi due.",
+					"felice"
 				],
 				[
 					"Fungo dell'esca",
-					"Allora dobbiamo durare ancora un po'. Hm."
+					"Allora dobbiamo durare ancora un po'. Hm.",
+					"felice"
 				]
 			]
 		},
@@ -683,15 +780,18 @@
 			"battute": [
 				[
 					"Amanita",
-					"Domani le Radici profonde. Nessuno riesce a dormire, eh?"
+					"Domani le Radici profonde. Nessuno riesce a dormire, eh?",
+					"preoccupato"
 				],
 				[
 					"Porcino",
-					"Ho contato le ghiande tre volte. Sono sempre le stesse. È rassicurante."
+					"Ho contato le ghiande tre volte. Sono sempre le stesse. È rassicurante.",
+					"preoccupato"
 				],
 				[
 					"Chiodino",
-					"Noi abbiamo contato le stelle. Sono di più delle ghiande. Non è rassicurante."
+					"Noi abbiamo contato le stelle. Sono di più delle ghiande. Non è rassicurante.",
+					"preoccupato"
 				],
 				[
 					"Fungo dell'esca",
@@ -699,15 +799,18 @@
 				],
 				[
 					"Ovolo",
-					"Io sono riposatissimo. Ho solo gli occhi aperti per controllare il buio."
+					"Io sono riposatissimo. Ho solo gli occhi aperti per controllare il buio.",
+					"felice"
 				],
 				[
 					"Amanita",
-					"Allora restiamo svegli tutti insieme. Un'ultima notte così, prima che finisca."
+					"Allora restiamo svegli tutti insieme. Un'ultima notte così, prima che finisca.",
+					"felice"
 				],
 				[
 					"Nonna Morchella",
-					"Che bella squadra. La Quercia sarebbe contenta. Lo è, credo: sento il Micelio che vi ascolta."
+					"Che bella squadra. La Quercia sarebbe contenta. Lo è, credo: sento il Micelio che vi ascolta.",
+					"felice"
 				]
 			]
 		},
@@ -719,15 +822,18 @@
 			"battute": [
 				[
 					"Porcino",
-					"Amanita, oggi hai colpito così forte che il Coleottero è volato via. Con tutto il guscio."
+					"Amanita, oggi hai colpito così forte che il Coleottero è volato via. Con tutto il guscio.",
+					"sorpreso"
 				],
 				[
 					"Amanita",
-					"Il Cappello rosso! Sento la forza che sale dal gambo. Basta mirare e... bum."
+					"Il Cappello rosso! Sento la forza che sale dal gambo. Basta mirare e... bum.",
+					"felice"
 				],
 				[
 					"Porcino",
-					"Io sto davanti per pararti i colpi. Tu prova almeno a non correre più veloce di me."
+					"Io sto davanti per pararti i colpi. Tu prova almeno a non correre più veloce di me.",
+					"preoccupato"
 				]
 			]
 		},
@@ -739,11 +845,13 @@
 			"battute": [
 				[
 					"Nonna Morchella",
-					"Hai le spore più scure, piccola. Le sento fin da qui."
+					"Hai le spore più scure, piccola. Le sento fin da qui.",
+					"sorpreso"
 				],
 				[
 					"Amanita",
-					"Veleno, Nonna. Lento, ma non perdona. Il Grigiore secca tutto: io gli restituisco il favore."
+					"Veleno, Nonna. Lento, ma non perdona. Il Grigiore secca tutto: io gli restituisco il favore.",
+					"arrabbiato"
 				],
 				[
 					"Nonna Morchella",
@@ -759,15 +867,18 @@
 			"battute": [
 				[
 					"Porcino",
-					"Stamattina le tue spore mi hanno fatto starnutire. Ma poi stavo meglio. È normale?"
+					"Stamattina le tue spore mi hanno fatto starnutire. Ma poi stavo meglio. È normale?",
+					"sorpreso"
 				],
 				[
 					"Amanita",
-					"È il Cuore di spora! Le mie spore aiutano anche voi, non solo fanno male agli altri."
+					"È il Cuore di spora! Le mie spore aiutano anche voi, non solo fanno male agli altri.",
+					"felice"
 				],
 				[
 					"Porcino",
-					"Allora starnutisco volentieri."
+					"Allora starnutisco volentieri.",
+					"felice"
 				]
 			]
 		},
@@ -779,7 +890,8 @@
 			"battute": [
 				[
 					"Chiodino",
-					"Porcino, quando pesti il terreno noi tremiamo fino all'ultimo fratello."
+					"Porcino, quando pesti il terreno noi tremiamo fino all'ultimo fratello.",
+					"sorpreso"
 				],
 				[
 					"Porcino",
@@ -787,7 +899,8 @@
 				],
 				[
 					"Amanita",
-					"Ho sentito."
+					"Ho sentito.",
+					"arrabbiato"
 				]
 			]
 		},
@@ -799,7 +912,8 @@
 			"battute": [
 				[
 					"Amanita",
-					"Porcino, il tuo cappello è diventato enorme. O sei tu che ti metti sempre davanti?"
+					"Porcino, il tuo cappello è diventato enorme. O sei tu che ti metti sempre davanti?",
+					"sorpreso"
 				],
 				[
 					"Porcino",
@@ -807,11 +921,13 @@
 				],
 				[
 					"Amanita",
-					"Siamo la tua dispensa?"
+					"Siamo la tua dispensa?",
+					"sorpreso"
 				],
 				[
 					"Porcino",
-					"La più preziosa. Non ditelo alle ghiande."
+					"La più preziosa. Non ditelo alle ghiande.",
+					"felice"
 				]
 			]
 		},
@@ -823,15 +939,18 @@
 			"battute": [
 				[
 					"Nonna Morchella",
-					"Porcino, sento il Micelio passare dalle tue radici. Curi gli altri come faceva la Quercia."
+					"Porcino, sento il Micelio passare dalle tue radici. Curi gli altri come faceva la Quercia.",
+					"felice"
 				],
 				[
 					"Porcino",
-					"Io volevo solo che nessuno si facesse male. Poi ho scoperto che si può anche rimettere a posto."
+					"Io volevo solo che nessuno si facesse male. Poi ho scoperto che si può anche rimettere a posto.",
+					"preoccupato"
 				],
 				[
 					"Nonna Morchella",
-					"È la cosa più rara del bosco. Tienila stretta."
+					"È la cosa più rara del bosco. Tienila stretta.",
+					"felice"
 				]
 			]
 		},
@@ -843,15 +962,18 @@
 			"battute": [
 				[
 					"Amanita",
-					"Chiodino, oggi ti ho visto colpire dieci volte prima che il Lombrico si girasse."
+					"Chiodino, oggi ti ho visto colpire dieci volte prima che il Lombrico si girasse.",
+					"sorpreso"
 				],
 				[
 					"Chiodino",
-					"Undici. Uno è il fratello che non si vede mai. Il Grappolo colpisce insieme, sempre."
+					"Undici. Uno è il fratello che non si vede mai. Il Grappolo colpisce insieme, sempre.",
+					"felice"
 				],
 				[
 					"Amanita",
-					"Ricordami di non litigare mai con voi."
+					"Ricordami di non litigare mai con voi.",
+					"preoccupato"
 				]
 			]
 		},
@@ -863,15 +985,18 @@
 			"battute": [
 				[
 					"Porcino",
-					"Chiodino, come fai ad arrivare sempre prima che io finisca di pensare?"
+					"Chiodino, come fai ad arrivare sempre prima che io finisca di pensare?",
+					"sorpreso"
 				],
 				[
 					"Chiodino",
-					"I Fili! Tiriamo il tempo come un filo d'erba: per voi si accorcia, per i nemici si allunga."
+					"I Fili! Tiriamo il tempo come un filo d'erba: per voi si accorcia, per i nemici si allunga.",
+					"felice"
 				],
 				[
 					"Porcino",
-					"Allora tiralo un po' anche per le castagne. Ci mettono sempre troppo."
+					"Allora tiralo un po' anche per le castagne. Ci mettono sempre troppo.",
+					"felice"
 				]
 			]
 		},
@@ -883,15 +1008,18 @@
 			"battute": [
 				[
 					"Nonna Morchella",
-					"Chiodino, brilli. Proprio brilli, di notte, come una lucciola."
+					"Chiodino, brilli. Proprio brilli, di notte, come una lucciola.",
+					"sorpreso"
 				],
 				[
 					"Chiodino",
-					"La Luce, Nonna! I nemici non vedono più niente e noi ricuciamo i veleni. Le lucciole ci hanno insegnato."
+					"La Luce, Nonna! I nemici non vedono più niente e noi ricuciamo i veleni. Le lucciole ci hanno insegnato.",
+					"felice"
 				],
 				[
 					"Nonna Morchella",
-					"Allora la notte nella Radura farà un po' meno paura."
+					"Allora la notte nella Radura farà un po' meno paura.",
+					"felice"
 				]
 			]
 		},
@@ -903,7 +1031,8 @@
 			"battute": [
 				[
 					"Amanita",
-					"Fungo dell'esca, la tua fiamma oggi era più alta di me."
+					"Fungo dell'esca, la tua fiamma oggi era più alta di me.",
+					"sorpreso"
 				],
 				[
 					"Fungo dell'esca",
@@ -911,7 +1040,8 @@
 				],
 				[
 					"Amanita",
-					"E come sai chi conta?"
+					"E come sai chi conta?",
+					"sorpreso"
 				],
 				[
 					"Fungo dell'esca",
@@ -927,15 +1057,18 @@
 			"battute": [
 				[
 					"Porcino",
-					"Fungo dell'esca, scusa. Il sentiero dietro di noi è ancora caldo."
+					"Fungo dell'esca, scusa. Il sentiero dietro di noi è ancora caldo.",
+					"preoccupato"
 				],
 				[
 					"Fungo dell'esca",
-					"L'Incendio. Il Grigiore odia il fuoco, e io odio il Grigiore. Brucio tutto quello che ha toccato."
+					"L'Incendio. Il Grigiore odia il fuoco, e io odio il Grigiore. Brucio tutto quello che ha toccato.",
+					"arrabbiato"
 				],
 				[
 					"Porcino",
-					"Basta che non tocchi la dispensa."
+					"Basta che non tocchi la dispensa.",
+					"preoccupato"
 				],
 				[
 					"Fungo dell'esca",
@@ -951,15 +1084,18 @@
 			"battute": [
 				[
 					"Chiodino",
-					"Fungo dell'esca, da quando stai vicino a noi in battaglia abbiamo le mani calde."
+					"Fungo dell'esca, da quando stai vicino a noi in battaglia abbiamo le mani calde.",
+					"felice"
 				],
 				[
 					"Fungo dell'esca",
-					"Il Focolare. Una brace serve anche a scaldare, non solo a bruciare. L'avevo dimenticato."
+					"Il Focolare. Una brace serve anche a scaldare, non solo a bruciare. L'avevo dimenticato.",
+					"felice"
 				],
 				[
 					"Chiodino",
-					"Chi te l'ha ricordato?"
+					"Chi te l'ha ricordato?",
+					"sorpreso"
 				],
 				[
 					"Fungo dell'esca",
@@ -975,19 +1111,23 @@
 			"battute": [
 				[
 					"Amanita",
-					"Ovolo, quel fendente... dove l'hai imparato?"
+					"Ovolo, quel fendente... dove l'hai imparato?",
+					"sorpreso"
 				],
 				[
 					"Ovolo",
-					"La Lama d'oro è un'arte di Poggio Dorato. Eleganza, precisione, e un inchino prima del colpo."
+					"La Lama d'oro è un'arte di Poggio Dorato. Eleganza, precisione, e un inchino prima del colpo.",
+					"felice"
 				],
 				[
 					"Amanita",
-					"L'inchino serve?"
+					"L'inchino serve?",
+					"sorpreso"
 				],
 				[
 					"Ovolo",
-					"No. Ma è bellissimo."
+					"No. Ma è bellissimo.",
+					"felice"
 				]
 			]
 		},
@@ -999,19 +1139,23 @@
 			"battute": [
 				[
 					"Porcino",
-					"Ovolo, oggi ti sei messo davanti a me. Era il mio posto."
+					"Ovolo, oggi ti sei messo davanti a me. Era il mio posto.",
+					"arrabbiato"
 				],
 				[
 					"Ovolo",
-					"Il Portamento, Porcino. Un cappello d'oro attira tutti gli sguardi. Anche quelli dei nemici."
+					"Il Portamento, Porcino. Un cappello d'oro attira tutti gli sguardi. Anche quelli dei nemici.",
+					"felice"
 				],
 				[
 					"Porcino",
-					"...Grazie. Però domani tocca di nuovo a me."
+					"...Grazie. Però domani tocca di nuovo a me.",
+					"felice"
 				],
 				[
 					"Ovolo",
-					"Faremo a turno. Come due cappelli sotto la stessa pioggia."
+					"Faremo a turno. Come due cappelli sotto la stessa pioggia.",
+					"felice"
 				]
 			]
 		},
@@ -1023,7 +1167,8 @@
 			"battute": [
 				[
 					"Chiodino",
-					"Ovolo! Ovolo! Il tuo cappello riflette il sole e i nemici non vedono più niente!"
+					"Ovolo! Ovolo! Il tuo cappello riflette il sole e i nemici non vedono più niente!",
+					"sorpreso"
 				],
 				[
 					"Ovolo",
@@ -1031,11 +1176,13 @@
 				],
 				[
 					"Chiodino",
-					"Ti si nota lo stesso. Tantissimo."
+					"Ti si nota lo stesso. Tantissimo.",
+					"felice"
 				],
 				[
 					"Ovolo",
-					"Lo so. È un effetto collaterale."
+					"Lo so. È un effetto collaterale.",
+					"felice"
 				]
 			]
 		},
@@ -1046,27 +1193,33 @@
 			"battute": [
 				[
 					"Trombetta",
-					"Venite tutti all'Anello! Stasera si suona."
+					"Venite tutti all'Anello! Stasera si suona.",
+					"felice"
 				],
 				[
 					"Amanita",
-					"Anche io? Io non so suonare niente."
+					"Anche io? Io non so suonare niente.",
+					"preoccupato"
 				],
 				[
 					"Trombetta",
-					"Tu batti il tempo. Porcino fa il basso, Chiodino fa il ritmo. Il grappolo intero, mi raccomando."
+					"Tu batti il tempo. Porcino fa il basso, Chiodino fa il ritmo. Il grappolo intero, mi raccomando.",
+					"felice"
 				],
 				[
 					"Chiodino",
-					"Siamo sette ritmi diversi. Ci proviamo."
+					"Siamo sette ritmi diversi. Ci proviamo.",
+					"felice"
 				],
 				[
 					"Trombetta",
-					"E il bosco risponde. Sentite? Le rane della Torbiera, lontano. Sono intonate."
+					"E il bosco risponde. Sentite? Le rane della Torbiera, lontano. Sono intonate.",
+					"sorpreso"
 				],
 				[
 					"Nonna Morchella",
-					"Il Micelio canta di nuovo. Non lo sentivo così da quando c'era la Quercia."
+					"Il Micelio canta di nuovo. Non lo sentivo così da quando c'era la Quercia.",
+					"felice"
 				]
 			]
 		}

@@ -176,6 +176,7 @@ func new_floor() -> void:
 
 
 func _process(_delta: float) -> void:
+	_update_speaker()
 	if moving or Transition.busy or talking or battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
 		return
 	var dir := _held_direction()
@@ -354,6 +355,9 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 			for item_id in loot_given:
 				GameState.add_item(item_id, int(loot_given[item_id]))
 				summary.append(Lang.t("Bottino: %s x%d") % [GameData.items()[item_id]["name"], int(loot_given[item_id])])
+			var piece := GameState.guardian_gear(touched.kind)
+			if piece != "":
+				summary.append(Lang.t("Equipaggiamento: %s! Si indossa all'Anello.") % Equipment.piece(piece)["name"])
 			if touched.guardian.get("sulla_scala", false):
 				summary.append("La scala è libera!")
 		# riepilogo prima di tornare sulla mappa, con Invio; le abilità nuove si possono scambiare
@@ -414,12 +418,40 @@ func _check_feature() -> void:
 			toast.show_message("Fonte di rugiada: la squadra beve e riprende forze.")
 
 
+## Il guardiano della scena in corso (per il segno sopra chi parla).
+var _scene_guardian: FloorEnemies.MapEnemy
+
+
+## Nelle scene: la freccina e l'espressione sopra chi parla, guardiano o eroe.
+func _update_speaker() -> void:
+	enemy_layer.speaker_at = Vector2.INF
+	var speaker := dialogue.speaker() if dialogue != null else ""
+	if speaker == "" or _scene_guardian == null:
+		return
+	var head := Vector2(0, -16)
+	var heroes: Dictionary = GameData.combatants()["heroes"]
+	if speaker == String(GameData.combatants()["enemies"][_scene_guardian.kind]["name"]):
+		enemy_layer.speaker_at = _cell_center(_scene_guardian.cell) + head
+	else:
+		for id in heroes:
+			if String(heroes[id]["name"]) != speaker:
+				continue
+			if player.sheet != null and player.sheet.resource_path == heroes[id]["sprite"]:
+				enemy_layer.speaker_at = player.position + head
+			for f in followers:
+				if f.sheet != null and f.sheet.resource_path == heroes[id]["sprite"]:
+					enemy_layer.speaker_at = f.position + head
+	enemy_layer.speaker_expr = dialogue.expression()
+	enemy_layer.speaker_line_time = dialogue.line_time()
+
+
 ## Prima di un guardiano: la telecamera scivola verso di lui, si parla, poi torna sulla squadra.
 func _guardian_scene(guardian: FloorEnemies.MapEnemy) -> void:
 	var lines := GameState.boss_scene_lines(guardian.guardian)
 	if lines.is_empty():
 		return
 	talking = true
+	_scene_guardian = guardian
 	minimap.visible = false
 	var toward := guardian.cell - cell
 	player.face(Vector2i(signi(toward.x), 0) if absi(toward.x) >= absi(toward.y) else Vector2i(0, signi(toward.y)))

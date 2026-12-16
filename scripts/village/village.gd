@@ -56,6 +56,7 @@ func _ready() -> void:
 		for x in level.width:
 			all.append(Vector2i(x, y))
 	floor_view.set_visible_cells(all)
+	village_layer.map_size = Vector2(level.width, level.height) * TILE
 	village_layer.setup(building_cells, places, npcs, ground)
 	if not GameState.story_pending.is_empty():
 		_stand_by_morchella()
@@ -169,7 +170,19 @@ func _build() -> void:
 	level.explored.fill(1)
 
 
-func _process(_delta: float) -> void:
+## Secondi reali per un giorno intero al villaggio.
+const DAY_SECONDS := 480.0
+
+
+func _process(delta: float) -> void:
+	# l'ora del giorno scorre (non durante i pannelli e la pausa) e chi parla ha il suo segno
+	if not (pause_menu.visible or panel.visible):
+		GameState.day_time = fmod(GameState.day_time + delta / DAY_SECONDS, 1.0)
+	village_layer.day_time = GameState.day_time
+	var speaker := dialogue.speaker()
+	village_layer.speaker_at = speaker_position(speaker) if speaker != "" else Vector2.INF
+	village_layer.speaker_expr = dialogue.expression()
+	village_layer.speaker_line_time = dialogue.line_time()
 	if _panel_was_open and not panel.visible:
 		# appena chiuso un pannello: arrivi al villaggio e storia da raccontare (consegne al Nodo)
 		_panel_was_open = false
@@ -485,6 +498,31 @@ func _refresh_followers() -> void:
 	trail.place(level, cell, followers.size(), blocked)
 	for i in followers.size():
 		followers[i].position = _center(trail.cells[i])
+
+
+## Sopra la testa di chi parla in una scena (Vector2.INF se non è sulla mappa).
+func speaker_position(speaker: String) -> Vector2:
+	var shown := Lang.t(speaker)
+	var heroes: Dictionary = GameData.combatants()["heroes"]
+	var head := Vector2(0, -16)
+	for id in _scene_walkers:
+		var who: Dictionary = heroes.get(id, GameData.villagers().get(id, {}))
+		if is_instance_valid(_scene_walkers[id]) and String(who.get("name", "")) == shown:
+			return _scene_walkers[id].position + head
+	for id in heroes:
+		if String(heroes[id]["name"]) != shown:
+			continue
+		if player.sheet != null and player.sheet.resource_path == heroes[id]["sprite"]:
+			return player.position + head
+		for f in followers:
+			if f.visible and f.sheet != null and f.sheet.resource_path == heroes[id]["sprite"]:
+				return f.position + head
+	for c in npcs:
+		var id: String = npcs[c]
+		var name := Lang.t("Nonna Morchella") if id == "morchella" else String(GameData.villagers()[id]["name"])
+		if name == shown:
+			return _center(c) + Vector2(0, -18 if id != "morchella" else -26)
+	return Vector2.INF
 
 
 func _depart(dungeon_id: String) -> void:

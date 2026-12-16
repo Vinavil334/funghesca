@@ -27,30 +27,80 @@ def ellipse(p, cx, cy, rx, ry, color_at, y_min=-99, y_max=99):
                     p[(x, y)] = c
 
 
+## Espressioni dei ritratti nei dialoghi, nell'ordine delle colonne di art/characters/<nome>_volti.png.
+EXPRESSIONS = ["normale", "felice", "arrabbiato", "preoccupato", "sorpreso"]
+## L'espressione con cui si disegnano occhi e bocca (le sagome restano quelle di sempre).
+expression = "normale"
+
+
 def eyes(p, direction, cx, y, big=True, brows=None):
-    """Occhi: 2x3 con luce (big) o 1x2 (piccoli). Di fronte due, di profilo uno, da dietro nessuno."""
-    def eye(x):
+    """Occhi: 2x3 con luce (big) o 1x2 (piccoli). Di fronte due, di profilo uno, da dietro nessuno.
+    Con un'espressione diversa da "normale" cambiano forma e sopracciglia."""
+    def eye(x, side):
+        if expression == "felice":
+            # occhi chiusi a mezzaluna
+            w = 2 if big else 1
+            for k in range(w + 1):
+                p[(x + k - (1 if big else 0) + (1 if big else 0), y + (1 if 0 < k < w else 0))] = "prugna_notte"
+            p[(x - (1 if big else 0) + (1 if big else 0), y + 1)] = "prugna_notte"
+            return
+        if expression == "sorpreso":
+            # occhi spalancati con la pupilla piccola, sopracciglia alte
+            for k in range(3 if big else 2):
+                p[(x, y + k)] = "panna"; p[(x + 1, y + k)] = "panna"
+            p[(x + (0 if side < 0 else 1), y + 1)] = "prugna_notte"
+            p[(x, y - 2)] = brows or "prugna_notte"; p[(x + 1, y - 2)] = brows or "prugna_notte"
+            return
         if big:
             p[(x, y)] = "panna"; p[(x + 1, y)] = "prugna_notte"
             for k in (1, 2):
                 p[(x, y + k)] = "prugna_notte"; p[(x + 1, y + k)] = "prugna_notte"
         else:
             p[(x, y)] = "panna"; p[(x, y + 1)] = "prugna_notte"
+        brow = brows or "prugna_notte"
+        if expression == "arrabbiato":
+            # occhi stretti sotto le sopracciglia che scendono verso il naso
+            inner, outer = (x + 1, x) if side < 0 else (x, x + 1)
+            p[(outer, y - 1)] = brow; p[(inner, y)] = brow
+            p[(outer + (-1 if side < 0 else 1), y - 2)] = brow
+            p[(outer, y)] = "prugna_notte"
+            return
+        if expression == "preoccupato":
+            # sopracciglia che salgono verso il naso
+            inner, outer = (x + 1, x - 1) if side < 0 else (x, x + 2)
+            p[(outer, y - 1)] = brow; p[(inner, y - 2)] = brow
+            return
         if brows:
             p[(x - 1, y - 1)] = brows; p[(x, y - 1)] = brows; p[(x + 1, y - 2 if big else y - 1)] = brows
     if direction == "down":
         gap = 4 if big else 3
-        eye(int(cx - gap / 2 - (1 if big else 0)))
-        eye(int(cx + gap / 2))
+        eye(int(cx - gap / 2 - (1 if big else 0)), -1)
+        eye(int(cx + gap / 2), 1)
     elif direction == "left":
-        eye(int(cx - 2))
+        eye(int(cx - 2), -1)
 
 
 def mouth(p, direction, cx, y, blush=True):
     if direction == "down":
-        p[(int(cx) - 1, y)] = "prugna"; p[(int(cx), y)] = "prugna"
-        if blush:
-            p[(int(cx) - 4, y)] = "rosa_pallido"; p[(int(cx) + 3, y)] = "rosa_pallido"
+        c = int(cx)
+        if expression == "felice":
+            p[(c - 2, y - 1)] = "prugna"; p[(c - 1, y)] = "prugna"; p[(c, y)] = "prugna"; p[(c + 1, y - 1)] = "prugna"
+            p[(c - 1, y + 1)] = "corallo"; p[(c, y + 1)] = "corallo"
+        elif expression == "arrabbiato":
+            for k in range(-2, 2):
+                p[(c + k, y)] = "prugna_notte"
+        elif expression == "preoccupato":
+            p[(c - 2, y + 1)] = "prugna"; p[(c - 1, y)] = "prugna"; p[(c, y)] = "prugna"; p[(c + 1, y + 1)] = "prugna"
+        elif expression == "sorpreso":
+            p[(c - 1, y)] = "prugna_notte"; p[(c, y)] = "prugna_notte"
+            p[(c - 1, y + 1)] = "prugna_notte"; p[(c, y + 1)] = "prugna_notte"
+        else:
+            p[(c - 1, y)] = "prugna"; p[(c, y)] = "prugna"
+        if blush and expression != "arrabbiato":
+            color = "corallo" if expression == "felice" else "rosa_pallido"
+            p[(c - 4, y)] = color; p[(c + 3, y)] = color
+        if expression == "preoccupato":
+            p[(c + 6, y - 6)] = "rugiada"; p[(c + 6, y - 5)] = "rugiada"; p[(c + 7, y - 5)] = "panna"
     elif direction == "left":
         p[(int(cx) - 2, y)] = "prugna"
         if blush:
@@ -583,3 +633,13 @@ SPECIES = {
     "ovolo": ovolo, "russola": russola, "lattario": lattario,
     "trombetta": trombetta, "gelone": gelone,
 }
+
+
+def portrait(species, expr):
+    """Il fungo di fronte e fermo con un'espressione (per i ritratti dei dialoghi)."""
+    global expression
+    expression = expr
+    try:
+        return species("down", 0)
+    finally:
+        expression = "normale"

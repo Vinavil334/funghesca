@@ -1,0 +1,270 @@
+{
+	"_nota": "Equipaggiamento degli eroi: un pezzo per posto (copricapo, amuleto, radici). bonus = statistiche in più (anche negative). tratti = effetti in battaglia: rigenera (PV a ogni proprio turno), linfa_turno (linfa a ogni proprio turno), spore_inizio (spore della squadra a inizio battaglia), veleno_dimezzato (veleno e bruciature fanno metà danno), spine (chi colpisce con Forza chi lo porta perde quei PV), rapido_inizio (il primo turno arriva subito). prezzo = in vendita alla Bottega; richiede = dungeon da completare prima che sia in vendita. guardiano = lo lascia quel guardiano la prima volta che cade. icona = colonna in art/items/gear.png. Logica in scripts/battle/equipment.gd.",
+	"cappuccio_di_ghianda": {
+		"name": "Cappuccio di ghianda",
+		"desc": "Il cappuccio di una ghianda caduta: tiene la pioggia e qualche colpo.",
+		"posto": "copricapo",
+		"bonus": {
+			"cappello": 1,
+			"vigore": 5
+		},
+		"prezzo": 35,
+		"icona": 0
+	},
+	"petalo_di_papavero": {
+		"name": "Petalo di papavero",
+		"desc": "Rosso acceso, si porta di lato. Fa sentire più svelti e più audaci.",
+		"posto": "copricapo",
+		"bonus": {
+			"forza": 2
+		},
+		"prezzo": 50,
+		"richiede": "lettiera",
+		"icona": 1
+	},
+	"fronda_di_felce": {
+		"name": "Fronda di felce",
+		"desc": "Una fronda giovane, ancora arrotolata in punta. Le spore ci si posano volentieri.",
+		"posto": "copricapo",
+		"bonus": {
+			"spora": 2,
+			"linfa": 3
+		},
+		"prezzo": 90,
+		"richiede": "prato",
+		"icona": 2
+	},
+	"corno_di_cervo": {
+		"name": "Corno di cervo volante",
+		"desc": "Il Cervo volante l'ha perso nella lotta. È più leggero di quanto sembri.",
+		"posto": "copricapo",
+		"bonus": {
+			"forza": 2
+		},
+		"guardiano": "cervo_volante",
+		"icona": 3
+	},
+	"elmo_di_chela": {
+		"name": "Elmo di chela",
+		"desc": "Mezza chela del Gambero grigio, rovesciata. Pesa, ma niente la scalfisce.",
+		"posto": "copricapo",
+		"bonus": {
+			"cappello": 3,
+			"forza": 2,
+			"ifa": -1
+		},
+		"guardiano": "gambero_grigio",
+		"icona": 4
+	},
+	"scaglia_di_corteccia": {
+		"name": "Scaglia di corteccia",
+		"desc": "Corteccia della Vecchia Quercia, dura come pietra. Si cammina un po' più piano.",
+		"posto": "copricapo",
+		"bonus": {
+			"cappello": 4,
+			"vigore": 12,
+			"ifa": -2
+		},
+		"prezzo": 170,
+		"richiede": "ruscello",
+		"icona": 5
+	},
+	"corona_di_nebbia": {
+		"name": "Corona di nebbia",
+		"desc": "Quel che resta del Grigiore, diventato buono: una nebbiolina che guarisce le ferite.",
+		"posto": "copricapo",
+		"bonus": {
+			"spora": 4
+		},
+		"tratti": {
+			"rigenera": 2
+		},
+		"guardiano": "grigiore",
+		"icona": 6
+	},
+	"sasso_forato": {
+		"name": "Sasso forato",
+		"desc": "Un sassolino con un buco nel mezzo, scavato dall'acqua. Porta fortuna e linfa.",
+		"posto": "amuleto",
+		"bonus": {
+			"linfa": 4
+		},
+		"prezzo": 30,
+		"icona": 7
+	},
+	"goccia_d_ambra": {
+		"name": "Goccia d'ambra",
+		"desc": "Resina antica con una spora dentro. La squadra comincia ogni battaglia con una spora in più.",
+		"posto": "amuleto",
+		"bonus": {
+			"spora": 1
+		},
+		"tratti": {
+			"spore_inizio": 1
+		},
+		"prezzo": 75,
+		"richiede": "prato",
+		"icona": 8
+	},
+	"seme_d_ortica": {
+		"name": "Seme d'ortica",
+		"desc": "Pizzica chi si avvicina troppo: chi colpisce con la forza chi lo porta perde 2 PV.",
+		"posto": "amuleto",
+		"bonus": {
+			"cappello": 1
+		},
+		"tratti": {
+			"spine": 2
+		},
+		"guardiano": "mantide",
+		"icona": 9
+	},
+	"conchiglia_dorata": {
+		"name": "Conchiglia dorata",
+		"desc": "Il portafortuna della squadra di Poggio Dorato. Ovolo dice che non gli serviva più.",
+		"posto": "amuleto",
+		"bonus": {
+			"forza": 2,
+			"spora": 1
+		},
+		"guardiano": "ovolo_rivale",
+		"icona": 10
+	},
+	"cuore_di_muschio": {
+		"name": "Cuore di muschio",
+		"desc": "Muschio fitto e umido, cucito a cuore. Veleno e bruciature fanno metà danno.",
+		"posto": "amuleto",
+		"bonus": {
+			"vigore": 8
+		},
+		"tratti": {
+			"veleno_dimezzato": 1
+		},
+		"prezzo": 120,
+		"richiede": "ceppo",
+		"icona": 11
+	},
+	"lucciola_in_ampolla": {
+		"name": "Lucciola in ampolla",
+		"desc": "Una lucciola che ha voluto restare. A ogni turno ridà 1 linfa.",
+		"posto": "amuleto",
+		"bonus": {
+			"ifa": 1
+		},
+		"tratti": {
+			"linfa_turno": 1
+		},
+		"guardiano": "falena_regina",
+		"icona": 12
+	},
+	"gemma_di_torba": {
+		"name": "Gemma di torba",
+		"desc": "Torba dura e lucida, nera come la notte. Dentro si sente il Micelio.",
+		"posto": "amuleto",
+		"bonus": {
+			"spora": 4,
+			"linfa": 4
+		},
+		"guardiano": "rospo_grigio",
+		"icona": 13
+	},
+	"ife_intrecciate": {
+		"name": "Ife intrecciate",
+		"desc": "Fili di micelio intrecciati attorno al gambo: tengono saldi a terra.",
+		"posto": "radici",
+		"bonus": {
+			"vigore": 6
+		},
+		"prezzo": 30,
+		"icona": 14
+	},
+	"radichette_svelte": {
+		"name": "Radichette svelte",
+		"desc": "Radichette sottili che non si fermano mai. Il primo turno di battaglia arriva subito.",
+		"posto": "radici",
+		"bonus": {
+			"ifa": 1
+		},
+		"tratti": {
+			"rapido_inizio": 1
+		},
+		"prezzo": 70,
+		"richiede": "lettiera",
+		"icona": 15
+	},
+	"zoccolo_di_terra": {
+		"name": "Zoccolo di terra",
+		"desc": "Terra pressata attorno alla volva. Si sta piantati come un ceppo.",
+		"posto": "radici",
+		"bonus": {
+			"cappello": 2,
+			"vigore": 10,
+			"ifa": -1
+		},
+		"prezzo": 110,
+		"richiede": "ceppo",
+		"icona": 16
+	},
+	"zampette_di_formica": {
+		"name": "Zampette di formica",
+		"desc": "Sei zampette agili: la Capitana Formica le ha regalate a chi l'ha battuta.",
+		"posto": "radici",
+		"bonus": {
+			"ifa": 2,
+			"forza": 1
+		},
+		"guardiano": "capitana_formica",
+		"icona": 17
+	},
+	"radice_della_quercia": {
+		"name": "Radice della Quercia",
+		"desc": "Una radice della Vecchia Quercia salvata dal Tarlo. A ogni turno ridà 1 PV e 1 linfa.",
+		"posto": "radici",
+		"bonus": {
+			"vigore": 10
+		},
+		"tratti": {
+			"rigenera": 1,
+			"linfa_turno": 1
+		},
+		"guardiano": "tarlo_antico",
+		"icona": 18
+	},
+	"zampe_di_ditisco": {
+		"name": "Zampe di ditisco",
+		"desc": "Zampe a remo, lucide. Sull'acqua e sul fango si scivola via veloci.",
+		"posto": "radici",
+		"bonus": {
+			"ifa": 2,
+			"cappello": 1
+		},
+		"guardiano": "ditisco",
+		"icona": 19
+	},
+	"artigli_di_talpa": {
+		"name": "Artigli di talpa",
+		"desc": "La Talpa Anziana scavava con questi. Ora scavano nei nemici.",
+		"posto": "radici",
+		"bonus": {
+			"forza": 4,
+			"spora": 2
+		},
+		"guardiano": "talpa_anziana",
+		"icona": 20
+	},
+	"radice_viva": {
+		"name": "Radice viva",
+		"desc": "L'ultima radice della Radice Madre, tornata verde. Batte come un cuore.",
+		"posto": "radici",
+		"bonus": {
+			"vigore": 16,
+			"forza": 3,
+			"spora": 3
+		},
+		"tratti": {
+			"rigenera": 1
+		},
+		"guardiano": "radice_madre",
+		"icona": 21
+	}
+}

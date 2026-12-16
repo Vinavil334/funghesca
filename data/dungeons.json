@@ -37,15 +37,18 @@
 				"dialogo": [
 					[
 						"Amanita",
-						"Quelle corna... è un Cervo volante! Si spostano solo per chi è più forte."
+						"Quelle corna... è un Cervo volante! Si spostano solo per chi è più forte.",
+						"sorpreso"
 					],
 					[
 						"Cervo volante",
-						"Questo tronco è mio. Le foglie, le gocce, il silenzio: tutto mio."
+						"Questo tronco è mio. Le foglie, le gocce, il silenzio: tutto mio.",
+						"arrabbiato"
 					],
 					[
 						"Amanita",
-						"Il silenzio non è di nessuno. Fatti da parte!"
+						"Il silenzio non è di nessuno. Fatti da parte!",
+						"arrabbiato"
 					]
 				]
 			},
@@ -66,7 +69,8 @@
 					],
 					[
 						"Amanita",
-						"Ecco da dove arriva il grigio. È lei che copre le foglie."
+						"Ecco da dove arriva il grigio. È lei che copre le foglie.",
+						"preoccupato"
 					],
 					[
 						"Madre Muffa",
@@ -74,7 +78,8 @@
 					],
 					[
 						"Amanita",
-						"Allora faremo un po' di rumore."
+						"Allora faremo un po' di rumore.",
+						"arrabbiato"
 					]
 				]
 			}
@@ -164,15 +169,18 @@
 				"dialogo": [
 					[
 						"Amanita",
-						"Quel filo d'erba... non si muove col vento."
+						"Quel filo d'erba... non si muove col vento.",
+						"preoccupato"
 					],
 					[
 						"Mantide",
-						"Troppo tardi per accorgersene, piccolo cappello."
+						"Troppo tardi per accorgersene, piccolo cappello.",
+						"arrabbiato"
 					],
 					[
 						"Amanita",
-						"Mai troppo tardi! Tutti pronti!"
+						"Mai troppo tardi! Tutti pronti!",
+						"arrabbiato"
 					]
 				]
 			},
@@ -190,23 +198,28 @@
 				"dialogo": [
 					[
 						"Ovolo",
-						"Arrivate tardi, cugina! Il Prato lo ripuliamo noi, come si deve."
+						"Arrivate tardi, cugina! Il Prato lo ripuliamo noi, come si deve.",
+						"arrabbiato"
 					],
 					[
 						"Russola",
-						"Scommetto tre ghiande che scappano prima del secondo colpo."
+						"Scommetto tre ghiande che scappano prima del secondo colpo.",
+						"felice"
 					],
 					[
 						"Lattario",
-						"Ragazzi, potremmo anche andare insieme..."
+						"Ragazzi, potremmo anche andare insieme...",
+						"preoccupato"
 					],
 					[
 						"Ovolo",
-						"Silenzio, Lattario. Poggio Dorato non chiede aiuto. In guardia, Amanita!"
+						"Silenzio, Lattario. Poggio Dorato non chiede aiuto. In guardia, Amanita!",
+						"arrabbiato"
 					],
 					[
 						"Amanita",
-						"Come vuoi, cugino. Ma non dire che non te l'avevo chiesto con gentilezza."
+						"Come vuoi, cugino. Ma non dire che non te l'avevo chiesto con gentilezza.",
+						"arrabbiato"
 					]
 				]
 			}
@@ -265,7 +278,7 @@
 			"coleottero": 3
 		},
 		"nemici_per_piano": 5,
-		"livello_base": 9,
+		"livello_base": 10,
 		"livello_per_piano": 0.5,
 		"oggetti": [
 			"rugiada",
@@ -293,15 +306,18 @@
 				"dialogo": [
 					[
 						"Capitana Formica",
-						"Alt! Gallerie chiuse per ordine della colonia."
+						"Alt! Gallerie chiuse per ordine della colonia.",
+						"arrabbiato"
 					],
 					[
 						"Amanita",
-						"Dobbiamo arrivare alla Quercia, la rete è tagliata laggiù!"
+						"Dobbiamo arrivare alla Quercia, la rete è tagliata laggiù!",
+						"arrabbiato"
 					],
 					[
 						"Capitana Formica",
-						"Gli ordini sono ordini. Chi passa, passa sopra di me."
+						"Gli ordini sono ordini. Chi passa, passa sopra di me.",
+						"arrabbiato"
 					]
 				]
 			},
@@ -323,7 +339,8 @@
 					],
 					[
 						"Amanita",
-						"Sei tu che hai rosicchiato le radici della Quercia!"
+						"Sei tu che hai rosicchiato le radici della Quercia!",
+						"arrabbiato"
 					],
 					[
 						"Tarlo Antico",
@@ -331,7 +348,8 @@
 					],
 					[
 						"Amanita",
-						"Il grigio mente. Ti fermiamo noi, prima che non resti niente."
+						"Il grigio mente. Ti fermiamo noi, prima che non resti niente.",
+						"arrabbiato"
 					]
 				]
 			}
@@ -416,15 +434,18 @@
 				"dialogo": [
 					[
 						"Falena Regina",
-						"Spegnete quella luce! Il grigio la vedrà!"
+						"Spegnete quella luce! Il grigio la vedrà!",
+						"arrabbiato"
 					],
 					[
 						"Amanita",
-						"Le lucciole non sono tue. Il bosco ha bisogno di loro!"
+						"Le lucciole non sono tue. Il bosco ha bisogno di loro!",
+						"arrabbiato"
 					],
 					[
 						"Falena Regina",
-						"Al buio sono al sicuro. Al buio nessuno le porta via. Andatevene!"
+						"Al buio sono al sicuro. Al buio nessuno le porta via. Andatevene!",
+						"arrabbiato"
 					]
 				]
 			}
@@ -502,7 +523,7 @@
 			"zanzara": 3
 		},
 		"nemici_per_piano": 5,
-		"livello_base": 11,
+		"livello_base": 12,
 		"livello_per_piano": 0.5,
 		"oggetti": [
 			"rugiada",
@@ -531,15 +552,18 @@
 				"dialogo": [
 					[
 						"Amanita",
-						"Bolle... la pozza sta respirando."
+						"Bolle... la pozza sta respirando.",
+						"preoccupato"
 					],
 					[
 						"Ditisco",
-						"Chi muove l'acqua della mia caccia? Siete piccoli, ma andrete bene per cena."
+						"Chi muove l'acqua della mia caccia? Siete piccoli, ma andrete bene per cena.",
+						"arrabbiato"
 					],
 					[
 						"Amanita",
-						"Siamo funghi, non girini! Indietro!"
+						"Siamo funghi, non girini! Indietro!",
+						"arrabbiato"
 					]
 				]
 			},
@@ -561,11 +585,13 @@
 					],
 					[
 						"Amanita",
-						"L'acqua grigia sta allagando Poggio Dorato. Apri la diga!"
+						"L'acqua grigia sta allagando Poggio Dorato. Apri la diga!",
+						"arrabbiato"
 					],
 					[
 						"Gambero grigio",
-						"Il grigio mi ha dato chele nuove. Dure come la pietra. Provate ad aprirle."
+						"Il grigio mi ha dato chele nuove. Dure come la pietra. Provate ad aprirle.",
+						"arrabbiato"
 					]
 				]
 			}
@@ -642,7 +668,7 @@
 			"lombrico": 3
 		},
 		"nemici_per_piano": 5,
-		"livello_base": 18,
+		"livello_base": 19,
 		"livello_per_piano": 0.5,
 		"oggetti": [
 			"rugiada",
@@ -674,15 +700,18 @@
 					],
 					[
 						"Amanita",
-						"Ha la pelle coperta di muffa... il Grigiore è dentro di lui."
+						"Ha la pelle coperta di muffa... il Grigiore è dentro di lui.",
+						"preoccupato"
 					],
 					[
 						"Rospo Grigio",
-						"Un salto e vi schiaccio tutti. Groak!"
+						"Un salto e vi schiaccio tutti. Groak!",
+						"arrabbiato"
 					],
 					[
 						"Amanita",
-						"Allora non lasciamolo saltare!"
+						"Allora non lasciamolo saltare!",
+						"arrabbiato"
 					]
 				]
 			},
@@ -704,7 +733,8 @@
 					],
 					[
 						"Amanita",
-						"Eccolo. Il cuore del grigio."
+						"Eccolo. Il cuore del grigio.",
+						"preoccupato"
 					],
 					[
 						"Il Grigiore",
@@ -821,15 +851,18 @@
 				"dialogo": [
 					[
 						"Talpa Anziana",
-						"Chi c'è? Non sento più le voci delle radici... sento solo grigio."
+						"Chi c'è? Non sento più le voci delle radici... sento solo grigio.",
+						"preoccupato"
 					],
 					[
 						"Amanita",
-						"Siamo amici! Stiamo ricucendo la rete!"
+						"Siamo amici! Stiamo ricucendo la rete!",
+						"preoccupato"
 					],
 					[
 						"Talpa Anziana",
-						"Amici? Il grigio dice che non ci sono amici sotto terra. Solo gallerie e buio!"
+						"Amici? Il grigio dice che non ci sono amici sotto terra. Solo gallerie e buio!",
+						"arrabbiato"
 					]
 				]
 			},
@@ -851,15 +884,18 @@
 					],
 					[
 						"Amanita",
-						"Il seme della Vecchia Quercia! È lì, tra le sue radici!"
+						"Il seme della Vecchia Quercia! È lì, tra le sue radici!",
+						"sorpreso"
 					],
 					[
 						"Radice Madre",
-						"Se lo lascio, il bosco ricresce. Se il bosco ricresce, io torno piccola. Non lo lascio."
+						"Se lo lascio, il bosco ricresce. Se il bosco ricresce, io torno piccola. Non lo lascio.",
+						"arrabbiato"
 					],
 					[
 						"Amanita",
-						"È l'ultima radice del grigio. Tutti insieme, per Valdombra!"
+						"È l'ultima radice del grigio. Tutti insieme, per Valdombra!",
+						"arrabbiato"
 					]
 				]
 			}

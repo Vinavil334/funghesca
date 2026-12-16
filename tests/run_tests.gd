@@ -63,6 +63,8 @@ func _initialize() -> void:
 	test_special_floors()
 	test_journal()
 	test_language()
+	test_equipment()
+	test_equipment_traits()
 	test_every_dungeon_is_reachable()
 	test_save_roundtrip()
 	test_village_layout()
@@ -1170,7 +1172,13 @@ func test_every_dungeon_is_reachable() -> void:
 			check(GameData.combatants()["enemies"].has(g["nemico"]), "%s: guardiano %s sconosciuto" % [id, g["nemico"]])
 	for m in GameData.story()["momenti"]:
 		for who in m["battute"]:
-			check(who.size() == 2, "momento %s: battuta malformata" % m["id"])
+			check(who.size() == 2 or (who.size() == 3 and String(who[2]) in ["felice", "arrabbiato", "preoccupato", "sorpreso"]), "momento %s: battuta malformata" % m["id"])
+	for id in GameData.dungeon_ids():
+		for g in GameData.dungeons()[id].get("guardiani", []):
+			for who in g.get("dialogo", []):
+				check(who.size() == 2 or (who.size() == 3 and String(who[2]) in ["felice", "arrabbiato", "preoccupato", "sorpreso"]), "%s: battuta malformata" % g["nemico"])
+	for path in ["res://art/characters/funghetto_volti.png", "res://art/characters/morchella_volti.png", "res://art/items/gear.png"]:
+		check(ResourceLoader.exists(path), "c'è %s" % path)
 
 
 func test_save_roundtrip() -> void:
@@ -1298,3 +1306,66 @@ func test_language() -> void:
 		if not String(key).begins_with("_") and String(en[key]) == "":
 			missing += 1
 	check(missing == 0, "tutto il testo ha la traduzione inglese (tools/i18n.py en)")
+
+
+func test_equipment() -> void:
+	var data: Dictionary = GameData.combatants()["heroes"]["amanita"]
+	var owned := {"cappuccio_di_ghianda": 1, "ife_intrecciate": 1}
+	var pa := Progression.new_progress()
+	var pb := Progression.new_progress()
+	var all := {"amanita": pa, "porcino": pb}
+	var base := Progression.stat_value(data, pa, "cappello")
+	check(Equipment.wear(owned, all, pa, "copricapo", "cappuccio_di_ghianda"), "si indossa un pezzo posseduto")
+	check(Progression.stat_value(data, pa, "cappello") == base + 1, "il pezzo aggiunge le sue statistiche")
+	check(not Equipment.wear(owned, all, pb, "copricapo", "cappuccio_di_ghianda"), "un pezzo solo non va su due eroi")
+	check(not Equipment.wear(owned, all, pb, "amuleto", "ife_intrecciate"), "un pezzo va solo nel suo posto")
+	check(Equipment.options(owned, all, pb, "copricapo").size() == 1, "per l'altro eroe il cappuccio non è libero")
+	check(Equipment.cycle(owned, all, pa, "copricapo") == "", "Invio passa al pezzo dopo: niente")
+	check(Equipment.free_count(owned, all, "cappuccio_di_ghianda") == 1, "tolto, torna libero")
+	for id in Equipment.ids():
+		var piece := Equipment.piece(id)
+		check(String(piece["posto"]) in Equipment.SLOTS, "%s ha un posto valido" % id)
+		check(piece.has("prezzo") or piece.has("guardiano"), "%s si trova da qualche parte" % id)
+		for t in piece.get("tratti", {}):
+			check(t in Equipment.TRAITS, "%s: tratto %s conosciuto" % [id, t])
+		if piece.has("guardiano"):
+			check(GameData.combatants()["enemies"].has(piece["guardiano"]), "%s: il guardiano esiste" % id)
+		if piece.has("richiede"):
+			check(GameData.dungeons().has(piece["richiede"]), "%s: il dungeon esiste" % id)
+	check(Equipment.shop_ids({}).size() == 3, "all'inizio la Bottega vende tre pezzi")
+	var gs = _game_state()
+	gs.new_game()
+	check(gs.guardian_gear("mantide") == "seme_d_ortica", "la Mantide lascia il Seme d'ortica")
+	check(gs.guardian_gear("mantide") == "", "ma solo la prima volta")
+	check(SaveGame.OPTIONAL_FIELDS.has("gear"), "l'equipaggiamento si salva")
+	gs.start_expedition(5, "lettiera")
+	gs.end_expedition("fuga")
+	check(is_equal_approx(gs.day_time, 0.55) and SaveGame.OPTIONAL_FIELDS.has("day_time"), "a ogni spedizione al villaggio passa un po' di giornata")
+
+
+func test_equipment_traits() -> void:
+	var data := GameData.combatants()
+	var pr := Progression.new_progress()
+	pr["gear"] = {"amuleto": "seme_d_ortica", "radici": "radice_della_quercia", "copricapo": "corona_di_nebbia"}
+	var hero := Combatant.from_data("amanita", data["heroes"]["amanita"], Combatant.Side.HEROES, pr)
+	check(int(hero.traits["rigenera"]) == 3, "i tratti dei pezzi si sommano")
+	var pr2 := Progression.new_progress()
+	pr2["gear"] = {"amuleto": "goccia_d_ambra", "radici": "radichette_svelte"}
+	var quick := Combatant.from_data("porcino", data["heroes"]["porcino"], Combatant.Side.HEROES, pr2)
+	var state := BattleState.with_party([hero, quick] as Array[Combatant], ["coleottero"], 3)
+	check(state.spore == 1, "la Goccia d'ambra dà una spora a inizio battaglia")
+	check(state.next_actor() == quick, "le Radichette svelte fanno agire per primi")
+	var foe: Combatant = state.combatants[2]
+	hero.hp -= 10
+	var events := state.start_turn(hero)
+	check(hero.hp == hero.max_hp - 7 and events.size() >= 1, "rigenera cura a ogni turno")
+	var foe_hp := foe.hp
+	state.perform(foe, "attacca", hero)
+	check(foe.hp == foe_hp - 2, "chi colpisce con la forza si punge sulle spine")
+	var pr3 := Progression.new_progress()
+	pr3["gear"] = {"amuleto": "cuore_di_muschio"}
+	var calm := Combatant.from_data("chiodino", data["heroes"]["chiodino"], Combatant.Side.HEROES, pr3)
+	calm.statuses["veleno"] = {"turni": 3, "danno": 6}
+	var before := calm.hp
+	state.start_turn(calm)
+	check(calm.hp == before - 3, "il Cuore di muschio dimezza il veleno")

@@ -350,8 +350,11 @@ func _show_events(events: Array[Dictionary], anim := "", actor: Combatant = null
 		match e["type"]:
 			"damage":
 				blink[t] = 0.35
-				var poison: bool = e.get("source", "") in ["veleno", "brucia"]
-				if poison:
+				var poison: bool = e.get("source", "") in ["veleno", "brucia", "spine"]
+				if e.get("source", "") == "spine":
+					_fx("colpo", body, 0.24)
+					_say(Lang.t("%s si punge sulle spine.") % t.name)
+				elif poison:
 					_fx("spore" if e["source"] == "veleno" else "fuoco", body, 0.4)
 				else:
 					var kind := anim if anim in ["fendente", "fuoco", "spore", "terra", "acqua"] else "fendente"
@@ -363,9 +366,10 @@ func _show_events(events: Array[Dictionary], anim := "", actor: Combatant = null
 				var colors := [Palette.PANNA, Palette.CORALLO, Palette.ROSA_CANINA]
 				if poison:
 					colors = [Palette.PRUGNA_CHIARA, Palette.LILLA_GRIGIO, Palette.ROSA_PALLIDO]
-					if e["source"] == "brucia":
+					if e["source"] != "veleno":
 						colors = [Palette.MIELE, Palette.CORALLO, Palette.LUCCIOLA]
-					_say("%s %s." % [t.name, "soffre per il veleno" if e["source"] == "veleno" else "brucia"])
+					if e["source"] != "spine":
+						_say(Lang.t("%s soffre per il veleno.") % t.name if e["source"] == "veleno" else Lang.t("%s brucia.") % t.name)
 				_burst(positions[t] + Vector2(0, -36), colors, 14, 120.0)
 				_float(head, str(e["amount"]), Palette.LUCCIOLA, 20)
 			"heal":

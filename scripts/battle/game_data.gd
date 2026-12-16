@@ -83,3 +83,7 @@ static func enemy_ids() -> Array[String]:
 		ids.append(id)
 	ids.sort()
 	return ids
+
+
+static func equipment() -> Dictionary:
+	return load_json("res://data/equipaggiamento.json")

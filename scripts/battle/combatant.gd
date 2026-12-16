@@ -37,6 +37,8 @@ var guarding := false
 ## Stati attivi: nome -> {"turni": int, ...}. Nomi: "veleno" (danno), "difesa" (valore),
 ## "forza_su" (valore), "ifa_su" (valore), "brucia" (danno), "esca" (attira i colpi dei nemici), "lento".
 var statuses: Dictionary = {}
+## Tratti dell'equipaggiamento (solo eroi): {"rigenera": 2, "spine": 3, ...} (vedi Equipment).
+var traits: Dictionary = {}
 
 
 ## Crea un combattente dai dati. Per gli eroi `progress` è il progresso completo (vedi Progression);
@@ -65,6 +67,7 @@ static func from_data(entry_id: String, data: Dictionary, entry_side: int, progr
 	c.aggressiveness = float(data.get("aggressivita", 0.35))
 	c.phase2 = data.get("fase2", {})
 	c.weaknesses = data.get("debolezze", {})
+	c.traits = Equipment.traits(progress)
 	if data.has("micelio"):
 		c.action_ids = Progression.equipped(data, progress)
 	else:

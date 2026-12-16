@@ -12,7 +12,8 @@ extends SceneTree
 ## Con "bravo" gli eroi scelgono le mosse come un giocatore esperto e sbloccano il Micelio
 ## nell'ordine consigliato (senza "bravo" i nodi si sbloccano a caso tra quelli aperti).
 ## Con ramo=N (0, 1 o 2) ogni eroe punta prima tutto sul suo ramo N: serve a vedere che ogni
-## build regge, non solo quella pensata per l'eroe.
+## build regge, non solo quella pensata per l'eroe. L'equipaggiamento si compra alla Bottega (tenendo
+## 40 ghiande per le gocce) e lo lasciano i guardiani; con senza_equip si gioca senza.
 
 const MAX_TRIES := 8
 
@@ -24,6 +25,8 @@ var all_in := ""
 var smart := false
 ## Ramo del Micelio da far crescere per primo (-1 = nessuno).
 var branch := -1
+## Con "senza_equip" il simulatore ignora l'equipaggiamento (per confrontare).
+var use_gear := true
 
 
 func hero_move(state: BattleState, hero: Combatant) -> Dictionary:
@@ -183,6 +186,7 @@ func expedition(gs: Node, id: String, guardians: Dictionary) -> String:
 				guardians[key]["vinto_primo"] += 1
 				for item_id in g.get("bottino", {}):
 					gs.add_item(item_id, int(g["bottino"][item_id]))
+				gs.guardian_gear(key)
 			if not won:
 				return "sconfitta"
 	return "completata"
@@ -219,6 +223,53 @@ func prepare(gs: Node) -> void:
 	while int(gs.inventory.get("rugiada", 0)) < 4 and gs.ghiande >= price:
 		gs.ghiande -= price
 		gs.add_item("rugiada")
+	if use_gear:
+		gear_up(gs)
+
+
+## Quanto vale un pezzo per il giocatore simulato (le statistiche piccole come Vigore valgono meno).
+func gear_score(id: String) -> float:
+	var p := Equipment.piece(id)
+	var score := 0.0
+	var weights := {"vigore": 0.35, "linfa": 0.4, "forza": 1.0, "cappello": 1.0, "spora": 0.8, "ifa": 1.2}
+	for stat in p.get("bonus", {}):
+		score += float(p["bonus"][stat]) * float(weights[stat])
+	var t: Dictionary = p.get("tratti", {})
+	score += float(t.get("rigenera", 0)) * 2.0 + float(t.get("linfa_turno", 0)) * 2.0 + float(t.get("spore_inizio", 0)) * 3.0
+	score += float(t.get("spine", 0)) * 0.7 + float(t.get("veleno_dimezzato", 0)) * 2.0 + float(t.get("rapido_inizio", 0)) * 2.0
+	return score
+
+
+## Compra alla Bottega (tenendo da parte le ghiande per le gocce) e veste la squadra: il bravo dà i
+## pezzi migliori a chi va in spedizione, il goffo compra e veste un po' a caso.
+func gear_up(gs: Node) -> void:
+	var shop := Equipment.shop_ids(gs.completed, gs.gear)
+	if smart:
+		shop.sort_custom(func(a: String, b: String) -> bool: return gear_score(a) > gear_score(b))
+	else:
+		shop.shuffle()
+	for id in shop:
+		var cost := int(Equipment.piece(id)["prezzo"])
+		if gs.ghiande - cost >= 40 and (smart or rng.randf() < 0.5):
+			gs.ghiande -= cost
+			gs.add_gear(id)
+	for hid in gs.recruited:
+		gs.hero_progress(hid)["gear"] = {}
+	var pieces: Array[String] = []
+	for id in gs.gear:
+		for k in int(gs.gear[id]):
+			pieces.append(String(id))
+	if smart:
+		pieces.sort_custom(func(a: String, b: String) -> bool: return gear_score(a) > gear_score(b))
+	else:
+		pieces.shuffle()
+	for id in pieces:
+		var slot := String(Equipment.piece(id)["posto"])
+		for hid in gs.party_ids():
+			var pr: Dictionary = gs.hero_progress(hid)
+			if not pr["gear"].has(slot):
+				pr["gear"][slot] = id
+				break
 
 
 ## Spende i punti Micelio: ramo scelto per primo, poi l'ordine consigliato (bravo) o a caso.
@@ -277,6 +328,8 @@ func _initialize() -> void:
 			all_in = arg.substr(6)
 		if arg == "bravo":
 			smart = true
+		if arg == "senza_equip":
+			use_gear = false
 		if arg.begins_with("ramo="):
 			branch = int(arg.substr(5))
 	var stats := {}

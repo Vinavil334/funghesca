@@ -1328,8 +1328,8 @@
 	},
 	"nemici": {
 		"_nota": "Difficoltà generale: moltiplicatori della vita, della forza e della spora di tutti i nemici in battaglia (dopo livello e crescita). Entrano gradualmente: al livello 1 quasi niente, pieni dal livello pieno_dal_livello.",
-		"vigore": 1.55,
-		"forza": 1.3,
+		"vigore": 1.7,
+		"forza": 1.4,
 		"spora": 1.15,
 		"pieno_dal_livello": 8
 	},

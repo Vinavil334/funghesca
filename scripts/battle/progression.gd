@@ -2,7 +2,8 @@ class_name Progression
 extends RefCounted
 ## Livelli, esperienza, punti Nutrienti e abilità. Logica pura, i numeri del bilanciamento stanno qui.
 ## Il progresso di un eroe è un Dictionary:
-## {"level", "xp", "nutrienti", "bonus": {statistica: punti}, "equip": [id abilità]}.
+## {"level", "xp", "nutrienti", "bonus": {statistica: punti}, "equip": [id abilità], "micelio": [id nodi],
+## "gear": {posto: id pezzo} (vedi Equipment)}.
 
 const NUTRIENTI_PER_LEVEL := 3
 const STATS := ["vigore", "linfa", "forza", "cappello", "spora", "ifa"]
@@ -62,7 +63,7 @@ static func stat_value(data: Dictionary, progress: Dictionary, stat: String) -> 
 	var base := int(data.get(stat, 0))
 	var growth := float(data.get("crescita", {}).get(stat, 0)) * (level - 1)
 	var bonus := int(effective_points(int(progress.get("bonus", {}).get(stat, 0)), level) * int(POINT_VALUE[stat]))
-	return base + int(growth) + bonus + passive_bonus(data, progress, stat)
+	return base + int(growth) + bonus + passive_bonus(data, progress, stat) + Equipment.bonus(progress, stat)
 
 
 ## Rendimenti decrescenti contro il "tutto su una statistica": in ogni statistica i punti valgono

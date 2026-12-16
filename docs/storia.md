@@ -134,7 +134,7 @@ Tra un atto e l'altro, al villaggio, partono piccole scene tra gli eroi: Amanita
 
 - **Cima del faggio** (verso l'alto, nemici volanti).
 - Altri funghi da reclutare con le missioni: Gallinaccio (oro, fortuna), Spugnola.
-- La Serra dei Simbionti e l'albero del Micelio, già nel documento di design.
+- L'albero del Micelio (fatto) e l'equipaggiamento (fatto, al posto della Serra dei Simbionti): i pezzi dei guardiani raccontano chi li ha lasciati.
 - Le stagioni: l'autunno cambia i dungeon (più foglie, più funghi, più muffa).
 
 ## Cosa c'è già nel gioco

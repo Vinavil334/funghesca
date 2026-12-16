@@ -14,6 +14,10 @@ var floor_view: FloorView
 var _shown := {}
 var _textures := {}
 var _time := 0.0
+## Scena prima di un guardiano: sopra chi parla, una freccina e il segno dell'espressione.
+var speaker_at := Vector2.INF
+var speaker_expr := "normale"
+var speaker_line_time := 0.0
 
 
 func _process(delta: float) -> void:
@@ -86,6 +90,7 @@ func _draw() -> void:
 			draw_set_transform(Vector2(p.x * 2, 0), 0.0, Vector2(-1, 1))
 		draw_texture_rect_region(tex, dest, region)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_speaker()
 
 
 ## Obiettivo di una missione sul piano: l'oggetto con un alone, o l'abitante smarrito con il "!".
@@ -119,6 +124,15 @@ static func draw_shadow(canvas: CanvasItem, bottom: Vector2, width: int) -> void
 	canvas.draw_rect(Rect2(at + Vector2(-half, -1), Vector2(width, 3)), soft)
 	canvas.draw_rect(Rect2(at + Vector2(-half + 2, 2), Vector2(width - 4, 1)), soft)
 	canvas.draw_rect(Rect2(at + Vector2(-half + 3, -1), Vector2(width - 6, 3)), core)
+
+
+func _draw_speaker() -> void:
+	if speaker_at == Vector2.INF:
+		return
+	var tip := (speaker_at + Vector2(0, -4 + roundf(sin(_time * 5.0)))).round()
+	draw_colored_polygon(PackedVector2Array([tip + Vector2(-3, -4), tip + Vector2(3, -4), tip]), Palette.PANNA)
+	if speaker_expr != "normale":
+		UiDraw.expression_mark(self, speaker_at + Vector2(9, -12), speaker_expr, _time, speaker_line_time)
 
 
 func _texture_for(kind: String) -> Texture2D:

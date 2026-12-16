@@ -39,6 +39,13 @@ var villagers: Array = []
 var boss_scenes: Dictionary = {}
 ## Bestiario del diario: id del nemico -> {"visti": battaglie in cui c'era, "sconfitti": quanti battuti}.
 var bestiary: Dictionary = {}
+## Equipaggiamento posseduto: id -> quanti (anche quelli indossati, vedi Equipment).
+var gear: Dictionary = {}
+## Ora del giorno al villaggio, da 0 a 1 (0,25 = mattina, 0,5 = tramonto, 0,75 = notte fonda).
+## Scorre piano mentre si sta al villaggio e fa un salto a ogni spedizione (vedi VillageLayer).
+var day_time := 0.25
+## Quanto avanza l'ora a ogni spedizione.
+const DAY_PER_EXPEDITION := 0.3
 ## Chiacchierate con ogni abitante, per variare le battute (non si salvano).
 var _talks := {}
 var _last_newest := {}
@@ -64,6 +71,8 @@ func new_game() -> void:
 	villagers.clear()
 	boss_scenes.clear()
 	bestiary.clear()
+	gear.clear()
+	day_time = 0.25
 	check_story()
 
 
@@ -131,6 +140,7 @@ func end_expedition(how: String) -> void:
 					inventory.erase(id)
 			return_message = Lang.t("La squadra si è ritirata: perse %d ghiande e %d oggetti.") % [lost, lost_items]
 	party_status.clear()
+	day_time = fmod(day_time + DAY_PER_EXPEDITION, 1.0)
 	check_story()
 
 
@@ -459,6 +469,21 @@ func boss_scene_lines(guardian: Dictionary) -> Array:
 ## Fonte di rugiada nei dungeon: la squadra recupera parte dei PV e della linfa.
 const SPRING_HP := 0.4
 const SPRING_LINFA := 0.5
+
+
+## Un pezzo di equipaggiamento in più (comprato o lasciato da un guardiano).
+func add_gear(id: String) -> void:
+	gear[id] = int(gear.get(id, 0)) + 1
+
+
+## Il pezzo che un guardiano lascia la prima volta che cade ("" se l'ha già lasciato o non ne ha).
+## Si tiene anche se la spedizione va male: l'equipaggiamento non sta nello zaino.
+func guardian_gear(enemy_id: String) -> String:
+	var id := Equipment.guardian_drop(enemy_id)
+	if id == "" or gear.has(id):
+		return ""
+	add_gear(id)
+	return id
 
 
 func drink_spring() -> void:

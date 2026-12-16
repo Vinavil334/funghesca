@@ -36,6 +36,10 @@ func _init(heroes: Array[Combatant], enemies: Array[Combatant], seed_value: int,
 	for c in combatants:
 		# primo turno: metà di un'attesa normale, con un piccolo scarto per non avere pareggi fissi
 		c.wait = c.delay_for(100) * 0.5 + rng.randf_range(0.0, 2.0)
+		# equipaggiamento: radichette svelte (primo turno subito), spore in più per la squadra
+		if c.traits.has("rapido_inizio"):
+			c.wait = rng.randf_range(0.0, 1.0)
+		spore = mini(MAX_SPORE, spore + int(c.traits.get("spore_inizio", 0)))
 
 
 ## Crea la squadra e i nemici dai dati in data/combatants.json.
@@ -110,7 +114,10 @@ func start_turn(actor: Combatant) -> Array[Dictionary]:
 	for dot in ["veleno", "brucia"]:
 		if not actor.statuses.has(dot) or not actor.is_alive():
 			continue
-		var dmg := mini(actor.hp, int(actor.statuses[dot]["danno"]))
+		var tick := int(actor.statuses[dot]["danno"])
+		if actor.traits.has("veleno_dimezzato"):
+			tick = maxi(1, tick / 2)
+		var dmg := mini(actor.hp, tick)
 		actor.hp -= dmg
 		events.append({"type": "damage", "target": actor, "amount": dmg, "source": dot})
 		if not actor.is_alive():
@@ -119,6 +126,11 @@ func start_turn(actor: Combatant) -> Array[Dictionary]:
 		events.append_array(_check_phase(actor))
 	if not actor.is_alive():
 		return events
+	# equipaggiamento: PV e linfa a ogni turno
+	if actor.traits.has("rigenera") and actor.hp < actor.max_hp:
+		events.append({"type": "heal", "target": actor, "amount": actor.heal(int(actor.traits["rigenera"]))})
+	if actor.traits.has("linfa_turno") and actor.linfa < actor.max_linfa:
+		events.append({"type": "linfa", "target": actor, "amount": actor.restore_linfa(int(actor.traits["linfa_turno"]))})
 	for name in actor.statuses.keys():
 		var st: Dictionary = actor.statuses[name]
 		st["turni"] = int(st["turni"]) - 1
@@ -349,7 +361,13 @@ func _hit(actor: Combatant, target: Combatant, power: float, scale: String = "fo
 	if target.guarding:
 		damage = maxi(1, damage / 2)
 		target.guarding = false
-	return _raw_damage(target, damage)
+	var events := _raw_damage(target, damage)
+	# equipaggiamento: chi colpisce con la forza si punge sulle spine
+	if scale == "forza" and target.traits.has("spine") and actor.is_alive():
+		var pricks := _raw_damage(actor, mini(actor.hp, int(target.traits["spine"])))
+		pricks[0]["source"] = "spine"
+		events.append_array(pricks)
+	return events
 
 
 func _raw_damage(target: Combatant, damage: int) -> Array[Dictionary]:

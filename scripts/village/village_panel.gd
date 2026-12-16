@@ -13,13 +13,15 @@ signal party_changed
 
 const ICON := 24
 const ITEMS_TEX := preload("res://art/items/items.png")
+const GEAR_TEX := preload("res://art/items/gear.png")
 const STAT_NAMES := {"vigore": "Vigore (PV)", "linfa": "Linfa", "forza": "Forza", "cappello": "Cappello (difesa)", "spora": "Spora (stati, cure)", "ifa": "Ifa (velocità)"}
 
 var place := ""
 var _index := 0
 var _hero_index := 0
-## Anello: 0 = colonna delle statistiche, 1 = colonna delle abilità.
+## Anello: 0 = colonna delle statistiche, 1 = abilità, 2 = equipaggiamento.
 var _column := 0
+var _gear_index := 0
 var _skill_index := 0
 var _note := ""
 var _time := 0.0
@@ -52,6 +54,8 @@ func open(which: String) -> void:
 	queue_redraw()
 
 
+## Quello che vende la Bottega: prima gli oggetti dello zaino, poi l'equipaggiamento.
+## Ogni voce è {"id", "gear": bool}.
 func _shop_ids() -> Array:
 	var ids := []
 	for id in GameData.items():
@@ -62,7 +66,17 @@ func _shop_ids() -> Array:
 		if item.has("prezzo") and (gate == "" or Missions.delivered(GameState.missions, gate)):
 			ids.append(id)
 	ids.sort()
-	return ids
+	var entries := []
+	for id in ids:
+		entries.append({"id": id, "gear": false})
+	for id in Equipment.shop_ids(GameState.completed, GameState.gear):
+		entries.append({"id": id, "gear": true})
+	return entries
+
+
+## I dati di una voce della Bottega (oggetto o pezzo di equipaggiamento).
+func _shop_entry(entry: Dictionary) -> Dictionary:
+	return Equipment.piece(entry["id"]) if entry["gear"] else GameData.items()[entry["id"]]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -133,11 +147,13 @@ func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
 		_note = GameState.toggle_party(id)
 		party_changed.emit()
 	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
-		_column = 1 - _column
+		_column = (_column + (1 if event.is_action_pressed("ui_right") else 2)) % 3
 	elif up or down:
 		var step := 1 if down else -1
 		if _column == 0:
 			_index = (_index + step + Progression.STATS.size()) % Progression.STATS.size()
+		elif _column == 2:
+			_gear_index = (_gear_index + step + Equipment.SLOTS.size()) % Equipment.SLOTS.size()
 		else:
 			_skill_index = (_skill_index + step + skills.size()) % skills.size()
 	elif accept and _column == 0:
@@ -145,6 +161,10 @@ func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
 			_note = "Punto speso."
 		else:
 			_note = "Non ci sono punti Nutrienti da spendere."
+	elif accept and _column == 2:
+		var slot: String = Equipment.SLOTS[_gear_index]
+		var piece := Equipment.cycle(GameState.gear, GameState.progress, progress, slot)
+		_note = "%s: %s" % [Lang.t(Equipment.SLOT_NAMES[slot]), Equipment.piece(piece)["name"] if piece != "" else Lang.t("niente")]
 	elif accept:
 		var skill: String = skills[_skill_index]
 		_note = "%s: %s" % [GameData.actions()[skill]["name"], Progression.toggle_equip(data, progress, skill)]
@@ -156,14 +176,19 @@ func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
 	return true
 
 
-func _buy(id: String) -> void:
-	var item: Dictionary = GameData.items()[id]
+func _buy(entry: Dictionary) -> void:
+	var item := _shop_entry(entry)
 	var price := int(item["prezzo"])
 	if GameState.ghiande < price:
 		_note = "Non hai abbastanza ghiande."
 		return
 	GameState.ghiande -= price
-	GameState.add_item(id)
+	if entry["gear"]:
+		GameState.add_gear(entry["id"])
+		_index = clampi(_index, 0, _shop_ids().size() - 1)
+		_note = Lang.t("Comprato: %s. Si indossa all'Anello delle fate.") % item["name"]
+		return
+	GameState.add_item(entry["id"])
 	_note = Lang.t("Comprato: %s.") % item["name"]
 
 
@@ -202,24 +227,43 @@ func _draw_acorns(font: Font) -> void:
 	_text(font, Vector2(x, 49), text, 14, Palette.MIELE)
 
 
+const SHOP_ROWS := 8
+
+
 func _draw_shop(font: Font) -> void:
 	_draw_acorns(font)
 	var ids := _shop_ids()
-	for i in ids.size():
-		var item: Dictionary = GameData.items()[ids[i]]
-		var y := 58 + i * 28
+	var first := clampi(_index - SHOP_ROWS + 2, 0, maxi(0, ids.size() - SHOP_ROWS))
+	for row in mini(SHOP_ROWS, ids.size()):
+		var i := first + row
+		var entry: Dictionary = ids[i]
+		var item := _shop_entry(entry)
+		var y := 58 + row * 28
 		if i == _index:
 			UiDraw.selection(self, Rect2(44, y - 2, 312, 26), _time)
-		draw_texture_rect_region(ITEMS_TEX, Rect2(52, y, ICON, ICON) , Rect2(int(item["icona"]) * ICON, 0, ICON, ICON))
+		draw_texture_rect_region(GEAR_TEX if entry["gear"] else ITEMS_TEX, Rect2(52, y, ICON, ICON), Rect2(int(item["icona"]) * ICON, 0, ICON, ICON))
 		var affordable := GameState.ghiande >= int(item["prezzo"])
 		_text(font, Vector2(84, y + 16), item["name"], 13, Palette.AVENA if affordable else Palette.PRUGNA_CHIARA)
 		_text(font, Vector2(250, y + 16), Lang.t("%d gh.") % int(item["prezzo"]), 12, Palette.MIELE if affordable else Palette.PRUGNA_CHIARA)
-		_text(font, Vector2(310, y + 16), "x%d" % int(GameState.inventory.get(ids[i], 0)), 11, Palette.TOPINA)
+		if entry["gear"]:
+			_text(font, Vector2(310, y + 16), Lang.t(Equipment.SLOT_NAMES[String(item["posto"])]).left(4) + ".", 10, Palette.TOPINA)
+		else:
+			_text(font, Vector2(310, y + 16), "x%d" % int(GameState.inventory.get(entry["id"], 0)), 11, Palette.TOPINA)
+	if first > 0:
+		UiDraw.arrow(self, Vector2(200, 52), Vector2i.UP, Palette.TOPINA)
+	if first + SHOP_ROWS < ids.size():
+		UiDraw.arrow(self, Vector2(200, 284), Vector2i.DOWN, Palette.TOPINA)
 	UiDraw.divider(self, 368, 58, 290)
-	var sel: Dictionary = GameData.items()[ids[_index]]
-	draw_texture_rect_region(ITEMS_TEX, Rect2(384, 58, ICON * 2, ICON * 2), Rect2(int(sel["icona"]) * ICON, 0, ICON, ICON))
+	var sel_entry: Dictionary = ids[_index]
+	var sel := _shop_entry(sel_entry)
+	draw_texture_rect_region(GEAR_TEX if sel_entry["gear"] else ITEMS_TEX, Rect2(384, 58, ICON * 2, ICON * 2), Rect2(int(sel["icona"]) * ICON, 0, ICON, ICON))
 	UiFont.draw(self, Vector2(440, 88), sel["name"], 20, Palette.MIELE, HORIZONTAL_ALIGNMENT_LEFT, 160)
-	UiFont.draw_multiline(self, Vector2(384, 124), sel["desc"], 210, 12, Palette.LILLA_GRIGIO)
+	var y_desc := 124
+	if sel_entry["gear"]:
+		_text(font, Vector2(440, 106), Equipment.SLOT_NAMES[String(sel["posto"])], 11, Palette.TOPINA)
+		UiFont.draw_multiline(self, Vector2(384, 124), Equipment.describe(sel_entry["id"]), 210, 12, Palette.GERMOGLIO)
+		y_desc = 160
+	UiFont.draw_multiline(self, Vector2(384, y_desc), sel["desc"], 210, 12, Palette.LILLA_GRIGIO)
 	UiDraw.hints(self, Vector2(46, 326), [["Invio", "compra"], ["Esc", "esci"]])
 
 
@@ -259,6 +303,9 @@ func _draw_ring(font: Font) -> void:
 		if spent > 0:
 			_text(font, Vector2(212, y + 14), "+%d" % spent, 11, Palette.GERMOGLIO)
 		_text(font, Vector2(244, y + 14), Lang.t("+%d/punto") % int(Progression.POINT_VALUE[stat]), 10, Palette.TOPINA)
+	if _column == 2:
+		_draw_gear(font, progress)
+		return
 	# abilità
 	var actions := GameData.actions()
 	var skills: Array = Progression.learned(data, progress)
@@ -302,6 +349,44 @@ func _draw_ring(font: Font) -> void:
 	draw_rect(Rect2(40, 268, 560, 1), Palette.PRUGNA)
 	UiFont.draw_multiline(self, Vector2(46, 286), desc, 548, 12, Palette.LILLA_GRIGIO)
 	UiDraw.hints(self, Vector2(46, 326), [["Q/E", "eroe"], ["T", "squadra"], ["←/→", "colonna"], ["Invio", "scegli"], [Options.key("micelio"), "Micelio"], ["R", "ridai Nutrienti"], ["Esc", "esci"]], 9)
+
+
+## Anello, terza colonna: i tre posti dell'equipaggiamento. Invio passa al pezzo dopo.
+func _draw_gear(font: Font, progress: Dictionary) -> void:
+	UiDraw.divider(self, 324, 66, 262)
+	_text(font, Vector2(336, 80), "Equipaggiamento", 12, Palette.MIELE)
+	var owned := 0
+	for id in GameState.gear:
+		owned += Equipment.free_count(GameState.gear, GameState.progress, id)
+	_text(font, Vector2(506, 80), Lang.t("Liberi: %d") % owned, 11, Palette.TOPINA)
+	var worn := Equipment.worn(progress)
+	for i in Equipment.SLOTS.size():
+		var slot: String = Equipment.SLOTS[i]
+		var y := 90 + i * 56
+		if i == _gear_index:
+			UiDraw.selection(self, Rect2(332, y - 1, 266, 52), _time)
+		_text(font, Vector2(340, y + 12), Equipment.SLOT_NAMES[slot], 10, Palette.TOPINA)
+		var id := String(worn.get(slot, ""))
+		var choices := Equipment.options(GameState.gear, GameState.progress, progress, slot).size() - 1
+		if id == "":
+			draw_rect(Rect2(342, y + 18, 24, 24), Palette.PRUGNA, false, 1.0)
+			_text(font, Vector2(376, y + 34), Lang.t("niente"), 12, Palette.PRUGNA_CHIARA)
+		else:
+			var piece := Equipment.piece(id)
+			draw_texture_rect_region(GEAR_TEX, Rect2(342, y + 18, ICON, ICON), Rect2(int(piece["icona"]) * ICON, 0, ICON, ICON))
+			_text(font, Vector2(376, y + 30), piece["name"], 12, Palette.AVENA)
+			_text(font, Vector2(376, y + 45), Equipment.describe(id), 10, Palette.GERMOGLIO)
+		var others := choices - (0 if id == "" else 1)
+		if others > 0:
+			_text(font, Vector2(540, y + 12), Lang.t("altri %d") % others, 10, Palette.RUGIADA)
+	var slot_now: String = Equipment.SLOTS[_gear_index]
+	var current := String(worn.get(slot_now, ""))
+	var desc := Lang.t("Invio cambia pezzo. Copricapi, amuleti e radici si comprano alla Bottega o li lasciano i guardiani.")
+	if current != "":
+		desc = String(Equipment.piece(current)["desc"])
+	draw_rect(Rect2(40, 268, 560, 1), Palette.PRUGNA)
+	UiFont.draw_multiline(self, Vector2(46, 286), desc, 548, 12, Palette.LILLA_GRIGIO)
+	UiDraw.hints(self, Vector2(46, 326), [["Q/E", "eroe"], ["T", "squadra"], ["←/→", "colonna"], ["Invio", "cambia"], [Options.key("micelio"), "Micelio"], ["R", "ridai Nutrienti"], ["Esc", "esci"]], 9)
 
 
 func _draw_depart(font: Font) -> void:

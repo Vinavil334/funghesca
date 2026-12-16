@@ -154,3 +154,34 @@ static func _cap(ci: CanvasItem, at: Vector2, color: Color) -> void:
 	ci.draw_rect(Rect2(at + Vector2(7, 3), Vector2(1, 1)), Palette.PANNA)
 	ci.draw_rect(Rect2(at + Vector2(4, 5), Vector2(4, 4)), Palette.AVENA)
 	ci.draw_rect(Rect2(at + Vector2(7, 5), Vector2(1, 4)), Palette.CORTECCIA_CHIARA)
+
+
+## Il segno di un'espressione (dialoghi): scintille (felice), segno della rabbia (arrabbiato),
+## goccia di sudore (preoccupato), punto esclamativo (sorpreso). `at` è il centro del segno;
+## `line_time` = secondi dall'inizio della battuta (il segno salta fuori).
+static func expression_mark(ci: CanvasItem, at: Vector2, expr: String, time: float, line_time: float) -> void:
+	var pop := clampf(line_time * 5.0, 0.0, 1.0)
+	match expr:
+		"felice":
+			UiDraw.sparkle(ci, at + Vector2(0, -2), Palette.LUCCIOLA if sin(time * 6.0) > 0 else Palette.PANNA)
+			UiDraw.sparkle(ci, at + Vector2(-10, 8), Palette.PANNA if sin(time * 6.0) > 0 else Palette.LUCCIOLA)
+		"arrabbiato":
+			# il segno della rabbia: quattro angoli rossi su un tondo scuro, che pulsano
+			var r := 5.0 + pop * 2.0 + absf(sin(time * 8.0))
+			ci.draw_circle(at, r + 3.0, Palette.PRUGNA_NOTTE)
+			for d in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+				var c: Vector2 = at + d * 2.0
+				var arm := r - 2.0
+				ci.draw_rect(Rect2(Vector2(minf(c.x, c.x + d.x * arm), c.y - 1), Vector2(arm, 2)), Palette.CORALLO)
+				ci.draw_rect(Rect2(Vector2(c.x - 1, minf(c.y, c.y + d.y * arm)), Vector2(2, arm)), Palette.CORALLO)
+		"preoccupato":
+			# una goccia di sudore che scivola
+			var y := fmod(line_time * 6.0, 10.0)
+			var drop := at + Vector2(-2, y - 4)
+			ci.draw_colored_polygon(PackedVector2Array([drop + Vector2(0, -4), drop + Vector2(3, 1), drop + Vector2(0, 4), drop + Vector2(-3, 1)]), Palette.RUGIADA)
+			ci.draw_rect(Rect2(drop + Vector2(-1, -1), Vector2(1, 2)), Palette.PANNA)
+		"sorpreso":
+			# un punto esclamativo che salta fuori
+			var top := at + Vector2(0, -6 + (1.0 - pop) * 6.0)
+			ci.draw_rect(Rect2(top + Vector2(-2, 0), Vector2(4, 9)), Palette.MIELE)
+			ci.draw_rect(Rect2(top + Vector2(-2, 11), Vector2(4, 3)), Palette.MIELE)

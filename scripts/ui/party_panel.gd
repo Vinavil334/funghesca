@@ -6,6 +6,7 @@ extends Control
 ## i punti Micelio. Esc o Tab chiudono.
 
 const SPRITE := 24
+const GEAR_TEX := preload("res://art/items/gear.png")
 
 var _party: Array[Combatant] = []
 var _hero := 0
@@ -122,13 +123,23 @@ func _draw() -> void:
 	UiDraw.bar(self, Rect2(170, 124, 102, 4), float(c.linfa) / maxf(1.0, c.max_linfa), Palette.RUGIADA)
 	var stats := [["Forza", c.forza], ["Cappello (difesa)", c.cappello], ["Spora (stati, cure)", c.spora], ["Ifa (velocità)", c.ifa]]
 	for i in stats.size():
-		var y := 156 + i * 20
+		var y := 154 + i * 17
 		UiFont.draw(self, Vector2(50, y), stats[i][0], 13, Palette.LILLA_GRIGIO)
 		UiFont.draw(self, Vector2(230, y), str(stats[i][1]), 13, Palette.AVENA, HORIZONTAL_ALIGNMENT_RIGHT, 40)
+	# equipaggiamento: si guarda qui, si cambia all'Anello
+	var worn := Equipment.worn(progress)
+	for i in Equipment.SLOTS.size():
+		var box := Rect2(50 + i * 22, 212, 20, 20)
+		draw_rect(box, Palette.INCHIOSTRO)
+		draw_rect(box, Palette.PRUGNA, false, 1.0)
+		var piece_id := String(worn.get(Equipment.SLOTS[i], ""))
+		if piece_id != "":
+			draw_texture_rect_region(GEAR_TEX, box, Rect2(int(Equipment.piece(piece_id)["icona"]) * SPRITE, 0, SPRITE, SPRITE))
+	UiFont.draw(self, Vector2(120, 226), "Equipaggiamento: si cambia all'Anello", 10, Palette.TOPINA)
 	var free := Progression.micelio_free(_data(), progress)
-	UiFont.draw(self, Vector2(50, 240), Lang.t("Punti Nutrienti da spendere: %d") % int(progress.get("nutrienti", 0)), 11, Palette.MIELE if int(progress.get("nutrienti", 0)) > 0 else Palette.TOPINA)
-	UiFont.draw(self, Vector2(50, 256), Lang.t("Punti Micelio da spendere: %d") % free, 11, Palette.MIELE if free > 0 else Palette.TOPINA)
-	UiFont.draw_multiline(self, Vector2(50, 272), "Nutrienti all'Anello delle fate, Micelio anche qui con M.", 230, 11, Palette.TOPINA)
+	UiFont.draw(self, Vector2(50, 246), Lang.t("Punti Nutrienti da spendere: %d") % int(progress.get("nutrienti", 0)), 11, Palette.MIELE if int(progress.get("nutrienti", 0)) > 0 else Palette.TOPINA)
+	UiFont.draw(self, Vector2(50, 260), Lang.t("Punti Micelio da spendere: %d") % free, 11, Palette.MIELE if free > 0 else Palette.TOPINA)
+	UiFont.draw_multiline(self, Vector2(50, 274), "Nutrienti all'Anello delle fate, Micelio anche qui con M.", 230, 11, Palette.TOPINA)
 	UiDraw.divider(self, 290, 62, 290)
 	# a destra: abilità
 	var skills := _skills()

@@ -1385,6 +1385,16 @@ def add_outline(img):
     return out
 
 
+def save_portraits(out):
+    """Ritratti dei dialoghi: una riga con le espressioni di mushroom_sprites.EXPRESSIONS."""
+    from mushroom_sprites import EXPRESSIONS, portrait
+    for name, species in SPECIES.items():
+        sheet = Image.new("RGBA", (T * len(EXPRESSIONS), T), (0, 0, 0, 0))
+        for i, expr in enumerate(EXPRESSIONS):
+            sheet.paste(outlined(portrait(species, expr)), (i * T, 0))
+        sheet.save(out / f"{name}_volti.png")
+
+
 def main():
     tiles = [floor_tile(1), floor_tile(2), floor_tile(3), floor_tile(4, mushroom=True),
              wall_top(5), wall_face(6), stairs_tile(),
@@ -1408,6 +1418,7 @@ def main():
             for frame in range(3):
                 sheet.paste(outlined(species(direction, frame)), (frame * T, row * T))
         sheet.save(out / f"{name}.png")
+    save_portraits(out)
 
     for name, fn in (("lumachino", snail_pixels), ("coleottero", beetle_pixels), ("ragnetto", spider_pixels),
                      ("lombrico", worm_pixels), ("muffina", mold_pixels), ("cervo_volante", stag_pixels),
@@ -1437,6 +1448,9 @@ def main():
         sheet.paste(outlined(p), (i * T, 0))
     out = ROOT / "art/items"; out.mkdir(parents=True, exist_ok=True)
     sheet.save(out / "items.png")
+    # equipaggiamento (tools/gear_sprites.py)
+    from gear_sprites import save_sheet as save_gear
+    save_gear(out / "gear.png")
 
     # effetti di battaglia (tools/fx_sprites.py): una riga per effetto, 4 fotogrammi
     fx = Image.new("RGBA", (FX_SIZE * FX_FRAMES, FX_SIZE * len(FX_ROWS)), (0, 0, 0, 0))
