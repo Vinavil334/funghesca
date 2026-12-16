@@ -1,5 +1,5 @@
 {
-	"_nota": "Statistiche al livello 1. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, spora = potenza di veleno, cure, difese, rallentamenti e abilità di spore, ifa = velocità (più alta, più turni). crescita = statistiche guadagnate a ogni livello (anche decimali: si arrotonda per difetto). Eroi: le abilità si sbloccano nel loro Micelio (data/miceli.json), se ne portano al massimo 4 in battaglia. Nemici: actions = tutte le mosse; il livello dipende dal piano (dungeons.json); xp e ghiande crescono con il livello. Guardiani (mini-boss e boss): rango = mini o boss (sprite più grande, nome in oro); aggressivita = probabilità di usare una mossa speciale (di base 0.35); fase2 = {soglia: frazione di PV, effetti, mosse aggiunte, messaggio}: scatta una volta sola quando i PV scendono sotto la soglia. livello_iniziale = livello con cui un eroe si unisce alla squadra. debolezze = moltiplicatori del danno per elemento (es. fuoco: 1.5 = prende il 50% in più, 0.6 = resiste).",
+	"_nota": "Statistiche al livello 1. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, spora = potenza di veleno, cure, difese, rallentamenti e abilità di spore, ifa = velocità (più alta, più turni). crescita = statistiche guadagnate a ogni livello (anche decimali: si arrotonda per difetto). Eroi: le abilità si sbloccano nel loro Micelio (data/miceli.json), se ne portano al massimo 4 in battaglia. Nemici: actions = tutte le mosse; il livello dipende dal piano (dungeons.json); xp e ghiande crescono con il livello. Guardiani (mini-boss e boss): rango = mini o boss (sprite più grande, nome in oro); aggressivita = probabilità di usare una mossa speciale (di base 0.35); fase2 = {soglia: frazione di PV, effetti, mosse aggiunte, messaggio}: scatta una volta sola quando i PV scendono sotto la soglia. livello_iniziale = livello con cui un eroe si unisce alla squadra. debolezze = moltiplicatori del danno per elemento (es. fuoco: 1.5 = prende il 50% in più, 0.6 = resiste). mappa = come si muove sulla mappa del dungeon: insegue (di base), pattuglia (avanti e indietro, insegue solo da vicino), agguato (fermo e nascosto finché non ci si avvicina), timido (scappa). rango raro = nemico raro (timido, compare con raro in dungeons.json): bottino = oggetti che lascia quando è sconfitto.",
 	"heroes": {
 		"amanita": {
 			"name": "Amanita",
@@ -141,7 +141,8 @@
 				"carica"
 			],
 			"xp": 5,
-			"ghiande": 4
+			"ghiande": 4,
+			"mappa": "pattuglia"
 		},
 		"ragnetto": {
 			"name": "Ragnetto",
@@ -164,7 +165,8 @@
 				"morso_velenoso"
 			],
 			"xp": 5,
-			"ghiande": 4
+			"ghiande": 4,
+			"mappa": "agguato"
 		},
 		"lombrico": {
 			"name": "Lombrico",
@@ -187,7 +189,8 @@
 				"rintanarsi"
 			],
 			"xp": 7,
-			"ghiande": 5
+			"ghiande": 5,
+			"mappa": "agguato"
 		},
 		"muffina": {
 			"name": "Muffina grigia",
@@ -320,7 +323,8 @@
 				"feromone"
 			],
 			"xp": 5,
-			"ghiande": 4
+			"ghiande": 4,
+			"mappa": "pattuglia"
 		},
 		"millepiedi": {
 			"name": "Millepiedi",
@@ -368,7 +372,8 @@
 				"rosicchiare"
 			],
 			"xp": 5,
-			"ghiande": 4
+			"ghiande": 4,
+			"mappa": "pattuglia"
 		},
 		"capitana_formica": {
 			"name": "Capitana Formica",
@@ -475,7 +480,8 @@
 			"ghiande": 5,
 			"debolezze": {
 				"fuoco": 0.6
-			}
+			},
+			"mappa": "agguato"
 		},
 		"zanzara": {
 			"name": "Zanzara",
@@ -499,7 +505,8 @@
 				"pungiglione"
 			],
 			"xp": 6,
-			"ghiande": 4
+			"ghiande": 4,
+			"mappa": "pattuglia"
 		},
 		"sanguisuga": {
 			"name": "Sanguisuga",
@@ -526,7 +533,8 @@
 			"ghiande": 5,
 			"debolezze": {
 				"fuoco": 0.8
-			}
+			},
+			"mappa": "agguato"
 		},
 		"rospo_grigio": {
 			"name": "Rospo Grigio",
@@ -699,7 +707,8 @@
 			"ghiande": 5,
 			"debolezze": {
 				"fuoco": 0.7
-			}
+			},
+			"mappa": "agguato"
 		},
 		"falena_regina": {
 			"name": "Falena Regina",
@@ -766,7 +775,8 @@
 				"scavare"
 			],
 			"xp": 9,
-			"ghiande": 6
+			"ghiande": 6,
+			"mappa": "agguato"
 		},
 		"radice_grigia": {
 			"name": "Radice grigia",
@@ -793,7 +803,8 @@
 			"ghiande": 6,
 			"debolezze": {
 				"fuoco": 1.4
-			}
+			},
+			"mappa": "agguato"
 		},
 		"talpa_anziana": {
 			"name": "Talpa Anziana",
@@ -838,7 +849,7 @@
 		"radice_madre": {
 			"name": "Radice Madre",
 			"sprite": "res://art/characters/radice_madre.png",
-			"vigore": 90,
+			"vigore": 110,
 			"linfa": 34,
 			"forza": 9,
 			"cappello": 7,
@@ -905,7 +916,8 @@
 				"salto_d_erba"
 			],
 			"xp": 5,
-			"ghiande": 4
+			"ghiande": 4,
+			"mappa": "pattuglia"
 		},
 		"bombo": {
 			"name": "Bombo",
@@ -930,7 +942,8 @@
 				"pungiglione"
 			],
 			"xp": 6,
-			"ghiande": 5
+			"ghiande": 5,
+			"mappa": "pattuglia"
 		},
 		"mantide": {
 			"name": "Mantide",
@@ -1083,7 +1096,8 @@
 				"pattinare"
 			],
 			"xp": 8,
-			"ghiande": 6
+			"ghiande": 6,
+			"mappa": "pattuglia"
 		},
 		"girino": {
 			"name": "Girino grigio",
@@ -1197,6 +1211,65 @@
 					"tenaglie"
 				],
 				"messaggio": "Il Gambero grigio fa schioccare le chele: l'acqua diventa torbida!"
+			}
+		},
+		"scarabeo_dorato": {
+			"name": "Scarabeo dorato",
+			"sprite": "res://art/characters/scarabeo_dorato.png",
+			"vigore": 14,
+			"linfa": 6,
+			"forza": 4,
+			"cappello": 8,
+			"spora": 2,
+			"ifa": 14,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 0.8,
+				"cappello": 0.9,
+				"ifa": 0.4
+			},
+			"actions": [
+				"attacca",
+				"corazza"
+			],
+			"xp": 14,
+			"ghiande": 30,
+			"rango": "raro",
+			"mappa": "timido",
+			"bottino": {
+				"linfa_dolce": 1,
+				"seme_scoppiettante": 2
+			}
+		},
+		"lumaca_opalina": {
+			"name": "Lumaca opalina",
+			"sprite": "res://art/characters/lumaca_opalina.png",
+			"vigore": 18,
+			"linfa": 6,
+			"forza": 4,
+			"cappello": 7,
+			"spora": 4,
+			"ifa": 10,
+			"crescita": {
+				"vigore": 3.5,
+				"linfa": 1,
+				"forza": 0.8,
+				"cappello": 0.8,
+				"spora": 0.4,
+				"ifa": 0.3
+			},
+			"actions": [
+				"attacca",
+				"bava"
+			],
+			"xp": 16,
+			"ghiande": 35,
+			"rango": "raro",
+			"mappa": "timido",
+			"bottino": {
+				"linfa_dolce": 2,
+				"pane_di_ghianda": 1
 			}
 		}
 	},

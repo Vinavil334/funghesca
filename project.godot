@@ -14,7 +14,12 @@ config/name="Funghesca"
 config/description="RPG pixel art a tema funghi e sottobosco."
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.6", "GL Compatibility")
-config/icon="res://icon.svg"
+config/icon="res://art/icon/icon.png"
+boot_splash/bg_color=Color(0.0745098, 0.054902, 0.0901961, 1)
+boot_splash/show_image=true
+boot_splash/image="res://art/icon/splash.png"
+boot_splash/stretch_mode=1
+boot_splash/use_filter=false
 
 [autoload]
 
@@ -22,6 +27,7 @@ Palette="*res://scripts/autoload/palette.gd"
 GameState="*res://scripts/autoload/game_state.gd"
 WindowKeys="*res://scripts/autoload/window_keys.gd"
 Options="*res://scripts/autoload/options.gd"
+Transition="*res://scripts/autoload/transition.gd"
 
 [display]
 

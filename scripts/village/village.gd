@@ -177,7 +177,7 @@ func _process(_delta: float) -> void:
 		GameState.save_game()
 		_tell_pending_story()
 	_panel_was_open = panel.visible
-	if moving or panel.visible or inventory_panel.visible or dialogue.visible or pause_menu.visible or party_panel.visible:
+	if moving or Transition.busy or panel.visible or inventory_panel.visible or dialogue.visible or pause_menu.visible or party_panel.visible:
 		village_layer.prompt = ""
 		return
 	var dir := _held_direction()
@@ -485,7 +485,7 @@ func _refresh_followers() -> void:
 
 func _depart(dungeon_id: String) -> void:
 	GameState.start_expedition(-1, dungeon_id)
-	get_tree().change_scene_to_file.call_deferred(DUNGEON_SCENE)
+	Transition.change_scene(DUNGEON_SCENE, String(GameState.current_dungeon()["name"]), "Piano 1")
 
 
 func _update_title() -> void:

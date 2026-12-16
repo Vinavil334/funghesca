@@ -175,6 +175,6 @@ func _draw_keys() -> void:
 		UiFont.draw(self, Vector2(r.position.x + 26, y + 13), KeyBindings.label(ids[i]), 13, Palette.AVENA if selected else Palette.LILLA_GRIGIO)
 		var shown := "..." if _waiting and selected else Options.key(ids[i])
 		UiFont.draw(self, Vector2(r.position.x + 260, y + 13), shown, 13, Palette.MIELE)
-	var note := _note if _note != "" else "Le frecce, Invio, Spazio ed Esc funzionano sempre."
+	var note := _note if _note != "" else "Frecce, Invio, Spazio ed Esc funzionano sempre. Il controller ha comandi fissi."
 	UiFont.draw_multiline(self, Vector2(r.position.x + 20, r.end.y - 32), note, r.size.x - 40, 11, Palette.ROSA_PALLIDO if _note != "" else Palette.TOPINA, 2)
 	UiDraw.hints(self, Vector2(r.position.x + 20, r.end.y - 8), [["↑/↓", "scegli"], ["Invio", "cambia tasto"], ["Esc", "indietro"]], 10)

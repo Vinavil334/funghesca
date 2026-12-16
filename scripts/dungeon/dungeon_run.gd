@@ -19,6 +19,8 @@ const STEP_TIME := 0.24
 const RUN_STEP_TIME := 0.12
 const BATTLE_SCENE := preload("res://scenes/battle.tscn")
 const VILLAGE_SCENE := "res://scenes/village.tscn"
+## Con la squadra così tanti livelli sopra i nemici del piano, i nemici scappano.
+const OUTCLASS_LEVELS := 6
 
 @onready var floor_view: FloorView = $FloorView
 @onready var player: PlayerAvatar = $Player
@@ -98,7 +100,12 @@ func new_floor() -> void:
 	minimap.reset_reveals()
 	var dungeon := GameState.current_dungeon()
 	var enemy_kinds := Progression.enemy_kinds(dungeon, GameState.floor_number)
-	foes = FloorEnemies.new(level, hash([GameState.floor_seed(), "nemici"]), enemy_kinds, int(dungeon["nemici_per_piano"]))
+	var behaviors := {}
+	for kind in enemy_kinds:
+		behaviors[kind] = String(GameData.combatants()["enemies"][kind].get("mappa", "insegue"))
+	foes = FloorEnemies.new(level, hash([GameState.floor_seed(), "nemici"]), enemy_kinds, int(dungeon["nemici_per_piano"]), behaviors)
+	# chi è molto più forte dei nemici del piano li vede scappare
+	foes.outclassed = _party_level() >= Progression.enemy_level(dungeon, GameState.floor_number) + OUTCLASS_LEVELS
 	var item_ids: Array[String] = []
 	item_ids.assign(dungeon["oggetti"])
 	loot = FloorItems.new(level, hash([GameState.floor_seed(), "oggetti"]), item_ids, int(dungeon["oggetti_per_piano"]))
@@ -111,6 +118,9 @@ func new_floor() -> void:
 	var guardian_info := Progression.guardian(dungeon, GameState.floor_number)
 	if not guardian_info.is_empty():
 		foes.place_guardian(guardian_info)
+	var rare: Dictionary = dungeon.get("raro", {})
+	if not rare.is_empty() and not GameState.is_last_floor():
+		foes.add_rare(String(rare["nemico"]), float(rare["probabilita"]), hash([GameState.floor_seed(), "raro"]))
 	var busy := loot.items.duplicate()
 	busy[level.stairs] = true
 	for e in foes.enemies:
@@ -134,7 +144,7 @@ func new_floor() -> void:
 
 
 func _process(_delta: float) -> void:
-	if moving or talking or battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
+	if moving or Transition.busy or talking or battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
 		return
 	var dir := _held_direction()
 	if dir != Vector2i.ZERO:
@@ -213,6 +223,7 @@ func try_step(dir: Vector2i) -> bool:
 	turns += 1
 	player.set_walking(true)
 	var touching := foes.take_turn(cell, trail.cells)
+	_enemy_events()
 	var tween := create_tween().set_parallel()
 	tween.tween_property(player, "position", _cell_center(cell), step_time())
 	walk_followers(followers, before, trail.cells, cell, tween, _cell_center)
@@ -247,9 +258,11 @@ func try_step(dir: Vector2i) -> bool:
 			return true
 		GameState.floor_number += 1
 		GameState.rest_between_floors()
-		new_floor()
-		if Progression.guardian(GameState.current_dungeon(), GameState.floor_number).is_empty():
-			toast.show_message("Piano %d" % GameState.floor_number)
+		if get_tree() != null and get_tree().current_scene == self:
+			# scendendo le scale lo schermo si scurisce e mostra il piano nuovo
+			Transition.cover(new_floor, String(GameState.current_dungeon()["name"]), "Piano %d" % GameState.floor_number)
+		else:
+			new_floor()
 	elif touching != null:
 		start_battle(touching)
 	return true
@@ -288,6 +301,12 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 		for c in state.combatants:
 			if c.side == Combatant.Side.ENEMIES:
 				summary.append_array(GameState.mission_defeat(c.id))
+		for e in group:
+			# i nemici rari lasciano il loro bottino
+			var dropped: Dictionary = GameData.combatants()["enemies"][e.kind].get("bottino", {})
+			for item_id in dropped:
+				GameState.add_item(item_id, int(dropped[item_id]))
+				summary.append("Bottino raro: %s x%d" % [GameData.items()[item_id]["name"], int(dropped[item_id])])
 		if touched.is_guardian():
 			var loot_given: Dictionary = touched.guardian.get("bottino", {})
 			for item_id in loot_given:
@@ -307,6 +326,28 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	battle_ended.emit(outcome)
 	if outcome != "win":
 		finish("sconfitta")
+
+
+## Livello medio della squadra in spedizione.
+func _party_level() -> int:
+	var total := 0
+	for id in GameState.party:
+		total += int(GameState.hero_progress(id)["level"])
+	return total / maxi(1, GameState.party.size())
+
+
+## Avvisi dei nemici dopo il loro turno: agguati, nemici rari avvistati o fuggiti.
+func _enemy_events() -> void:
+	for ev in foes.events:
+		var e: FloorEnemies.MapEnemy = ev["nemico"]
+		var name := String(GameData.combatants()["enemies"][e.kind]["name"])
+		match String(ev["tipo"]):
+			"agguato":
+				toast.show_message("Agguato! %s salta fuori." % name)
+			"raro_visto":
+				toast.show_message("%s! Scappa: prendilo prima che sparisca." % name)
+			"fuga_rara":
+				toast.show_message("%s si è dileguato." % name)
 
 
 ## Scrigni e fonte sotto i piedi del capo.
@@ -363,7 +404,8 @@ func finish(how: String) -> void:
 	GameState.end_expedition(how)
 	expedition_finished.emit(how)
 	if get_tree().current_scene == self:
-		get_tree().change_scene_to_file.call_deferred(VILLAGE_SCENE)
+		var subtitle := "spedizione completata" if how == "completata" else "di nuovo a casa"
+		Transition.change_scene(VILLAGE_SCENE, "Valdombra", subtitle)
 
 
 ## Crea i compagni della squadra (dal secondo in poi): `first` è il nodo già nella scena.

@@ -58,6 +58,7 @@ func _initialize() -> void:
 	test_relationship_moments_wait_for_level()
 	test_field_skills()
 	test_scared_enemies_keep_away()
+	test_enemy_behaviors()
 	test_every_dungeon_is_reachable()
 	test_save_roundtrip()
 	test_village_layout()
@@ -496,6 +497,27 @@ func test_key_bindings() -> void:
 	check(copy.keys == kb.keys, "i tasti si salvano e si rileggono")
 	copy.from_dict({"zaino": KEY_ENTER, "sconosciuta": KEY_P})
 	check(int(copy.keys["zaino"]) == KEY_I and not copy.keys.has("sconosciuta"), "tasti salvati non validi tornano di base")
+	# controller: i pulsanti restano anche dopo una riassegnazione dei tasti
+	kb.apply()
+	var pad_a := InputEventJoypadButton.new()
+	pad_a.button_index = JOY_BUTTON_A
+	pad_a.pressed = true
+	check(InputMap.event_is_action(pad_a, "ui_accept"), "A del controller conferma")
+	var pad_x := InputEventJoypadButton.new()
+	pad_x.button_index = JOY_BUTTON_X
+	pad_x.pressed = true
+	check(InputMap.event_is_action(pad_x, "zaino") and InputMap.event_is_action(pad_x, "scegli_squadra"), "X apre lo zaino e sceglie la squadra all'Anello")
+	var key_q := InputEventKey.new()
+	key_q.physical_keycode = KEY_Q
+	key_q.pressed = true
+	check(InputMap.event_is_action(key_q, "eroe_prec"), "Q resta il tasto dell'eroe precedente")
+	var stick := InputEventJoypadMotion.new()
+	stick.axis = JOY_AXIS_LEFT_X
+	stick.axis_value = -1.0
+	check(InputMap.event_is_action(stick, "sinistra"), "la levetta sinistra cammina")
+	check(PadBindings.button_name("squadra") == "Y" and PadBindings.hint_name("Invio") == "A", "nomi dei pulsanti per i suggerimenti")
+	kb.reset()
+	kb.apply()
 
 
 func test_save_slots() -> void:
@@ -998,6 +1020,70 @@ func test_scared_enemies_keep_away() -> void:
 	var touching := foes.take_turn(player)
 	check(touching == null and absi(e.cell.x - player.x) + absi(e.cell.y - player.y) >= 2, "un nemico spaventato non si avvicina")
 	check(foes.scared == 2, "la paura dura un passo in meno")
+
+
+func test_enemy_behaviors() -> void:
+	var level := DungeonGenerator.new().generate(7)
+	var room := level.rooms[0]
+	var player := room.position
+	# agguato: fermo e nascosto finché la squadra è lontana, poi salta fuori
+	var foes := FloorEnemies.new(level, 3, ["ragnetto"] as Array[String], 0)
+	var spider := FloorEnemies.MapEnemy.new("ragnetto", player + Vector2i(4, 0))
+	foes.enemies.append(spider)
+	foes._set_behavior(spider, "agguato", RandomNumberGenerator.new())
+	if level.get_tile(spider.cell) == DungeonFloor.FLOOR and level.get_tile(player + Vector2i(2, 0)) == DungeonFloor.FLOOR:
+		var start := spider.cell
+		foes.take_turn(player)
+		check(spider.hidden and spider.cell == start, "l'agguato aspetta nascosto")
+		foes.take_turn(player + Vector2i(2, 0))
+		check(not spider.hidden and spider.alert > 0, "da vicino l'agguato si scopre")
+		check(foes.events.size() == 1 and foes.events[0]["tipo"] == "agguato", "l'agguato si annuncia")
+	# pattuglia: va avanti e indietro tra due punti della stanza
+	var walker := FloorEnemies.MapEnemy.new("formica", room.get_center())
+	var guard := FloorEnemies.new(level, 3, ["formica"] as Array[String], 0)
+	guard.enemies.append(walker)
+	guard._set_behavior(walker, "pattuglia", RandomNumberGenerator.new())
+	if walker.behavior == "pattuglia":
+		var far_away := Vector2i(-100, -100)
+		var reached := false
+		for i in 30:
+			guard.take_turn(far_away)
+			if walker.cell == walker.patrol[1]:
+				reached = true
+		check(reached, "la pattuglia arriva all'altro capo del giro")
+	# nemico raro: scappa, non attacca, e dopo un po' si dilegua
+	var rare_foes := FloorEnemies.new(level, 3, ["lumachino"] as Array[String], 0)
+	var rare: FloorEnemies.MapEnemy = null
+	for seed_value in 50:
+		rare = rare_foes.add_rare("scarabeo_dorato", 0.5, seed_value)
+		if rare != null:
+			break
+	check(rare != null and rare.rare and rare.behavior == "timido", "il nemico raro compare (a volte)")
+	check(rare_foes.add_rare("scarabeo_dorato", 0.0, 1) == null, "con probabilità 0 non compare")
+	var center := level.room_at(rare.cell).get_center()
+	rare.cell = center
+	var near_cell := center + Vector2i(1, 0)
+	if level.get_tile(near_cell) == DungeonFloor.FLOOR:
+		var touching := rare_foes.take_turn(near_cell)
+		check(touching == null, "il nemico raro non attacca")
+		var gone := false
+		for i in FloorEnemies.RARE_ESCAPE + 2:
+			rare_foes.take_turn(near_cell)
+			if not rare in rare_foes.enemies:
+				gone = true
+				break
+		check(gone, "dopo un po' il nemico raro si dilegua")
+	# squadra molto più forte: i nemici scappano
+	var weak := FloorEnemies.new(level, 3, ["muffina"] as Array[String], 0)
+	var mold := FloorEnemies.MapEnemy.new("muffina", room.get_center() + Vector2i(1, 0))
+	weak.enemies.append(mold)
+	weak.outclassed = true
+	check(weak.take_turn(room.get_center()) == null, "i nemici troppo deboli non attaccano")
+	var data: Dictionary = GameData.combatants()["enemies"]
+	check(data["scarabeo_dorato"].has("bottino") and String(data["ragnetto"].get("mappa", "")) == "agguato", "comportamenti e bottino nei dati")
+	for id in GameData.dungeon_ids():
+		var raro: Dictionary = GameData.dungeons()[id].get("raro", {})
+		check(raro.is_empty() or data.has(raro["nemico"]), "%s: il nemico raro esiste" % id)
 
 
 func test_every_dungeon_is_reachable() -> void:

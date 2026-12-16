@@ -2,6 +2,13 @@ class_name FloorEnemies
 extends RefCounted
 ## I nemici di un piano sulla mappa: dove stanno e come si muovono a ogni passo del giocatore.
 ## Logica pura: la grafica sta in EnemyLayer.
+##
+## Comportamenti (campo "mappa" dei nemici in combatants.json):
+## - insegue: vaga, e se vede la squadra le va incontro (il comportamento di base)
+## - pattuglia: fa avanti e indietro tra due punti della sua stanza; insegue solo da vicino (PATROL_SIGHT)
+## - agguato: sta fermo e nascosto finché la squadra non arriva a AMBUSH_RANGE caselle, poi salta fuori
+## - timido: scappa appena vede la squadra (i nemici rari); dopo RARE_ESCAPE turni si dilegua
+## Se la squadra è molto più forte (outclassed), tutti i nemici normali scappano.
 
 class MapEnemy:
 	var kind: String
@@ -9,6 +16,18 @@ class MapEnemy:
 	var facing := Vector2i.LEFT
 	## Guardiano (mini-boss o boss): dati da dungeons.json. Vuoto = nemico normale.
 	var guardian: Dictionary = {}
+	var behavior := "insegue"
+	## agguato non ancora scoperto: non si disegna
+	var hidden := false
+	## pattuglia: i due capi del giro e quello verso cui va
+	var patrol: Array[Vector2i] = []
+	var patrol_index := 1
+	## nemico raro (bottino speciale)
+	var rare := false
+	## turni prima che il nemico raro si dilegui (-1 = non ha ancora visto la squadra)
+	var escape_in := -1
+	## turni in cui mostrare il "!" (appena scoperto)
+	var alert := 0
 
 	func _init(k: String, c: Vector2i) -> void:
 		kind = k
@@ -23,9 +42,17 @@ var enemies: Array[MapEnemy] = []
 var rng := RandomNumberGenerator.new()
 ## Passi in cui i nemici scappano invece di inseguire (abilità Ardore sulla mappa).
 var scared := 0
+## La squadra è molto più forte dei nemici del piano: scappano tutti (non i guardiani).
+var outclassed := false
+## Cosa è successo nell'ultimo turno: [{tipo: "agguato" | "raro_visto" | "fuga_rara", nemico: MapEnemy}]
+var events: Array[Dictionary] = []
+
+const PATROL_SIGHT := 4
+const AMBUSH_RANGE := 2
+const RARE_ESCAPE := 14
 
 
-func _init(floor_level: DungeonFloor, seed_value: int, kinds: Array[String], count: int) -> void:
+func _init(floor_level: DungeonFloor, seed_value: int, kinds: Array[String], count: int, behaviors: Dictionary = {}) -> void:
 	level = floor_level
 	rng.seed = seed_value
 	var start_room := level.room_at(level.start)
@@ -43,6 +70,56 @@ func _init(floor_level: DungeonFloor, seed_value: int, kinds: Array[String], cou
 			break
 		var cell: Vector2i = candidates.pop_at(rng.randi_range(0, candidates.size() - 1))
 		enemies.append(MapEnemy.new(kinds[rng.randi_range(0, kinds.size() - 1)], cell))
+	# i comportamenti usano un generatore a parte: i nemici restano dove sarebbero stati comunque
+	var side := RandomNumberGenerator.new()
+	side.seed = hash([seed_value, "comportamenti"])
+	for e in enemies:
+		_set_behavior(e, String(behaviors.get(e.kind, "insegue")), side)
+
+
+func _set_behavior(e: MapEnemy, behavior: String, side: RandomNumberGenerator) -> void:
+	e.behavior = behavior
+	if behavior == "agguato":
+		e.hidden = true
+	elif behavior == "pattuglia":
+		# l'altro capo del giro: una casella della stessa stanza ad almeno 3 passi
+		var room := level.room_at(e.cell)
+		var far: Array[Vector2i] = []
+		for y in range(room.position.y, room.end.y):
+			for x in range(room.position.x, room.end.x):
+				var c := Vector2i(x, y)
+				if level.get_tile(c) == DungeonFloor.FLOOR and absi(c.x - e.cell.x) + absi(c.y - e.cell.y) >= 3:
+					far.append(c)
+		if far.is_empty():
+			e.behavior = "insegue"
+		else:
+			e.patrol = [e.cell, far[side.randi_range(0, far.size() - 1)]]
+
+
+## Forse mette un nemico raro (timido, con bottino) in una stanza lontana dall'inizio.
+## Restituisce il nemico, o null se questa volta non c'è.
+func add_rare(kind: String, chance: float, seed_value: int) -> MapEnemy:
+	var side := RandomNumberGenerator.new()
+	side.seed = seed_value
+	if kind == "" or side.randf() >= chance:
+		return null
+	var start_room := level.room_at(level.start)
+	var options: Array[Vector2i] = []
+	for room in level.rooms:
+		if room == start_room:
+			continue
+		for y in range(room.position.y, room.end.y):
+			for x in range(room.position.x, room.end.x):
+				var c := Vector2i(x, y)
+				if level.get_tile(c) == DungeonFloor.FLOOR and at(c) == null and c != level.stairs:
+					options.append(c)
+	if options.is_empty():
+		return null
+	var e := MapEnemy.new(kind, options[side.randi_range(0, options.size() - 1)])
+	e.behavior = "timido"
+	e.rare = true
+	enemies.append(e)
+	return e
 
 
 func at(cell: Vector2i) -> MapEnemy:
@@ -81,36 +158,90 @@ func place_guardian(info: Dictionary) -> MapEnemy:
 	return boss
 
 
-## Un turno dei nemici dopo il passo del giocatore. Chi vede il giocatore gli si avvicina,
-## gli altri vagano. Restituisce il nemico che lo ha raggiunto (casella accanto), o null.
+## Un turno dei nemici dopo il passo del giocatore. Ognuno si muove secondo il suo comportamento.
+## Restituisce il nemico che ha raggiunto la squadra (casella accanto), o null.
+## I nemici che scappano non attaccano: si prendono solo andandogli addosso.
 func take_turn(player: Vector2i, occupied: Array[Vector2i] = []) -> MapEnemy:
-	var fleeing := scared > 0
-	if fleeing:
+	events.clear()
+	var fleeing_all := scared > 0
+	if fleeing_all:
 		scared -= 1
 	var seen := {}
 	for c in level.visible_cells(player):
 		seen[c] = true
-	for e in enemies:
+	var calm: Array[MapEnemy] = []
+	for e in enemies.duplicate():
 		if e.is_guardian():
 			continue  # i guardiani non si muovono: aspettano chi arriva
+		if e.alert > 0:
+			e.alert -= 1
+		var sees := seen.has(e.cell)
+		var dist := absi(e.cell.x - player.x) + absi(e.cell.y - player.y)
+		var flees: bool = fleeing_all or (outclassed and not e.rare) or e.behavior == "timido"
 		var dir := Vector2i.ZERO
-		if seen.has(e.cell):
-			dir = -_toward(e.cell, player) if fleeing else _toward(e.cell, player)
+		if e.rare and sees and e.escape_in < 0:
+			e.escape_in = RARE_ESCAPE
+			e.alert = 2
+			events.append({"tipo": "raro_visto", "nemico": e})
+		if e.rare and e.escape_in >= 0:
+			e.escape_in -= 1
+			if e.escape_in <= 0:
+				enemies.erase(e)
+				events.append({"tipo": "fuga_rara", "nemico": e})
+				continue
+		if e.hidden:
+			if sees and dist <= AMBUSH_RANGE:
+				e.hidden = false
+				e.alert = 2
+				events.append({"tipo": "agguato", "nemico": e})
+				# appena scoperto salta verso la squadra
+				dir = _toward(e.cell, player)
+			else:
+				calm.append(e)
+				continue
+		elif flees:
+			if sees:
+				dir = _away(e.cell, player)
+			elif rng.randf() < 0.5:
+				dir = DungeonFloor.DIRECTIONS[rng.randi_range(0, 3)]
+		elif e.behavior == "pattuglia" and not (sees and dist <= PATROL_SIGHT):
+			var goal: Vector2i = e.patrol[e.patrol_index]
+			if e.cell == goal:
+				e.patrol_index = 1 - e.patrol_index
+				goal = e.patrol[e.patrol_index]
+			dir = _toward(e.cell, goal)
+		elif sees:
+			dir = _toward(e.cell, player)
 		elif rng.randf() < 0.5:
 			dir = DungeonFloor.DIRECTIONS[rng.randi_range(0, 3)]
+		if flees:
+			calm.append(e)
 		if dir == Vector2i.ZERO:
 			continue
-		var target := e.cell + dir
+		var target: Vector2i = e.cell + dir
 		if target != player and not target in occupied and level.get_tile(target) == DungeonFloor.FLOOR and at(target) == null:
 			e.cell = target
 			if dir.x != 0:
 				e.facing = Vector2i(dir.x, 0)
-	if fleeing:
-		return null
 	for e in enemies:
-		if _adjacent(e.cell, player):
+		if not e in calm and _adjacent(e.cell, player):
 			return e
 	return null
+
+
+## Il passo che allontana di più da `from` (fra quelli liberi), o nessuno.
+func _away(at_cell: Vector2i, from: Vector2i) -> Vector2i:
+	var best := Vector2i.ZERO
+	var best_dist := absi(at_cell.x - from.x) + absi(at_cell.y - from.y)
+	for d in DungeonFloor.DIRECTIONS:
+		var t: Vector2i = at_cell + d
+		if level.get_tile(t) != DungeonFloor.FLOOR or at(t) != null:
+			continue
+		var dist := absi(t.x - from.x) + absi(t.y - from.y)
+		if dist > best_dist:
+			best_dist = dist
+			best = d
+	return best
 
 
 ## I nemici normali entro `radius` caselle da `cell`: si uniscono alla battaglia.

@@ -11,6 +11,9 @@ var text_speed := 1
 ## Volume generale, da 0 a VOLUME_STEPS.
 var volume := 8
 var bindings := KeyBindings.new()
+## true dopo un pulsante del controller, false dopo un tasto: i suggerimenti a schermo
+## mostrano i pulsanti del pad o i tasti della tastiera.
+var using_pad := false
 
 
 func _ready() -> void:
@@ -21,6 +24,13 @@ func _ready() -> void:
 		bindings.from_dict(config.get_value("tasti", "azioni", {}))
 	bindings.apply()
 	apply_volume()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.5):
+		using_pad = true
+	elif event is InputEventKey or event is InputEventMouseButton:
+		using_pad = false
 
 
 func save() -> void:
@@ -45,8 +55,10 @@ func apply_volume() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(0.001, float(volume) / VOLUME_STEPS)))
 
 
-## Il nome del tasto di un'azione, per i suggerimenti a schermo.
+## Il nome del tasto di un'azione (o del pulsante, col controller), per i suggerimenti a schermo.
 func key(action: String) -> String:
+	if using_pad and PadBindings.button_name(action) != "":
+		return PadBindings.button_name(action)
 	return KeyBindings.key_name(int(bindings.keys.get(action, 0)))
 
 

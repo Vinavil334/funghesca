@@ -19,12 +19,13 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`. Quando cambi numeri 
 
 ## Struttura
 
-- `scripts/autoload/`: singleton globali (`Palette`, `GameState`, `WindowKeys` per lo schermo intero con F11 / Alt+Invio, `Options` per volume, velocità del testo e tasti, salvati in `user://impostazioni.cfg`)
+- `scripts/autoload/`: singleton globali (`Palette`, `GameState`, `WindowKeys` per lo schermo intero con F11 / Alt+Invio, `Options` per volume, velocità del testo e tasti, salvati in `user://impostazioni.cfg`, `Transition` per la schermata di caricamento: cambia scena sempre con `Transition.change_scene(percorso, titolo)`, mai `change_scene_to_file`)
 - `scripts/settings/key_bindings.gd` (`KeyBindings`): tasti dei comandi (logica pura: assegnare con scambio, tasti fissi, `InputMap`). Nei nodi usa le azioni (`zaino`, `squadra`, `abilita_mappa`, `mappa`, `micelio`, `corri`, `su`...) e `Options.key(azione)` nei suggerimenti, mai tasti scritti nel codice
+- `scripts/settings/pad_bindings.gd` (`PadBindings`): comandi fissi del controller e tasti fissi dei pannelli (`eroe_prec`/`eroe_succ` Q/E, `scegli_squadra` T, `ridistribuisci` R); `UiDraw.hints` e `Options.key` mostrano i pulsanti del pad quando si gioca col controller
 - `scripts/ui/options_panel.gd` (`OptionsPanel`): opzioni, dal titolo e dalla pausa
 - `scripts/dungeon/`: logica dei piani (`DungeonGenerator`, `DungeonFloor`) e scena della spedizione (`DungeonRun`, `FloorView`, `PlayerAvatar`, `Minimap`)
 - `scripts/battle/`: battaglia (`BattleState`, `Combatant` = logica; `BattleScreen` = grafica e input; `GameData` = lettura di `data/*.json`)
-- `scripts/dungeon/floor_enemies.gd`: nemici sulla mappa (logica), disegnati da `EnemyLayer`
+- `scripts/dungeon/floor_enemies.gd`: nemici sulla mappa (logica, con i comportamenti `mappa` di combatants.json: insegue, pattuglia, agguato, timido; nemici rari da `raro` in dungeons.json), disegnati da `EnemyLayer`
 - `scripts/dungeon/floor_items.gd`: oggetti sul piano (logica)
 - `scripts/dungeon/floor_features.gd` (`FloorFeatures`): scrigni nascosti, stanza segreta dietro le radici secche, fonte (logica; `forma` e `speciali` in `dungeons.json`, grafica in `art/dungeon/features.png`)
 - `scripts/ui/`: interfaccia sulla mappa (`Toast`, `InventoryPanel`, `DialoguePanel` per i dialoghi con ritratto); `UiDraw` (cornici, targhette, selezione, tasti, carta della bacheca) e `UiFont` (font e dimensioni nitide) usati da tutti i pannelli
@@ -43,6 +44,7 @@ Esegui i test dopo ogni modifica alla logica in `scripts/`. Quando cambi numeri 
 - `data/`: statistiche di eroi e nemici (`combatants.json`), abilità (`actions.json`), Micelio delle abilità di ogni eroe (`miceli.json`: tre rami di nodi con livello e costo, passivi, ordine consigliato), oggetti (`items.json`), dungeon (`dungeons.json`: piani, nemici per piano, livelli, guardiani con la scena di dialogo prima della battaglia, oggetti, premio), mappa del villaggio (`village.json`: strato `layout` con edifici e abitanti, strato `terreno` con sentieri e piazza), storia (`storia.json`: momenti con battute e condizioni combinabili con `&`, anche `unito:<eroe>` e `ramo:<eroe>:<ramo>` per la build del Micelio, chi si unisce, `scena` con chi arriva camminando e chi se ne va, consigli di Nonna Morchella), missioni (`missioni.json`), abitanti del villaggio (`abitanti.json`: posto nella mappa e battute legate ai progressi). Una nuova abilità o un nuovo oggetto si aggiunge qui; gli effetti possibili sono elencati nel campo `_nota` e applicati in `BattleState._apply_effects`
 - `art/dungeon/`, `art/characters/`, `art/items/`: grafica segnaposto generata da `tools/make_art.py`
 - `tools/`: script di supporto (grafica, registrazione dell'anteprima). Le sagome dei funghi (eroi e abitanti) stanno in `tools/mushroom_sprites.py`, una funzione per specie: un fungo nuovo ha una forma sua, non solo colori diversi. Le icone degli oggetti stanno in `tools/item_sprites.py` (ombreggiate con `shade()`, luce dall'alto a sinistra; disegno in circa 16x16 al centro dei 24x24, perché sul pavimento si disegnano 1:1, mai scalate)
+- `art/icon/`: icona (`icon.png`, `icon.ico` per l'exe) e immagine di avvio (`splash.png`), generate da `tools/make_icon.py`
 - `scenes/`: scene `.tscn`
 - `tests/`: test senza dipendenze, script che estende `SceneTree`
 - `art/palette/`: la palette ufficiale (`.hex`, `.gpl`, anteprima `.png`)

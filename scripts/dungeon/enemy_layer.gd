@@ -51,11 +51,26 @@ func _draw() -> void:
 			# icona a grandezza vera (1:1): scalata perderebbe i pixel
 			draw_texture_rect_region(ITEMS, Rect2(center + Vector2(-12, -15 + bob), Vector2(SPRITE, SPRITE)), Rect2(int(item["icona"]) * SPRITE, 0, SPRITE, SPRITE))
 	for e in foes.enemies:
-		if not floor_view.visible_now.has(e.cell):
+		if e.hidden or not floor_view.visible_now.has(e.cell):
 			continue
 		var p: Vector2 = _shown.get(e, Vector2(e.cell * TILE))
 		p = p.round()
 		draw_shadow(self, p + Vector2(0, 9), 18)
+		if e.rare:
+			# nemico raro: luccichii che girano attorno
+			for k in 3:
+				var a := _time * 2.5 + k * TAU / 3.0
+				var spark := Palette.LUCCIOLA
+				spark.a = 0.6 + 0.4 * sin(_time * 6.0 + k)
+				var at := (p + Vector2(cos(a) * 11, sin(a) * 6 - 4)).round()
+				draw_rect(Rect2(at, Vector2(1, 1)), spark)
+				draw_rect(Rect2(at + Vector2(-1, 0), Vector2(3, 1)), spark * Color(1, 1, 1, 0.5))
+		if e.alert > 0:
+			# appena scoperto o appena avvistato: un "!" sopra la testa
+			draw_rect(Rect2(p + Vector2(-1, -24), Vector2(3, 6)), Palette.PRUGNA_NOTTE)
+			draw_rect(Rect2(p + Vector2(0, -23), Vector2(1, 4)), Palette.MIELE)
+			draw_rect(Rect2(p + Vector2(-1, -16), Vector2(3, 3)), Palette.PRUGNA_NOTTE)
+			draw_rect(Rect2(p + Vector2(0, -15), Vector2(1, 1)), Palette.MIELE)
 		if e.is_guardian():
 			# alone dorato che pulsa sotto i guardiani
 			var glow := Palette.MIELE

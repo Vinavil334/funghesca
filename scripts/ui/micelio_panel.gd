@@ -96,8 +96,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		visible = false
 		closed.emit()
-	elif pressed and key.physical_keycode in [KEY_Q, KEY_E]:
-		_hero = (_hero + (1 if key.physical_keycode == KEY_E else _heroes.size() - 1)) % _heroes.size()
+	elif event.is_action_pressed("eroe_prec") or event.is_action_pressed("eroe_succ"):
+		_hero = (_hero + (1 if event.is_action_pressed("eroe_succ") else _heroes.size() - 1)) % _heroes.size()
 		_note = ""
 		_select_first_open()
 	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
@@ -111,13 +111,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_note = ""
 	elif event.is_action_pressed("ui_accept"):
 		_unlock()
-	elif pressed and key.physical_keycode == KEY_R and not allow_refund:
+	elif event.is_action_pressed("ridistribuisci") and not allow_refund:
 		_note = "I punti Micelio si ridistribuiscono all'Anello delle fate, al villaggio."
-	elif pressed and key.physical_keycode == KEY_R:
+	elif event.is_action_pressed("ridistribuisci"):
 		Progression.refund_micelio(_data(), _progress())
 		Progression.auto_equip(_data(), _progress(), Progression.learned(_data(), _progress()))
 		_note = "Punti Micelio ridistribuiti: restano solo le abilità di partenza."
-	elif not pressed:
+	elif not pressed and not event is InputEventJoypadButton:
 		return
 	# finestra in primo piano: gli altri tasti non arrivano alla mappa sotto
 	get_viewport().set_input_as_handled()

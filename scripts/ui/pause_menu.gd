@@ -17,6 +17,23 @@ var _commands := false
 ## La pagina dei comandi: [tasti, cosa fanno]. Una riga vuota separa i gruppi.
 ## I tasti riassegnabili si leggono dalle opzioni.
 func _command_rows() -> Array:
+	if Options.using_pad:
+		return [
+			["Croce o levetta", "camminare, scegliere nei menu"],
+			["RT", "correre"],
+			["A", "parlare, entrare, confermare"],
+			["B", "indietro"],
+			["Start", "pausa"],
+			["Y", "la squadra: statistiche e abilità (Select: Micelio)"],
+			["X", "lo zaino"],
+			["RB", "abilità di esplorazione (in spedizione)"],
+			["Select", "mappa grande del piano (in spedizione)"],
+			["", ""],
+			["In battaglia", "su/giù sceglie, A conferma, B torna indietro"],
+			["", "sinistra/destra scelgono il bersaglio"],
+			["All'Anello delle fate", "LB/RB eroe, X squadra, sinistra/destra colonna, Y ridistribuisci"],
+			["", "Select apre il Micelio delle abilità: A sblocca un nodo"],
+		]
 	var walk := "Frecce o %s%s%s%s" % [Options.key("su"), Options.key("sinistra"), Options.key("giu"), Options.key("destra")]
 	return [
 		[walk, "camminare (tenendo premuto)"],
@@ -98,7 +115,7 @@ func _choose(i: int) -> void:
 		4:
 			if in_village:
 				GameState.save_game()
-			get_tree().change_scene_to_file.call_deferred(TITLE_SCENE)
+			Transition.change_scene(TITLE_SCENE, "Funghesca")
 		5:
 			if in_village:
 				GameState.save_game()

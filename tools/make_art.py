@@ -421,6 +421,24 @@ def beetle_pixels(frame):
     return p
 
 
+def golden_beetle_pixels(frame):
+    """Scarabeo dorato (raro): il coleottero con la corazza d'oro e un luccichio che va e viene."""
+    names = {"stagno": "miele", "stagno_notte": "miele_scuro", "rugiada": "lucciola"}
+    p = {k: names.get(v, v) for k, v in beetle_pixels(frame).items()}
+    p[(10, 9 + frame)] = "panna"
+    p[(19 - frame, 5)] = "lucciola"; p[(19 - frame, 4)] = "panna"; p[(18 - frame, 5)] = "lucciola"
+    return p
+
+
+def opal_snail_pixels(frame):
+    """Lumaca opalina (rara): guscio di madreperla azzurra e rosa, corpo chiaro."""
+    names = {"miele": "rugiada", "miele_scuro": "stagno", "ambra": "rosa_pallido", "lucciola": "panna",
+             "lilla_grigio": "corteccia_chiara", "topina": "lilla_grigio"}
+    p = {k: names.get(v, v) for k, v in snail_pixels(frame).items()}
+    p[(20, 3 + frame)] = "panna"; p[(21, 4 + frame)] = "rugiada"
+    return p
+
+
 def spider_pixels(frame):
     """Ragnetto: corpo castano a due palle con macchia corallo, otto zampette arcuate che si alternano."""
     p = {}
@@ -1406,7 +1424,8 @@ def main():
                      ("radice_grigia", root_pixels), ("radice_madre", lambda f: root_pixels(f, "lilla_grigio", "prugna_chiara", "panna", mother=True)),
                      ("cavalletta", grasshopper_pixels), ("bombo", bumblebee_pixels), ("mantide", mantis_pixels),
                      ("gerride", strider_pixels), ("girino", tadpole_pixels), ("ditisco", diving_beetle_pixels),
-                     ("gambero_grigio", crayfish_pixels)):
+                     ("gambero_grigio", crayfish_pixels),
+                     ("scarabeo_dorato", golden_beetle_pixels), ("lumaca_opalina", opal_snail_pixels)):
         sheet = Image.new("RGBA", (T * 2, T), (0, 0, 0, 0))
         for frame in range(2):
             sheet.paste(outlined(fn(frame)), (frame * T, 0))

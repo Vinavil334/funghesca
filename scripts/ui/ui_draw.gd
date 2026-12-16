@@ -90,8 +90,9 @@ static func sparkle(ci: CanvasItem, at: Vector2, color: Color) -> void:
 static func hints(ci: CanvasItem, pos: Vector2, pairs: Array, size := 11) -> void:
 	var font := UiFont.text()
 	var x := pos.x
+	var pad: bool = Options.using_pad
 	for pair in pairs:
-		var key: String = pair[0]
+		var key: String = PadBindings.hint_name(pair[0]) if pad else String(pair[0])
 		var arrows: Array = ARROW_KEYS.get(key, [])
 		var kw := 22.0 if not arrows.is_empty() else UiFont.width(key, size) + 8
 		var kr := Rect2(x, pos.y - size, kw, size + 4)

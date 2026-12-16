@@ -86,7 +86,7 @@ func _slots_input(event: InputEvent) -> void:
 		var used := not SaveGame.slot_summary(slot).is_empty()
 		if _slots_mode == "carica":
 			if used and GameState.load_game(slot):
-				get_tree().change_scene_to_file.call_deferred(VILLAGE_SCENE)
+				_go_to_village()
 		elif used:
 			_confirm = true
 		else:
@@ -97,7 +97,7 @@ func _slots_input(event: InputEvent) -> void:
 func choose(item: String) -> void:
 	if item == "Continua":
 		if GameState.load_game():
-			get_tree().change_scene_to_file.call_deferred(VILLAGE_SCENE)
+			_go_to_village()
 		else:
 			_has_save = false
 			_index = 0
@@ -121,7 +121,11 @@ func _new_game(slot := 1) -> void:
 	GameState.new_game()
 	GameState.slot = slot
 	GameState.save_game()
-	get_tree().change_scene_to_file.call_deferred(VILLAGE_SCENE)
+	_go_to_village()
+
+
+func _go_to_village() -> void:
+	Transition.change_scene(VILLAGE_SCENE, "Valdombra", "il villaggio dei funghi")
 
 
 func _draw() -> void:

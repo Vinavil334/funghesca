@@ -99,6 +99,8 @@ func apply() -> void:
 		var event := InputEventKey.new()
 		event.physical_keycode = int(keys[action]) as Key
 		InputMap.action_add_event(action, event)
+	# i pulsanti del controller, cancellati qui sopra insieme ai tasti
+	PadBindings.apply()
 
 
 func to_dict() -> Dictionary:

@@ -123,15 +123,13 @@ func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
 	var data: Dictionary = GameData.combatants()["heroes"][id]
 	var progress := GameState.hero_progress(id)
 	var skills: Array = Progression.learned(data, progress)
-	var key := event as InputEventKey
-	var pressed := key != null and key.pressed and not key.echo
-	if pressed and key.physical_keycode in [KEY_Q, KEY_E]:
-		_hero_index = (_hero_index + (1 if key.physical_keycode == KEY_E else party.size() - 1)) % party.size()
+	if event.is_action_pressed("eroe_prec") or event.is_action_pressed("eroe_succ"):
+		_hero_index = (_hero_index + (1 if event.is_action_pressed("eroe_succ") else party.size() - 1)) % party.size()
 		_skill_index = 0
 		_note = ""
 	elif event.is_action_pressed("micelio"):
 		_micelio.open(_hero_index)
-	elif pressed and key.physical_keycode == KEY_T:
+	elif event.is_action_pressed("scegli_squadra"):
 		_note = GameState.toggle_party(id)
 		party_changed.emit()
 	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
@@ -150,7 +148,7 @@ func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
 	elif accept:
 		var skill: String = skills[_skill_index]
 		_note = "%s: %s" % [GameData.actions()[skill]["name"], Progression.toggle_equip(data, progress, skill)]
-	elif pressed and key.physical_keycode == KEY_R:
+	elif event.is_action_pressed("ridistribuisci"):
 		Progression.refund(progress)
 		_note = "Punti ridistribuiti: spendili di nuovo come preferisci."
 	else:
