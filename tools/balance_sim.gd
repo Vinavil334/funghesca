@@ -17,11 +17,14 @@ extends SceneTree
 ## gioca in modalità facile (nemici più deboli, niente perso quando la squadra cade).
 ## Con pozzo simula solo il Pozzo delle ife: ogni eroe scende da solo dal livello 1 finché non cade
 ## (eroe=chiodino per uno solo); stampa il piano raggiunto (media, mediana, 10% e 90%).
-## Con campo gli scontri della Lettiera si giocano dentro l'esplorazione (FieldCombat, l'opzione
-## "Sulla mappa"): una stanza aperta, i nemici a 4-6 caselle, il capo e i compagni che agiscono da
-## soli; se cade il capo la squadra si ritira.
+## Gli scontri si giocano dentro l'esplorazione (FieldCombat), come nel gioco: una stanza aperta
+## con una colonna, i nemici a 5-7 caselle, il capo che sceglie come il giocatore simulato (una
+## mossa o un passo) e i compagni e i nemici con la loro IA (FieldAI). Si perde quando cadono tutti.
+## Con schermata si gioca invece la battaglia classica a turni (l'opzione "Schermata").
 
 const MAX_TRIES := 8
+## PV recuperati camminando tra uno scontro e l'altro sulla mappa (circa 24 passi).
+const WALK_REGEN := 6
 
 var rng := RandomNumberGenerator.new()
 ## Dove vanno i Nutrienti: "" = a caso, altrimenti tutti su quella statistica.
@@ -35,8 +38,21 @@ var branch := -1
 var use_gear := true
 ## Nel pozzo: dove finiscono le discese (id del guardiano o "piano").
 var deaths := {}
-## Con "campo" la Lettiera si combatte sulla mappa (FieldCombat).
-var field_mode := false
+## Di base si combatte sulla mappa (FieldCombat), come nel gioco; con "schermata" nella battaglia
+## classica a turni.
+var field_mode := true
+## Confronto mappa/schermata (confronta=<guardiano>): niente premi, si contano azioni e danni.
+var dry := false
+## Con traccia=N stampa giro per giro i primi N scontri sulla mappa del confronto.
+var trace := 0
+var trace_limit := 0
+var trace_line := ""
+var compare := ""
+var duel_stats := {}
+var duel_moves := {}
+var compare_totals := {}
+## La stanza degli scontri sulla mappa (sempre la stessa: le distanze a piedi restano in memoria).
+var arena: DungeonFloor = null
 
 
 func hero_move(state: BattleState, hero: Combatant) -> Dictionary:
@@ -133,13 +149,14 @@ func _move(state: BattleState, hero: Combatant, id: String, foes: Array[Combatan
 	return {"kind": "action", "id": id, "target": target}
 
 
-func fight(gs: Node, ids: Array, level: int, bonus: int, guardian := false) -> bool:
-	if field_mode and gs.dungeon_id == "lettiera":
+## `guardian` = il guardiano di dungeons.json quando il primo nemico è lui (vuoto per gli scontri normali).
+func fight(gs: Node, ids: Array, level: int, bonus: int, guardian: Dictionary = {}) -> bool:
+	if field_mode:
 		return field_fight(gs, ids, level, bonus, guardian)
 	var party: Array[Combatant] = []
 	party.assign(gs.build_party())
 	var soften: Dictionary = gs.current_dungeon().get("nemici_ridotti", {})
-	if guardian:
+	if not guardian.is_empty():
 		soften = gs.current_dungeon().get("guardiani_ridotti", soften)
 	var state := BattleState.with_party(party, ids, rng.randi(), level, bonus, soften)
 	state.inventory = gs.inventory
@@ -148,15 +165,19 @@ func fight(gs: Node, ids: Array, level: int, bonus: int, guardian := false) -> b
 		state.start_turn(actor)
 		if not actor.is_alive() or state.outcome() != "":
 			continue
+		var ev: Array[Dictionary] = []
 		if actor.side == Combatant.Side.HEROES:
 			var m := hero_move(state, actor)
 			if m["kind"] == "item":
-				state.use_item(actor, m["id"], m["target"])
+				ev = state.use_item(actor, m["id"], m["target"])
 			else:
-				state.perform(actor, m["id"], m["target"])
+				ev = state.perform(actor, m["id"], m["target"])
 		else:
 			var m := state.choose_enemy_move(actor)
-			state.perform(actor, m["action"], m["target"])
+			ev = state.perform(actor, m["action"], m["target"])
+		_note(actor, ev)
+	if dry:
+		return state.outcome() == "win"
 	if state.outcome() != "win":
 		return false
 	if not gs.reward(state.total_xp(), state.total_ghiande()).is_empty():
@@ -170,11 +191,13 @@ func fight(gs: Node, ids: Array, level: int, bonus: int, guardian := false) -> b
 ## Lo stesso scontro dentro l'esplorazione: stanza 16x10 con una colonna, squadra a sinistra,
 ## nemici a destra (il primo è il guardiano, se c'è). Ogni giro: il capo, i compagni, i nemici,
 ## ognuno secondo la sua velocità.
-func field_fight(gs: Node, ids: Array, level: int, bonus: int, guardian: bool) -> bool:
-	var floor_level := DungeonFloor.new(18, 12)
-	floor_level.carve_rect(Rect2i(1, 1, 16, 10))
-	floor_level.set_tile(Vector2i(8, 4), DungeonFloor.WALL)
-	floor_level.rooms.append(Rect2i(1, 1, 16, 10))
+func field_fight(gs: Node, ids: Array, level: int, bonus: int, guardian: Dictionary) -> bool:
+	if arena == null:
+		arena = DungeonFloor.new(18, 12)
+		arena.carve_rect(Rect2i(1, 1, 16, 10))
+		arena.set_tile(Vector2i(8, 4), DungeonFloor.WALL)
+		arena.rooms.append(Rect2i(1, 1, 16, 10))
+	var floor_level: DungeonFloor = arena
 	var party: Array[Combatant] = []
 	party.assign(gs.build_party())
 	var soften: Dictionary = gs.current_dungeon().get("nemici_ridotti", {})
@@ -186,8 +209,8 @@ func field_fight(gs: Node, ids: Array, level: int, bonus: int, guardian: bool) -
 	var foes: Array[FloorEnemies.MapEnemy] = []
 	for i in ids.size():
 		var e := FloorEnemies.MapEnemy.new(String(ids[i]), Vector2i(rng.randi_range(8, 10), 3 + i * 2))
-		if guardian and i == 0:
-			e.guardian = {"nemico": ids[0]}
+		if not guardian.is_empty() and i == 0:
+			e.guardian = {"nemico": ids[0], "sulla_scala": guardian.get("sulla_scala", false)}
 			fc.level_bonus[e] = bonus
 		foes.append(e)
 	fc.sync_enemies(foes)
@@ -198,14 +221,23 @@ func field_fight(gs: Node, ids: Array, level: int, bonus: int, guardian: bool) -
 	while fc.hot() and not fc.state.alive(Combatant.Side.HEROES).is_empty() and rounds < 300:
 		rounds += 1
 		var leader: Combatant = fc.state.alive(Combatant.Side.HEROES)[0]
-		var order: Array[Combatant] = [leader]
+		if trace > 0 and trace_line != "":
+			print(trace_line)
+		trace_line = "G%d" % rounds
+		fc.start(leader)
+		var lead_at: Vector2i = fc.cells[leader]
+		if leader.is_alive():
+			_field_leader_turn(fc, leader)
+		if trace > 0:
+			trace_line += " CAPO %s %s" % [leader.id.substr(0, 5), "passo" if lead_at != fc.cells[leader] else "azione"]
+		fc.begin_round(leader)
+		var order: Array[Combatant] = []
 		for c in party:
 			if c != leader:
 				order.append(c)
 		order.append_array(fc.engaged())
 		for c in order:
-			var times := 1 if c == leader else fc.actions_this_round(c, leader)
-			for k in times:
+			for k in fc.actions_this_round(c, leader):
 				if not c.is_alive() or not fc.hot() or fc.state.alive(Combatant.Side.HEROES).is_empty():
 					break
 				fc.start(c)
@@ -213,7 +245,21 @@ func field_fight(gs: Node, ids: Array, level: int, bonus: int, guardian: bool) -
 					break
 				if c.side == Combatant.Side.HEROES and _field_heal(fc, c):
 					continue
-				fc.auto_turn(c)
+				var at_before: Vector2i = fc.cells[c]
+				var turn_done := fc.auto_turn(c)
+				_note(c, turn_done["events"])
+				if trace > 0:
+					trace_line += " | %s %s %s" % [c.id.substr(0, 5), turn_done["action"] if turn_done["action"] != "" else ("passo" if at_before != fc.cells[c] else "FERMO"), fc.cells[c]]
+	if trace > 0:
+		print(trace_line)
+		var hs: Array = []
+		for c in fc.state.combatants:
+			hs.append("%s %d/%d %s" % [c.id, c.hp, c.max_hp, fc.cells.get(c)])
+		print("  fine: ", hs)
+		trace -= 1
+		trace_line = ""
+	if dry:
+		return not fc.state.alive(Combatant.Side.HEROES).is_empty()
 	if fc.state.alive(Combatant.Side.HEROES).is_empty():
 		return false
 	var xp := 0
@@ -222,7 +268,9 @@ func field_fight(gs: Node, ids: Array, level: int, bonus: int, guardian: bool) -
 		xp += fc.enemy_of[e].xp
 		acorns += fc.enemy_of[e].ghiande
 	for h in party:
-		gs.party_status[h.id] = {"hp": h.hp, "linfa": h.linfa}
+		# camminando fino allo scontro dopo si recupera 1 PV ogni 4 passi (FieldCombat.REGEN_EVERY)
+		var hp := mini(h.max_hp, h.hp + WALK_REGEN) if h.is_alive() else h.hp
+		gs.party_status[h.id] = {"hp": hp, "linfa": h.linfa}
 	if not gs.reward(xp, acorns).is_empty():
 		for hid in gs.recruited:
 			unlock_micelio(GameData.combatants()["heroes"][hid], gs.hero_progress(hid))
@@ -231,6 +279,104 @@ func field_fight(gs: Node, ids: Array, level: int, bonus: int, guardian: bool) -
 	fresh.assign(gs.build_party())
 	gs.store_party(fresh, false)
 	return true
+
+
+## Il capo sulla mappa: il goffo sceglie la mossa come nella schermata e fa un passo verso dove
+## arriva; il bravo sceglie come i compagni (FieldAI). Il costo dell'azione decide quanto dura il giro.
+func _field_leader_turn(fc: FieldCombat, leader: Combatant) -> void:
+	if _field_heal(fc, leader):
+		fc.round_cost = float(fc.state.actions["usa_oggetto"]["costo"])
+		return
+	if smart:
+		# il giocatore bravo sulla mappa sceglie come i compagni (FieldAI): la mossa che rende di
+		# più da dove sta, altrimenti un passo verso il nemico più vicino
+		var best := FieldAI.best_move(fc, leader)
+		if not best.is_empty():
+			_note(leader, fc.act(leader, String(best["action"]), best["center"]))
+			fc.round_cost = float(fc.state.actions[best["action"]].get("costo", 100))
+			return
+	var m := hero_move(fc.state, leader)
+	if smart:
+		m = {"kind": "action", "id": "attacca", "target": fc.nearest_opponent(leader)}
+	if m["kind"] != "action":
+		m = {"kind": "action", "id": "attacca", "target": null}
+	var target: Combatant = m["target"]
+	var kind := String(fc.state.actions[m["id"]]["bersaglio"])
+	if target == null or not target.is_alive():
+		target = leader if kind in ["sé", "alleato", "tutti_alleati"] else fc.nearest_opponent(leader)
+	if target == null:
+		return
+	if kind in ["nemico", "tutti_nemici"] and target.side == leader.side:
+		target = fc.nearest_opponent(leader)
+	fc.steps_left = 1
+	var plan := fc.auto_plan(leader, {"action": m["id"], "target": target})
+	if plan.has("goal") and plan["goal"] != fc.cells[leader]:
+		plan["action"] = ""
+	var moved: bool = plan.has("goal") and plan["goal"] != fc.cells[leader]
+	var events := fc.run_plan(leader, plan)
+	_note(leader, events)
+	fc.round_cost = FieldCombat.STEP_COST if moved else 100.0
+	for e in events:
+		if String(e.get("type", "")) == "action":
+			fc.round_cost = float(fc.state.actions[e["action"]].get("costo", 100))
+			break
+
+
+## Conta azioni e danni per il confronto (confronta=<guardiano>).
+func _note(actor: Combatant, events: Array) -> void:
+	if not dry:
+		return
+	var side := "h" if actor.side == Combatant.Side.HEROES else "e"
+	var acted := false
+	for e in events:
+		if String(e.get("type", "")) == "action":
+			acted = true
+			var id := String(e.get("action", ""))
+			duel_moves[side + ":" + id] = int(duel_moves.get(side + ":" + id, 0)) + 1
+		elif String(e.get("type", "")) == "damage" and (e["target"] as Combatant).side != actor.side:
+			duel_stats[side + "_dmg"] = int(duel_stats.get(side + "_dmg", 0)) + int(e["amount"])
+			if side == "e":
+				var key := "m colpito:" + (e["target"] as Combatant).id
+				duel_moves[key.substr(2)] = int(duel_moves.get(key.substr(2), 0)) + int(e["amount"])
+		elif String(e.get("type", "")) == "defeated" and (e["target"] as Combatant).side == Combatant.Side.HEROES:
+			var who := "caduto:" + (e["target"] as Combatant).id
+			duel_moves[who] = int(duel_moves.get(who, 0)) + 1
+	duel_stats[side + "_turni"] = int(duel_stats.get(side + "_turni", 0)) + 1
+	if acted:
+		duel_stats[side + "_azioni"] = int(duel_stats.get(side + "_azioni", 0)) + 1
+
+
+## Prima del guardiano `compare`: lo stesso scontro giocato 20 volte sulla mappa e 20 nella
+## schermata, dallo stesso stato, senza premi. Stampa vittorie, azioni e danni medi.
+func _compare(gs: Node, ids: Array, level: int, bonus: int, g: Dictionary) -> void:
+	var status: Dictionary = gs.party_status.duplicate(true)
+	var bag: Dictionary = gs.inventory.duplicate(true)
+	var mode := field_mode
+	dry = true
+	trace = trace_limit
+	for m in [true, false]:
+		field_mode = m
+		duel_stats = {}
+		duel_moves = {}
+		var wins := 0
+		for k in 20:
+			gs.party_status = status.duplicate(true)
+			gs.inventory = bag.duplicate(true)
+			if fight(gs, ids, level, bonus, g):
+				wins += 1
+		var key := "mappa" if m else "schermata"
+		if not compare_totals.has(key):
+			compare_totals[key] = {"vinte": 0, "n": 0}
+		compare_totals[key]["vinte"] += wins
+		compare_totals[key]["n"] += 20
+		for st in duel_stats:
+			compare_totals[key][st] = int(compare_totals[key].get(st, 0)) + int(duel_stats[st])
+		for mv in duel_moves:
+			compare_totals[key]["m " + mv] = int(compare_totals[key].get("m " + mv, 0)) + int(duel_moves[mv])
+	field_mode = mode
+	dry = false
+	gs.party_status = status
+	gs.inventory = bag
 
 
 ## Sulla mappa: una Goccia di rugiada al compagno più ferito quando scende sotto un terzo (costa
@@ -270,7 +416,9 @@ func expedition(gs: Node, id: String, guardians: Dictionary) -> String:
 		if not g.is_empty():
 			var ids: Array = [g["nemico"]]
 			ids.append_array(g["scorta"])
-			var won := fight(gs, ids, level, int(g["livelli_extra"]))
+			if compare == String(g["nemico"]) and not guardians.is_empty():
+				_compare(gs, ids, level, int(g["livelli_extra"]), g)
+			var won := fight(gs, ids, level, int(g["livelli_extra"]), g)
 			var key: String = g["nemico"]
 			if not guardians.has(key):
 				guardians[key] = {"primo": 0, "vinto_primo": 0, "seen": {}}
@@ -439,7 +587,7 @@ func endless_run(gs: Node) -> int:
 		if not lost and not g.is_empty():
 			var ids: Array = [g["nemico"]]
 			ids.append_array(g["scorta"])
-			if fight(gs, ids, level, int(g["livelli_extra"]), true):
+			if fight(gs, ids, level, int(g["livelli_extra"]), g):
 				gs.endless_gear()
 			else:
 				lost = true
@@ -507,10 +655,14 @@ func _initialize() -> void:
 			use_gear = false
 		if arg == "facile":
 			BattleState.easy = true
-		if arg == "campo":
-			field_mode = true
+		if arg == "schermata":
+			field_mode = false
 		if arg.begins_with("ramo="):
 			branch = int(arg.substr(5))
+		if arg.begins_with("confronta="):
+			compare = arg.substr(10)
+		if arg.begins_with("traccia="):
+			trace_limit = int(arg.substr(8))
 	var stats := {}
 	var guardians := {}
 	if "pozzo" in OS.get_cmdline_user_args():
@@ -558,4 +710,15 @@ func _initialize() -> void:
 		print("%-10s completato %3d/%d · tentativi medi %.2f · livello medio alla fine %.1f" % [id, s["completati"], runs, float(s["tentativi"]) / runs, s["livello"] / done])
 	for g in guardians:
 		print("%-17s battuto al primo incontro %d/%d" % [g, guardians[g]["vinto_primo"], guardians[g]["primo"]])
+	for key in compare_totals:
+		var t: Dictionary = compare_totals[key]
+		var n := float(t["n"])
+		print("%s: vinte %d/%d · eroi %.1f azioni su %.1f turni (danno %.1f l'una) · nemici %.1f azioni su %.1f turni (danno %.1f l'una)" % [key, t["vinte"], t["n"],
+				float(t.get("h_azioni", 0)) / n, float(t.get("h_turni", 0)) / n, float(t.get("h_dmg", 0)) / maxf(1.0, float(t.get("h_azioni", 0))),
+				float(t.get("e_azioni", 0)) / n, float(t.get("e_turni", 0)) / n, float(t.get("e_dmg", 0)) / maxf(1.0, float(t.get("e_azioni", 0)))])
+		var moves: Array = []
+		for k in t:
+			if String(k).begins_with("m "):
+				moves.append("%s %.1f" % [String(k).substr(2), float(t[k]) / n])
+		print("   ", ", ".join(moves))
 	quit()

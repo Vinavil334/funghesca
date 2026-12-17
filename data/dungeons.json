@@ -344,10 +344,9 @@
 				"piano": 6,
 				"nemico": "tarlo_antico",
 				"scorta": [
-					"tarlo",
 					"tarlo"
 				],
-				"livelli_extra": 3,
+				"livelli_extra": 2,
 				"sulla_scala": true,
 				"bottino": {},
 				"annuncio": "Si sente rosicchiare sotto la scala... il Tarlo Antico.",

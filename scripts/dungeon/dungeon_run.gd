@@ -318,6 +318,7 @@ func try_step(dir: Vector2i) -> bool:
 			toast.show_message(Lang.t("Hai raccolto: %s") % item["name"])
 	if field != null and level.get_tile(cell) != DungeonFloor.STAIRS:
 		field.place(_field_leader(), cell)
+		field.round_cost = FieldCombat.STEP_COST
 		await _field_round()
 	stepped.emit(cell)
 	moving = false
@@ -349,9 +350,10 @@ func in_battle() -> bool:
 	return battle != null or (field_view != null and field_view.mode != "idle")
 
 
-## Si combatte dentro l'esplorazione? Solo con l'opzione di prova, nella Lettiera (guardiani compresi).
+## Si combatte dentro l'esplorazione (di base)? Con l'opzione "Schermata" si apre invece la
+## schermata di battaglia classica.
 func _field_mode() -> bool:
-	return Options.battle_mode == 1 and GameState.dungeon_id == "lettiera"
+	return Options.battle_mode == Options.FIELD
 
 
 ## Apre la battaglia con il nemico toccato e quelli vicini (al massimo 3, o max_gruppo).
@@ -431,7 +433,7 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 		finish("sconfitta")
 
 
-# --- combattimento dentro l'esplorazione (opzione di prova) -------------------------------------
+# --- combattimento dentro l'esplorazione (di base; "Schermata" nelle opzioni apre la battaglia) ---
 
 ## Prepara FieldCombat per il piano nuovo: gli eroi dove stanno, i nemici del piano.
 func _setup_field() -> void:
@@ -577,8 +579,10 @@ func _field_act(action_id: String, center: Vector2i) -> void:
 	var events: Array[Dictionary] = []
 	if action_id.begins_with("oggetto:"):
 		events = field.use_item(leader, action_id.substr(8), center)
+		field.round_cost = float(GameData.actions()["usa_oggetto"]["costo"])
 	elif action_id == "riparo" or (action_id != "passa" and field.can_aim(leader, action_id, center)):
 		events = field.act(leader, action_id, center)
+		field.round_cost = float(GameData.actions()[action_id].get("costo", 100))
 	await field_view.play_action(leader, action_id, center, events)
 	_field_collect()
 	turns += 1
@@ -593,6 +597,7 @@ func _field_round() -> void:
 	field_view.mode = "busy"
 	field.sync_enemies(foes.enemies)
 	var was_hot := field.hot()
+	field.begin_round(leader)
 	# un guardiano che vede la squadra da vicino la ferma e parla
 	for e in foes.enemies:
 		if e.is_guardian() and not field.is_engaged(field.combatant_for(e)) and _field_sees(e, 4) and floor_view.visible_now.has(e.cell):

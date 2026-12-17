@@ -23,7 +23,8 @@
 		"potenza": 1.8,
 		"linfa": 3,
 		"bersaglio": "nemico",
-		"spore_gain": 1
+		"spore_gain": 1,
+		"gittata": 1
 	},
 	"spore_velenose": {
 		"name": "Spore velenose",
@@ -43,7 +44,7 @@
 	},
 	"pioggia_di_spore": {
 		"name": "Pioggia di spore",
-		"desc": "Colpisce tutti i nemici con la Spora. Costa 3 spore della squadra.",
+		"desc": "Una pioggia di Spora a croce sui nemici. Costa 3 spore della squadra.",
 		"costo": 130,
 		"potenza": 1.1,
 		"spore": 3,
@@ -57,7 +58,7 @@
 	},
 	"radici": {
 		"name": "Radici",
-		"desc": "Le radici trattengono un nemico: il suo prossimo turno slitta molto più avanti.",
+		"desc": "Le radici trattengono un nemico a distanza: il suo prossimo turno slitta molto più avanti.",
 		"costo": 100,
 		"potenza": 0.4,
 		"linfa": 3,
@@ -70,7 +71,7 @@
 	},
 	"cappello_largo": {
 		"name": "Cappello largo",
-		"desc": "Ripara tutta la squadra: Cappello +3 per 3 turni.",
+		"desc": "Ripara i compagni vicini: Cappello +3 per 3 turni.",
 		"costo": 120,
 		"potenza": 0.0,
 		"linfa": 4,
@@ -106,7 +107,7 @@
 	},
 	"bava": {
 		"name": "Bava",
-		"desc": "Una scia appiccicosa che rallenta.",
+		"desc": "Una scia appiccicosa lanciata da vicino: rallenta.",
 		"costo": 100,
 		"potenza": 0.6,
 		"linfa": 2,
@@ -142,11 +143,12 @@
 			"effetto": "intimidire",
 			"passi": 15
 		},
-		"desc_esplorazione": "Sulla mappa: per 15 passi i nemici scappano invece di inseguirvi."
+		"desc_esplorazione": "Sulla mappa: per 15 passi i nemici scappano invece di inseguirvi.",
+		"gittata": 0
 	},
 	"infestazione": {
 		"name": "Infestazione",
-		"desc": "Avvelena tutti i nemici. Costa 2 spore e 3 linfa.",
+		"desc": "Avvelena i nemici in un'area 3x3. Costa 2 spore e 3 linfa.",
 		"costo": 130,
 		"potenza": 0.0,
 		"linfa": 3,
@@ -157,6 +159,11 @@
 				"turni": 3,
 				"danno": 2
 			}
+		},
+		"gittata": 3,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 1
 		}
 	},
 	"fioritura_tossica": {
@@ -170,11 +177,12 @@
 		"spore_gain": 1,
 		"contro": {
 			"veleno": 2.0
-		}
+		},
+		"gittata": 4
 	},
 	"odore_di_tartufo": {
 		"name": "Odore di tartufo",
-		"desc": "Per 3 turni i nemici colpiscono solo Porcino, che si fa più duro (Cappello +2).",
+		"desc": "Per 3 turni i nemici vicini colpiscono solo Porcino, che si fa più duro (Cappello +2).",
 		"costo": 80,
 		"potenza": 0.0,
 		"linfa": 2,
@@ -189,11 +197,12 @@
 		"esplorazione": {
 			"effetto": "rivela_oggetti"
 		},
-		"desc_esplorazione": "Sulla mappa: Porcino fiuta gli oggetti del piano e li segna sulla minimappa."
+		"desc_esplorazione": "Sulla mappa: Porcino fiuta gli oggetti del piano e li segna sulla minimappa.",
+		"gittata": 0
 	},
 	"terra_smossa": {
 		"name": "Terra smossa",
-		"desc": "Scuote il terreno: poco danno a tutti i nemici e i loro turni slittano.",
+		"desc": "Scuote il terreno intorno: poco danno ai nemici vicini e i loro turni slittano.",
 		"costo": 130,
 		"potenza": 0.5,
 		"linfa": 5,
@@ -201,17 +210,27 @@
 		"effetti": {
 			"ritardo": 35
 		},
-		"animazione": "terra"
+		"animazione": "terra",
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 2
+		}
 	},
 	"rete_micelica": {
 		"name": "Rete micelica",
-		"desc": "Il micelio unisce la squadra: cura tutti di 8 PV più metà della Spora. Costa 3 spore.",
+		"desc": "Il micelio unisce la squadra: cura i compagni vicini di 8 PV più metà della Spora. Costa 3 spore.",
 		"costo": 120,
 		"potenza": 0.0,
 		"spore": 3,
 		"bersaglio": "tutti_alleati",
 		"effetti": {
 			"cura": 8
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"morso_velenoso": {
@@ -240,11 +259,12 @@
 			"riparo": true,
 			"cura": 5
 		},
-		"animazione": "terra"
+		"animazione": "terra",
+		"gittata": 0
 	},
 	"nube_di_muffa": {
 		"name": "Nube di muffa",
-		"desc": "Una nube grigia che avvelena tutta la squadra.",
+		"desc": "Una nube grigia che avvelena chi sta nell'area.",
 		"costo": 140,
 		"potenza": 0.4,
 		"scala": "spora",
@@ -271,7 +291,8 @@
 		"bersaglio": "nemico",
 		"effetti": {
 			"ritardo": 30
-		}
+		},
+		"gittata": 1
 	},
 	"corazza": {
 		"name": "Corazza",
@@ -285,15 +306,21 @@
 				"valore": 3,
 				"turni": 3
 			}
-		}
+		},
+		"gittata": 0
 	},
 	"volo_in_picchiata": {
 		"name": "Volo in picchiata",
-		"desc": "Si alza in volo e travolge tutta la squadra.",
+		"desc": "Si alza in volo e travolge chi sta sulla sua linea.",
 		"costo": 140,
 		"potenza": 0.9,
 		"linfa": 4,
-		"bersaglio": "tutti_nemici"
+		"bersaglio": "tutti_nemici",
+		"gittata": 4,
+		"area": {
+			"forma": "linea",
+			"raggio": 4
+		}
 	},
 	"radici_di_muffa": {
 		"name": "Radici di muffa",
@@ -311,7 +338,7 @@
 	},
 	"pioggia_grigia": {
 		"name": "Pioggia grigia",
-		"desc": "Una pioggia di spore grigie su tutta la squadra: danno e veleno.",
+		"desc": "Una pioggia di spore grigie sull'area: danno e veleno.",
 		"costo": 150,
 		"potenza": 0.8,
 		"scala": "spora",
@@ -322,6 +349,11 @@
 				"turni": 3,
 				"danno": 2
 			}
+		},
+		"gittata": 4,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 1
 		}
 	},
 	"filo_di_linfa": {
@@ -337,7 +369,8 @@
 		"esplorazione": {
 			"effetto": "rivela_scala"
 		},
-		"desc_esplorazione": "Sulla mappa: Chiodino segue il filo del Micelio fino alla scala e la segna sulla minimappa."
+		"desc_esplorazione": "Sulla mappa: Chiodino segue il filo del Micelio fino alla scala e la segna sulla minimappa.",
+		"gittata": 4
 	},
 	"spinta_del_micelio": {
 		"name": "Spinta del micelio",
@@ -348,20 +381,26 @@
 		"bersaglio": "alleato",
 		"effetti": {
 			"anticipo": 60
-		}
+		},
+		"gittata": 4
 	},
 	"grappolo": {
 		"name": "Grappolo",
-		"desc": "I fratelli del grappolo colpiscono tutti i nemici.",
+		"desc": "I fratelli del grappolo saltano addosso al nemico e a chi gli sta accanto.",
 		"costo": 110,
 		"potenza": 0.7,
 		"linfa": 3,
 		"bersaglio": "tutti_nemici",
-		"spore_gain": 1
+		"spore_gain": 1,
+		"gittata": 1,
+		"area": {
+			"forma": "croce",
+			"raggio": 1
+		}
 	},
 	"corsa_svelta": {
 		"name": "Corsa svelta",
-		"desc": "Tutta la squadra più veloce: Ifa +3 per 3 turni.",
+		"desc": "I compagni vicini più veloci: Ifa +3 per 3 turni.",
 		"costo": 100,
 		"potenza": 0.0,
 		"linfa": 5,
@@ -371,11 +410,16 @@
 				"valore": 3,
 				"turni": 3
 			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"ricucire": {
 		"name": "Ricucire",
-		"desc": "Ricuce la rete: toglie veleno e bruciature a tutta la squadra e cura 4 PV più metà della Spora.",
+		"desc": "Ricuce la rete: toglie veleno e bruciature ai compagni vicini e cura 4 PV più metà della Spora.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 4,
@@ -383,6 +427,11 @@
 		"effetti": {
 			"cura_veleno": true,
 			"cura": 4
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"assalto_del_grappolo": {
@@ -393,7 +442,8 @@
 		"colpi": 4,
 		"linfa": 5,
 		"bersaglio": "nemico",
-		"spore_gain": 1
+		"spore_gain": 1,
+		"gittata": 1
 	},
 	"brace": {
 		"name": "Brace",
@@ -413,32 +463,43 @@
 		"esplorazione": {
 			"effetto": "luce"
 		},
-		"desc_esplorazione": "Sulla mappa: la brace fa luce, niente buio per tutto il piano."
+		"desc_esplorazione": "Sulla mappa: la brace fa luce, niente buio per tutto il piano.",
+		"gittata": 4
 	},
 	"vampata": {
 		"name": "Vampata",
-		"desc": "Una fiammata su tutti i nemici. Le muffe la temono.",
+		"desc": "Una fiammata in linea retta: brucia tutti i nemici sulla strada. Le muffe la temono.",
 		"costo": 130,
 		"potenza": 0.8,
 		"scala": "spora",
 		"elemento": "fuoco",
 		"linfa": 5,
-		"bersaglio": "tutti_nemici"
+		"bersaglio": "tutti_nemici",
+		"gittata": 3,
+		"area": {
+			"forma": "linea",
+			"raggio": 3
+		}
 	},
 	"fumo": {
 		"name": "Fumo",
-		"desc": "Fumo denso: i turni di tutti i nemici slittano.",
+		"desc": "Fumo denso sull'area: i turni dei nemici slittano.",
 		"costo": 100,
 		"potenza": 0.0,
 		"linfa": 4,
 		"bersaglio": "tutti_nemici",
 		"effetti": {
 			"ritardo": 35
+		},
+		"gittata": 3,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 1
 		}
 	},
 	"rogo": {
 		"name": "Rogo",
-		"desc": "Un colpo di fuoco lentissimo e devastante, doppio su chi brucia già.",
+		"desc": "Un colpo di fuoco lentissimo e devastante, molto più forte su chi brucia già.",
 		"costo": 180,
 		"potenza": 1.7,
 		"scala": "spora",
@@ -447,11 +508,12 @@
 		"bersaglio": "nemico",
 		"contro": {
 			"brucia": 1.6
-		}
+		},
+		"gittata": 3
 	},
 	"brace_eterna": {
 		"name": "Brace eterna",
-		"desc": "Scalda la squadra: Forza +2 a tutti per 3 turni. Costa 2 spore.",
+		"desc": "Scalda i compagni vicini: Forza +2 per 3 turni. Costa 2 spore.",
 		"costo": 100,
 		"potenza": 0.0,
 		"spore": 2,
@@ -461,11 +523,16 @@
 				"valore": 2,
 				"turni": 3
 			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"incendio": {
 		"name": "Incendio",
-		"desc": "Il bosco trema: fuoco e bruciature su tutti i nemici. Costa 4 spore.",
+		"desc": "Il bosco trema: fuoco e bruciature su un'area 5x5. Costa 4 spore.",
 		"costo": 160,
 		"potenza": 1.2,
 		"scala": "spora",
@@ -477,11 +544,16 @@
 				"turni": 3,
 				"danno": 3
 			}
+		},
+		"gittata": 4,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 2
 		}
 	},
 	"feromone": {
 		"name": "Feromone",
-		"desc": "Un richiamo che rinforza tutti i compagni: Forza +2.",
+		"desc": "Un richiamo che rinforza i compagni vicini: Forza +2.",
 		"costo": 100,
 		"potenza": 0.0,
 		"linfa": 3,
@@ -491,6 +563,11 @@
 				"valore": 2,
 				"turni": 3
 			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"cento_zampe": {
@@ -500,7 +577,8 @@
 		"potenza": 0.45,
 		"colpi": 3,
 		"linfa": 3,
-		"bersaglio": "nemico"
+		"bersaglio": "nemico",
+		"gittata": 1
 	},
 	"rosicchiare": {
 		"name": "Rosicchiare",
@@ -514,31 +592,38 @@
 				"valore": -3,
 				"turni": 3
 			}
-		}
+		},
+		"gittata": 1
 	},
 	"carica_della_colonna": {
 		"name": "Carica della colonna",
-		"desc": "Tutta la colonna di formiche travolge la squadra.",
+		"desc": "Tutta la colonna di formiche travolge chi sta sulla sua linea.",
 		"costo": 140,
 		"potenza": 0.9,
 		"linfa": 4,
-		"bersaglio": "tutti_nemici"
+		"bersaglio": "tutti_nemici",
+		"gittata": 4,
+		"area": {
+			"forma": "linea",
+			"raggio": 4
+		}
 	},
 	"galleria": {
 		"name": "Galleria",
-		"desc": "Si rintana nel legno: Cappello +5 per 2 turni e si cura.",
+		"desc": "Si rintana nel legno: Cappello +4 per 2 turni e si cura.",
 		"costo": 100,
 		"potenza": 0.0,
 		"linfa": 4,
 		"bersaglio": "sé",
 		"effetti": {
 			"difesa": {
-				"valore": 5,
+				"valore": 4,
 				"turni": 2
 			},
 			"cura": 10
 		},
-		"animazione": "terra"
+		"animazione": "terra",
+		"gittata": 0
 	},
 	"morso_grigio": {
 		"name": "Morso grigio",
@@ -552,11 +637,12 @@
 				"turni": 3,
 				"danno": 3
 			}
-		}
+		},
+		"gittata": 1
 	},
 	"lingua": {
 		"name": "Lingua",
-		"desc": "Una lingua appiccicosa: colpisce e trattiene.",
+		"desc": "Una lingua appiccicosa che arriva a due caselle: colpisce e trattiene.",
 		"costo": 110,
 		"potenza": 1.1,
 		"linfa": 2,
@@ -564,7 +650,8 @@
 		"effetti": {
 			"ritardo": 25
 		},
-		"animazione": "acqua"
+		"animazione": "acqua",
+		"gittata": 2
 	},
 	"pungiglione": {
 		"name": "Pungiglione",
@@ -573,7 +660,8 @@
 		"potenza": 0.8,
 		"linfa": 2,
 		"bersaglio": "nemico",
-		"assorbe": 0.5
+		"assorbe": 0.5,
+		"gittata": 1
 	},
 	"succhiare": {
 		"name": "Succhiare",
@@ -582,22 +670,28 @@
 		"potenza": 0.9,
 		"linfa": 3,
 		"bersaglio": "nemico",
-		"assorbe": 1.0
+		"assorbe": 1.0,
+		"gittata": 1
 	},
 	"salto_schiacciante": {
 		"name": "Salto schiacciante",
-		"desc": "Un salto enorme che fa tremare tutta la squadra.",
+		"desc": "Un salto enorme: atterra e fa tremare chi è intorno.",
 		"costo": 150,
 		"potenza": 1.0,
 		"linfa": 4,
 		"bersaglio": "tutti_nemici",
 		"effetti": {
 			"ritardo": 20
+		},
+		"gittata": 3,
+		"area": {
+			"forma": "croce",
+			"raggio": 1
 		}
 	},
 	"silenzio": {
 		"name": "Silenzio",
-		"desc": "Il micelio tace: la squadra perde tempo e un po' di vita.",
+		"desc": "Il micelio tace: chi è vicino perde tempo e un po' di vita.",
 		"costo": 130,
 		"potenza": 0.5,
 		"scala": "spora",
@@ -605,6 +699,11 @@
 		"bersaglio": "tutti_nemici",
 		"effetti": {
 			"ritardo": 40
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"abbagliare": {
@@ -616,11 +715,12 @@
 		"bersaglio": "nemico",
 		"effetti": {
 			"ritardo": 45
-		}
+		},
+		"gittata": 3
 	},
 	"polvere_d_ali": {
 		"name": "Polvere d'ali",
-		"desc": "Polvere luccicante su tutta la squadra: poco danno, turni che slittano.",
+		"desc": "Polvere luccicante su un'area: poco danno, turni che slittano.",
 		"costo": 120,
 		"potenza": 0.4,
 		"scala": "spora",
@@ -628,6 +728,11 @@
 		"bersaglio": "tutti_nemici",
 		"effetti": {
 			"ritardo": 20
+		},
+		"gittata": 3,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 1
 		}
 	},
 	"rigenerarsi": {
@@ -639,11 +744,12 @@
 		"bersaglio": "sé",
 		"effetti": {
 			"cura": 10
-		}
+		},
+		"gittata": 0
 	},
 	"tempesta_di_polvere": {
 		"name": "Tempesta di polvere",
-		"desc": "Una bufera d'ali: danno di Spora e turni che slittano a tutti.",
+		"desc": "Una bufera d'ali su un'area 5x5: danno di Spora e turni che slittano.",
 		"costo": 150,
 		"potenza": 0.8,
 		"scala": "spora",
@@ -651,16 +757,22 @@
 		"bersaglio": "tutti_nemici",
 		"effetti": {
 			"ritardo": 30
+		},
+		"gittata": 4,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 2
 		}
 	},
 	"scavare": {
 		"name": "Scavare",
-		"desc": "Sparisce sotto terra e riemerge sotto i piedi: colpo fortissimo e lento.",
+		"desc": "Sparisce sotto terra e riemerge sotto i piedi di chi è entro tre caselle: colpo fortissimo e lento.",
 		"costo": 160,
 		"potenza": 1.6,
 		"linfa": 3,
 		"bersaglio": "nemico",
-		"animazione": "terra"
+		"animazione": "terra",
+		"gittata": 3
 	},
 	"stretta_grigia": {
 		"name": "Stretta grigia",
@@ -676,16 +788,22 @@
 				"danno": 3
 			},
 			"ritardo": 25
-		}
+		},
+		"gittata": 3
 	},
 	"terremoto": {
 		"name": "Terremoto",
-		"desc": "Le radici tremano: colpisce tutta la squadra.",
+		"desc": "Le radici tremano: colpisce chi è vicino.",
 		"costo": 150,
 		"potenza": 1.0,
 		"linfa": 4,
 		"bersaglio": "tutti_nemici",
-		"animazione": "terra"
+		"animazione": "terra",
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
 	},
 	"usa_oggetto": {
 		"name": "Oggetto",
@@ -704,11 +822,12 @@
 		"assorbe": 0.3,
 		"contro": {
 			"veleno": 1.3
-		}
+		},
+		"gittata": 1
 	},
 	"nube_letale": {
 		"name": "Nube letale",
-		"desc": "Spore fitte su tutti i nemici: veleno forte per 4 turni e turni che slittano.",
+		"desc": "Spore fitte su un'area 3x3: veleno forte per 4 turni e turni che slittano.",
 		"costo": 130,
 		"potenza": 0.5,
 		"scala": "spora",
@@ -720,6 +839,11 @@
 				"danno": 5
 			},
 			"ritardo": 20
+		},
+		"gittata": 4,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 1
 		}
 	},
 	"cuore_di_spora": {
@@ -739,11 +863,12 @@
 				"turni": 4
 			},
 			"cura": 15
-		}
+		},
+		"gittata": 0
 	},
 	"scudo_di_terra": {
 		"name": "Scudo di terra",
-		"desc": "Zolle davanti a tutta la squadra: Cappello +3 per 3 turni.",
+		"desc": "Zolle davanti ai compagni vicini: Cappello +3 per 3 turni.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 6,
@@ -753,11 +878,16 @@
 				"valore": 3,
 				"turni": 3
 			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"rete_della_vita": {
 		"name": "Rete della vita",
-		"desc": "Il Micelio cura tutta la squadra (20 + Spora/2) e toglie veleno e bruciature.",
+		"desc": "Il Micelio cura i compagni vicini (20 + Spora/2) e toglie veleno e bruciature.",
 		"costo": 130,
 		"potenza": 0.0,
 		"linfa": 9,
@@ -765,11 +895,16 @@
 		"effetti": {
 			"cura": 20,
 			"cura_veleno": true
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 4
 		}
 	},
 	"frana": {
 		"name": "Frana",
-		"desc": "Porcino fa crollare la terra su tutti i nemici: danno e turni che slittano.",
+		"desc": "Porcino fa crollare la terra su un'area 3x3: danno e turni che slittano.",
 		"costo": 150,
 		"potenza": 1.2,
 		"linfa": 9,
@@ -777,11 +912,16 @@
 		"effetti": {
 			"ritardo": 30
 		},
-		"animazione": "terra"
+		"animazione": "terra",
+		"gittata": 4,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 1
+		}
 	},
 	"mille_fili": {
 		"name": "Mille fili",
-		"desc": "Linfa a tutta la squadra (+4) e turni un po' più vicini.",
+		"desc": "Linfa ai compagni vicini (+4) e turni un po' più vicini.",
 		"costo": 100,
 		"potenza": 0.0,
 		"linfa": 7,
@@ -789,11 +929,16 @@
 		"effetti": {
 			"linfa_rec": 4,
 			"anticipo": 20
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"spore_lucenti": {
 		"name": "Spore lucenti",
-		"desc": "Una nuvola che abbaglia tutti i nemici: turni che slittano e Cappello -2 per 3 turni.",
+		"desc": "Una nuvola che abbaglia i nemici nell'area: turni che slittano e Cappello -2 per 3 turni.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 7,
@@ -804,6 +949,11 @@
 				"valore": -2,
 				"turni": 3
 			}
+		},
+		"gittata": 3,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 1
 		}
 	},
 	"grappolo_infinito": {
@@ -813,11 +963,12 @@
 		"potenza": 0.4,
 		"linfa": 10,
 		"bersaglio": "nemico",
-		"colpi": 6
+		"colpi": 6,
+		"gittata": 1
 	},
 	"calore_del_focolare": {
 		"name": "Calore del focolare",
-		"desc": "La brace scalda la squadra: cura (10 + Spora/2) e Forza +2 per 3 turni.",
+		"desc": "La brace scalda i compagni vicini: cura (10 + Spora/2) e Forza +2 per 3 turni.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 7,
@@ -828,6 +979,11 @@
 				"valore": 2,
 				"turni": 3
 			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"fuoco_fatuo": {
@@ -838,11 +994,12 @@
 		"scala": "spora",
 		"elemento": "fuoco",
 		"linfa": 9,
-		"bersaglio": "nemico"
+		"bersaglio": "nemico",
+		"gittata": 4
 	},
 	"cuore_della_quercia": {
 		"name": "Cuore della quercia",
-		"desc": "La brace più antica: fuoco su tutti i nemici e bruciatura forte per 4 turni.",
+		"desc": "La brace più antica: fuoco su un'area 5x5 e bruciatura forte per 4 turni.",
 		"costo": 170,
 		"potenza": 1.3,
 		"scala": "spora",
@@ -854,6 +1011,11 @@
 				"turni": 4,
 				"danno": 6
 			}
+		},
+		"gittata": 4,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 2
 		}
 	},
 	"fendente_dorato": {
@@ -862,7 +1024,8 @@
 		"costo": 110,
 		"potenza": 1.4,
 		"linfa": 3,
-		"bersaglio": "nemico"
+		"bersaglio": "nemico",
+		"gittata": 1
 	},
 	"portamento": {
 		"name": "Portamento",
@@ -880,7 +1043,8 @@
 				"valore": 2,
 				"turni": 3
 			}
-		}
+		},
+		"gittata": 0
 	},
 	"doppio_inchino": {
 		"name": "Doppio inchino",
@@ -889,7 +1053,8 @@
 		"potenza": 0.8,
 		"linfa": 4,
 		"bersaglio": "nemico",
-		"colpi": 2
+		"colpi": 2,
+		"gittata": 1
 	},
 	"riflesso_dorato": {
 		"name": "Riflesso dorato",
@@ -904,7 +1069,8 @@
 		"esplorazione": {
 			"effetto": "rivela_pianta"
 		},
-		"desc_esplorazione": "Sulla mappa: Ovolo guarda dall'alto del suo cappello e segna le stanze del piano sulla minimappa."
+		"desc_esplorazione": "Sulla mappa: Ovolo guarda dall'alto del suo cappello e segna le stanze del piano sulla minimappa.",
+		"gittata": 3
 	},
 	"guscio_d_uovo": {
 		"name": "Guscio d'uovo",
@@ -916,11 +1082,12 @@
 		"effetti": {
 			"cura": 20,
 			"riparo": true
-		}
+		},
+		"gittata": 0
 	},
 	"corona_d_oro": {
 		"name": "Corona d'oro",
-		"desc": "Ovolo guida la carica: tutta la squadra Forza +3 e Ifa +2 per 3 turni.",
+		"desc": "Ovolo guida la carica: i compagni vicini Forza +3 e Ifa +2 per 3 turni.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 8,
@@ -934,6 +1101,11 @@
 				"valore": 2,
 				"turni": 3
 			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"trionfo": {
@@ -942,25 +1114,32 @@
 		"costo": 180,
 		"potenza": 2.6,
 		"linfa": 9,
-		"bersaglio": "nemico"
+		"bersaglio": "nemico",
+		"gittata": 1
 	},
 	"salto_d_erba": {
 		"name": "Salto d'erba",
-		"desc": "Un balzo e un calcio.",
+		"desc": "Un balzo fino a due caselle e un calcio.",
 		"costo": 90,
 		"potenza": 1.1,
 		"linfa": 0,
-		"bersaglio": "nemico"
+		"bersaglio": "nemico",
+		"gittata": 2
 	},
 	"ronzio": {
 		"name": "Ronzio",
-		"desc": "Un ronzio che stordisce tutti.",
+		"desc": "Un ronzio che stordisce chi è vicino.",
 		"costo": 120,
 		"potenza": 0.3,
 		"linfa": 0,
 		"bersaglio": "tutti_nemici",
 		"effetti": {
 			"ritardo": 30
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 2
 		}
 	},
 	"falce": {
@@ -970,7 +1149,8 @@
 		"potenza": 0.75,
 		"linfa": 0,
 		"bersaglio": "nemico",
-		"colpi": 2
+		"colpi": 2,
+		"gittata": 1
 	},
 	"preghiera": {
 		"name": "Attesa",
@@ -984,20 +1164,22 @@
 				"valore": 3,
 				"turni": 3
 			}
-		}
+		},
+		"gittata": 0
 	},
 	"pattinare": {
 		"name": "Pattinare",
-		"desc": "Scivola sull'acqua e colpisce di lato.",
+		"desc": "Scivola sull'acqua e colpisce da due caselle.",
 		"costo": 80,
 		"potenza": 0.8,
 		"linfa": 0,
 		"bersaglio": "nemico",
-		"animazione": "acqua"
+		"animazione": "acqua",
+		"gittata": 2
 	},
 	"schizzo": {
 		"name": "Schizzo",
-		"desc": "Acqua fredda su tutti.",
+		"desc": "Acqua fredda a croce: turni che slittano.",
 		"costo": 120,
 		"potenza": 0.5,
 		"linfa": 0,
@@ -1005,7 +1187,12 @@
 		"effetti": {
 			"ritardo": 15
 		},
-		"animazione": "acqua"
+		"animazione": "acqua",
+		"gittata": 3,
+		"area": {
+			"forma": "croce",
+			"raggio": 1
+		}
 	},
 	"tuffo": {
 		"name": "Tuffo",
@@ -1014,7 +1201,8 @@
 		"potenza": 1.5,
 		"linfa": 0,
 		"bersaglio": "nemico",
-		"animazione": "acqua"
+		"animazione": "acqua",
+		"gittata": 1
 	},
 	"chela": {
 		"name": "Chela",
@@ -1028,11 +1216,12 @@
 				"valore": -3,
 				"turni": 3
 			}
-		}
+		},
+		"gittata": 1
 	},
 	"piena": {
 		"name": "Piena",
-		"desc": "Un'ondata di acqua grigia su tutti.",
+		"desc": "Un'ondata di acqua grigia in linea retta.",
 		"costo": 150,
 		"potenza": 1.0,
 		"linfa": 0,
@@ -1043,7 +1232,12 @@
 				"danno": 3
 			}
 		},
-		"animazione": "acqua"
+		"animazione": "acqua",
+		"gittata": 4,
+		"area": {
+			"forma": "linea",
+			"raggio": 4
+		}
 	},
 	"latte_amaro": {
 		"name": "Latte amaro",
@@ -1054,7 +1248,8 @@
 		"bersaglio": "alleato",
 		"effetti": {
 			"cura": 14
-		}
+		},
+		"gittata": 3
 	},
 	"sgambetto": {
 		"name": "Sgambetto",
@@ -1065,7 +1260,8 @@
 		"bersaglio": "nemico",
 		"effetti": {
 			"ritardo": 35
-		}
+		},
+		"gittata": 1
 	},
 	"schianto_rosso": {
 		"name": "Schianto rosso",
@@ -1073,11 +1269,12 @@
 		"costo": 200,
 		"potenza": 2.2,
 		"linfa": 10,
-		"bersaglio": "nemico"
+		"bersaglio": "nemico",
+		"gittata": 1
 	},
 	"polvere_rossa": {
 		"name": "Polvere rossa",
-		"desc": "Una nuvola rossa su tutti i nemici: turni che slittano e Cappello -2 per 3 turni.",
+		"desc": "Una nuvola rossa sui nemici nell'area: turni che slittano e Cappello -2 per 3 turni.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 5,
@@ -1089,11 +1286,16 @@
 				"turni": 3
 			}
 		},
-		"animazione": "spore"
+		"animazione": "spore",
+		"gittata": 3,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 1
+		}
 	},
 	"anello_rosso": {
 		"name": "Anello rosso",
-		"desc": "Amanita chiama l'Anello: tutta la squadra Forza +2 per 3 turni e recupera 6 PV (+Spora/2).",
+		"desc": "Amanita chiama l'Anello: i compagni vicini Forza +2 per 3 turni e recuperano 6 PV (+Spora/2).",
 		"costo": 120,
 		"potenza": 0.0,
 		"linfa": 12,
@@ -1104,11 +1306,16 @@
 				"turni": 3
 			},
 			"cura": 6
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"fortezza": {
 		"name": "Fortezza",
-		"desc": "Porcino copre tutti col cappello: Cappello +4 per 3 turni.",
+		"desc": "Porcino copre i compagni vicini col cappello: Cappello +4 per 3 turni.",
 		"costo": 120,
 		"potenza": 0.0,
 		"linfa": 10,
@@ -1118,6 +1325,11 @@
 				"valore": 4,
 				"turni": 3
 			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"rinascita": {
@@ -1130,20 +1342,26 @@
 		"effetti": {
 			"cura": 30,
 			"cura_veleno": true
-		}
+		},
+		"gittata": 4
 	},
 	"mille_chiodi": {
 		"name": "Mille chiodi",
-		"desc": "Tutto il grappolo salta addosso ai nemici: tre colpi su ognuno.",
+		"desc": "Tutto il grappolo salta addosso ai nemici intorno: tre colpi su ognuno.",
 		"costo": 150,
 		"potenza": 0.35,
 		"colpi": 3,
 		"linfa": 10,
-		"bersaglio": "tutti_nemici"
+		"bersaglio": "tutti_nemici",
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 2
+		}
 	},
 	"tempo_del_micelio": {
 		"name": "Tempo del micelio",
-		"desc": "I fili accorciano l'attesa: tocca un po' prima a tutta la squadra, con Ifa +2 per 3 turni.",
+		"desc": "I fili accorciano l'attesa: tocca un po' prima ai compagni vicini, con Ifa +2 per 3 turni.",
 		"costo": 100,
 		"potenza": 0.0,
 		"linfa": 10,
@@ -1154,6 +1372,11 @@
 				"valore": 2,
 				"turni": 3
 			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"accecare": {
@@ -1169,7 +1392,8 @@
 				"valore": -4,
 				"turni": 3
 			}
-		}
+		},
+		"gittata": 3
 	},
 	"fiamma_della_quercia": {
 		"name": "Fiamma della Quercia",
@@ -1185,11 +1409,12 @@
 				"turni": 4,
 				"danno": 5
 			}
-		}
+		},
+		"gittata": 4
 	},
 	"braci_protettive": {
 		"name": "Braci protettive",
-		"desc": "Un cerchio di braci attorno alla squadra: Cappello +3 per 3 turni e 6 PV a testa.",
+		"desc": "Un cerchio di braci attorno alla squadra: i compagni vicini Cappello +3 per 3 turni e 6 PV a testa.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 8,
@@ -1200,11 +1425,16 @@
 				"turni": 3
 			},
 			"cura": 6
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"fuoco_sacro": {
 		"name": "Fuoco sacro",
-		"desc": "Il focolare scalda tutti: Forza +3 per 3 turni e 10 PV a testa.",
+		"desc": "Il focolare scalda i compagni vicini: Forza +3 per 3 turni e 10 PV a testa.",
 		"costo": 130,
 		"potenza": 0.0,
 		"linfa": 14,
@@ -1215,6 +1445,11 @@
 				"turni": 3
 			},
 			"cura": 10
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"lama_del_sole": {
@@ -1224,11 +1459,12 @@
 		"potenza": 0.85,
 		"colpi": 3,
 		"linfa": 10,
-		"bersaglio": "nemico"
+		"bersaglio": "nemico",
+		"gittata": 1
 	},
 	"sfida": {
 		"name": "Sfida",
-		"desc": "Ovolo chiama tutti i colpi su di sé: esca per 3 turni, Cappello +5 e 15 PV.",
+		"desc": "Ovolo chiama su di sé i colpi dei nemici vicini: esca per 3 turni, Cappello +5 e 15 PV.",
 		"costo": 90,
 		"potenza": 0.0,
 		"linfa": 8,
@@ -1240,17 +1476,23 @@
 				"turni": 3
 			},
 			"cura": 15
-		}
+		},
+		"gittata": 0
 	},
 	"abbaglio": {
 		"name": "Abbaglio",
-		"desc": "Il cappello d'oro riflette il sole su tutti i nemici: poco danno e turni che slittano.",
+		"desc": "Il cappello d'oro riflette il sole sui nemici intorno: poco danno e turni che slittano.",
 		"costo": 120,
 		"potenza": 0.4,
 		"linfa": 6,
 		"bersaglio": "tutti_nemici",
 		"effetti": {
 			"ritardo": 30
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"bagliore": {
@@ -1266,11 +1508,12 @@
 				"valore": -4,
 				"turni": 3
 			}
-		}
+		},
+		"gittata": 3
 	},
 	"alba_dorata": {
 		"name": "Alba dorata",
-		"desc": "Ovolo alza la spada: tocca un po' prima a tutta la squadra, con Forza +2 per 3 turni.",
+		"desc": "Ovolo alza la spada: tocca un po' prima ai compagni vicini, con Forza +2 per 3 turni.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 12,
@@ -1281,11 +1524,16 @@
 				"valore": 2,
 				"turni": 3
 			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
 		}
 	},
 	"scossa_del_bosco": {
 		"name": "Scossa del bosco",
-		"desc": "Porcino pesta il terreno: danno a tutti i nemici e turni che slittano molto.",
+		"desc": "Porcino pesta il terreno: danno ai nemici intorno e turni che slittano molto.",
 		"costo": 170,
 		"potenza": 1.2,
 		"linfa": 13,
@@ -1293,6 +1541,11 @@
 		"effetti": {
 			"ritardo": 35
 		},
-		"animazione": "terra"
+		"animazione": "terra",
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
 	}
 }

@@ -237,7 +237,11 @@ func can_aim(actor: Combatant, action_id: String, center: Vector2i) -> bool:
 		return false
 	if range_of(action) == 0:
 		return center == cells[actor]
-	return center in aim_cells(cells[actor], action) and not affected(actor, action, center).is_empty()
+	var from: Vector2i = cells[actor]
+	var r := range_of(action)
+	if distance(center, from) > r or not level.is_walkable(center) or (r > 1 and not sees(from, center)):
+		return false
+	return not affected(actor, action, center).is_empty()
 
 
 # --- turni ------------------------------------------------------------------------------------
@@ -297,7 +301,7 @@ func auto_plan(actor: Combatant, choice: Dictionary = {}) -> Dictionary:
 	var action_id: String = choice["action"]
 	var target: Combatant = choice["target"]
 	var action: Dictionary = state.actions[action_id]
-	if range_of(action) == 0:
+	if range_of(action) == 0 or (target == actor and not is_offensive(action)):
 		return {"path": [], "action": action_id, "center": cells[actor]}
 	var aim: Vector2i = cells[target]
 	var options := reachable(actor, steps_left)
@@ -315,8 +319,8 @@ func auto_plan(actor: Combatant, choice: Dictionary = {}) -> Dictionary:
 			best = cell
 	if best.x >= 0:
 		return {"path": [] if best == cells[actor] else path_to(actor, best), "goal": best, "action": action_id, "center": aim}
-	# troppo lontano: si avvicina il più possibile (a piedi, aggirando le pareti)
-	var to_target := _walk_distances_from(aim, actor)
+	# troppo lontano: si avvicina il più possibile (a piedi, aggirando le pareti e chi sta in mezzo)
+	var to_target := _approach_distances(actor, aim, r)
 	var closest := cells[actor] as Vector2i
 	var closest_d: int = to_target.get(closest, 1 << 20)
 	for cell in options:
@@ -325,6 +329,42 @@ func auto_plan(actor: Combatant, choice: Dictionary = {}) -> Dictionary:
 			closest_d = d
 			closest = cell
 	return {"path": [] if closest == cells[actor] else path_to(actor, closest), "goal": closest, "action": "", "center": aim}
+
+
+## Passi da ogni casella fino a una casella libera da cui `actor` arriva su `aim` con gittata `r`.
+## Chi sta in mezzo conta come un muro (si gira intorno); se così non si arriva da nessuna parte,
+## si passa attraverso tutti come se non ci fossero.
+func _approach_distances(actor: Combatant, aim: Vector2i, r: int) -> Dictionary:
+	var goals: Array[Vector2i] = []
+	for y in range(aim.y - r, aim.y + r + 1):
+		for x in range(aim.x - r, aim.x + r + 1):
+			var c := Vector2i(x, y)
+			if c == aim or distance(c, aim) > r or not level.is_walkable(c):
+				continue
+			var who := at(c)
+			if (who == null or who == actor) and (r <= 1 or sees(c, aim)):
+				goals.append(c)
+	var dist := {}
+	var queue: Array[Vector2i] = []
+	for g in goals:
+		dist[g] = 0
+		queue.append(g)
+	var head := 0
+	while head < queue.size():
+		var cur := queue[head]
+		head += 1
+		for d in DungeonFloor.DIRECTIONS:
+			var n: Vector2i = cur + d
+			if dist.has(n) or not level.is_walkable(n):
+				continue
+			var who := at(n)
+			if who != null and who != actor:
+				continue
+			dist[n] = int(dist[cur]) + 1
+			queue.append(n)
+	if dist.has(cells[actor]):
+		return dist
+	return _walk_distances_from(aim, actor)
 
 
 ## Passi a piedi da `origin` a ogni casella, attraversando chiunque tranne che le pareti.

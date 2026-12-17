@@ -23,9 +23,12 @@ var text_size := 0
 var difficulty := 0
 ## Filtro per daltonici (indice di COLOR_FILTERS, 0 = nessuno).
 var color_filter := 0
-## Combattimento (0 = schermata di battaglia, 1 = sulla mappa, prototipo): vedi MapBattle.
-var battle_mode := 0
-const BATTLE_MODES := ["Schermata", "Sulla mappa (prova)"]
+## Combattimento: FIELD = sulla mappa, dentro l'esplorazione (FieldCombat, di base), SCREEN = la
+## schermata di battaglia classica.
+const FIELD := 0
+const SCREEN := 1
+var battle_mode := FIELD
+const BATTLE_MODES := ["Sulla mappa", "Schermata"]
 var bindings := KeyBindings.new()
 var _filter: ColorFilter
 ## true dopo un pulsante del controller, false dopo un tasto: i suggerimenti a schermo
@@ -43,7 +46,7 @@ func _ready() -> void:
 		text_size = clampi(int(config.get_value("opzioni", "testo_grande", text_size)), 0, TEXT_SIZES.size() - 1)
 		difficulty = clampi(int(config.get_value("opzioni", "difficolta", difficulty)), 0, DIFFICULTIES.size() - 1)
 		color_filter = clampi(int(config.get_value("opzioni", "daltonismo", color_filter)), 0, COLOR_FILTERS.size() - 1)
-		battle_mode = clampi(int(config.get_value("opzioni", "combattimento", battle_mode)), 0, BATTLE_MODES.size() - 1)
+		battle_mode = clampi(int(config.get_value("opzioni", "modo_combattimento", battle_mode)), 0, BATTLE_MODES.size() - 1)
 		bindings.from_dict(config.get_value("tasti", "azioni", {}))
 	bindings.apply()
 	apply_volume()
@@ -69,7 +72,7 @@ func save() -> void:
 	config.set_value("opzioni", "testo_grande", text_size)
 	config.set_value("opzioni", "difficolta", difficulty)
 	config.set_value("opzioni", "daltonismo", color_filter)
-	config.set_value("opzioni", "combattimento", battle_mode)
+	config.set_value("opzioni", "modo_combattimento", battle_mode)
 	config.set_value("tasti", "azioni", bindings.to_dict())
 	config.save(SETTINGS_PATH)
 

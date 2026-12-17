@@ -278,9 +278,9 @@
 		"madre_muffa": {
 			"name": "Madre Muffa",
 			"sprite": "res://art/characters/madre_muffa.png",
-			"vigore": 52,
+			"vigore": 70,
 			"linfa": 24,
-			"forza": 7,
+			"forza": 8,
 			"cappello": 3,
 			"spora": 7,
 			"ifa": 7,
@@ -400,9 +400,9 @@
 		"capitana_formica": {
 			"name": "Capitana Formica",
 			"sprite": "res://art/characters/capitana_formica.png",
-			"vigore": 72,
+			"vigore": 66,
 			"linfa": 16,
-			"forza": 10,
+			"forza": 9,
 			"cappello": 5,
 			"spora": 3,
 			"ifa": 11,
@@ -441,10 +441,10 @@
 		"tarlo_antico": {
 			"name": "Tarlo Antico",
 			"sprite": "res://art/characters/tarlo_antico.png",
-			"vigore": 115,
+			"vigore": 95,
 			"linfa": 24,
 			"forza": 10,
-			"cappello": 7,
+			"cappello": 6,
 			"spora": 5,
 			"ifa": 6,
 			"crescita": {
@@ -614,7 +614,7 @@
 		"grigiore": {
 			"name": "Il Grigiore",
 			"sprite": "res://art/characters/grigiore.png",
-			"vigore": 90,
+			"vigore": 100,
 			"linfa": 30,
 			"forza": 8,
 			"cappello": 5,
@@ -885,7 +885,7 @@
 		"radice_madre": {
 			"name": "Radice Madre",
 			"sprite": "res://art/characters/radice_madre.png",
-			"vigore": 110,
+			"vigore": 120,
 			"linfa": 34,
 			"forza": 9,
 			"cappello": 7,
@@ -1174,7 +1174,7 @@
 		"ditisco": {
 			"name": "Ditisco",
 			"sprite": "res://art/characters/ditisco.png",
-			"vigore": 100,
+			"vigore": 110,
 			"linfa": 16,
 			"forza": 13,
 			"cappello": 7,
@@ -1218,9 +1218,9 @@
 		"gambero_grigio": {
 			"name": "Gambero grigio",
 			"sprite": "res://art/characters/gambero_grigio.png",
-			"vigore": 75,
+			"vigore": 85,
 			"linfa": 26,
-			"forza": 10,
+			"forza": 12,
 			"cappello": 8,
 			"spora": 8,
 			"ifa": 8,

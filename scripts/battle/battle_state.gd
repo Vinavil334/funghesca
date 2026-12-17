@@ -434,7 +434,7 @@ static func _apply_effects(target: Combatant, effects: Dictionary, caster: Comba
 	if effects.has("anticipo"):
 		var amount := float(effects["anticipo"]) + sp * 2
 		target.wait = maxf(0.0, target.wait - amount)
-		events.append({"type": "status", "target": target, "status": "anticipo"})
+		events.append({"type": "status", "target": target, "status": "anticipo", "amount": amount})
 	if effects.has("difesa"):
 		var value := int(effects["difesa"]["valore"])
 		value += sp / 6 if value > 0 else -sp / 6

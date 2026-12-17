@@ -304,6 +304,58 @@ func test_field_combat() -> void:
 	for i in FieldCombat.REGEN_EVERY:
 		fc.calm_turn()
 	check(party[0].hp == 6, "camminando fuori dagli scontri si recupera un po' di vita")
+	_field_time_and_ai()
+
+
+## Tempo dei turni sulla mappa (costo delle mosse, rallentamenti) e scelte dell'IA (FieldAI).
+func _field_time_and_ai() -> void:
+	var level := DungeonFloor.new(16, 10)
+	level.carve_rect(Rect2i(1, 1, 14, 8))
+	level.rooms.append(Rect2i(1, 1, 14, 8))
+	var data := GameData.combatants()
+	var party: Array[Combatant] = []
+	for id in ["amanita", "porcino"]:
+		party.append(Combatant.from_data(id, data["heroes"][id], Combatant.Side.HEROES, {"level": 8}))
+	var fc := FieldCombat.new(party, level, 3)
+	fc.place(party[0], Vector2i(3, 4))
+	fc.place(party[1], Vector2i(2, 4))
+	# stessa Ifa: un passo del capo, un'azione per l'altro; un colpo lento del capo, di più
+	var mate := party[1]
+	mate.ifa = party[0].ifa
+	var count := 0
+	for i in 10:
+		fc.begin_round(party[0])
+		count += fc.actions_this_round(mate)
+	check(count == 10, "a pari Ifa un'azione a testa per giro (erano %d)" % count)
+	count = 0
+	for i in 10:
+		fc.round_cost = 200.0
+		fc.begin_round(party[0])
+		count += fc.actions_this_round(mate)
+	check(count >= 18, "se il capo usa una mossa lenta gli altri agiscono di più (%d)" % count)
+	fc.lose_time(mate, mate.delay_for(100.0))
+	fc.begin_round(party[0])
+	check(fc.actions_this_round(mate) == 0, "chi viene rallentato perde un'azione")
+	# l'IA: un'area si punta dove prende più nemici
+	var a := FloorEnemies.MapEnemy.new("lumachino", Vector2i(6, 4))
+	var b := FloorEnemies.MapEnemy.new("lumachino", Vector2i(6, 5))
+	var list: Array[FloorEnemies.MapEnemy] = [a, b]
+	fc.sync_enemies(list)
+	for e in list:
+		fc.state.combatants.append(fc.combatant_for(e))
+	var spot := FieldAI._best_area(fc, party[0], "infestazione")
+	var hit := fc.affected(party[0], fc.state.actions["infestazione"], spot)
+	check(hit.size() == 2, "l'area si punta dove prende tutti e due i nemici")
+	# un compagno con una cura la usa su chi è molto ferito
+	if not "micelio_curativo" in mate.action_ids:
+		mate.action_ids.append("micelio_curativo")
+	fc.state.spore = 5
+	party[0].hp = party[0].max_hp / 5
+	var move := FieldAI.best_move(fc, mate)
+	check(String(move.get("action", "")) == "micelio_curativo" and move["center"] == fc.cells[party[0]], "il compagno cura chi è quasi a terra (sceglie %s)" % move.get("action", ""))
+	# con tutti in salute non spreca la cura
+	party[0].hp = party[0].max_hp
+	check(String(FieldAI.best_move(fc, mate).get("action", "")) != "micelio_curativo", "con tutti in salute la cura resta da parte")
 
 
 func test_stairs_are_far_from_start() -> void:

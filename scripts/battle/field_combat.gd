@@ -1,17 +1,21 @@
 class_name FieldCombat
 extends MapBattle
-## Combattimento dentro l'esplorazione (prova, opzione "Sulla mappa"): non si apre nessuna
-## battaglia. Ogni mossa del capo è un turno: poi agiscono i compagni, poi i nemici.
+## Combattimento dentro l'esplorazione (il modo di base, opzione "Sulla mappa"): non si apre
+## nessuna battaglia. Ogni mossa del capo è un giro: poi agiscono i compagni, poi i nemici.
 ## Logica pura sopra MapBattle (posizioni, gittata, aree, linea di vista) e BattleState (danni,
-## stati, spore).
+## stati, spore); le scelte di chi agisce da solo stanno in FieldAI.
 ##
 ## Regole:
 ## - il capo cammina, urta un nemico per attaccarlo, oppure usa un'azione dal menu (abilità con la
-##   loro gittata e area, Riparo, Passa);
-## - un nemico entra nello scontro quando vede un eroe da vicino (ENGAGE_RANGE): da lì a ogni giro
-##   si avvicina di una casella o colpisce, con la sua gittata; gli altri girano per il piano;
-## - i compagni, finché c'è un nemico nello scontro, combattono da soli (il nemico più vicino);
-##   altrimenti seguono il capo in fila;
+##   loro gittata e area, Riparo, Passa); la sua azione decide quanto dura il giro (un passo
+##   STEP_COST, un'abilità il suo costo);
+## - gli altri agiscono secondo la loro Ifa e il tempo del giro (begin_round, actions_this_round):
+##   in ogni turno o fanno un passo o agiscono; i costi, i rallentamenti e gli anticipi spostano
+##   la loro energia come l'attesa nella battaglia;
+## - un nemico entra nello scontro quando vede un eroe da vicino (ENGAGE_RANGE); gli altri girano
+##   per il piano;
+## - i compagni, finché c'è un nemico nello scontro, combattono da soli; altrimenti seguono il capo
+##   in fila;
 ## - ogni nemico sconfitto dà subito esperienza e ghiande.
 
 ## Distanza (in caselle) entro cui un nemico che vede un eroe entra nello scontro.
@@ -33,6 +37,16 @@ var guardian_soften: Dictionary = {}
 var level_bonus: Dictionary = {}
 ## Combatant -> energia accumulata: la velocità decide quante azioni si fanno in un giro.
 var energy: Dictionary = {}
+## Energia iniziale: chi non ha ancora agito.
+const START_ENERGY := 0.4
+## Un passo costa mezzo turno (un'azione normale costa 100): avvicinarsi non regala troppi colpi
+## a chi aspetta, e spostarsi per mirare meglio conviene.
+const STEP_COST := 50.0
+## Combatant -> tempo perso (tick, come l'attesa in battaglia) da scontare al prossimo giro.
+var delayed: Dictionary = {}
+## Costo dell'azione del capo in questo giro (100 = un passo) e il tempo che ne risulta.
+var round_cost := 100.0
+var round_ticks := 100.0
 
 
 func _init(party: Array[Combatant], floor_level: DungeonFloor, seed_value: int, level_of_enemies: int = 1, soften_stats: Dictionary = {}) -> void:
@@ -119,28 +133,53 @@ func hot() -> bool:
 
 # --- turni -------------------------------------------------------------------------------------
 
-## Quante azioni fa `c` in questo giro rispetto al capo (che ne fa sempre una): chi è più veloce
-## ogni tanto ne fa due, chi è più lento ogni tanto salta il turno. "Lento" dimezza.
-func actions_this_round(c: Combatant, leader: Combatant) -> int:
-	var factor := clampf(leader.delay_for(100.0) / c.delay_for(100.0), 0.5, 2.0)
-	if c.statuses.has("lento"):
-		factor *= 0.5
-	var total := float(energy.get(c, 0.4)) + factor
-	var n := mini(2, int(floor(total + 0.0001)))
-	energy[c] = total - n
+## Il tempo di un giro è quello dell'azione del capo: un passo vale STEP_COST, un'abilità il suo
+## "costo" (un colpo pesante dura di più, Riparo di meno), più il tempo che il capo ha perso per
+## un rallentamento (o meno, se un compagno l'ha spinto avanti). Va chiamato a inizio giro.
+func begin_round(leader: Combatant) -> void:
+	var ticks := leader.delay_for(round_cost) + float(delayed.get(leader, 0.0))
+	delayed.erase(leader)
+	round_ticks = maxf(leader.delay_for(30.0), ticks)
+	round_cost = 100.0
+
+
+## Quante azioni fa `c` in questo giro: accumula energia in proporzione al tempo del giro e alla
+## sua Ifa, e agisce una volta per ogni punto (al massimo due). I rallentamenti tolgono energia, gli
+## anticipi ne danno; il costo di ogni azione si paga dopo (vedi spend).
+func actions_this_round(c: Combatant, _leader: Combatant = null) -> int:
+	var unit := c.delay_for(100.0)
+	var total := float(energy.get(c, START_ENERGY)) + round_ticks / unit - float(delayed.get(c, 0.0)) / unit
+	delayed.erase(c)
+	var n := clampi(int(floor(total + 0.0001)), 0, 2)
+	energy[c] = clampf(total - n, -2.0, 1.5)
 	return n
 
 
-## Chi viene rallentato (radici, ragnatele...) perde un'azione.
-func lose_turn(c: Combatant) -> void:
-	energy[c] = maxf(-1.0, float(energy.get(c, 0.4)) - 1.0)
+## Dopo un'azione: chi ha usato una mossa lenta (costo oltre 100) perde energia per il giro dopo,
+## chi ne ha usata una rapida ne recupera. Un passo costa STEP_COST (action_id "passo").
+func spend(c: Combatant, action_id: String) -> void:
+	var cost := STEP_COST if action_id == "passo" else 100.0
+	if state.actions.has(action_id):
+		cost = float(state.actions[action_id].get("costo", 100))
+	var extra := (cost - 100.0) / 100.0
+	energy[c] = clampf(float(energy.get(c, START_ENERGY)) - extra, -2.0, 1.5)
 
 
-## Azioni fatte da chi è stato rallentato negli eventi.
+## Chi viene rallentato perde `ticks` di tempo; con ticks negativi viene spinto avanti.
+func lose_time(c: Combatant, ticks: float) -> void:
+	delayed[c] = float(delayed.get(c, 0.0)) + ticks
+
+
+## Rallentamenti (radici, ragnatele...) e anticipi negli eventi.
 func apply_delays(events: Array[Dictionary]) -> void:
 	for e in events:
-		if String(e.get("type", "")) == "delay":
-			lose_turn(e["target"])
+		match String(e.get("type", "")):
+			"delay":
+				lose_time(e["target"], float(e.get("amount", 50.0)))
+			"status":
+				if String(e.get("status", "")) == "anticipo":
+					lose_time(e["target"], -float(e.get("amount", 50.0)))
+
 
 ## L'avversario più vicino a piedi (chi ha "esca" attira i nemici), fra quelli nello scontro.
 func nearest_opponent(actor: Combatant) -> Combatant:
@@ -162,15 +201,11 @@ func nearest_opponent(actor: Combatant) -> Combatant:
 	return best
 
 
-## Mossa di chi agisce da solo (nemici e compagni): come in battaglia, ma sul più vicino.
+## L'azione di un nemico come in battaglia (vedi FieldAI.enemy_move), ma sul più vicino.
 func choose(actor: Combatant) -> Dictionary:
 	var target := nearest_opponent(actor)
 	if target == null:
 		return {}
-	if actor.side == Combatant.Side.HEROES:
-		var heal := _hero_heal(actor)
-		if not heal.is_empty():
-			return heal
 	var choice := state.choose_enemy_move(actor)
 	var action_id: String = choice["action"]
 	if action_id in ["usa_oggetto", "riparo"]:
@@ -187,45 +222,41 @@ func choose(actor: Combatant) -> Dictionary:
 	return {"action": action_id, "target": aim}
 
 
-## Un compagno con una cura la usa sul compagno più ferito (sotto metà vita) che può raggiungere.
-func _hero_heal(actor: Combatant) -> Dictionary:
-	var wounded: Combatant = null
-	for h in heroes:
-		if h.is_alive() and h.hp * 2 < h.max_hp and (wounded == null or h.hp * wounded.max_hp < wounded.hp * h.max_hp):
-			wounded = h
-	if wounded == null:
-		return {}
-	for id in actor.action_ids:
-		var action: Dictionary = state.actions[id]
-		if not action.get("effetti", {}).has("cura") or not state.can_use(actor, id):
-			continue
-		var kind := String(action.get("bersaglio", ""))
-		if kind == "sé" and wounded != actor:
-			continue
-		if kind in ["alleato", "tutti_alleati", "sé"] and distance(cells[actor], cells[wounded]) <= range_of(action) + 1:
-			return {"action": id, "target": wounded}
-	return {}
-
-
-## Un turno di chi agisce da solo: una casella di movimento e, se arriva, l'azione.
-## Restituisce {"from", "path", "events", "center"} (center = dove ha mirato).
+## Un turno di chi agisce da solo: o si muove di una casella o agisce, come il capo (chi è più
+## veloce fa più turni). Se deve muoversi ma ha un avversario accanto, lo colpisce invece di
+## passargli davanti. Restituisce {"from", "path", "events", "center", "action"}.
 func auto_turn(actor: Combatant) -> Dictionary:
 	var from: Vector2i = cells[actor]
-	var choice := choose(actor)
-	if choice.is_empty():
-		return {"from": from, "path": [], "events": [] as Array[Dictionary], "center": from, "action": ""}
-	# i guardiani che fanno la guardia alla scala non se ne allontanano
-	var me := map_enemy(actor)
-	steps_left = 0 if me != null and me.is_guardian() and me.guardian.get("sulla_scala", false) else 1
-	var plan := auto_plan(actor, choice)
-	var events := run_plan(actor, plan)
-	apply_delays(events)
+	var none := {"from": from, "path": [], "events": [] as Array[Dictionary], "center": from, "action": ""}
+	if nearest_opponent(actor) == null:
+		return none
+	var move := FieldAI.best_move(self, actor) if actor.side == Combatant.Side.HEROES else FieldAI.enemy_move(self, actor)
+	if move.is_empty():
+		move = {"target": nearest_opponent(actor), "action": "attacca"}
+	var events: Array[Dictionary] = []
+	var path: Array = []
+	var center: Vector2i = from
+	if move.has("center"):
+		center = move["center"]
+		events = act(actor, String(move["action"]), center)
+	else:
+		# niente a tiro: un passo verso il bersaglio (i guardiani della scala restano lì)
+		var me := map_enemy(actor)
+		steps_left = 0 if me != null and me.is_guardian() and me.guardian.get("sulla_scala", false) else 1
+		var target: Combatant = move["target"]
+		if target != null and steps_left > 0:
+			var plan := auto_plan(actor, {"action": String(move.get("action", "attacca")), "target": target})
+			plan["action"] = ""
+			path = plan.get("path", [])
+			center = cells[target]
+			events = run_plan(actor, plan)
 	var used := ""
 	for e in events:
 		if String(e.get("type", "")) == "action":
 			used = String(e.get("action", ""))
 			break
-	return {"from": from, "path": plan.get("path", []), "events": events, "center": plan.get("center", from), "action": used}
+	spend(actor, used if used != "" or path.is_empty() else "passo")
+	return {"from": from, "path": path, "events": events, "center": center, "action": used}
 
 
 ## Usa un'azione puntata su `center`: chi viene colpito entra nello scontro.

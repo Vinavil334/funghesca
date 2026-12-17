@@ -24,6 +24,12 @@ var layout := ""
 var dark := false
 
 
+## origine -> distanze a piedi (vedi walk_distances)
+var _walk_cache: Dictionary = {}
+## (a, b) -> linea libera (vedi line_clear)
+var _line_cache: Dictionary = {}
+
+
 func _init(w: int, h: int) -> void:
 	width = w
 	height = h
@@ -48,6 +54,8 @@ func get_tile(cell: Vector2i) -> int:
 func set_tile(cell: Vector2i, value: int) -> void:
 	if in_bounds(cell):
 		tiles[cell.y * width + cell.x] = value
+		_walk_cache.clear()
+		_line_cache.clear()
 
 
 func is_walkable(cell: Vector2i) -> bool:
@@ -71,8 +79,14 @@ func carve_v(y1: int, y2: int, x: int) -> void:
 		set_tile(Vector2i(x, y), FLOOR)
 
 
-## Distanza a piedi (in passi) da `origin` a ogni casella raggiungibile.
+## Distanza a piedi (in passi) da `origin` a ogni casella raggiungibile. Il risultato si tiene da
+## parte finché le pareti non cambiano (set_tile): non va modificato.
 func walk_distances(origin: Vector2i) -> Dictionary:
+	if _walk_cache.has(origin):
+		return _walk_cache[origin]
+	if _walk_cache.size() > 256:
+		_walk_cache.clear()
+		_line_cache.clear()
 	var distances := {origin: 0}
 	var queue: Array[Vector2i] = [origin]
 	var head := 0
@@ -84,6 +98,7 @@ func walk_distances(origin: Vector2i) -> Dictionary:
 			if is_walkable(next) and not distances.has(next):
 				distances[next] = distances[cell] + 1
 				queue.append(next)
+	_walk_cache[origin] = distances
 	return distances
 
 
@@ -148,6 +163,17 @@ func visible_cells(cell: Vector2i, corridor_radius: int = 2) -> Array[Vector2i]:
 func line_clear(a: Vector2i, b: Vector2i) -> bool:
 	if a == b:
 		return true
+	var key := Vector4i(a.x, a.y, b.x, b.y)
+	if _line_cache.has(key):
+		return _line_cache[key]
+	if _line_cache.size() > 50000:
+		_line_cache.clear()
+	var clear := _line_clear(a, b)
+	_line_cache[key] = clear
+	return clear
+
+
+func _line_clear(a: Vector2i, b: Vector2i) -> bool:
 	var steps := maxi(absi(b.x - a.x), absi(b.y - a.y)) * 3
 	for i in range(1, steps):
 		var t := float(i) / steps
