@@ -377,6 +377,24 @@ func _field_time_and_ai() -> void:
 	# con tutti in salute non spreca la cura
 	party[0].hp = party[0].max_hp
 	check(String(FieldAI.best_move(fc, mate).get("action", "")) != "micelio_curativo", "con tutti in salute la cura resta da parte")
+	# tattica "vicini": un nemico lontano dal capo non si va a cercare, e chi si è allontanato torna
+	var far := FloorEnemies.MapEnemy.new("lumachino", Vector2i(13, 7))
+	var alone: Array[FloorEnemies.MapEnemy] = [far]
+	fc.sync_enemies(alone)
+	fc.state.combatants.append(fc.combatant_for(far))
+	fc.place(party[0], Vector2i(2, 2))
+	fc.place(mate, Vector2i(6, 5))
+	mate.action_ids.assign(["attacca"])
+	fc.begin_round(party[0])
+	fc.tactic = "vicini"
+	var before: Vector2i = fc.cells[mate]
+	var turn := fc.auto_turn(mate)
+	check(fc.distance(fc.cells[mate], fc.cells[party[0]]) < fc.distance(before, fc.cells[party[0]]), "con la tattica vicini il compagno torna verso il capo")
+	fc.tactic = "liberi"
+	fc.place(mate, Vector2i(3, 2))
+	before = fc.cells[mate]
+	turn = fc.auto_turn(mate)
+	check(fc.distance(fc.cells[mate], far.cell) < fc.distance(before, far.cell), "con la tattica liberi il compagno va incontro al nemico")
 
 
 func test_stairs_are_far_from_start() -> void:

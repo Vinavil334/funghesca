@@ -23,18 +23,26 @@ static var lookahead := true
 
 
 ## La mossa di `actor`: {"action", "center", "value"} per agire da dove sta, {"step", "value"} per
-## fare un passo verso una casella da cui agirà meglio, o vuoto (avvicinarsi al nemico più vicino).
+## fare un passo verso una casella da cui agirà meglio (o verso il capo, con la tattica "vicini"),
+## {"hold": true} per restare dov'è, o vuoto (avvicinarsi al nemico più vicino).
 ## Con `only` si considera solo quell'azione, da dove sta.
 static func best_move(fc: FieldCombat, actor: Combatant, only: String = "") -> Dictionary:
 	var best := best_action(fc, actor, only)
 	if only != "" or actor.side != Combatant.Side.HEROES:
 		return best
 	var from: Vector2i = fc.cells[actor]
+	# "vicini": i compagni restano a pochi passi dal capo (tornano da lui se si sono allontanati)
+	var lead := fc.leader
+	var close := fc.tactic == "vicini" and lead != null and lead != actor and lead.is_alive() and fc.cells.has(lead)
+	if close and fc.distance(from, fc.cells[lead]) > FieldCombat.LEASH and best.is_empty():
+		var back := _step_toward(fc, actor, fc.cells[lead])
+		if back != from:
+			return {"step": back, "value": 0.0}
 	var best_value := float(best.get("value", MIN_VALUE)) - _risk(fc, actor, from)
 	if lookahead:
 		# un passo e poi l'azione: dura mezzo turno in più, ma da lì può rendere di più
 		for n in fc.reachable(actor, 1):
-			if n == from:
+			if n == from or (close and fc.distance(n, fc.cells[lead]) > FieldCombat.LEASH):
 				continue
 			fc.cells[actor] = n
 			var there := best_action(fc, actor, "")
@@ -51,12 +59,30 @@ static func best_move(fc: FieldCombat, actor: Combatant, only: String = "") -> D
 	# qualche passo e poi un colpo: si confronta il danno per turno (ogni passo costa mezzo turno).
 	# Se la strada è chiusa (un compagno davanti in un corridoio) si fa quello che si può da qui.
 	var near := fc.nearest_opponent(actor)
+	if close and near != null and fc.distance(fc.cells[near], fc.cells[lead]) > FieldCombat.LEASH + 1:
+		# "vicini": il nemico è lontano dal capo, non si va a cercarlo; si resta accanto al capo
+		if fc.distance(from, fc.cells[lead]) > 1 and best.is_empty():
+			var stay := _step_toward(fc, actor, fc.cells[lead])
+			if stay != from:
+				return {"step": stay, "value": 0.0}
+		return best if not best.is_empty() else {"hold": true}
 	if near != null and fc.distance(fc.cells[near], from) > 1:
 		var steps := fc.approach_steps(actor, fc.cells[near], 1)
 		if steps > 0 and (actor.hp * 5 >= actor.max_hp * 3 or actor.statuses.has("esca")):
 			var reach := expected_damage(actor, near, fc.state.actions["attacca"]) / (1.0 + steps * FieldCombat.STEP_COST / 100.0)
 			if best_value < reach:
 				return {}
+	return best
+
+
+## La casella a un passo che avvicina di più a `goal` (a piedi), o quella dove si sta.
+static func _step_toward(fc: FieldCombat, actor: Combatant, goal: Vector2i) -> Vector2i:
+	var from: Vector2i = fc.cells[actor]
+	var walk := fc.level.walk_distances(goal)
+	var best := from
+	for n in fc.reachable(actor, 1):
+		if int(walk.get(n, 1 << 20)) < int(walk.get(best, 1 << 20)):
+			best = n
 	return best
 
 

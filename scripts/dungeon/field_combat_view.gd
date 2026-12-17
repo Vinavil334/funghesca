@@ -97,6 +97,8 @@ func open_menu() -> void:
 		if id not in ["attacca", "riparo", "usa_oggetto"]:
 			list_ids.append(id)
 	list_ids.append_array(["oggetti", "riparo", "passa"])
+	if fc.heroes.size() > 1:
+		list_ids.append("tattica")
 	list_index = 0
 	list_kind = "azioni"
 	mode = "menu"
@@ -153,6 +155,11 @@ func _unhandled_input(event: InputEvent) -> void:
 					_start_item_aim(id)
 				elif id == "oggetti":
 					_show_items()
+				elif id == "tattica":
+					# non costa un turno: cambia come combattono i compagni
+					GameState.companion_tactic = "vicini" if GameState.companion_tactic == "liberi" else "liberi"
+					fc.tactic = GameState.companion_tactic
+					run.toast.show_message("I compagni restano vicini a te." if fc.tactic == "vicini" else "I compagni vanno incontro ai nemici.")
 				elif id == "passa" or id == "riparo":
 					_choose(id, fc.cells[actor])
 				elif fc.state.can_use(actor, id):
@@ -604,6 +611,11 @@ func _draw_menu(ci: Node2D) -> void:
 			UiFont.draw(ci, Vector2(r.position.x + 16, y + 12), "Passa" if id == "passa" else "Oggetti", 12, Palette.AVENA if selected else Palette.LILLA_GRIGIO)
 			if selected:
 				desc = "Resta fermo per un turno." if id == "passa" else "Usa un oggetto su di te, su un compagno o su un nemico vicino. Costa un turno."
+			continue
+		if id == "tattica":
+			UiFont.draw(ci, Vector2(r.position.x + 16, y + 12), "Compagni: vicini" if fc.tactic == "vicini" else "Compagni: liberi", 12, Palette.AVENA if selected else Palette.LILLA_GRIGIO)
+			if selected:
+				desc = "Liberi: i compagni vanno incontro ai nemici. Vicini: restano accanto a te e colpiscono chi arriva. Non costa un turno."
 			continue
 		var action: Dictionary = fc.state.actions[id]
 		var usable := fc.state.can_use(actor, id)

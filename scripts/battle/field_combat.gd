@@ -52,6 +52,13 @@ var round_cost := 100.0
 var round_step := false
 var round_ticks := 100.0
 
+## Come combattono i compagni: "liberi" vanno incontro ai nemici, "vicini" restano a LEASH
+## caselle dal capo e colpiscono chi arriva (GameState.companion_tactic).
+var tactic := "liberi"
+const LEASH := 2
+## Il capo di questo giro (begin_round).
+var leader: Combatant = null
+
 ## Che turno può fare qualcuno con il tempo che ha (turn_kind).
 enum Turn { NONE, STEP, FULL }
 
@@ -158,11 +165,12 @@ func step_ticks(c: Combatant) -> float:
 ## Il tempo di un giro è quello dell'azione del capo: un passo vale step_ticks, un'abilità il suo
 ## "costo" (un colpo pesante dura di più, Riparo di meno), più il tempo che il capo ha perso per
 ## un rallentamento (o meno, se un compagno l'ha spinto avanti). Va chiamato a inizio giro.
-func begin_round(leader: Combatant) -> void:
-	var base := step_ticks(leader) if round_step else leader.delay_for(round_cost)
-	var ticks := base + float(delayed.get(leader, 0.0))
-	delayed.erase(leader)
-	round_ticks = maxf(leader.delay_for(30.0), ticks)
+func begin_round(lead: Combatant) -> void:
+	leader = lead
+	var base := step_ticks(lead) if round_step else lead.delay_for(round_cost)
+	var ticks := base + float(delayed.get(lead, 0.0))
+	delayed.erase(lead)
+	round_ticks = maxf(lead.delay_for(30.0), ticks)
 	round_cost = 100.0
 	round_step = false
 
@@ -279,6 +287,10 @@ func auto_turn(actor: Combatant, step_only: bool = false) -> Dictionary:
 		move = {"target": nearest_opponent(actor), "action": "attacca"}
 	if step_only and move.has("center"):
 		none["waited"] = true
+		return none
+	if move.has("hold"):
+		# "vicini": resta accanto al capo, pronto a colpire chi arriva
+		spend(actor, "passo")
 		return none
 	if move.has("step"):
 		# un passo verso una casella da cui agire meglio (FieldAI.best_move guarda un passo avanti)

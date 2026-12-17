@@ -50,6 +50,9 @@ const DAY_PER_EXPEDITION := 0.3
 var endless_best := 0
 ## Il giro del villaggio con la guida è già stato fatto (a ogni partita nuova si comincia al laghetto).
 var tour_done := true
+## Come combattono i compagni sulla mappa: "liberi" (vanno incontro ai nemici) o "vicini"
+## (restano accanto al capo e colpiscono chi arriva). Si cambia dal menu delle azioni.
+var companion_tactic := "liberi"
 var endless_hero := ""
 ## Durante una discesa nel pozzo: progressi, squadra e zaino veri, messi da parte (vuoto = no).
 var _main := {}
@@ -85,6 +88,7 @@ func new_game() -> void:
 	endless_best = 0
 	endless_hero = ""
 	tour_done = false
+	companion_tactic = "liberi"
 	_main.clear()
 	check_story()
 
