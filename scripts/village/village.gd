@@ -32,6 +32,11 @@ var building_cells := {}
 var building_places := {}
 ## Sentieri e piazza: casella -> ":" o "+".
 var ground := {}
+## Staccionate, orti e acqua: casella -> "f", "g" o "w" (non si attraversano, li disegna VillageLayer).
+var decor := {}
+## Dove comincia una partita nuova (al laghetto) e il cancello dove comincia il giro del villaggio.
+var intro_cell := Vector2i(-1, -1)
+var gate_cells := {}
 var cell := Vector2i.ZERO
 var trail := FollowerTrail.new()
 var followers: Array[PlayerAvatar] = []
@@ -59,14 +64,23 @@ func _ready() -> void:
 			all.append(Vector2i(x, y))
 	floor_view.set_visible_cells(all)
 	village_layer.map_size = Vector2(level.width, level.height) * TILE
+	village_layer.decor = decor
 	village_layer.setup(building_cells, places, npcs, ground)
-	if not GameState.story_pending.is_empty():
-		_stand_by_morchella()
+	var staged: Array[Vector2i] = []
+	if not GameState.tour_done and intro_cell.x >= 0:
+		cell = intro_cell
+		player.face(Vector2i.RIGHT)
+	elif not GameState.story_pending.is_empty():
+		staged = _stand_by_morchella()
 	player.position = _center(cell)
 	followers = DungeonRun.make_followers(self, partner)
 	_place_trail()
+	if staged.size() > followers.size():
+		trail.cells.assign(staged.slice(1, followers.size() + 1))
 	for i in followers.size():
 		followers[i].position = _center(trail.cells[i])
+		if not staged.is_empty():
+			followers[i].face(Vector2i.UP)
 	camera.limit_right = level.width * TILE
 	camera.limit_bottom = level.height * TILE
 	camera.reset_smoothing()
@@ -88,7 +102,10 @@ func _ready() -> void:
 		toast.show_message(GameState.return_message)
 		GameState.return_message = ""
 	GameState.save_game()
-	_tell_pending_story()
+	if not GameState.tour_done and intro_cell.x >= 0:
+		_intro()
+	else:
+		_tell_pending_story()
 
 
 ## Chiudendo la finestra dal villaggio la partita si salva.
@@ -108,6 +125,11 @@ func _scene_clutter() -> Dictionary:
 				result[ring + Vector2i(dx, dy)] = true
 	for c: Vector2i in npcs:
 		result[c + Vector2i.UP] = true
+	# il cartello "Spedizioni" sta sulla fila sopra la tana
+	if building_cells.has("ingresso"):
+		var den: Vector2i = building_cells["ingresso"]
+		for dx in range(-1, 3):
+			result[den + Vector2i(dx, -1)] = true
 	return result
 
 
@@ -119,17 +141,181 @@ func _place_trail(extra: Dictionary = {}) -> void:
 		trail.place(level, cell, followers.size(), avoid)
 
 
-## Con una storia da raccontare si comincia accanto a Nonna Morchella, girati verso di lei.
-func _stand_by_morchella() -> void:
-	var clutter := _scene_clutter()
+## Con una storia da raccontare si comincia davanti a Nonna Morchella, di schiena verso lo schermo:
+## si guarda la scena come da dietro la squadra. Restituisce le caselle della squadra (capo per primo).
+func _stand_by_morchella() -> Array[Vector2i]:
+	var stage := _stage_cells(_morchella_cell(), 1 + _party_size(), 0, true)
+	if stage.is_empty():
+		return []
+	cell = stage["party"][0]
+	player.face(Vector2i.UP)
+	return stage["party"]
+
+
+func _morchella_cell() -> Vector2i:
 	for c: Vector2i in npcs:
-		if npcs[c] != "morchella":
+		if npcs[c] == "morchella":
+			return c
+	return cell
+
+
+func _party_size() -> int:
+	return maxi(0, GameState.party_ids().size() - 1)
+
+
+## Le caselle di una scena davanti a `anchor` (chi parla): gli altri accanto a lui sulla sua fila,
+## girati verso lo schermo; la squadra due file più giù, fianco a fianco e di schiena.
+## Niente caselle sull'Anello, sotto i cartelli o occupate. Vuoto se non c'è posto.
+func _stage_cells(anchor: Vector2i, party_count: int, others_count: int, anchor_taken: bool) -> Dictionary:
+	var clutter := _scene_clutter()
+	var used := {}
+	var free := func(c: Vector2i) -> bool:
+		return level.is_walkable(c) and not blocked.has(c) and not clutter.has(c) and not npcs.has(c) and not used.has(c)
+	var offsets := [0, -1, 1, -2, 2, -3, 3, -4, 4]
+	var party: Array[Vector2i] = []
+	for dx in offsets:
+		var c := anchor + Vector2i(dx, 2)
+		if party.size() < party_count and free.call(c):
+			party.append(c)
+			used[c] = true
+	if party.size() < party_count:
+		return {}
+	var others: Array[Vector2i] = []
+	for dx in offsets:
+		if dx == 0 and anchor_taken:
 			continue
-		for d in [Vector2i.LEFT, Vector2i.DOWN, Vector2i.RIGHT, Vector2i.UP]:
-			if level.is_walkable(c + d) and not blocked.has(c + d) and not places.has(c + d) and not clutter.has(c + d):
-				cell = c + d
-				player.face(-d)
-				return
+		var c := anchor + Vector2i(dx, 0)
+		if others.size() < others_count and (free.call(c) or (dx == 0 and not used.has(c))):
+			others.append(c)
+			used[c] = true
+	if others.size() < others_count:
+		return {}
+	# la squadra si dispone da sinistra a destra con il capo al centro
+	return {"party": party, "others": others}
+
+
+## La squadra cammina fino a `target` (i compagni in fila), poi ognuno va al suo posto della scena
+## e tutti si girano di schiena.
+func _party_to(stage: Array[Vector2i]) -> void:
+	await _party_walk(_path_to(cell, stage[0]))
+	var visible: Array[PlayerAvatar] = []
+	for f in followers:
+		if f.visible:
+			visible.append(f)
+	for i in visible.size():
+		if i + 1 < stage.size():
+			_walk(visible[i], _path_to(Vector2i((visible[i].position / TILE).floor()), stage[i + 1]))
+	while visible.any(func(f: PlayerAvatar) -> bool: return f.has_meta("walking")):
+		await get_tree().process_frame
+	if stage.size() > followers.size():
+		trail.cells.assign(stage.slice(1, followers.size() + 1))
+	player.face(Vector2i.UP)
+	for f in followers:
+		f.face(Vector2i.UP)
+
+
+## La squadra percorre `path` come se la guidasse il giocatore, con i compagni in fila.
+func _party_walk(path: Array[Vector2i]) -> void:
+	for c in path:
+		var d := c - cell
+		player.face(Vector2i(signi(d.x), 0) if absi(d.x) >= absi(d.y) else Vector2i(0, signi(d.y)))
+		var previous := cell
+		cell = c
+		var before := trail.cells.duplicate()
+		trail.advance(previous, cell)
+		player.set_walking(true)
+		var tween := create_tween().set_parallel()
+		tween.tween_property(player, "position", _center(cell), DungeonRun.step_time() * 1.4)
+		DungeonRun.walk_followers(followers, before, trail.cells, cell, tween, _center)
+		await tween.finished
+	player.set_walking(false)
+	for f in followers:
+		f.set_walking(false)
+
+
+# ------------------------------------------------------------------ inizio e giro del villaggio
+
+## Partita nuova: si comincia al laghetto, fuori dal villaggio, con una battuta per partire.
+func _intro() -> void:
+	await get_tree().create_timer(0.6).timeout
+	dialogue.play(GameData.village()["giro"].get("accoglienza", []))
+
+
+## Al cancello, la prima volta: la guida (un abitante) viene incontro e mostra gli edifici importanti,
+## poi lascia la squadra da Nonna Morchella, che racconta l'inizio della storia.
+func _tour() -> void:
+	GameState.tour_done = true
+	moving = true
+	var tour: Dictionary = GameData.village()["giro"]
+	var guide_id := String(tour["guida"])
+	var post := Vector2i(-1, -1)
+	for c: Vector2i in npcs:
+		if npcs[c] == guide_id:
+			post = c
+	if post.x < 0:
+		moving = false
+		_tell_pending_story()
+		return
+	# la guida lascia il suo posto e cammina
+	npcs.erase(post)
+	blocked.erase(post)
+	village_layer.npcs = npcs
+	var guide := _spawn_walker(String(GameData.villagers()[guide_id]["sprite"]))
+	guide.position = _center(post)
+	_scene_walkers = {guide_id: guide}
+	# incontro al cancello: la guida due caselle sopra, la squadra sotto di schiena
+	var meet := _stage_cells(cell + Vector2i(0, -2), 1 + _party_size(), 1, false)
+	if not meet.is_empty():
+		await _walk(guide, _path_to(post, meet["others"][0]))
+		await _party_to(meet["party"])
+	guide.face(Vector2i.DOWN)
+	await _say_scene(tour.get("cancello", []))
+	for stop in tour["tappe"]:
+		var anchor := _stop_anchor(String(stop["posto"]))
+		var taken := String(stop["posto"]) == "anello"
+		var stage := _stage_cells(anchor, 1 + _party_size(), 1, taken)
+		if stage.is_empty():
+			continue
+		var guide_cell := Vector2i((guide.position / TILE).floor())
+		_walk(guide, _path_to(guide_cell, stage["others"][0]))
+		await _party_to(stage["party"])
+		while guide.has_meta("walking"):
+			await get_tree().process_frame
+		guide.face(Vector2i.DOWN)
+		await _say_scene(stop["battute"])
+	# la guida torna al suo posto
+	_scene_walkers = {}
+	await _walk(guide, _path_to(Vector2i((guide.position / TILE).floor()), post))
+	guide.queue_free()
+	npcs[post] = guide_id
+	blocked[post] = true
+	village_layer.npcs = npcs
+	moving = false
+	GameState.save_game()
+	_tell_pending_story()
+
+
+## Dove si ferma la guida per mostrare un posto: davanti alla porta o accanto a Nonna Morchella.
+func _stop_anchor(place: String) -> Vector2i:
+	if place == "anello":
+		return _morchella_cell()
+	var best := Vector2i(-1, -1)
+	for c: Vector2i in places:
+		if places[c] == place and (best.x < 0 or c.x < best.x):
+			best = c
+	if place == "partenza":
+		# l'ingresso sta in fondo alla mappa: la guida si mette sopra, la squadra sulla soglia
+		return best + Vector2i(0, -3)
+	return best
+
+
+func _say_scene(lines: Array) -> void:
+	if lines.is_empty():
+		return
+	moving = false
+	dialogue.play(lines)
+	await dialogue.finished
+	moving = true
 
 
 ## Costruisce la griglia dal disegno in data/village.json.
@@ -170,6 +356,13 @@ func _build() -> void:
 					places[c] = "partenza"
 				"S":
 					cell = c
+				"I":
+					intro_cell = c
+				"x":
+					gate_cells[c] = true
+				"f", "w", "g":
+					blocked[c] = true
+					decor[c] = ch
 				"M":
 					blocked[c] = true
 					npcs[c] = "morchella"
@@ -310,6 +503,8 @@ func _step(dir: Vector2i) -> void:
 	for f in followers:
 		f.set_walking(false)
 	moving = false
+	if gate_cells.has(cell) and not GameState.tour_done:
+		_tour()
 
 
 ## Parlare con qualcuno. Nonna Morchella racconta ciò che è successo, altrimenti dà un consiglio;
@@ -327,11 +522,18 @@ func talk(who: String = "morchella") -> void:
 ## Con "scena" (data/storia.json) i personaggi arrivano camminando prima di parlare e gli ospiti
 ## se ne vanno alla fine (o dopo la battuta indicata in "escono").
 func _tell_pending_story() -> void:
+	# prima del giro del villaggio la storia aspetta: la racconta Nonna Morchella alla fine del giro
+	if not GameState.tour_done and intro_cell.x >= 0:
+		return
 	var moment := GameState.next_story()
 	if moment.is_empty():
 		return
 	var scene: Dictionary = moment.get("scena", {})
 	moving = true
+	# la squadra va davanti a Nonna Morchella, di schiena (se non c'è già)
+	var arriving: Array = scene.get("arrivano", [])
+	var guests: Array = scene.get("ospiti", []).filter(func(id: String) -> bool: return not npcs.values().has(id))
+	var stage := _stage_cells(_morchella_cell(), 1 + _party_size() - arriving.size(), arriving.size() + guests.size(), true)
 	var walkers := {}  # nome -> PlayerAvatar
 	var hidden: Array[PlayerAvatar] = []
 	var heroes: Dictionary = GameData.combatants()["heroes"]
@@ -346,8 +548,14 @@ func _tell_pending_story() -> void:
 		if npcs.values().has(id):
 			continue  # abita già qui: non si duplica
 		walkers[id] = _spawn_walker("res://art/characters/%s.png" % id)
+	if not stage.is_empty() and cell != stage["party"][0]:
+		await _party_to(stage["party"])
+	elif not stage.is_empty():
+		player.face(Vector2i.UP)
+		for f in followers:
+			f.face(Vector2i.UP)
 	if not walkers.is_empty():
-		var spots := _free_spots_near(cell, walkers.size())
+		var spots: Array = stage["others"] if not stage.is_empty() else _free_spots_near(cell, walkers.size())
 		var k := 0
 		for id in walkers:
 			_walk(walkers[id], _path_to(_entrance(), spots[k]), 0.08 * k)
@@ -355,8 +563,10 @@ func _tell_pending_story() -> void:
 		while _anyone_walking(walkers):
 			await get_tree().process_frame
 		for id in walkers:
-			walkers[id].face(_toward(walkers[id], player.position))
-		player.face(_toward(player, walkers.values()[0].position))
+			# girati verso lo schermo, come Nonna Morchella
+			walkers[id].face(Vector2i.DOWN if not stage.is_empty() else _toward(walkers[id], player.position))
+		if stage.is_empty():
+			player.face(_toward(player, walkers.values()[0].position))
 	moving = false
 	_scene_walkers = walkers
 	_scene_leaving = scene.get("escono", {})

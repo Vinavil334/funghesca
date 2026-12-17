@@ -21,6 +21,8 @@ var places := {}
 var npcs := {}
 ## casella -> ":" sentiero o "+" piazza (il resto è prato)
 var ground := {}
+## Staccionate, orti e acqua: casella -> "f", "g" o "w".
+var decor := {}
 ## Cosa succede premendo Invio adesso ("" se niente) e dove scriverlo.
 var prompt := ""
 var prompt_at := Vector2.ZERO
@@ -95,6 +97,82 @@ func _draw_ground() -> void:
 			if ground.has(c + d):
 				continue
 			_grass_edge(c, d)
+	_draw_pond()
+	for c: Vector2i in decor:
+		if decor[c] == "g":
+			_draw_garden(c)
+
+
+func _is_water(c: Vector2i) -> bool:
+	return decor.get(c, "") == "w"
+
+
+## Acqua del laghetto: cerchi sovrapposti per ogni casella, così la riva è tonda e non a scalini:
+## terra di riva, acqua bassa chiara, acqua alta scura al largo, riflessi e ninfee.
+func _draw_pond() -> void:
+	var water: Array[Vector2i] = []
+	for c: Vector2i in decor:
+		if decor[c] == "w":
+			water.append(c)
+	var mid := func(c: Vector2i) -> Vector2: return Vector2(c * TILE) + Vector2(TILE, TILE) / 2.0
+	for c in water:
+		_ground_node.draw_circle(mid.call(c), 17.0, Palette.CORTECCIA)
+	for c in water:
+		_ground_node.draw_circle(mid.call(c), 15.0, Palette.RUGIADA)
+	for c in water:
+		_ground_node.draw_circle(mid.call(c), 12.5, Palette.STAGNO)
+	# tra due caselle d'acqua vicine niente spazi: un rettangolo le unisce (e un quadrato in mezzo a quattro)
+	for c in water:
+		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
+			if _is_water(c + d):
+				var a: Vector2 = mid.call(c)
+				var r := Rect2(a - Vector2(12, 12), Vector2(24, 24) + Vector2(d) * TILE)
+				_ground_node.draw_rect(r, Palette.STAGNO)
+	var deep_cells: Array[Vector2i] = []
+	for c in water:
+		var deep := DungeonFloor.DIRECTIONS.all(func(d: Vector2i) -> bool: return _is_water(c + d))
+		if deep:
+			deep_cells.append(c)
+	for c in deep_cells:
+		_ground_node.draw_circle(mid.call(c), 11.0, Palette.STAGNO_NOTTE)
+		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
+			if c + d in deep_cells:
+				var a: Vector2 = mid.call(c)
+				_ground_node.draw_rect(Rect2(a - Vector2(10, 10), Vector2(20, 20) + Vector2(d) * TILE), Palette.STAGNO_NOTTE)
+	for c in water:
+		var k := absi(hash(c))
+		var at: Vector2 = mid.call(c)
+		_ground_node.draw_rect(Rect2(at + Vector2(-6 + k % 8, -4 + (k / 7) % 8), Vector2(5, 1)), Palette.STAGNO if k % 2 == 0 else Palette.RUGIADA)
+		if k % 4 == 1:
+			_ground_node.draw_circle(at + Vector2(3, 3), 4.0, Palette.MUSCHIO)
+			_ground_node.draw_rect(Rect2(at + Vector2(3, 2), Vector2(4, 2)), Palette.STAGNO_NOTTE)
+			if k % 8 == 1:
+				_ground_node.draw_rect(Rect2(at + Vector2(1, 1), Vector2(2, 2)), Palette.ROSA_PALLIDO)
+		# canne sulla riva
+		for d in DungeonFloor.DIRECTIONS:
+			if _is_water(c + d) or absi(hash([c, d])) % 3 != 0:
+				continue
+			var base := (at + Vector2(d) * 15.0).round()
+			for i in 3:
+				_ground_node.draw_rect(Rect2(base + Vector2(i * 3 - 3, -6 + (i % 2) * 2), Vector2(1, 7 - (i % 2) * 2)), Palette.FELCE)
+
+
+## Un orto: terra lavorata a solchi, con germogli e ogni tanto una zucca.
+func _draw_garden(c: Vector2i) -> void:
+	var top_left := Vector2(c * TILE)
+	_ground_node.draw_rect(Rect2(top_left, Vector2(TILE, TILE)), Palette.HUMUS)
+	for row in 3:
+		var y := top_left.y + 4 + row * 8
+		_ground_node.draw_rect(Rect2(top_left.x + 1, y + 3, TILE - 2, 2), Palette.CORTECCIA)
+		for i in 3:
+			var x := top_left.x + 4 + i * 8
+			var k := absi(hash([c, row, i]))
+			if k % 7 == 0:
+				_ground_node.draw_circle(Vector2(x + 1, y + 2), 2.5, Palette.MIELE_SCURO)
+				_ground_node.draw_rect(Rect2(x, y - 2, 1, 2), Palette.MUSCHIO)
+			else:
+				_ground_node.draw_rect(Rect2(x, y, 3, 2), Palette.FELCE if k % 2 == 0 else Palette.GERMOGLIO)
+				_ground_node.draw_rect(Rect2(x + 1, y - 1, 1, 1), Palette.GERMOGLIO)
 
 
 ## Ciuffi d'erba lungo il lato di una casella che confina con il prato.
@@ -180,6 +258,7 @@ func _draw() -> void:
 		draw_circle(top_left + Vector2(24, 30), 26.0, pulse)
 		draw_texture(NODO, top_left)
 		_sign(font, top_left + Vector2(24, -2), "Nodo del Micelio")
+	_draw_fences()
 	for c in npcs:
 		var id: String = npcs[c]
 		var path := "res://art/characters/morchella.png" if id == "morchella" else String(GameData.villagers()[id]["sprite"])
@@ -250,6 +329,26 @@ static func idle_pose(id: String, c: Vector2i, time: float, night: float) -> Dic
 		pose["offset"] = Vector2(0, -roundf(sin((cycle - 7.5) / 0.4 * PI) * 3.0))  # saltello
 		pose["frame"] = 1
 	return pose
+
+
+## Staccionate di legno: un paletto per casella e le assi verso le caselle vicine con la staccionata.
+func _draw_fences() -> void:
+	for c: Vector2i in decor:
+		if decor[c] != "f":
+			continue
+		var center := Vector2(c * TILE) + Vector2(TILE / 2.0, TILE / 2.0)
+		if decor.get(c + Vector2i.RIGHT, "") == "f":
+			for y in [-4, 2]:
+				draw_rect(Rect2(center + Vector2(0, y - 1), Vector2(TILE, 4)), Palette.PRUGNA_NOTTE)
+				draw_rect(Rect2(center + Vector2(0, y), Vector2(TILE, 2)), Palette.NOCCIOLA)
+		if decor.get(c + Vector2i.DOWN, "") == "f":
+			draw_rect(Rect2(center + Vector2(-2, 0), Vector2(4, TILE)), Palette.PRUGNA_NOTTE)
+			draw_rect(Rect2(center + Vector2(-1, 0), Vector2(2, TILE)), Palette.NOCCIOLA)
+		var post := Rect2(center + Vector2(-3, -9), Vector2(6, 15))
+		draw_rect(post.grow(1), Palette.PRUGNA_NOTTE)
+		draw_rect(post, Palette.CORTECCIA)
+		draw_rect(Rect2(post.position, Vector2(2, post.size.y)), Palette.NOCCIOLA)
+		draw_rect(Rect2(post.position, Vector2(post.size.x, 2)), Palette.CORTECCIA_CHIARA)
 
 
 ## Fumo dal comignolo: sbuffi che salgono, si allargano e si spengono, piegati dal vento.

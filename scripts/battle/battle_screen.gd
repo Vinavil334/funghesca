@@ -141,6 +141,9 @@ func _process(delta: float) -> void:
 
 # ------------------------------------------------------------------ flusso
 
+## Secondi di pausa dopo la mossa di un nemico, prima che la battaglia vada avanti da sola.
+const ENEMY_PAUSE := 0.85
+
 func _run() -> void:
 	await get_tree().create_timer(0.7).timeout
 	while state.outcome() == "":
@@ -157,7 +160,8 @@ func _run() -> void:
 			move = {"kind": "action", "id": m["action"], "target": m["target"]}
 		await _play(move)
 		if current.side == Combatant.Side.ENEMIES:
-			await _confirm()
+			# niente Invio dopo i nemici: una breve pausa per vedere cosa è successo
+			await get_tree().create_timer(ENEMY_PAUSE).timeout
 	current = null
 	mode = "end"
 	var outcome := state.outcome()
@@ -419,8 +423,10 @@ func _show_events(events: Array[Dictionary], anim := "", actor: Combatant = null
 
 
 func _say(line: String) -> void:
-	log_lines.append(line)
-	if log_lines.size() > 3:
+	# le frasi lunghe vanno a capo invece di uscire dallo schermo
+	for part in UiFont.wrap_lines(Lang.t(line), 600, 13):
+		log_lines.append(part)
+	while log_lines.size() > 3:
 		log_lines.pop_front()
 
 
@@ -651,13 +657,22 @@ func _draw() -> void:
 			draw_rect(Rect2(0, i * 30 + (30 - h) / 2, 640, h), Palette.INCHIOSTRO_PROFONDO)
 
 
+const SUMMARY_W := 440
+
+
 func _draw_summary() -> void:
 	UiDraw.veil(self, 0.5)
-	var h := 60 + summary_lines.size() * 18
-	var r := Rect2(150, roundf(160 - h / 2.0), 340, h)
+	# ogni riga va a capo dentro il riquadro (le salite di livello sono lunghe, e in inglese ancora di più)
+	var rows: Array[String] = []
+	for line in summary_lines:
+		var parts := UiFont.wrap_lines(Lang.t(line), SUMMARY_W - 40, 13)
+		for k in parts.size():
+			rows.append(("   " if k > 0 else "") + parts[k])
+	var h := 60 + rows.size() * 18
+	var r := Rect2(roundf(320 - SUMMARY_W / 2.0), roundf(160 - h / 2.0), SUMMARY_W, h)
 	UiDraw.panel(self, r, "Fine battaglia")
-	for i in summary_lines.size():
-		UiFont.draw(self, Vector2(r.position.x + 20, r.position.y + 34 + i * 18), summary_lines[i], 13, Palette.AVENA)
+	for i in rows.size():
+		UiFont.draw(self, Vector2(r.position.x + 20, r.position.y + 34 + i * 18), rows[i], 13, Palette.AVENA)
 	UiDraw.hints(self, Vector2(r.position.x + 20, r.end.y - 10), [["Invio", "continua"]])
 
 

@@ -13,7 +13,7 @@ const SLOTS := 3
 const FIELDS := ["ghiande", "progress", "inventory", "recruited", "party", "completed",
 		"story_seen", "story_pending", "missions", "villagers", "battles_fought"]
 ## Campi aggiunti dopo: si salvano come gli altri, ma un salvataggio vecchio senza di loro va bene lo stesso.
-const OPTIONAL_FIELDS := ["boss_scenes", "bestiary", "gear", "day_time", "endless_best", "endless_hero"]
+const OPTIONAL_FIELDS := ["boss_scenes", "bestiary", "gear", "day_time", "endless_best", "endless_hero", "tour_done"]
 
 
 ## Fotografia dello stato, pronta da scrivere.
@@ -34,6 +34,9 @@ static func restore(state: Object, data: Dictionary) -> bool:
 			return false
 	for field in FIELDS + OPTIONAL_FIELDS:
 		if not data.has(field):
+			# i salvataggi di prima del giro del villaggio l'hanno già "fatto"
+			if field == "tour_done":
+				state.set(field, true)
 			continue
 		var value: Variant = data[field]
 		var current: Variant = state.get(field)

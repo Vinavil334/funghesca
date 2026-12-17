@@ -48,6 +48,8 @@ var day_time := 0.25
 const DAY_PER_EXPEDITION := 0.3
 ## Pozzo delle ife (vedi Endless): piano più profondo raggiunto e l'eroe scelto per scendere.
 var endless_best := 0
+## Il giro del villaggio con la guida è già stato fatto (a ogni partita nuova si comincia al laghetto).
+var tour_done := true
 var endless_hero := ""
 ## Durante una discesa nel pozzo: progressi, squadra e zaino veri, messi da parte (vuoto = no).
 var _main := {}
@@ -82,6 +84,7 @@ func new_game() -> void:
 	day_time = 0.25
 	endless_best = 0
 	endless_hero = ""
+	tour_done = false
 	_main.clear()
 	check_story()
 

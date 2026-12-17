@@ -1271,7 +1271,7 @@ func test_village_layout() -> void:
 	check(rows.size() == ground.size(), "villaggio: strati con righe diverse")
 	var level := DungeonFloor.new(String(rows[0]).length(), rows.size())
 	var start := Vector2i(-1, -1)
-	var solid := "#BENHM"
+	var solid := "#BENHMfwg"
 	for y in rows.size():
 		check(String(rows[y]).length() == String(ground[y]).length(), "villaggio: riga %d di misura diversa" % y)
 		for x in String(rows[y]).length():
