@@ -31,6 +31,12 @@ var _ground_node: Node2D
 var _prompt_node: Node2D
 ## Il cielo: la luce del tramonto e della notte sopra tutto il villaggio, con le luci che brillano.
 var _sky_node: Node2D
+var _light_node: Node2D
+var _mark_node: Node2D
+## Dove sta la squadra (posizioni sulla mappa): di notte la circonda la luce della lanterna.
+var party_at: Array[Vector2] = []
+## Vero mentre c'è un dialogo: i cartelli degli abitanti si nascondono (il nome è già nel dialogo).
+var in_scene := false
 ## Ora del giorno, da 0 a 1 (la tiene aggiornata Village da GameState.day_time).
 var day_time := 0.25
 ## Grandezza del villaggio in pixel (per il velo della notte e le foglie).
@@ -56,6 +62,19 @@ func setup(building_cells: Dictionary, place_cells: Dictionary, npc_cells: Dicti
 		_sky_node.z_index = 40
 		_sky_node.draw.connect(_draw_sky)
 		add_child(_sky_node)
+		# le luci della notte si sommano ai colori sotto il velo (fusione additiva): illuminano
+		# davvero invece di velare
+		_light_node = Node2D.new()
+		_light_node.z_index = 41
+		var additive := CanvasItemMaterial.new()
+		additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		_light_node.material = additive
+		_light_node.draw.connect(_draw_lights)
+		add_child(_light_node)
+		_mark_node = Node2D.new()
+		_mark_node.z_index = 42
+		_mark_node.draw.connect(_draw_speaker_mark)
+		add_child(_mark_node)
 		_prompt_node = Node2D.new()
 		_prompt_node.z_index = 50
 		_prompt_node.draw.connect(_draw_prompt)
@@ -107,6 +126,8 @@ func _process(delta: float) -> void:
 	if _prompt_node != null:
 		_prompt_node.queue_redraw()
 		_sky_node.queue_redraw()
+		_light_node.queue_redraw()
+		_mark_node.queue_redraw()
 
 
 func _draw() -> void:
@@ -171,7 +192,8 @@ func _draw() -> void:
 				Rect2(int(pose["frame"]) * TILE, int(pose["row"]) * TILE, TILE, TILE))
 		if pose["sleep"]:
 			_draw_zzz(center + Vector2(6, -16), c.x + c.y)
-		if id == "morchella":
+		# nelle scene il nome sta già nel dialogo: il cartello lascerebbe la freccina di chi parla sopra il testo
+		if id == "morchella" and not in_scene:
 			_sign(font, center + Vector2(0, -16), "Nonna Morchella")
 	_draw_leaves()
 	# lucciole sopra la radura (di giorno poche e pallide; di notte le disegna il cielo)
@@ -267,8 +289,8 @@ func _draw_zzz(at: Vector2, k: int) -> void:
 		draw_rect(Rect2(p + Vector2(0, 2), Vector2(3, 1)), z)
 
 
-## Il cielo sopra il villaggio: velo del tramonto e della notte, poi le luci che lo bucano
-## (finestre, Anello, lucciole) e il segno sopra chi parla.
+## Il cielo sopra il villaggio: velo del tramonto e della notte. La notte è blu di luna, non nera:
+## i colori restano leggibili e le luci (in _draw_lights) li scaldano.
 func _draw_sky() -> void:
 	var night := night_amount()
 	var dusk := dusk_of(day_time)
@@ -278,59 +300,75 @@ func _draw_sky() -> void:
 		warm.a = 0.22 * dusk
 		_sky_node.draw_rect(area, warm)
 	if night > 0.0:
+		var moon := Palette.STAGNO_NOTTE
+		moon.a = NIGHT_BLUE * night
+		_sky_node.draw_rect(area, moon)
 		var dark := Palette.INCHIOSTRO_PROFONDO
-		dark.a = 0.55 * night
+		dark.a = NIGHT_DARK * night
 		_sky_node.draw_rect(area, dark)
-		var blue := Palette.STAGNO_NOTTE
-		blue.a = 0.18 * night
-		_sky_node.draw_rect(area, blue)
-		_draw_night_lights(night)
-	if speaker_at != Vector2.INF:
-		var bob := roundf(sin(_time * 5.0))
-		var tip := (speaker_at + Vector2(0, -4 + bob)).round()
-		_sky_node.draw_colored_polygon(PackedVector2Array([tip + Vector2(-3, -4), tip + Vector2(3, -4), tip]), Palette.PANNA)
-		if speaker_expr != "normale":
-			UiDraw.expression_mark(_sky_node, speaker_at + Vector2(9, -12), speaker_expr, _time, speaker_line_time)
 
 
-func _draw_night_lights(night: float) -> void:
+## Quanto vela la notte: blu di luna e un po' di buio.
+const NIGHT_BLUE := 0.36
+const NIGHT_DARK := 0.06
+## Cerchi di una pozza di luce: tanti e tenui, così non si vedono gli anelli.
+const GLOW_STEPS := 10
+
+
+## La freccina sopra chi parla in una scena, con il segno dell'espressione.
+func _draw_speaker_mark() -> void:
+	if speaker_at == Vector2.INF:
+		return
+	var bob := roundf(sin(_time * 5.0))
+	var tip := (speaker_at + Vector2(0, -4 + bob)).round()
+	_mark_node.draw_colored_polygon(PackedVector2Array([tip + Vector2(-3, -4), tip + Vector2(3, -4), tip]), Palette.PANNA)
+	if speaker_expr != "normale":
+		UiDraw.expression_mark(_mark_node, speaker_at + Vector2(9, -12), speaker_expr, _time, speaker_line_time)
+
+
+## Una pozza di luce morbida (cerchi sovrapposti, più forte al centro). Disegnata in modo additivo.
+func _glow(at: Vector2, radius: float, color: Color, strength: float) -> void:
+	for k in GLOW_STEPS:
+		var c := color
+		c.a = strength / GLOW_STEPS
+		_light_node.draw_circle(at.round(), radius * (1.0 - float(k) / GLOW_STEPS), c)
+
+
+func _draw_lights() -> void:
+	var night := night_amount()
+	if night <= 0.0:
+		return
 	var lit := clampf((night - 0.2) / 0.5, 0.0, 1.0)
+	# la lanterna della squadra: chi cammina si vede bene anche di notte
+	for i in party_at.size():
+		_glow(party_at[i] + Vector2(0, -2), 40.0 if i == 0 else 24.0, Palette.MIELE, 0.12 * night)
 	for top_left_cell in buildings.get("case", []):
 		var top_left := Vector2(top_left_cell * TILE)
-		var glow := Palette.MIELE
-		glow.a = 0.25 * lit * (0.85 + 0.15 * sin(_time * 3.0 + top_left.x))
-		_sky_node.draw_circle(top_left + Vector2(30, 27), 9.0, glow)
+		var flicker := 0.85 + 0.15 * sin(_time * 3.0 + top_left.x)
+		_glow(top_left + Vector2(30, 34), 28.0, Palette.MIELE, 0.13 * lit * flicker)
 		var pane := Palette.LUCCIOLA
-		pane.a = lit
-		_sky_node.draw_circle(top_left + Vector2(30, 27), 2.6, pane)
+		pane.a = 0.8 * lit
+		_light_node.draw_circle(top_left + Vector2(30, 27), 2.6, pane)
 	if buildings.has("bottega"):
 		var top_left := Vector2(buildings["bottega"] * TILE)
-		var glow := Palette.MIELE
-		glow.a = 0.25 * lit
-		_sky_node.draw_circle(top_left + Vector2(21, 32), 10.0, glow)
+		_glow(top_left + Vector2(21, 38), 32.0, Palette.MIELE, 0.14 * lit)
 		var pane := Palette.LUCCIOLA
-		pane.a = lit
-		_sky_node.draw_rect(Rect2(top_left + Vector2(16, 28), Vector2(10, 8)), pane)
+		pane.a = 0.7 * lit
+		_light_node.draw_rect(Rect2(top_left + Vector2(16, 28), Vector2(10, 8)), pane)
 	if buildings.has("nodo"):
-		var glow := Palette.LICHENE
-		glow.a = 0.2 * night * (0.7 + 0.3 * sin(_time * 2.5))
-		_sky_node.draw_circle(Vector2(buildings["nodo"] * TILE) + Vector2(24, 30), 22.0, glow)
+		_glow(Vector2(buildings["nodo"] * TILE) + Vector2(24, 30), 30.0, Palette.LICHENE, 0.12 * night * (0.7 + 0.3 * sin(_time * 2.5)))
 	if buildings.has("anello"):
 		var center := Vector2(buildings["anello"] * TILE) + Vector2(TILE, TILE) / 2.0
-		var rune := Palette.LUCCIOLA
-		rune.a = (0.3 + 0.2 * sin(_time * 2.0)) * night
-		_sky_node.draw_circle(center, 10.0, rune)
+		_glow(center, 50.0, Palette.LUCCIOLA, (0.1 + 0.05 * sin(_time * 2.0)) * night)
 	# di notte la radura si riempie di lucciole
 	for i in 26:
 		var base := Vector2(fposmod(40.0 + i * 151.0, map_size.x), fposmod(50.0 + i * 89.0, map_size.y))
 		var p := base + Vector2(sin(_time * 0.7 + i) * 14.0, cos(_time * 0.5 + i * 2.0) * 9.0)
 		var blink := 0.5 + 0.5 * sin(_time * 2.4 + i * 1.7)
-		var g := Palette.LUCCIOLA
-		g.a = 0.22 * night * blink
-		_sky_node.draw_circle(p.round(), 4.0, g)
+		_glow(p, 6.0, Palette.LUCCIOLA, 0.35 * night * blink)
 		var core := Palette.LUCCIOLA
 		core.a = night * (0.4 + 0.6 * blink)
-		_sky_node.draw_rect(Rect2(p.round(), Vector2(1, 1)), core)
+		_light_node.draw_rect(Rect2(p.round(), Vector2(1, 1)), core)
 
 
 ## Il suggerimento sopra la testa del funghetto: "[Invio] parla", "[Invio] entra"...

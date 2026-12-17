@@ -23,6 +23,8 @@ const DUNGEON_SCENE := "res://scenes/dungeon_run.tscn"
 var level: DungeonFloor
 ## Caselle occupate dagli edifici: non si attraversano.
 var blocked := {}
+## Quante caselle copre il disegno dell'Anello delle fate attorno al centro.
+const RING_REACH := 2
 ## Caselle speciali: casella -> "bottega", "anello", "partenza".
 var places := {}
 var building_cells := {}
@@ -62,7 +64,7 @@ func _ready() -> void:
 		_stand_by_morchella()
 	player.position = _center(cell)
 	followers = DungeonRun.make_followers(self, partner)
-	trail.place(level, cell, followers.size(), blocked)
+	_place_trail()
 	for i in followers.size():
 		followers[i].position = _center(trail.cells[i])
 	camera.limit_right = level.width * TILE
@@ -95,13 +97,36 @@ func _notification(what: int) -> void:
 		GameState.save_game()
 
 
+## Caselle dove nelle scene non si mette nessuno: sopra l'Anello delle fate (il disegno è largo
+## cinque caselle) e sulla casella sopra un abitante, dove c'è il suo cartello.
+func _scene_clutter() -> Dictionary:
+	var result := {}
+	if building_cells.has("anello"):
+		var ring: Vector2i = building_cells["anello"]
+		for dy in range(-RING_REACH, RING_REACH + 1):
+			for dx in range(-RING_REACH, RING_REACH + 1):
+				result[ring + Vector2i(dx, dy)] = true
+	for c: Vector2i in npcs:
+		result[c + Vector2i.UP] = true
+	return result
+
+
+## Mette i compagni dietro al capo, lontano dall'Anello e dai cartelli se si può.
+func _place_trail(extra: Dictionary = {}) -> void:
+	var avoid := blocked.merged(extra)
+	trail.place(level, cell, followers.size(), avoid.merged(_scene_clutter()))
+	if cell in trail.cells:
+		trail.place(level, cell, followers.size(), avoid)
+
+
 ## Con una storia da raccontare si comincia accanto a Nonna Morchella, girati verso di lei.
 func _stand_by_morchella() -> void:
+	var clutter := _scene_clutter()
 	for c: Vector2i in npcs:
 		if npcs[c] != "morchella":
 			continue
-		for d in [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]:
-			if level.is_walkable(c + d) and not blocked.has(c + d) and not places.has(c + d):
+		for d in [Vector2i.LEFT, Vector2i.DOWN, Vector2i.RIGHT, Vector2i.UP]:
+			if level.is_walkable(c + d) and not blocked.has(c + d) and not places.has(c + d) and not clutter.has(c + d):
 				cell = c + d
 				player.face(-d)
 				return
@@ -181,6 +206,12 @@ func _process(delta: float) -> void:
 	village_layer.day_time = GameState.day_time
 	var speaker := dialogue.speaker()
 	village_layer.speaker_at = speaker_position(speaker) if speaker != "" else Vector2.INF
+	village_layer.in_scene = dialogue.visible
+	var lights: Array[Vector2] = [player.position]
+	for f in followers:
+		if f.visible:
+			lights.append(f.position)
+	village_layer.party_at = lights
 	village_layer.speaker_expr = dialogue.expression()
 	village_layer.speaker_line_time = dialogue.line_time()
 	if _panel_was_open and not panel.visible:
@@ -422,27 +453,47 @@ func _toward(w: Node2D, target: Vector2) -> Vector2i:
 
 ## Caselle libere vicine a `center` (non della squadra, non occupate), dalle più vicine.
 func _free_spots_near(center: Vector2i, count: int) -> Array[Vector2i]:
-	var taken := {center: true}
+	var taken := _scene_clutter()
+	taken[center] = true
 	for c in trail.cells:
 		taken[c] = true
-	var result: Array[Vector2i] = []
+	# tutte le caselle raggiungibili lì vicino...
+	var candidates: Array[Vector2i] = []
 	var seen := {center: true}
 	var queue: Array[Vector2i] = [center]
 	var head := 0
-	while head < queue.size() and result.size() < count:
+	while head < queue.size() and candidates.size() < 40:
 		var c := queue[head]
 		head += 1
-		# non sulla casella sopra un abitante: lì c'è il suo cartello
-		if not taken.has(c) and not places.has(c) and not npcs.has(c + Vector2i.DOWN):
-			result.append(c)
+		if not taken.has(c) and not places.has(c):
+			candidates.append(c)
 		for d in DungeonFloor.DIRECTIONS:
 			var n := c + d
 			if not seen.has(n) and level.is_walkable(n) and not blocked.has(n):
 				seen[n] = true
 				queue.append(n)
+	# ...meglio sulla stessa fila di chi parla (in vista, non sotto la finestra del dialogo)
+	var score := func(c: Vector2i) -> int:
+		var dy := c.y - center.y
+		return absi(c.x - center.x) + (absi(dy) * 3 if dy <= 0 else dy * 6)
+	candidates.sort_custom(func(p: Vector2i, q: Vector2i) -> bool:
+		return score.call(p) < score.call(q) if score.call(p) != score.call(q) else p.x < q.x)
+	var result: Array[Vector2i] = []
+	for c in candidates:
+		# mai subito sopra o sotto qualcuno: il cappello di chi sta sotto coprirebbe la faccia
+		if result.size() < count and not _stacked(c, result, center):
+			result.append(c)
 	while result.size() < count:
-		result.append(center)
+		result.append(candidates[result.size()] if result.size() < candidates.size() else center)
 	return result
+
+
+## Vero se nella casella sopra o sotto `c` c'è già qualcuno (capo, compagni, abitanti, altri posti).
+func _stacked(c: Vector2i, spots: Array[Vector2i], leader: Vector2i) -> bool:
+	for n in [c + Vector2i.UP, c + Vector2i.DOWN]:
+		if n == leader or n in spots or n in trail.cells or npcs.has(n):
+			return true
+	return false
 
 
 ## Strada più corta tra due caselle (senza la prima), girando attorno a case e abitanti.
@@ -481,7 +532,7 @@ func _refresh_npcs() -> void:
 			if x >= 0:
 				var c := Vector2i(x, y)
 				if c in trail.cells:
-					trail.place(level, cell, followers.size(), blocked.merged({c: true}))
+					_place_trail({c: true})
 					for i in followers.size():
 						followers[i].position = _center(trail.cells[i])
 				blocked[c] = true
@@ -495,7 +546,7 @@ func _refresh_followers() -> void:
 		if f != partner:
 			f.queue_free()
 	followers = DungeonRun.make_followers(self, partner)
-	trail.place(level, cell, followers.size(), blocked)
+	_place_trail()
 	for i in followers.size():
 		followers[i].position = _center(trail.cells[i])
 
@@ -504,9 +555,10 @@ func _refresh_followers() -> void:
 func speaker_position(speaker: String) -> Vector2:
 	var shown := Lang.t(speaker)
 	var heroes: Dictionary = GameData.combatants()["heroes"]
-	var head := Vector2(0, -16)
+	# sopra il cappello, non sulla faccia
+	var head := Vector2(0, -18)
 	for id in _scene_walkers:
-		var who: Dictionary = heroes.get(id, GameData.villagers().get(id, {}))
+		var who: Dictionary = heroes.get(id, GameData.villagers().get(id, GameData.combatants()["enemies"].get(id, {})))
 		if is_instance_valid(_scene_walkers[id]) and String(who.get("name", "")) == shown:
 			return _scene_walkers[id].position + head
 	for id in heroes:
@@ -521,7 +573,7 @@ func speaker_position(speaker: String) -> Vector2:
 		var id: String = npcs[c]
 		var name := Lang.t("Nonna Morchella") if id == "morchella" else String(GameData.villagers()[id]["name"])
 		if name == shown:
-			return _center(c) + Vector2(0, -18 if id != "morchella" else -26)
+			return _center(c) + Vector2(0, -18 if id != "morchella" else -24)
 	return Vector2.INF
 
 
