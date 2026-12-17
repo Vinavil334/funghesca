@@ -300,6 +300,10 @@ func test_field_combat() -> void:
 	check(fallen.size() == 1 and fallen[0] == near, "il nemico sconfitto è pronto da togliere")
 	fc.forget(near)
 	check(not fc.hot() and not fc.enemy_of.has(near), "tolto il nemico lo scontro finisce")
+	party[0].hp = 5
+	for i in FieldCombat.REGEN_EVERY:
+		fc.calm_turn()
+	check(party[0].hp == 6, "camminando fuori dagli scontri si recupera un po' di vita")
 
 
 func test_stairs_are_far_from_start() -> void:

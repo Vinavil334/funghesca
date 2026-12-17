@@ -211,6 +211,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		pause_menu.open_journal()
 		get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed("zaino") and field_view != null and field.hot() and not moving:
+		# durante uno scontro lo zaino costa un turno: si usa dal menu delle azioni
+		field_view.open_items()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("zaino"):
 		inventory_panel.open()
 		get_viewport().set_input_as_handled()
@@ -260,7 +265,7 @@ func try_step(dir: Vector2i) -> bool:
 	player.face(dir)
 	var target := cell + dir
 	var bumped := foes.at(target)
-	if bumped != null and field != null and not bumped.is_guardian():
+	if bumped != null and field != null:
 		_field_act("attacca", target)
 		return true
 	if bumped != null:
@@ -313,7 +318,7 @@ func try_step(dir: Vector2i) -> bool:
 			toast.show_message(Lang.t("Hai raccolto: %s") % item["name"])
 	if field != null and level.get_tile(cell) != DungeonFloor.STAIRS:
 		field.place(_field_leader(), cell)
-		touching = await _field_round()
+		await _field_round()
 	stepped.emit(cell)
 	moving = false
 	if field != null and not _field_leader().is_alive():
@@ -344,10 +349,9 @@ func in_battle() -> bool:
 	return battle != null or (field_view != null and field_view.mode != "idle")
 
 
-## Si combatte dentro l'esplorazione? Solo con l'opzione di prova, nella Lettiera, fuori dal piano
-## fatto a mano. I guardiani restano nella schermata di battaglia.
+## Si combatte dentro l'esplorazione? Solo con l'opzione di prova, nella Lettiera (guardiani compresi).
 func _field_mode() -> bool:
-	return Options.battle_mode == 1 and GameState.dungeon_id == "lettiera" and special == null
+	return Options.battle_mode == 1 and GameState.dungeon_id == "lettiera"
 
 
 ## Apre la battaglia con il nemico toccato e quelli vicini (al massimo 3, o max_gruppo).
@@ -441,8 +445,16 @@ func _setup_field() -> void:
 	if not _field_mode():
 		return
 	var dungeon := GameState.current_dungeon()
-	field = FieldCombat.new(GameState.build_party(), level, hash([GameState.floor_seed(), "scontri"]),
+	var party := GameState.build_party()
+	# chi guida torna Amanita (se era caduta, al piano prima guidava un compagno)
+	var avatars: Array[PlayerAvatar] = [player]
+	avatars.append_array(followers)
+	for i in mini(party.size(), avatars.size()):
+		avatars[i].sheet = load(party[i].sprite_path)
+		avatars[i].queue_redraw()
+	field = FieldCombat.new(party, level, hash([GameState.floor_seed(), "scontri"]),
 			Progression.enemy_level(dungeon, GameState.floor_number), dungeon.get("nemici_ridotti", {}))
+	field.guardian_soften = dungeon.get("guardiani_ridotti", dungeon.get("nemici_ridotti", {}))
 	field.state.inventory = GameState.inventory
 	var hero_nodes := _match_avatars(field.heroes)
 	for c in field.heroes:
@@ -549,7 +561,8 @@ func _field_follow(previous: Vector2i, before: Array, tween: Tween) -> void:
 			field.place(c, trail.cells[i])
 
 
-## Il capo agisce dal menu (o urtando un nemico): poi tocca agli altri.
+## Il capo agisce dal menu (o urtando un nemico): poi tocca agli altri. `action_id` può essere
+## "passa", "riparo", un'abilità o "oggetto:<id>".
 func _field_act(action_id: String, center: Vector2i) -> void:
 	if moving:
 		return
@@ -557,48 +570,54 @@ func _field_act(action_id: String, center: Vector2i) -> void:
 	_refresh_field_heroes()
 	var leader := _field_leader()
 	field_view.mode = "busy"
+	# un guardiano urtato o colpito parla prima di combattere
+	var struck := foes.at(center)
+	if struck != null and struck.is_guardian() and action_id != "passa":
+		await _field_wake_guardian(struck)
 	var events: Array[Dictionary] = []
-	if action_id == "passa":
-		pass
-	elif action_id == "riparo" or field.can_aim(leader, action_id, center):
-		if center != cell:
-			await field_view.lunge(leader, center)
+	if action_id.begins_with("oggetto:"):
+		events = field.use_item(leader, action_id.substr(8), center)
+	elif action_id == "riparo" or (action_id != "passa" and field.can_aim(leader, action_id, center)):
 		events = field.act(leader, action_id, center)
-	await field_view.show_events(events)
+	await field_view.play_action(leader, action_id, center, events)
+	_field_collect()
 	turns += 1
-	var touching := await _field_round()
-	field_view.mode = "idle"
+	await _field_round()
 	moving = false
-	if leader.is_alive() and touching != null:
-		start_battle(touching)
 
 
 ## Un giro dopo l'azione del capo: i compagni (se c'è uno scontro), i nemici nello scontro, poi
-## gli altri nemici per il piano. Restituisce il guardiano raggiunto, se c'è.
-func _field_round() -> FloorEnemies.MapEnemy:
+## gli altri nemici per il piano. Ognuno agisce secondo la sua velocità (FieldCombat.actions_this_round).
+func _field_round() -> void:
 	var leader := _field_leader()
 	field_view.mode = "busy"
 	field.sync_enemies(foes.enemies)
 	var was_hot := field.hot()
+	# un guardiano che vede la squadra da vicino la ferma e parla
+	for e in foes.enemies:
+		if e.is_guardian() and not field.is_engaged(field.combatant_for(e)) and _field_sees(e, 4):
+			await _field_wake_guardian(e)
+			break
 	field.update_engagement(_field_engageable())
-	_field_collect()
 	if field.hot() and not was_hot:
 		field_view.flash_banner("Scontro!")
+		await get_tree().create_timer(0.25).timeout
 	# i compagni
 	if field.hot():
 		for c in _field_companions():
-			await field_view.show_events(field.start(c))
-			if not c.is_alive() or not field.hot():
-				continue
-			var turn := field.auto_turn(c)
-			await field_view.walk(c, turn["from"], turn["path"])
-			if not (turn["events"] as Array).is_empty():
-				await field_view.lunge(c, turn["center"])
-			await field_view.show_events(turn["events"])
-			var i := followers.find(field_view.avatars[c])
-			if i >= 0:
-				trail.cells[i] = field.cells[c]
-			_field_collect()
+			for k in field.actions_this_round(c, leader):
+				if not c.is_alive() or not field.hot():
+					break
+				await field_view.show_events(field.start(c))
+				if not c.is_alive():
+					break
+				var turn := field.auto_turn(c)
+				await field_view.walk(c, turn["from"], turn["path"])
+				var i := followers.find(field_view.avatars[c])
+				if i >= 0:
+					trail.cells[i] = field.cells[c]
+				await field_view.play_action(c, turn["action"], turn["center"], turn["events"])
+				_field_collect()
 	# i nemici nello scontro
 	var acted: Array = []
 	for c in field.engaged():
@@ -606,45 +625,130 @@ func _field_round() -> FloorEnemies.MapEnemy:
 		if e == null:
 			continue
 		acted.append(e)
-		await field_view.show_events(field.start(c))
-		if not c.is_alive():
-			_field_collect()
-			continue
-		var turn := field.auto_turn(c)
-		for step in turn["path"]:
-			var dir: Vector2i = step - e.cell
-			e.cell = step
-			if dir.x != 0:
-				e.facing = Vector2i(dir.x, 0)
-		if not (turn["events"] as Array).is_empty():
-			await get_tree().create_timer(0.12).timeout
-		await field_view.show_events(turn["events"])
+		for k in field.actions_this_round(c, leader):
+			if not c.is_alive() or not _field_party_standing():
+				break
+			await field_view.show_events(field.start(c))
+			if not c.is_alive():
+				break
+			var turn := field.auto_turn(c)
+			for step in turn["path"]:
+				var dir: Vector2i = step - e.cell
+				e.cell = step
+				if dir.x != 0:
+					e.facing = Vector2i(dir.x, 0)
+			if not (turn["path"] as Array).is_empty() and not (turn["events"] as Array).is_empty():
+				await get_tree().create_timer(0.14).timeout
+			await field_view.play_action(c, turn["action"], turn["center"], turn["events"])
 		_field_collect()
-		if not leader.is_alive():
+		if not _field_party_standing():
 			break
-	# gli altri girano per il piano come sempre
-	var touching: FloorEnemies.MapEnemy = null
+	if not leader.is_alive() and _field_party_standing():
+		_field_swap_leader()
+		leader = _field_leader()
+	# gli altri girano per il piano come sempre (i guardiani restano fermi)
 	if leader.is_alive():
 		var occupied: Array[Vector2i] = []
 		for h in field.heroes:
 			if h.is_alive():
 				occupied.append(field.cells[h])
-		var reached := foes.take_turn(cell, occupied, acted)
+		foes.take_turn(cell, occupied, acted)
 		_enemy_events()
-		if reached != null and reached.is_guardian():
-			touching = reached
 		field.sync_enemies(foes.enemies)
 		# inizio del prossimo turno del capo: veleno e stati che scadono
 		await field_view.show_events(field.start(leader))
+	_field_collect()
+	field.calm_turn()
 	_store_field_heroes()
 	_look_around()
+	if not leader.is_alive() and _field_party_standing():
+		_field_swap_leader()
 	field_view.mode = "idle"
-	if not leader.is_alive():
+	if not _field_party_standing():
 		_field_defeat()
-	return touching
+	elif was_hot and not field.hot():
+		field_view.flash_banner("Via libera!")
+
+
+func _field_party_standing() -> bool:
+	return not field.state.alive(Combatant.Side.HEROES).is_empty()
+
+
+## Il capo è a terra ma un compagno no: ora guida lui. Si scambiano sprite e posto tra il nodo del
+## capo (che porta la telecamera) e quello del compagno; al piano dopo torna tutto com'era.
+func _field_swap_leader() -> void:
+	var old := _field_leader()
+	var next: Combatant = null
+	for c in _field_companions():
+		next = c
+		break
+	if next == null:
+		return
+	var mate: PlayerAvatar = field_view.avatars[next]
+	var old_sheet := player.sheet
+	player.sheet = mate.sheet
+	mate.sheet = old_sheet
+	var old_cell := cell
+	cell = field.cells[next]
+	player.position = _cell_center(cell)
+	player.visible = true
+	player.modulate = Color.WHITE
+	mate.position = _cell_center(old_cell)
+	mate.visible = false
+	player.queue_redraw()
+	mate.queue_redraw()
+	field_view.avatars[next] = player
+	field_view.avatars[old] = mate
+	var i := followers.find(mate)
+	if i >= 0:
+		trail.cells[i] = old_cell
+	camera.reset_smoothing()
+	toast.show_message(Lang.t("%s è a terra: ora guida %s.") % [old.name, next.name])
+	_look_around()
+
+
+## Vero se il nemico vede un eroe entro `radius` caselle.
+func _field_sees(e: FloorEnemies.MapEnemy, radius: int) -> bool:
+	for h in field.heroes:
+		if h.is_alive() and field.distance(field.cells[h], e.cell) <= radius and field.sees(field.cells[h], e.cell):
+			return true
+	return false
+
+
+## Il guardiano si sveglia: la sua scena (la prima volta), poi entra nello scontro con la scorta,
+## che salta fuori accanto a lui.
+func _field_wake_guardian(e: FloorEnemies.MapEnemy) -> void:
+	var c := field.combatant_for(e)
+	if field.is_engaged(c):
+		return
+	field_view.mode = "busy"
+	await _guardian_scene(e)
+	field.forget(e)
+	field.level_bonus[e] = int(e.guardian.get("livelli_extra", 0))
+	c = field.combatant_for(e)
+	field.state.combatants.append(c)
+	var kinds: Array = [e.kind]
+	var free: Array[Vector2i] = []
+	for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+		var spot: Vector2i = e.cell + d
+		if level.get_tile(spot) == DungeonFloor.FLOOR and foes.at(spot) == null and field.at(spot) == null:
+			free.append(spot)
+	for kind in e.guardian.get("scorta", []):
+		if free.is_empty():
+			break
+		var guard := FloorEnemies.MapEnemy.new(String(kind), free.pop_front())
+		guard.alert = 2
+		foes.enemies.append(guard)
+		field.level_bonus[guard] = 0
+		field.state.combatants.append(field.combatant_for(guard))
+		field_view.poof(_cell_center(guard.cell))
+		kinds.append(kind)
+	GameState.note_seen(kinds)
+	field_view.flash_banner(String(GameData.combatants()["enemies"][e.kind]["name"]))
 
 
 ## Chi può entrare nello scontro: nemici visibili che non scappano (rari, timidi, spaventati).
+## I guardiani entrano solo con la loro scena (_field_wake_guardian).
 func _field_engageable() -> Array[FloorEnemies.MapEnemy]:
 	var result: Array[FloorEnemies.MapEnemy] = []
 	if foes.scared > 0 or foes.outclassed:
@@ -659,9 +763,9 @@ func _field_engageable() -> Array[FloorEnemies.MapEnemy]:
 func _field_collect() -> void:
 	for e in field.fallen_enemies():
 		var c: Combatant = field.enemy_of[e]
+		field_view.poof(enemy_layer.shown_at(e))
 		var messages := GameState.reward(c.xp, c.ghiande)
 		var lines: Array[String] = [Lang.t("%s sconfitto: +%d esperienza, +%d ghiande") % [c.name, c.xp, c.ghiande]]
-		lines.append_array(messages)
 		lines.append_array(GameState.mission_defeat(c.id))
 		GameState.note_seen([e.kind])
 		GameState.note_defeated([e.kind])
@@ -669,9 +773,33 @@ func _field_collect() -> void:
 		for item_id in dropped:
 			GameState.add_item(item_id, int(dropped[item_id]))
 			lines.append(Lang.t("Bottino raro: %s x%d") % [GameData.items()[item_id]["name"], int(dropped[item_id])])
+		if e.is_guardian():
+			lines.append_array(_guardian_rewards(e))
 		toast.show_message("   ".join(lines))
+		# salite di livello e abilità nuove: un messaggio a parte, che si legge meglio
+		if not messages.is_empty():
+			_extra_message("   ".join(messages))
 		foes.remove(e)
 		field.forget(e)
+
+
+## Bottino, equipaggiamento e scala libera dopo un guardiano (come nella schermata di battaglia).
+func _guardian_rewards(e: FloorEnemies.MapEnemy) -> Array[String]:
+	var lines: Array[String] = []
+	var loot_given: Dictionary = e.guardian.get("bottino", {})
+	for item_id in loot_given:
+		GameState.add_item(item_id, int(loot_given[item_id]))
+		lines.append(Lang.t("Bottino: %s x%d") % [GameData.items()[item_id]["name"], int(loot_given[item_id])])
+	if GameState.in_endless():
+		var found_piece := GameState.endless_gear()
+		if found_piece != "":
+			lines.append(Lang.t("Equipaggiamento: %s, indossato subito!") % Equipment.piece(found_piece)["name"])
+	var piece := GameState.guardian_gear(e.kind)
+	if piece != "":
+		lines.append(Lang.t("Equipaggiamento: %s! Si indossa all'Anello.") % Equipment.piece(piece)["name"])
+	if e.guardian.get("sulla_scala", false):
+		lines.append(Lang.t("La scala è libera!"))
+	return lines
 
 
 ## Il capo è a terra: la squadra si ritira, come dopo una battaglia persa.

@@ -18,6 +18,10 @@ var _time := 0.0
 var speaker_at := Vector2.INF
 var speaker_expr := "normale"
 var speaker_line_time := 0.0
+## Combattimento sulla mappa: spostamento in pixel (scatto, contraccolpo) e lampeggio quando
+## viene colpito, per nemico.
+var offsets := {}
+var blink := {}
 
 
 func _process(delta: float) -> void:
@@ -29,11 +33,22 @@ func _process(delta: float) -> void:
 		if not _shown.has(e):
 			_shown[e] = target
 		_shown[e] = _shown[e].move_toward(target, delta * TILE / 0.16)
+	for e in blink.keys():
+		blink[e] = float(blink[e]) - delta
+		if blink[e] <= 0.0:
+			blink.erase(e)
 	queue_redraw()
 
 
 func reset() -> void:
 	_shown.clear()
+	offsets.clear()
+	blink.clear()
+
+
+## Dove è disegnato un nemico adesso (centro della casella, scivolamenti compresi).
+func shown_at(e: FloorEnemies.MapEnemy) -> Vector2:
+	return _shown.get(e, Vector2(e.cell * TILE) + Vector2(TILE, TILE) / 2.0) + offsets.get(e, Vector2.ZERO)
 
 
 func _draw() -> void:
@@ -58,7 +73,10 @@ func _draw() -> void:
 		if e.hidden or not floor_view.visible_now.has(e.cell):
 			continue
 		var p: Vector2 = _shown.get(e, Vector2(e.cell * TILE))
-		p = p.round()
+		p = (p + offsets.get(e, Vector2.ZERO)).round()
+		# colpito: lampeggia
+		if blink.has(e) and int(float(blink[e]) * 20.0) % 2 == 0:
+			continue
 		draw_shadow(self, p + Vector2(0, 9), 18)
 		if e.rare:
 			# nemico raro: luccichii che girano attorno

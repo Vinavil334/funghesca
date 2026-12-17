@@ -17,6 +17,9 @@ extends SceneTree
 ## gioca in modalità facile (nemici più deboli, niente perso quando la squadra cade).
 ## Con pozzo simula solo il Pozzo delle ife: ogni eroe scende da solo dal livello 1 finché non cade
 ## (eroe=chiodino per uno solo); stampa il piano raggiunto (media, mediana, 10% e 90%).
+## Con campo gli scontri della Lettiera si giocano dentro l'esplorazione (FieldCombat, l'opzione
+## "Sulla mappa"): una stanza aperta, i nemici a 4-6 caselle, il capo e i compagni che agiscono da
+## soli; se cade il capo la squadra si ritira.
 
 const MAX_TRIES := 8
 
@@ -32,6 +35,8 @@ var branch := -1
 var use_gear := true
 ## Nel pozzo: dove finiscono le discese (id del guardiano o "piano").
 var deaths := {}
+## Con "campo" la Lettiera si combatte sulla mappa (FieldCombat).
+var field_mode := false
 
 
 func hero_move(state: BattleState, hero: Combatant) -> Dictionary:
@@ -129,6 +134,8 @@ func _move(state: BattleState, hero: Combatant, id: String, foes: Array[Combatan
 
 
 func fight(gs: Node, ids: Array, level: int, bonus: int, guardian := false) -> bool:
+	if field_mode and gs.dungeon_id == "lettiera":
+		return field_fight(gs, ids, level, bonus, guardian)
 	var party: Array[Combatant] = []
 	party.assign(gs.build_party())
 	var soften: Dictionary = gs.current_dungeon().get("nemici_ridotti", {})
@@ -158,6 +165,84 @@ func fight(gs: Node, ids: Array, level: int, bonus: int, guardian := false) -> b
 			unlock_micelio(GameData.combatants()["heroes"][hid], gs.hero_progress(hid))
 	gs.store_party(party)
 	return true
+
+
+## Lo stesso scontro dentro l'esplorazione: stanza 16x10 con una colonna, squadra a sinistra,
+## nemici a destra (il primo è il guardiano, se c'è). Ogni giro: il capo, i compagni, i nemici,
+## ognuno secondo la sua velocità.
+func field_fight(gs: Node, ids: Array, level: int, bonus: int, guardian: bool) -> bool:
+	var floor_level := DungeonFloor.new(18, 12)
+	floor_level.carve_rect(Rect2i(1, 1, 16, 10))
+	floor_level.set_tile(Vector2i(8, 4), DungeonFloor.WALL)
+	floor_level.rooms.append(Rect2i(1, 1, 16, 10))
+	var party: Array[Combatant] = []
+	party.assign(gs.build_party())
+	var soften: Dictionary = gs.current_dungeon().get("nemici_ridotti", {})
+	var fc := FieldCombat.new(party, floor_level, rng.randi(), level, soften)
+	fc.guardian_soften = gs.current_dungeon().get("guardiani_ridotti", soften)
+	fc.state.inventory = gs.inventory
+	for i in party.size():
+		fc.place(party[i], Vector2i(3, 4 + i))
+	var foes: Array[FloorEnemies.MapEnemy] = []
+	for i in ids.size():
+		var e := FloorEnemies.MapEnemy.new(String(ids[i]), Vector2i(rng.randi_range(8, 10), 3 + i * 2))
+		if guardian and i == 0:
+			e.guardian = {"nemico": ids[0]}
+			fc.level_bonus[e] = bonus
+		foes.append(e)
+	fc.sync_enemies(foes)
+	for e in foes:
+		fc.state.combatants.append(fc.combatant_for(e))
+	var rounds := 0
+	# se il capo cade guida il primo compagno in piedi: si perde quando cadono tutti
+	while fc.hot() and not fc.state.alive(Combatant.Side.HEROES).is_empty() and rounds < 300:
+		rounds += 1
+		var leader: Combatant = fc.state.alive(Combatant.Side.HEROES)[0]
+		var order: Array[Combatant] = [leader]
+		for c in party:
+			if c != leader:
+				order.append(c)
+		order.append_array(fc.engaged())
+		for c in order:
+			var times := 1 if c == leader else fc.actions_this_round(c, leader)
+			for k in times:
+				if not c.is_alive() or not fc.hot() or fc.state.alive(Combatant.Side.HEROES).is_empty():
+					break
+				fc.start(c)
+				if not c.is_alive():
+					break
+				if c.side == Combatant.Side.HEROES and _field_heal(fc, c):
+					continue
+				fc.auto_turn(c)
+	if fc.state.alive(Combatant.Side.HEROES).is_empty():
+		return false
+	var xp := 0
+	var acorns := 0
+	for e in foes:
+		xp += fc.enemy_of[e].xp
+		acorns += fc.enemy_of[e].ghiande
+	for h in party:
+		gs.party_status[h.id] = {"hp": h.hp, "linfa": h.linfa}
+	if not gs.reward(xp, acorns).is_empty():
+		for hid in gs.recruited:
+			unlock_micelio(GameData.combatants()["heroes"][hid], gs.hero_progress(hid))
+	# chi è a terra si rialza con 1 PV (come nel gioco, al piano dopo: qui subito, per semplicità)
+	var fresh: Array[Combatant] = []
+	fresh.assign(gs.build_party())
+	gs.store_party(fresh, false)
+	return true
+
+
+## Sulla mappa: una Goccia di rugiada al compagno più ferito quando scende sotto un terzo (costa
+## il turno, come nel gioco).
+func _field_heal(fc: FieldCombat, hero: Combatant) -> bool:
+	if int(fc.state.inventory.get("rugiada", 0)) <= 0:
+		return false
+	for h in fc.heroes:
+		if h.is_alive() and h.hp * 3 < h.max_hp and fc.distance(fc.cells[h], fc.cells[hero]) <= MapBattle.ITEM_RANGE:
+			fc.use_item(hero, "rugiada", fc.cells[h])
+			return true
+	return false
 
 
 ## Una spedizione intera. Restituisce "completata" o "sconfitta"; registra i guardiani affrontati.
@@ -422,6 +507,8 @@ func _initialize() -> void:
 			use_gear = false
 		if arg == "facile":
 			BattleState.easy = true
+		if arg == "campo":
+			field_mode = true
 		if arg.begins_with("ramo="):
 			branch = int(arg.substr(5))
 	var stats := {}

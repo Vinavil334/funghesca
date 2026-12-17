@@ -16,6 +16,10 @@ extends MapBattle
 
 ## Distanza (in caselle) entro cui un nemico che vede un eroe entra nello scontro.
 const ENGAGE_RANGE := 6
+## Fuori dagli scontri, camminando, ogni tanti turni gli eroi in piedi recuperano 1 PV.
+const REGEN_EVERY := 4
+
+var _calm_turns := 0
 
 var heroes: Array[Combatant] = []
 ## FloorEnemies.MapEnemy -> Combatant (creato la prima volta che serve)
@@ -23,6 +27,12 @@ var enemy_of: Dictionary = {}
 var enemy_level := 1
 ## Moltiplicatori dei nemici (il pozzo, la modalità facile la applica BattleState).
 var soften: Dictionary = {}
+## Moltiplicatori dei guardiani (`guardiani_ridotti` in dungeons.json).
+var guardian_soften: Dictionary = {}
+## FloorEnemies.MapEnemy -> livelli in più (guardiani)
+var level_bonus: Dictionary = {}
+## Combatant -> energia accumulata: la velocità decide quante azioni si fanno in un giro.
+var energy: Dictionary = {}
 
 
 func _init(party: Array[Combatant], floor_level: DungeonFloor, seed_value: int, level_of_enemies: int = 1, soften_stats: Dictionary = {}) -> void:
@@ -42,7 +52,8 @@ func place(c: Combatant, cell: Vector2i) -> void:
 func combatant_for(e: FloorEnemies.MapEnemy) -> Combatant:
 	if not enemy_of.has(e):
 		var none: Array[Combatant] = []
-		var made := BattleState.with_party(none, [e.kind], 0, enemy_level, 0, soften)
+		var made := BattleState.with_party(none, [e.kind], 0, enemy_level + int(level_bonus.get(e, 0)), 0,
+				guardian_soften if e.is_guardian() and not guardian_soften.is_empty() else soften)
 		enemy_of[e] = made.combatants[0]
 	var c: Combatant = enemy_of[e]
 	cells[c] = e.cell
@@ -108,6 +119,29 @@ func hot() -> bool:
 
 # --- turni -------------------------------------------------------------------------------------
 
+## Quante azioni fa `c` in questo giro rispetto al capo (che ne fa sempre una): chi è più veloce
+## ogni tanto ne fa due, chi è più lento ogni tanto salta il turno. "Lento" dimezza.
+func actions_this_round(c: Combatant, leader: Combatant) -> int:
+	var factor := clampf(leader.delay_for(100.0) / c.delay_for(100.0), 0.5, 2.0)
+	if c.statuses.has("lento"):
+		factor *= 0.5
+	var total := float(energy.get(c, 0.4)) + factor
+	var n := mini(2, int(floor(total + 0.0001)))
+	energy[c] = total - n
+	return n
+
+
+## Chi viene rallentato (radici, ragnatele...) perde un'azione.
+func lose_turn(c: Combatant) -> void:
+	energy[c] = maxf(-1.0, float(energy.get(c, 0.4)) - 1.0)
+
+
+## Azioni fatte da chi è stato rallentato negli eventi.
+func apply_delays(events: Array[Dictionary]) -> void:
+	for e in events:
+		if String(e.get("type", "")) == "delay":
+			lose_turn(e["target"])
+
 ## L'avversario più vicino a piedi (chi ha "esca" attira i nemici), fra quelli nello scontro.
 func nearest_opponent(actor: Combatant) -> Combatant:
 	var foes := state.alive(state.opponents_of(actor))
@@ -133,13 +167,44 @@ func choose(actor: Combatant) -> Dictionary:
 	var target := nearest_opponent(actor)
 	if target == null:
 		return {}
+	if actor.side == Combatant.Side.HEROES:
+		var heal := _hero_heal(actor)
+		if not heal.is_empty():
+			return heal
 	var choice := state.choose_enemy_move(actor)
 	var action_id: String = choice["action"]
 	if action_id in ["usa_oggetto", "riparo"]:
 		action_id = "attacca"
 	var action: Dictionary = state.actions[action_id]
-	var aim: Combatant = choice["target"] if not is_offensive(action) else target
+	var aim: Combatant = choice["target"]
+	if is_offensive(action):
+		# il bersaglio scelto come in battaglia (minaccia, chi è quasi a terra, l'esca), purché
+		# non sia molto più lontano del più vicino: allora si va sul più vicino
+		var walk := level.walk_distances(cells[actor])
+		var near_d: int = walk.get(cells[target], 1 << 20)
+		if aim == null or not aim.is_alive() or aim.side == actor.side or int(walk.get(cells[aim], 1 << 20)) > near_d + 2:
+			aim = target
 	return {"action": action_id, "target": aim}
+
+
+## Un compagno con una cura la usa sul compagno più ferito (sotto metà vita) che può raggiungere.
+func _hero_heal(actor: Combatant) -> Dictionary:
+	var wounded: Combatant = null
+	for h in heroes:
+		if h.is_alive() and h.hp * 2 < h.max_hp and (wounded == null or h.hp * wounded.max_hp < wounded.hp * h.max_hp):
+			wounded = h
+	if wounded == null:
+		return {}
+	for id in actor.action_ids:
+		var action: Dictionary = state.actions[id]
+		if not action.get("effetti", {}).has("cura") or not state.can_use(actor, id):
+			continue
+		var kind := String(action.get("bersaglio", ""))
+		if kind == "sé" and wounded != actor:
+			continue
+		if kind in ["alleato", "tutti_alleati", "sé"] and distance(cells[actor], cells[wounded]) <= range_of(action) + 1:
+			return {"action": id, "target": wounded}
+	return {}
 
 
 ## Un turno di chi agisce da solo: una casella di movimento e, se arriva, l'azione.
@@ -148,11 +213,39 @@ func auto_turn(actor: Combatant) -> Dictionary:
 	var from: Vector2i = cells[actor]
 	var choice := choose(actor)
 	if choice.is_empty():
-		return {"from": from, "path": [], "events": [] as Array[Dictionary], "center": from}
-	steps_left = 1
+		return {"from": from, "path": [], "events": [] as Array[Dictionary], "center": from, "action": ""}
+	# i guardiani che fanno la guardia alla scala non se ne allontanano
+	var me := map_enemy(actor)
+	steps_left = 0 if me != null and me.is_guardian() and me.guardian.get("sulla_scala", false) else 1
 	var plan := auto_plan(actor, choice)
 	var events := run_plan(actor, plan)
-	return {"from": from, "path": plan.get("path", []), "events": events, "center": plan.get("center", from)}
+	apply_delays(events)
+	var used := ""
+	for e in events:
+		if String(e.get("type", "")) == "action":
+			used = String(e.get("action", ""))
+			break
+	return {"from": from, "path": plan.get("path", []), "events": events, "center": plan.get("center", from), "action": used}
+
+
+## Usa un'azione puntata su `center`: chi viene colpito entra nello scontro.
+func act(actor: Combatant, action_id: String, center: Vector2i) -> Array[Dictionary]:
+	var action: Dictionary = state.actions[action_id]
+	if is_offensive(action):
+		for c in affected(actor, action, center):
+			if c.side == Combatant.Side.ENEMIES and not c in state.combatants:
+				state.combatants.append(c)
+	var events := super(actor, action_id, center)
+	apply_delays(events)
+	return events
+
+
+## Usa un oggetto su chi sta in `center`; un nemico colpito entra nello scontro.
+func use_item(actor: Combatant, item_id: String, center: Vector2i) -> Array[Dictionary]:
+	var target := at(center)
+	if target != null and target.side == Combatant.Side.ENEMIES and not target in state.combatants:
+		state.combatants.append(target)
+	return super(actor, item_id, center)
 
 
 ## Il capo urta il nemico in `target`: lo attacca. Vuoto se lì non c'è un avversario.
@@ -160,14 +253,29 @@ func bump_attack(actor: Combatant, target: Vector2i) -> Array[Dictionary]:
 	var other := at(target)
 	if other == null or other.side == actor.side:
 		return []
-	if not is_engaged(other):
-		state.combatants.append(other)
 	return act(actor, "attacca", target)
 
 
 ## Inizio del turno di qualcuno: veleno, stati che scadono, equipaggiamento.
 func start(actor: Combatant) -> Array[Dictionary]:
 	return state.start_turn(actor)
+
+
+## Un turno fuori dagli scontri: ogni REGEN_EVERY turni gli eroi in piedi recuperano 1 PV.
+## Restituisce vero se qualcuno ha recuperato.
+func calm_turn() -> bool:
+	if hot():
+		_calm_turns = 0
+		return false
+	_calm_turns += 1
+	if _calm_turns % REGEN_EVERY != 0:
+		return false
+	var healed := false
+	for h in heroes:
+		if h.is_alive() and h.hp < h.max_hp:
+			h.hp += 1
+			healed = true
+	return healed
 
 
 ## Nemici della mappa appena sconfitti (da togliere dal piano e premiare).
