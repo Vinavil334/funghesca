@@ -103,21 +103,60 @@ func room_at(cell: Vector2i) -> Rect2i:
 	return Rect2i()
 
 
-## Le caselle che il giocatore vede da `cell`: tutta la stanza con le sue pareti,
-## oppure, in corridoio, un raggio di `corridor_radius` caselle.
+## Quanto lontano si vede in una stanza e in corridoio (in caselle, dietro le pareti no).
+const SIGHT_ROOM := 8
+const SIGHT_CORRIDOR := 4
+
+
+## Le caselle che il giocatore vede da `cell`: tutta la stanza con le sue pareti, più quello che si
+## vede in linea d'aria (SIGHT_ROOM caselle da una stanza, SIGHT_CORRIDOR da un corridoio: muri e
+## colonne coprono), così si vedono anche le stanze irregolari e chi arriva dai corridoi.
+## Al buio solo un quadrato di raggio `corridor_radius`.
 func visible_cells(cell: Vector2i, corridor_radius: int = 2) -> Array[Vector2i]:
-	var area := room_at(cell)
-	if area.has_area() and not dark:
-		area = area.grow(1)
-	else:
-		area = Rect2i(cell - Vector2i(corridor_radius, corridor_radius), Vector2i.ONE * (corridor_radius * 2 + 1))
 	var cells: Array[Vector2i] = []
-	for y in range(area.position.y, area.end.y):
-		for x in range(area.position.x, area.end.x):
+	if dark:
+		for y in range(cell.y - corridor_radius, cell.y + corridor_radius + 1):
+			for x in range(cell.x - corridor_radius, cell.x + corridor_radius + 1):
+				if in_bounds(Vector2i(x, y)):
+					cells.append(Vector2i(x, y))
+		return cells
+	var seen := {}
+	var area := room_at(cell)
+	if area.has_area():
+		var grown := area.grow(1)
+		for y in range(grown.position.y, grown.end.y):
+			for x in range(grown.position.x, grown.end.x):
+				seen[Vector2i(x, y)] = true
+	var r := SIGHT_ROOM if area.has_area() else SIGHT_CORRIDOR
+	for y in range(cell.y - r, cell.y + r + 1):
+		for x in range(cell.x - r, cell.x + r + 1):
 			var c := Vector2i(x, y)
-			if in_bounds(c):
-				cells.append(c)
+			if seen.has(c) or not in_bounds(c):
+				continue
+			var dx := x - cell.x
+			var dy := y - cell.y
+			if dx * dx + dy * dy <= r * r + r and line_clear(cell, c):
+				seen[c] = true
+	for c in seen:
+		if in_bounds(c):
+			cells.append(c)
 	return cells
+
+
+## Vero se tra due caselle non c'è niente che copre (pareti, colonne): si campiona la linea che le
+## unisce, in entrambi i versi, così è simmetrica. Le due caselle stesse non contano.
+func line_clear(a: Vector2i, b: Vector2i) -> bool:
+	if a == b:
+		return true
+	var steps := maxi(absi(b.x - a.x), absi(b.y - a.y)) * 3
+	for i in range(1, steps):
+		var t := float(i) / steps
+		var p := Vector2(a).lerp(Vector2(b), t)
+		var c1 := Vector2i(roundi(p.x - 0.001), roundi(p.y - 0.001))
+		var c2 := Vector2i(roundi(p.x + 0.001), roundi(p.y + 0.001))
+		if c1 != a and c1 != b and not is_walkable(c1) and c2 != a and c2 != b and not is_walkable(c2):
+			return false
+	return true
 
 
 ## Segna come esplorate le caselle visibili da `cell`. Restituisce quante sono nuove.

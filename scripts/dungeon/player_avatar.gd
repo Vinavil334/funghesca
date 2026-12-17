@@ -23,6 +23,11 @@ func set_walking(walking: bool) -> void:
 
 
 func face(dir: Vector2i) -> void:
+	# solo le quattro direzioni: un passo nullo o in diagonale non cambia dove si guarda
+	if not ROWS.has(dir):
+		if dir == Vector2i.ZERO:
+			return
+		dir = Vector2i(signi(dir.x), 0) if absi(dir.x) >= absi(dir.y) else Vector2i(0, signi(dir.y))
 	facing = dir
 	queue_redraw()
 

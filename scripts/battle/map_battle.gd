@@ -160,19 +160,9 @@ func move(c: Combatant, goal: Vector2i) -> Array[Vector2i]:
 
 
 ## Linea di vista tra due caselle: nessuna parete sulla linea che le unisce (i combattenti non
-## bloccano). Si campiona la linea a mezze caselle, in entrambi i versi, così è simmetrica.
+## bloccano). Vedi DungeonFloor.line_clear.
 func sees(a: Vector2i, b: Vector2i) -> bool:
-	if a == b:
-		return true
-	var steps := maxi(absi(b.x - a.x), absi(b.y - a.y)) * 3
-	for i in range(1, steps):
-		var t := float(i) / steps
-		var p := Vector2(a).lerp(Vector2(b), t)
-		var c1 := Vector2i(roundi(p.x - 0.001), roundi(p.y - 0.001))
-		var c2 := Vector2i(roundi(p.x + 0.001), roundi(p.y + 0.001))
-		if c1 != a and c1 != b and not level.is_walkable(c1) and c2 != a and c2 != b and not level.is_walkable(c2):
-			return false
-	return true
+	return level.line_clear(a, b)
 
 
 # --- mirare -----------------------------------------------------------------------------------

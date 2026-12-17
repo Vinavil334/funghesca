@@ -337,9 +337,16 @@ func test_corridor_reveals_only_nearby() -> void:
 		if corridor.x >= 0:
 			break
 	check(corridor.x >= 0, "il piano deve avere almeno un corridoio")
-	var added := level.reveal_from(corridor)
-	check(added <= 25, "in corridoio si vede al massimo un quadrato 5x5")
-	check(not level.is_explored(corridor + Vector2i(3, 0)), "in corridoio non si vede oltre 2 caselle")
+	level.reveal_from(corridor)
+	var r := DungeonFloor.SIGHT_CORRIDOR + 1
+	for d in [Vector2i(r, 0), Vector2i(-r, 0), Vector2i(0, r), Vector2i(0, -r)]:
+		check(not level.is_explored(corridor + d), "in corridoio non si vede oltre %d caselle" % DungeonFloor.SIGHT_CORRIDOR)
+	# dietro una parete non si vede: una stanza chiusa da muri pieni
+	var box := DungeonFloor.new(12, 7)
+	box.carve_rect(Rect2i(1, 1, 4, 5))
+	box.carve_rect(Rect2i(7, 1, 4, 5))
+	check(not box.visible_cells(Vector2i(2, 3)).has(Vector2i(8, 3)), "il muro copre la stanza accanto")
+	check(box.visible_cells(Vector2i(2, 3)).has(Vector2i(4, 1)), "nella stessa stanza si vede tutto")
 
 
 func _dummy(name: String, ifa: int, side: int) -> Combatant:

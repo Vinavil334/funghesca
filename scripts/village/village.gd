@@ -25,6 +25,9 @@ var level: DungeonFloor
 var blocked := {}
 ## Quante caselle copre il disegno dell'Anello delle fate attorno al centro.
 const RING_REACH := 2
+## Passo di chi cammina da solo nelle scene (la guida, gli ospiti) e della squadra durante il giro:
+## la stessa velocità, così la squadra segue la guida senza restare indietro.
+const SCENE_STEP := 0.2
 ## Caselle speciali: casella -> "bottega", "anello", "partenza".
 var places := {}
 var building_cells := {}
@@ -225,7 +228,7 @@ func _party_walk(path: Array[Vector2i]) -> void:
 		trail.advance(previous, cell)
 		player.set_walking(true)
 		var tween := create_tween().set_parallel()
-		tween.tween_property(player, "position", _center(cell), DungeonRun.step_time() * 1.4)
+		tween.tween_property(player, "position", _center(cell), SCENE_STEP)
 		DungeonRun.walk_followers(followers, before, trail.cells, cell, tween, _center)
 		await tween.finished
 	player.set_walking(false)
@@ -278,6 +281,8 @@ func _tour() -> void:
 			continue
 		var guide_cell := Vector2i((guide.position / TILE).floor())
 		_walk(guide, _path_to(guide_cell, stage["others"][0]))
+		# la squadra parte un paio di passi dopo, dietro alla guida e alla stessa velocità
+		await get_tree().create_timer(SCENE_STEP * 2.0).timeout
 		await _party_to(stage["party"])
 		while guide.has_meta("walking"):
 			await get_tree().process_frame
@@ -635,7 +640,7 @@ func _walk(w: PlayerAvatar, path: Array[Vector2i], delay := 0.0) -> void:
 		w.face(_toward(w, _center(c)))
 		w.set_walking(true)
 		var tween := create_tween()
-		tween.tween_property(w, "position", _center(c), 0.16)
+		tween.tween_property(w, "position", _center(c), SCENE_STEP)
 		await tween.finished
 		w.set_walking(false)
 	if is_instance_valid(w):
@@ -707,7 +712,23 @@ func _stacked(c: Vector2i, spots: Array[Vector2i], leader: Vector2i) -> bool:
 
 
 ## Strada più corta tra due caselle (senza la prima), girando attorno a case e abitanti.
+## Percorso a piedi per le scene: gira intorno all'Anello delle fate (non lo si calpesta), a meno
+## che non ci sia altra strada.
 func _path_to(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
+	var ring := {}
+	if building_cells.has("anello"):
+		var center: Vector2i = building_cells["anello"]
+		for dy in range(-RING_REACH, RING_REACH + 1):
+			for dx in range(-RING_REACH, RING_REACH + 1):
+				ring[center + Vector2i(dx, dy)] = true
+	if not ring.has(from) and not ring.has(to):
+		var around := _find_path(from, to, ring)
+		if not around.is_empty() or from == to:
+			return around
+	return _find_path(from, to, {})
+
+
+func _find_path(from: Vector2i, to: Vector2i, avoid: Dictionary) -> Array[Vector2i]:
 	var came := {from: from}
 	var queue: Array[Vector2i] = [from]
 	var head := 0
@@ -718,7 +739,7 @@ func _path_to(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 			break
 		for d in DungeonFloor.DIRECTIONS:
 			var n := c + d
-			if not came.has(n) and level.is_walkable(n) and (not blocked.has(n) or n == to):
+			if not came.has(n) and level.is_walkable(n) and not avoid.has(n) and (not blocked.has(n) or n == to):
 				came[n] = c
 				queue.append(n)
 	var path: Array[Vector2i] = []

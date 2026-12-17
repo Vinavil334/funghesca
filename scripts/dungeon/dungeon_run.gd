@@ -595,13 +595,10 @@ func _field_round() -> void:
 	var was_hot := field.hot()
 	# un guardiano che vede la squadra da vicino la ferma e parla
 	for e in foes.enemies:
-		if e.is_guardian() and not field.is_engaged(field.combatant_for(e)) and _field_sees(e, 4):
+		if e.is_guardian() and not field.is_engaged(field.combatant_for(e)) and _field_sees(e, 4) and floor_view.visible_now.has(e.cell):
 			await _field_wake_guardian(e)
 			break
 	field.update_engagement(_field_engageable())
-	if field.hot() and not was_hot:
-		field_view.flash_banner("Scontro!")
-		await get_tree().create_timer(0.25).timeout
 	# i compagni
 	if field.hot():
 		for c in _field_companions():
@@ -747,14 +744,15 @@ func _field_wake_guardian(e: FloorEnemies.MapEnemy) -> void:
 	field_view.flash_banner(String(GameData.combatants()["enemies"][e.kind]["name"]))
 
 
-## Chi può entrare nello scontro: nemici visibili che non scappano (rari, timidi, spaventati).
+## Chi può entrare nello scontro: nemici che il capo vede e che non scappano (rari, timidi,
+## spaventati). Chi non si vede non attacca: lo scontro comincia solo con un nemico in vista.
 ## I guardiani entrano solo con la loro scena (_field_wake_guardian).
 func _field_engageable() -> Array[FloorEnemies.MapEnemy]:
 	var result: Array[FloorEnemies.MapEnemy] = []
 	if foes.scared > 0 or foes.outclassed:
 		return result
 	for e in foes.enemies:
-		if not e.hidden and not e.is_guardian() and not e.rare and e.behavior != "timido":
+		if not e.hidden and not e.is_guardian() and not e.rare and e.behavior != "timido" and floor_view.visible_now.has(e.cell):
 			result.append(e)
 	return result
 
@@ -985,7 +983,15 @@ func _place_mission_targets() -> void:
 func _look_around() -> void:
 	floor_view.player_cell = cell
 	level.reveal_from(cell)
-	floor_view.set_visible_cells(level.visible_cells(cell))
+	var seen := level.visible_cells(cell)
+	if field != null and field_view != null:
+		# combattendo sulla mappa la squadra vede insieme: anche quello che vedono i compagni
+		for c in _field_companions():
+			if field.cells.has(c) and field.cells[c] != cell:
+				var more := level.visible_cells(field.cells[c])
+				level.reveal_from(field.cells[c])
+				seen.append_array(more)
+	floor_view.set_visible_cells(seen)
 	minimap.player = cell
 
 
