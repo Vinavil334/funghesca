@@ -8,7 +8,7 @@ extends SceneTree
 ## finiti: arrivano i compagni e la storia va avanti), "dungeon=ID" (spedizione in quel dungeon),
 ## "missioni=a,b" (missioni accettate), "consegnate=a,b" (missioni già consegnate),
 ## "esplora" (prima di camminare usa tutte le abilità di esplorazione, tasto F),
-## "titolo" (schermata del titolo e nuova partita).
+## "titolo" (schermata del titolo e nuova partita), "scontri_mappa" (combattimento sulla mappa, prova).
 ## Poi: python3 tools/frames_to_gif.py /cartella/output anteprima.gif
 
 var out_dir := "/tmp/funghesca_frames"
@@ -39,6 +39,8 @@ func _run() -> void:
 	game_state.set("autosave", false)
 	game_state.call("new_game")
 	_apply_options(game_state)
+	if "scontri_mappa" in OS.get_cmdline_user_args():
+		root.get_node("Options").set("battle_mode", 1)
 	game_state.start_expedition(seed_value, _option("dungeon", "lettiera"))
 	game_state.set("floor_number", maxi(1, int(_option("piano", "1"))))
 	var run: Node2D = load("res://scenes/dungeon_run.tscn").instantiate()

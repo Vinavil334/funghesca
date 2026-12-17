@@ -7,7 +7,7 @@ extends Control
 
 signal closed
 
-const ROWS := ["lingua", "testo", "volume", "schermo", "grande", "difficolta", "daltonismo", "tasti", "indietro"]
+const ROWS := ["lingua", "testo", "volume", "schermo", "grande", "difficolta", "combattimento", "daltonismo", "tasti", "indietro"]
 
 var _index := 0
 var _keys_page := false
@@ -96,6 +96,9 @@ func _change(row: String, step: int, accept: bool) -> void:
 		"difficolta":
 			Options.difficulty = (Options.difficulty + step + Options.DIFFICULTIES.size()) % Options.DIFFICULTIES.size()
 			_apply()
+		"combattimento":
+			Options.battle_mode = (Options.battle_mode + step + Options.BATTLE_MODES.size()) % Options.BATTLE_MODES.size()
+			Options.save()
 		"daltonismo":
 			Options.color_filter = (Options.color_filter + step + Options.COLOR_FILTERS.size()) % Options.COLOR_FILTERS.size()
 			_apply()
@@ -146,6 +149,8 @@ func _row_text(row: String) -> Array:
 			return ["Testo", String(Options.TEXT_SIZES[Options.text_size])]
 		"difficolta":
 			return ["Difficoltà", String(Options.DIFFICULTIES[Options.difficulty])]
+		"combattimento":
+			return ["Combattimento", String(Options.BATTLE_MODES[Options.battle_mode])]
 		"daltonismo":
 			return ["Colori per daltonici", String(Options.COLOR_FILTERS[Options.color_filter][0])]
 		"tasti":
@@ -161,7 +166,7 @@ func _draw() -> void:
 	var r := Rect2(130, 12, 380, 330)
 	UiDraw.panel(self, r, "Opzioni")
 	for i in ROWS.size():
-		var y := r.position.y + 28 + i * 25
+		var y := r.position.y + 28 + i * 23
 		var row: String = ROWS[i]
 		var texts := _row_text(row)
 		var selected := i == _index
@@ -173,7 +178,7 @@ func _draw() -> void:
 			UiFont.draw(self, Vector2(r.position.x + 294, y + 15), str(Options.volume), 13, Palette.MIELE)
 		elif texts[1] != "":
 			UiFont.draw(self, Vector2(r.position.x + 196, y + 15), texts[1], 13, Palette.MIELE)
-		if selected and row in ["lingua", "testo", "volume", "schermo", "grande", "difficolta", "daltonismo"]:
+		if selected and row in ["lingua", "testo", "volume", "schermo", "grande", "difficolta", "combattimento", "daltonismo"]:
 			UiDraw.arrow(self, Vector2(r.position.x + 186, y + 10), Vector2i.LEFT, Palette.MIELE)
 			UiDraw.arrow(self, Vector2(r.end.x - 20, y + 10), Vector2i.RIGHT, Palette.MIELE)
 	var notes := {
@@ -182,6 +187,7 @@ func _draw() -> void:
 		"tasti": "Scegli i tasti per camminare, correre, zaino, squadra e gli altri comandi.",
 		"grande": "Testo grande: dialoghi, elenchi e suggerimenti più facili da leggere.",
 		"difficolta": "Facile: nemici più deboli, e se la squadra si ritira non perdi ghiande né oggetti. Si cambia quando vuoi.",
+		"combattimento": "Prova: nella Lettiera di foglie gli scontri si combattono sulla mappa, muovendo gli eroi. I guardiani restano nella schermata di battaglia.",
 		"daltonismo": "Corregge i colori di tutto il gioco per chi distingue male rosso e verde, o blu e giallo.",
 	}
 	var note := String(notes.get(ROWS[_index], "Il testo dei dialoghi si scrive a questa velocità; Invio lo mostra subito tutto."))

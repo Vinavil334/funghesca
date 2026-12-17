@@ -1,5 +1,5 @@
 {
-	"_nota": "Statistiche al livello 1. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, spora = potenza di veleno, cure, difese, rallentamenti e abilità di spore, ifa = velocità (più alta, più turni). crescita = statistiche guadagnate a ogni livello (anche decimali: si arrotonda per difetto). Eroi: le abilità si sbloccano nel loro Micelio (data/miceli.json), se ne portano al massimo 4 in battaglia. Nemici: actions = tutte le mosse; il livello dipende dal piano (dungeons.json); xp e ghiande crescono con il livello. Guardiani (mini-boss e boss): rango = mini o boss (sprite più grande, nome in oro); aggressivita = probabilità di usare una mossa speciale (di base 0.35); fase2 = {soglia: frazione di PV, effetti, mosse aggiunte, messaggio}: scatta una volta sola quando i PV scendono sotto la soglia. livello_iniziale = livello con cui un eroe si unisce alla squadra. debolezze = moltiplicatori del danno per elemento (es. fuoco: 1.5 = prende il 50% in più, 0.6 = resiste). mappa = come si muove sulla mappa del dungeon: insegue (di base), pattuglia (avanti e indietro, insegue solo da vicino), agguato (fermo e nascosto finché non ci si avvicina), timido (scappa). rango raro = nemico raro (timido, compare con raro in dungeons.json): bottino = oggetti che lascia quando è sconfitto. bestiario = descrizione nel diario.",
+	"_nota": "Statistiche al livello 1. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, spora = potenza di veleno, cure, difese, rallentamenti e abilità di spore, ifa = velocità (più alta, più turni). crescita = statistiche guadagnate a ogni livello (anche decimali: si arrotonda per difetto). Eroi: le abilità si sbloccano nel loro Micelio (data/miceli.json), se ne portano al massimo 4 in battaglia. Nemici: actions = tutte le mosse; il livello dipende dal piano (dungeons.json); xp e ghiande crescono con il livello. Guardiani (mini-boss e boss): rango = mini o boss (sprite più grande, nome in oro); aggressivita = probabilità di usare una mossa speciale (di base 0.35); fase2 = {soglia: frazione di PV, effetti, mosse aggiunte, messaggio}: scatta una volta sola quando i PV scendono sotto la soglia. livello_iniziale = livello con cui un eroe si unisce alla squadra. debolezze = moltiplicatori del danno per elemento (es. fuoco: 1.5 = prende il 50% in più, 0.6 = resiste). mappa = come si muove sulla mappa del dungeon: insegue (di base), pattuglia (avanti e indietro, insegue solo da vicino), agguato (fermo e nascosto finché non ci si avvicina), timido (scappa). rango raro = nemico raro (timido, compare con raro in dungeons.json): bottino = oggetti che lascia quando è sconfitto. bestiario = descrizione nel diario. passo = caselle percorribili in un turno nello scontro sulla mappa (di base 3).",
 	"heroes": {
 		"amanita": {
 			"name": "Amanita",
@@ -18,7 +18,8 @@
 				"spora": 1,
 				"ifa": 0.3
 			},
-			"capo": true
+			"capo": true,
+			"passo": 3
 		},
 		"porcino": {
 			"name": "Porcino",
@@ -36,7 +37,8 @@
 				"cappello": 1,
 				"spora": 0.5,
 				"ifa": 0.2
-			}
+			},
+			"passo": 2
 		},
 		"chiodino": {
 			"name": "Chiodino",
@@ -55,7 +57,8 @@
 				"spora": 1,
 				"ifa": 0.4
 			},
-			"livello_iniziale": 4
+			"livello_iniziale": 4,
+			"passo": 4
 		},
 		"esca": {
 			"name": "Fungo dell'esca",
@@ -74,7 +77,8 @@
 				"spora": 1.3,
 				"ifa": 0.2
 			},
-			"livello_iniziale": 7
+			"livello_iniziale": 7,
+			"passo": 3
 		},
 		"ovolo": {
 			"name": "Ovolo",
@@ -93,7 +97,8 @@
 				"spora": 0.6,
 				"ifa": 0.35
 			},
-			"livello_iniziale": 14
+			"livello_iniziale": 14,
+			"passo": 3
 		}
 	},
 	"enemies": {
@@ -119,7 +124,8 @@
 			],
 			"xp": 4,
 			"ghiande": 3,
-			"bestiario": "Lenta ma testarda: lascia una bava che appiccica i piedi. Il primo nemico di ogni fungo."
+			"bestiario": "Lenta ma testarda: lascia una bava che appiccica i piedi. Il primo nemico di ogni fungo.",
+			"passo": 2
 		},
 		"coleottero": {
 			"name": "Coleottero",
@@ -144,7 +150,8 @@
 			"xp": 5,
 			"ghiande": 4,
 			"mappa": "pattuglia",
-			"bestiario": "Corazza lucida e carica a testa bassa. Fa la ronda come una guardia."
+			"bestiario": "Corazza lucida e carica a testa bassa. Fa la ronda come una guardia.",
+			"passo": 4
 		},
 		"ragnetto": {
 			"name": "Ragnetto",
@@ -169,7 +176,8 @@
 			"xp": 5,
 			"ghiande": 4,
 			"mappa": "agguato",
-			"bestiario": "Aspetta immobile tra le foglie e morde col veleno. Guardate dove mettete i piedi."
+			"bestiario": "Aspetta immobile tra le foglie e morde col veleno. Guardate dove mettete i piedi.",
+			"passo": 4
 		},
 		"lombrico": {
 			"name": "Lombrico",
@@ -194,7 +202,8 @@
 			"xp": 7,
 			"ghiande": 5,
 			"mappa": "agguato",
-			"bestiario": "Si rintana nella terra per riprendere fiato. Sbuca quando meno te lo aspetti."
+			"bestiario": "Si rintana nella terra per riprendere fiato. Sbuca quando meno te lo aspetti.",
+			"passo": 2
 		},
 		"muffina": {
 			"name": "Muffina grigia",
@@ -221,7 +230,8 @@
 			"debolezze": {
 				"fuoco": 1.5
 			},
-			"bestiario": "Un batuffolo di Grigiore. Sputa nubi di muffa e teme il fuoco."
+			"bestiario": "Un batuffolo di Grigiore. Sputa nubi di muffa e teme il fuoco.",
+			"passo": 2
 		},
 		"cervo_volante": {
 			"name": "Cervo volante",
@@ -262,7 +272,8 @@
 				],
 				"messaggio": "Il Cervo volante apre le ali e si infuria!"
 			},
-			"bestiario": "Il guardiano della Lettiera: tenaglie enormi e una corazza che si indurisce."
+			"bestiario": "Il guardiano della Lettiera: tenaglie enormi e una corazza che si indurisce.",
+			"passo": 2
 		},
 		"madre_muffa": {
 			"name": "Madre Muffa",
@@ -306,7 +317,8 @@
 			"debolezze": {
 				"fuoco": 1.5
 			},
-			"bestiario": "La muffa che ha messo radici nella Lettiera. Dove passa, le foglie diventano grigie."
+			"bestiario": "La muffa che ha messo radici nella Lettiera. Dove passa, le foglie diventano grigie.",
+			"passo": 1
 		},
 		"formica": {
 			"name": "Formica soldato",

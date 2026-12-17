@@ -204,6 +204,18 @@ Come funziona nel prototipo:
 - **Compagni.** Gli altri della squadra seguono Amanita in fila sulla mappa (`FollowerTrail`). Camminando addosso al primo ci si scambia di posto.
 - **Sconfitta.** Si torna al villaggio perdendo metà delle ghiande raccolte nella spedizione e metà di ogni pila di oggetti nello zaino. Livelli ed esperienza restano.
 
+### Scontri sulla mappa (prototipo)
+
+Prova della tappa 1 dello studio "Combattimento sulla mappa": si attiva da Opzioni, Combattimento, "Sulla mappa (prova)" (`Options.battle_mode = 1`, salvato in `opzioni/combattimento`). Vale solo nella Lettiera di foglie, mai per i guardiani né nel piano fatto a mano; con l'opzione su "Schermata" tutto resta come sopra.
+
+- **Dove.** Lo scontro si combatte dove scatta: gli eroi restano nelle loro caselle (Amanita e la fila dei compagni), i nemici vicini (raggio 4 invece di 2) entrano nello scontro. La telecamera passa a zoom 1× e si centra sullo scontro.
+- **Turni.** Stesso ordine di prima (velocità, barra dei turni in alto, Spore). Nel suo turno un eroe può muoversi fino a `passo` caselle (in `combatants.json`; senza campo 3) e poi agire; agire chiude il turno. Si può agire senza muoversi, o muoversi a pezzi. Passa chiude il turno e il prossimo arriva un po' prima.
+- **Gittata e area.** Ogni abilità ha `gittata` (caselle dal combattente, 0 = su di sé, 1 = mischia) e `area` (`{"forma": quadrato|croce|cerchio|linea|singolo, "raggio": n}`) in `actions.json`. Senza campi: attacchi di Forza in mischia, di Spora a gittata 4, effetti su tutti i nemici in un quadrato 3×3, su tutti gli alleati in un cerchio di raggio 2. Le aree colpiscono solo la parte giusta (un attacco non tocca gli alleati).
+- **Vista.** Per mirare serve la linea di vista: muri e colonne la bloccano, gli alleati no. Ci si muove attraverso gli alleati ma non attraverso i nemici.
+- **Nemici.** Usano la stessa scelta della mossa della battaglia normale, poi cercano la casella raggiungibile più vicina da cui colpire (chi tira da lontano preferisce restare a distanza); altrimenti si avvicinano.
+- **Codice.** Logica in `MapBattle` (`scripts/battle/map_battle.gd`, sopra `BattleState.perform_on`), grafica e input in `MapBattleView` (`scripts/dungeon/map_battle_view.gd`). Esito, esperienza e riepilogo passano da `DungeonRun.start_battle` come per la schermata.
+- **Limiti noti.** Niente animazioni di attacco né effetti, i compagni di fila vengono rimessi in coda alla fine; gli altri dungeon, i guardiani e il bilanciamento con le distanze sono le tappe successive.
+
 Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione), campo Umido o Secco, azioni combinate (Simbiosi).
 
 ## Statistiche e progressione

@@ -46,6 +46,8 @@ var features: FloorFeatures
 ## Il piano disegnato a mano, se questo lo è.
 var special: SpecialFloor
 var battle: BattleScreen
+## Scontro sulla mappa in corso (opzione di prova), oppure null.
+var map_battle: MapBattleView
 var field_panel := FieldSkillPanel.new()
 var pause_menu := PauseMenu.new()
 var party_panel := PartyPanel.new()
@@ -184,7 +186,7 @@ func new_floor() -> void:
 
 func _process(_delta: float) -> void:
 	_update_speaker()
-	if moving or Transition.busy or talking or battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
+	if moving or Transition.busy or talking or in_battle() or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
 		return
 	var dir := _held_direction()
 	if dir != Vector2i.ZERO:
@@ -192,7 +194,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if talking or battle != null or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
+	if talking or in_battle() or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		pause_menu.open()
@@ -246,7 +248,7 @@ func _extra_message(text: String) -> void:
 
 ## Prova a fare un passo. Un passo è un turno: qui in futuro si muoveranno anche i nemici.
 func try_step(dir: Vector2i) -> bool:
-	if moving or talking or battle != null:
+	if moving or talking or in_battle():
 		return false
 	player.face(dir)
 	var target := cell + dir
@@ -316,7 +318,17 @@ func try_step(dir: Vector2i) -> bool:
 	return true
 
 
-## Apre la schermata di battaglia con il nemico toccato e quelli vicini (al massimo 3, o max_gruppo).
+func in_battle() -> bool:
+	return battle != null or map_battle != null
+
+
+## Lo scontro si combatte sulla mappa? Solo con l'opzione di prova, nella Lettiera, e mai con i guardiani.
+func _fights_on_map(touched: FloorEnemies.MapEnemy) -> bool:
+	return Options.battle_mode == 1 and GameState.dungeon_id == "lettiera" and not touched.is_guardian() and special == null
+
+
+## Apre la battaglia con il nemico toccato e quelli vicini (al massimo 3, o max_gruppo): nella
+## schermata di battaglia, oppure direttamente sulla mappa (MapBattleView, opzione di prova).
 func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	if touched.is_guardian():
 		await _guardian_scene(touched)
@@ -328,7 +340,7 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 		kinds.append_array(touched.guardian.get("scorta", []))
 		level_bonus = int(touched.guardian.get("livelli_extra", 0))
 	else:
-		for e in foes.near(touched.cell, 3):
+		for e in foes.near(touched.cell, 4 if _fights_on_map(touched) else 3):
 			if e != touched and group.size() < int(GameState.current_dungeon().get("max_gruppo", 3)):
 				group.append(e)
 				kinds.append(e.kind)
@@ -340,12 +352,18 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	var state := BattleState.with_party(GameState.build_party(), kinds, GameState.next_battle_seed(),
 			Progression.enemy_level(GameState.current_dungeon(), GameState.floor_number), level_bonus, soften)
 	state.inventory = GameState.inventory
-	battle = BATTLE_SCENE.instantiate()
-	battle.autoplay = autoplay_battles
-	battle.setup(state)
-	$BattleLayer.add_child(battle)
+	# chi mostra lo scontro: la schermata di battaglia o la mappa (stessi segnali e riepilogo)
+	var host
+	if _fights_on_map(touched):
+		host = _start_map_battle(state, group)
+	else:
+		battle = BATTLE_SCENE.instantiate()
+		battle.autoplay = autoplay_battles
+		battle.setup(state)
+		$BattleLayer.add_child(battle)
+		host = battle
 	battle_started.emit()
-	var result: Array = await battle.finished
+	var result: Array = await host.finished
 	var outcome: String = result[0]
 	if outcome == "win":
 		var messages := GameState.reward(int(result[1]), state.total_ghiande())
@@ -376,17 +394,76 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 			if touched.guardian.get("sulla_scala", false):
 				summary.append("La scala è libera!")
 		# riepilogo prima di tornare sulla mappa, con Invio; le abilità nuove si possono scambiare
-		await battle.show_summary(summary)
+		await host.show_summary(summary)
 		for e in group:
 			foes.remove(e)
 		# chi è finito a terra si rialza con 1 punto vita
 		GameState.store_party(state.combatants.filter(
 			func(c: Combatant) -> bool: return c.side == Combatant.Side.HEROES))
-	battle.queue_free()
+	host.queue_free()
 	battle = null
+	if map_battle != null:
+		map_battle = null
+		_after_map_battle()
 	battle_ended.emit(outcome)
 	if outcome != "win":
 		finish("sconfitta")
+
+
+## Mette in piedi lo scontro sulla mappa: gli eroi dove stanno (il capo e chi lo segue), i nemici
+## dove sono. Restituisce il nodo che lo mostra.
+func _start_map_battle(state: BattleState, group: Array[FloorEnemies.MapEnemy]) -> MapBattleView:
+	var placement := {}
+	var hero_nodes := {}
+	var enemy_nodes := {}
+	var avatars: Array[PlayerAvatar] = [player]
+	avatars.append_array(followers)
+	var spots: Array[Vector2i] = [cell]
+	spots.append_array(trail.cells)
+	var heroes := state.alive(Combatant.Side.HEROES)
+	for c in state.combatants:
+		if c.side != Combatant.Side.HEROES:
+			continue
+		for i in avatars.size():
+			if avatars[i].sheet != null and avatars[i].sheet.resource_path == c.sprite_path and not hero_nodes.values().has(avatars[i]):
+				hero_nodes[c] = avatars[i]
+				placement[c] = spots[mini(i, spots.size() - 1)]
+				break
+	var k := 0
+	for c in state.combatants:
+		if c.side == Combatant.Side.ENEMIES:
+			enemy_nodes[c] = group[k]
+			placement[c] = group[k].cell
+			group[k].hidden = false
+			k += 1
+	# chi è già a terra non sta in campo; due eroi sulla stessa casella: il secondo si sposta accanto
+	for c in heroes:
+		for other in placement:
+			if other != c and placement[other] == placement[c]:
+				for d in DungeonFloor.DIRECTIONS:
+					var free: Vector2i = placement[c] + d
+					if level.is_walkable(free) and not placement.values().has(free):
+						placement[c] = free
+						(hero_nodes[c] as PlayerAvatar).position = _cell_center(free)
+						break
+	map_battle = MapBattleView.new()
+	map_battle.autoplay = autoplay_battles
+	map_battle.setup(MapBattle.new(state, level, placement), self, hero_nodes, enemy_nodes)
+	add_child(map_battle)
+	# sotto gli sprite, sopra il pavimento
+	move_child(map_battle, floor_view.get_index() + 1)
+	return map_battle
+
+
+## Dopo uno scontro sulla mappa il capo resta dove è finito e la fila si ricompone dietro di lui.
+func _after_map_battle() -> void:
+	cell = Vector2i((player.position / TILE).floor())
+	player.modulate = Color.WHITE
+	trail.place(level, cell, followers.size())
+	for i in followers.size():
+		followers[i].modulate = Color.WHITE
+		followers[i].position = _cell_center(trail.cells[i])
+	_look_around()
 
 
 ## Livello medio della squadra in spedizione.

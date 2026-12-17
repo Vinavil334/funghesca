@@ -185,6 +185,11 @@ func valid_targets(actor: Combatant, target_kind: String) -> Array[Combatant]:
 
 ## Esegue un'azione. `target` serve solo per i bersagli singoli.
 func perform(actor: Combatant, action_id: String, target: Combatant) -> Array[Dictionary]:
+	return perform_on(actor, action_id, _resolve_targets(actor, String(actions[action_id]["bersaglio"]), target))
+
+
+## Esegue un'azione su bersagli già scelti (lo scontro sulla mappa li sceglie con gittata e area).
+func perform_on(actor: Combatant, action_id: String, targets: Array[Combatant]) -> Array[Dictionary]:
 	var action: Dictionary = actions[action_id]
 	var events: Array[Dictionary] = [{"type": "action", "actor": actor, "action": action_id, "name": action["name"]}]
 	actor.linfa -= int(action.get("linfa", 0))
@@ -195,7 +200,7 @@ func perform(actor: Combatant, action_id: String, target: Combatant) -> Array[Di
 		actor.guarding = true
 		events.append({"type": "guard", "target": actor})
 	else:
-		for t in _resolve_targets(actor, String(action["bersaglio"]), target):
+		for t in targets:
 			if float(action.get("potenza", 0.0)) > 0.0:
 				var power := float(action["potenza"]) * t.weakness(String(action.get("elemento", "")))
 				var bonus: Dictionary = action.get("contro", {})

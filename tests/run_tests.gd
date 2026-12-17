@@ -13,6 +13,7 @@ func _initialize() -> void:
 	test_floor_layouts()
 	test_dungeon_shapes()
 	test_lair()
+	test_map_battle()
 	test_stairs_are_far_from_start()
 	test_entering_a_room_reveals_it()
 	test_corridor_reveals_only_nearby()
@@ -188,6 +189,69 @@ func test_lair() -> void:
 	foes.take_turn(inside)
 	check(foes.enemies.all(func(e: FloorEnemies.MapEnemy) -> bool: return not e.hidden), "entrando nella tana i nemici saltano fuori")
 	check(foes.events.size() == 1 and foes.events[0]["tipo"] == "tana", "un solo avviso per la tana")
+
+
+## Scontro sulla mappa: movimento, vista, gittata, aree e nemici che si avvicinano.
+func test_map_battle() -> void:
+	var level := DungeonFloor.new(20, 12)
+	level.carve_rect(Rect2i(1, 1, 18, 10))
+	level.set_tile(Vector2i(10, 4), DungeonFloor.WALL)
+	level.set_tile(Vector2i(10, 5), DungeonFloor.WALL)
+	level.rooms.append(Rect2i(1, 1, 18, 10))
+	var state := BattleState.from_ids(["amanita"], ["lumachino", "lumachino"], 3)
+	var hero := state.combatants[0]
+	var foe_a := state.combatants[1]
+	var foe_b := state.combatants[2]
+	var mb := MapBattle.new(state, level, {hero: Vector2i(3, 5), foe_a: Vector2i(14, 5), foe_b: Vector2i(15, 5)})
+	# movimento: passi contati, niente caselle occupate da avversari
+	mb.steps_left = 3
+	var reach := mb.reachable(hero, 3)
+	check(reach.has(Vector2i(6, 5)) and not reach.has(Vector2i(7, 5)), "con 3 passi si arriva a 3 caselle")
+	check(mb.move(hero, Vector2i(5, 6)).size() == 3 and mb.steps_left == 0, "muoversi consuma i passi")
+	check(mb.move(hero, Vector2i(5, 7)).is_empty(), "senza passi non ci si muove")
+	# vista: la colonna in mezzo copre
+	check(not mb.sees(Vector2i(8, 4), Vector2i(12, 4)), "la colonna blocca la vista")
+	check(mb.sees(Vector2i(8, 7), Vector2i(12, 7)), "dove non c'è niente si vede")
+	check(mb.sees(Vector2i(12, 4), Vector2i(8, 4)) == mb.sees(Vector2i(8, 4), Vector2i(12, 4)), "la vista è simmetrica")
+	# gittata e aree dai dati, o dedotte dal bersaglio
+	check(MapBattle.range_of(state.actions["attacca"]) == 1, "Attacca è in mischia")
+	check(MapBattle.range_of(state.actions["spore_velenose"]) >= 3, "le spore arrivano lontano")
+	check(MapBattle.area_of(state.actions["pioggia_di_spore"])["forma"] != "singolo", "Pioggia di spore ha un'area")
+	var rain: Dictionary = state.actions["pioggia_di_spore"]
+	var both := mb.affected(hero, rain, Vector2i(14, 5))
+	check(foe_a in both and foe_b in both, "un'area prende i nemici vicini")
+	check(not hero in both, "le aree offensive non toccano i compagni")
+	check(not mb.can_aim(hero, "attacca", Vector2i(14, 5)), "Attacca da lontano non arriva")
+	# i nemici si avvicinano fino ad avere l'eroe a portata
+	mb.cells[hero] = Vector2i(11, 5)
+	mb.current = foe_a
+	mb.steps_left = 3
+	var plan := mb.auto_plan(foe_a)
+	var before: Vector2i = mb.cells[foe_a]
+	mb.run_plan(foe_a, plan)
+	check(mb.distance(mb.cells[foe_a], mb.cells[hero]) < mb.distance(before, mb.cells[hero]) or mb.distance(before, mb.cells[hero]) == 1, "il nemico si avvicina")
+	# un turno completo finisce: la battaglia va avanti fino in fondo
+	var guard := 0
+	while state.outcome() == "" and guard < 300:
+		guard += 1
+		mb.begin_turn()
+		if not mb.current.is_alive():
+			continue
+		mb.run_plan(mb.current, mb.auto_plan(mb.current))
+	check(state.outcome() != "", "lo scontro sulla mappa finisce (%d turni)" % guard)
+	var a := BattleState.from_ids(["amanita"], ["lumachino"], 9)
+	var b := BattleState.from_ids(["amanita"], ["lumachino"], 9)
+	var ma := MapBattle.new(a, level, {a.combatants[0]: Vector2i(2, 2), a.combatants[1]: Vector2i(16, 8)})
+	var mbb := MapBattle.new(b, level, {b.combatants[0]: Vector2i(2, 2), b.combatants[1]: Vector2i(16, 8)})
+	for i in 40:
+		if a.outcome() != "":
+			break
+		ma.begin_turn()
+		mbb.begin_turn()
+		if ma.current.is_alive():
+			ma.run_plan(ma.current, ma.auto_plan(ma.current))
+			mbb.run_plan(mbb.current, mbb.auto_plan(mbb.current))
+	check(ma.cells.values() == mbb.cells.values() and a.combatants[0].hp == b.combatants[0].hp, "stesso seme, stesso scontro sulla mappa")
 
 func test_stairs_are_far_from_start() -> void:
 	var gen := DungeonGenerator.new()
