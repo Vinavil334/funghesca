@@ -367,6 +367,23 @@ func _approach_distances(actor: Combatant, aim: Vector2i, r: int) -> Dictionary:
 	return _walk_distances_from(aim, actor)
 
 
+## Quanti passi servono ad `actor` per arrivare a gittata `r` da `aim` senza passare su nessuno
+## (0 se c'è già, -1 se ora la strada è chiusa, per esempio da un compagno in un corridoio).
+func approach_steps(actor: Combatant, aim: Vector2i, r: int) -> int:
+	var from: Vector2i = cells[actor]
+	if distance(from, aim) <= r and (r <= 1 or sees(from, aim)):
+		return 0
+	var dist := _approach_distances(actor, aim, r)
+	if not dist.has(from):
+		return -1
+	# la strada c'è davvero solo se il primo passo è libero
+	for d in DungeonFloor.DIRECTIONS:
+		var n: Vector2i = from + d
+		if dist.has(n) and int(dist[n]) < int(dist[from]) and level.is_walkable(n) and at(n) == null:
+			return int(dist[from])
+	return -1
+
+
 ## Passi a piedi da `origin` a ogni casella, attraversando chiunque tranne che le pareti.
 func _walk_distances_from(origin: Vector2i, _who: Combatant) -> Dictionary:
 	return level.walk_distances(origin)

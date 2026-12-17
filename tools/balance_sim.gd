@@ -48,6 +48,11 @@ var trace := 0
 var trace_limit := 0
 var trace_line := ""
 var compare := ""
+## Banco di prova dell'IA (banco=<variante>, con confronta=tutti o un guardiano): ogni scontro del
+## confronto si gioca 20 volte con la variante accesa e 20 spenta, dallo stesso punto.
+var bench := ""
+## Primo seme delle campagne (semi_da=N): più copie in parallelo giocano campagne diverse.
+var seed_offset := 0
 var duel_stats := {}
 var duel_moves := {}
 var compare_totals := {}
@@ -237,16 +242,22 @@ func field_fight(gs: Node, ids: Array, level: int, bonus: int, guardian: Diction
 				order.append(c)
 		order.append_array(fc.engaged())
 		for c in order:
-			for k in fc.actions_this_round(c, leader):
-				if not c.is_alive() or not fc.hot() or fc.state.alive(Combatant.Side.HEROES).is_empty():
+			fc.gain(c)
+			for k in FieldCombat.MAX_TURNS:
+				var kind := fc.turn_kind(c)
+				if kind == FieldCombat.Turn.NONE or not c.is_alive() or not fc.hot() or fc.state.alive(Combatant.Side.HEROES).is_empty():
 					break
-				fc.start(c)
+				if kind == FieldCombat.Turn.FULL:
+					fc.start(c)
 				if not c.is_alive():
 					break
-				if c.side == Combatant.Side.HEROES and _field_heal(fc, c):
+				if kind == FieldCombat.Turn.FULL and c.side == Combatant.Side.HEROES and _field_heal(fc, c):
+					fc.spend(c, "usa_oggetto")
 					continue
 				var at_before: Vector2i = fc.cells[c]
-				var turn_done := fc.auto_turn(c)
+				var turn_done := fc.auto_turn(c, kind == FieldCombat.Turn.STEP)
+				if turn_done["waited"]:
+					break
 				_note(c, turn_done["events"])
 				if trace > 0:
 					trace_line += " | %s %s %s" % [c.id.substr(0, 5), turn_done["action"] if turn_done["action"] != "" else ("passo" if at_before != fc.cells[c] else "FERMO"), fc.cells[c]]
@@ -291,6 +302,12 @@ func _field_leader_turn(fc: FieldCombat, leader: Combatant) -> void:
 		# il giocatore bravo sulla mappa sceglie come i compagni (FieldAI): la mossa che rende di
 		# più da dove sta, altrimenti un passo verso il nemico più vicino
 		var best := FieldAI.best_move(fc, leader)
+		if best.has("step"):
+			fc.steps_left = 1
+			fc.move(leader, best["step"])
+			fc.round_cost = 100.0
+			fc.leader_stepped()
+			return
 		if not best.is_empty():
 			_note(leader, fc.act(leader, String(best["action"]), best["center"]))
 			fc.round_cost = float(fc.state.actions[best["action"]].get("costo", 100))
@@ -315,7 +332,9 @@ func _field_leader_turn(fc: FieldCombat, leader: Combatant) -> void:
 	var moved: bool = plan.has("goal") and plan["goal"] != fc.cells[leader]
 	var events := fc.run_plan(leader, plan)
 	_note(leader, events)
-	fc.round_cost = FieldCombat.STEP_COST if moved else 100.0
+	fc.round_cost = 100.0
+	if moved:
+		fc.leader_stepped()
 	for e in events:
 		if String(e.get("type", "")) == "action":
 			fc.round_cost = float(fc.state.actions[e["action"]].get("costo", 100))
@@ -354,8 +373,11 @@ func _compare(gs: Node, ids: Array, level: int, bonus: int, g: Dictionary) -> vo
 	var mode := field_mode
 	dry = true
 	trace = trace_limit
-	for m in [true, false]:
-		field_mode = m
+	# con banco=<variante> si confronta l'IA con e senza quella variante (sempre sulla mappa)
+	var variants: Array = ["mappa", "schermata"] if bench == "" else [bench, "senza_" + bench]
+	for v in variants:
+		field_mode = v != "schermata"
+		_set_variant(bench, not String(v).begins_with("senza_"))
 		duel_stats = {}
 		duel_moves = {}
 		var wins := 0
@@ -364,7 +386,7 @@ func _compare(gs: Node, ids: Array, level: int, bonus: int, g: Dictionary) -> vo
 			gs.inventory = bag.duplicate(true)
 			if fight(gs, ids, level, bonus, g):
 				wins += 1
-		var key := "mappa" if m else "schermata"
+		var key := String(v)
 		if not compare_totals.has(key):
 			compare_totals[key] = {"vinte": 0, "n": 0}
 		compare_totals[key]["vinte"] += wins
@@ -374,9 +396,17 @@ func _compare(gs: Node, ids: Array, level: int, bonus: int, g: Dictionary) -> vo
 		for mv in duel_moves:
 			compare_totals[key]["m " + mv] = int(compare_totals[key].get("m " + mv, 0)) + int(duel_moves[mv])
 	field_mode = mode
+	_set_variant(bench, true)
 	dry = false
 	gs.party_status = status
 	gs.inventory = bag
+
+
+## Accende o spegne una variante dell'IA per il banco di prova (banco=<variante>).
+func _set_variant(name: String, on: bool) -> void:
+	match name:
+		"guarda_avanti":
+			FieldAI.lookahead = on
 
 
 ## Sulla mappa: una Goccia di rugiada al compagno più ferito quando scende sotto un terzo (costa
@@ -416,7 +446,7 @@ func expedition(gs: Node, id: String, guardians: Dictionary) -> String:
 		if not g.is_empty():
 			var ids: Array = [g["nemico"]]
 			ids.append_array(g["scorta"])
-			if compare == String(g["nemico"]) and not guardians.is_empty():
+			if (compare == String(g["nemico"]) or compare == "tutti") and not guardians.is_empty():
 				_compare(gs, ids, level, int(g["livelli_extra"]), g)
 			var won := fight(gs, ids, level, int(g["livelli_extra"]), g)
 			var key: String = g["nemico"]
@@ -657,10 +687,20 @@ func _initialize() -> void:
 			BattleState.easy = true
 		if arg == "schermata":
 			field_mode = false
+		if arg == "piani":
+			real_floors = true
+		if arg == "ia=semplice":
+			FieldAI.lookahead = false
+		if arg.begins_with("diagnosi="):
+			diag_limit = int(arg.substr(9))
 		if arg.begins_with("ramo="):
 			branch = int(arg.substr(5))
 		if arg.begins_with("confronta="):
 			compare = arg.substr(10)
+		if arg.begins_with("banco="):
+			bench = arg.substr(6)
+		if arg.begins_with("semi_da="):
+			seed_offset = int(arg.substr(8))
 		if arg.begins_with("traccia="):
 			trace_limit = int(arg.substr(8))
 	var stats := {}
@@ -674,7 +714,7 @@ func _initialize() -> void:
 		quit()
 		return
 	for r in runs:
-		rng.seed = r
+		rng.seed = r + seed_offset
 		gs.new_game()
 		for id in GameData.dungeon_ids():
 			if id in skip or Endless.is_endless(GameData.dungeons()[id]):
@@ -692,7 +732,7 @@ func _initialize() -> void:
 			while tries < MAX_TRIES and not done:
 				tries += 1
 				prepare(gs)
-				var how := expedition(gs, id, guardians if tries == 1 else {})
+				var how := floor_expedition(gs, id, guardians if tries == 1 else {}) if real_floors else expedition(gs, id, guardians if tries == 1 else {})
 				gs.dungeon_id = id
 				gs.end_expedition(how)
 				done = how == "completata"
@@ -708,6 +748,7 @@ func _initialize() -> void:
 		var s: Dictionary = stats[id]
 		var done: int = maxi(1, s["completati"])
 		print("%-10s completato %3d/%d · tentativi medi %.2f · livello medio alla fine %.1f" % [id, s["completati"], runs, float(s["tentativi"]) / runs, s["livello"] / done])
+	print_metrics()
 	for g in guardians:
 		print("%-17s battuto al primo incontro %d/%d" % [g, guardians[g]["vinto_primo"], guardians[g]["primo"]])
 	for key in compare_totals:
@@ -720,5 +761,465 @@ func _initialize() -> void:
 		for k in t:
 			if String(k).begins_with("m "):
 				moves.append("%s %.1f" % [String(k).substr(2), float(t[k]) / n])
-		print("   ", ", ".join(moves))
+		print("   danno subito %.1f a scontro" % (float(t.get("e_dmg", 0)) / n))
+		if bench == "":
+			print("   ", ", ".join(moves))
 	quit()
+
+
+# --- piani veri ("piani") ------------------------------------------------------------------------
+## Con "piani" le spedizioni si giocano su piani generati come nel gioco: il capo esplora le stanze,
+## raccoglie quello che trova, i nemici girano per il piano coi loro comportamenti ed entrano negli
+## scontri quando vedono la squadra; il giro è quello di DungeonRun._field_round. Gli scontri
+## nascono dove capitano (corridoi, porte, stanze), e si misura come si comportano compagni e
+## nemici: turni passati fermi, tempo prima di dare una mano, scontri nei corridoi (stampa_metriche).
+var real_floors := false
+## Parte delle stanze che il capo visita prima di scendere (se ha già visto la scala).
+const EXPLORE_SHARE := 0.7
+## Metriche degli scontri sui piani veri.
+var fm := {}
+var generator := DungeonGenerator.new()
+## Con diagnosi=N stampa i primi N casi di compagni fermi lontano dai nemici. Con ia=semplice i
+## compagni (e il capo bravo) scelgono solo da dove stanno, senza guardare un passo avanti.
+var diag_limit := 0
+
+
+func _count(key: String, amount: float = 1.0) -> void:
+	fm[key] = float(fm.get(key, 0.0)) + amount
+
+
+func floor_expedition(gs: Node, id: String, guardians: Dictionary) -> String:
+	var dungeon: Dictionary = GameData.dungeons()[id]
+	gs.start_expedition(rng.randi() % 100000, id)
+	for fl in range(1, int(dungeon["piani"]) + 1):
+		gs.floor_number = fl
+		if fl > 1:
+			gs.rest_between_floors()
+		_specials(gs, dungeon, fl)
+		if play_floor(gs, dungeon, fl, guardians) != "scala":
+			return "sconfitta"
+	return "completata"
+
+
+## Un piano intero: "scala" se la squadra scende, "sconfitta" se cade.
+func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -> String:
+	generator.configure(dungeon.get("forma", {}))
+	var seed_value: int = gs.floor_seed()
+	var info: Dictionary = dungeon.get("piano_speciale", {})
+	var special: SpecialFloor = null
+	var level: DungeonFloor
+	if not info.is_empty() and int(info["piano"]) == fl:
+		special = SpecialFloor.new(info["mappa"])
+		level = special.level
+	else:
+		level = generator.generate(seed_value)
+	var kinds := Progression.enemy_kinds(dungeon, fl)
+	var behaviors := {}
+	for kind in kinds:
+		behaviors[kind] = String(GameData.combatants()["enemies"][kind].get("mappa", "insegue"))
+	var foes := FloorEnemies.new(level, hash([seed_value, "nemici"]), kinds, 0 if special != null else int(dungeon["nemici_per_piano"]), behaviors)
+	if special != null:
+		var pick := RandomNumberGenerator.new()
+		pick.seed = hash([seed_value, "nemici_speciali"])
+		for c in special.enemy_cells:
+			var e := FloorEnemies.MapEnemy.new(kinds[pick.randi_range(0, kinds.size() - 1)], c)
+			foes.enemies.append(e)
+			foes.set_behavior(e, String(behaviors[e.kind]), pick)
+	var enemy_level := Progression.enemy_level(dungeon, fl)
+	foes.outclassed = _avg_level(gs) >= enemy_level + 6
+	var g := Progression.guardian(dungeon, fl)
+	var boss: FloorEnemies.MapEnemy = null
+	if not g.is_empty():
+		boss = foes.place_guardian(g)
+	var lair_info: Dictionary = dungeon.get("tana", {})
+	if special == null and fl < int(dungeon["piani"]) and g.is_empty() and not lair_info.is_empty():
+		foes.add_lair(kinds, int(lair_info.get("nemici", 0)), float(lair_info.get("probabilita", 0.0)), hash([seed_value, "tana"]))
+	var item_ids: Array[String] = []
+	item_ids.assign(dungeon["oggetti"])
+	var loot := FloorItems.new(level, hash([seed_value, "oggetti"]), item_ids, 0 if special != null else int(dungeon["oggetti_per_piano"]))
+	var acorns := FloorItems.new(level, hash([seed_value, "ghiande"]), ["ghiande"] as Array[String], int(dungeon["ghiande_per_piano"]))
+	for c in acorns.items:
+		if not loot.items.has(c):
+			loot.items[c] = "ghiande"
+	var party: Array[Combatant] = []
+	party.assign(gs.build_party())
+	var fc := FieldCombat.new(party, level, hash([seed_value, "scontri"]), enemy_level, dungeon.get("nemici_ridotti", {}))
+	fc.guardian_soften = dungeon.get("guardiani_ridotti", dungeon.get("nemici_ridotti", {}))
+	fc.state.inventory = gs.inventory
+	var trail := FollowerTrail.new()
+	trail.place(level, level.start, party.size() - 1)
+	fc.place(party[0], level.start)
+	for i in range(1, party.size()):
+		fc.place(party[i], trail.cells[i - 1])
+	fc.sync_enemies(foes.enemies)
+	var visited := {}
+	var goal := Vector2i(-1, -1)
+	var dist_cache := {}
+	var fight := {}
+	var result := ""
+	for step in 5000:
+		var alive := fc.state.alive(Combatant.Side.HEROES)
+		if alive.is_empty():
+			result = "sconfitta"
+			break
+		var leader: Combatant = alive[0]
+		var here: Vector2i = fc.cells[leader]
+		for r in level.rooms:
+			if r.has_point(here):
+				visited[r] = true
+		if fc.hot():
+			_count("giri_scontro")
+			_field_leader_turn(fc, leader)
+		else:
+			if level.get_tile(here) == DungeonFloor.STAIRS and (boss == null or not boss in foes.enemies):
+				result = "scala"
+				break
+			_pick(gs, loot, here)
+			# la meta si tiene finché non si arriva (o ogni tanto si rivede: oggetti, guardiano)
+			if here == goal or goal.x < 0 or step % 30 == 0:
+				goal = _explore_goal(level, here, loot, visited, boss, foes)
+			if not dist_cache.has(goal):
+				dist_cache.clear()
+				dist_cache[goal] = level.walk_distances(goal)
+			var walk: Dictionary = dist_cache[goal]
+			var next := here
+			for d in DungeonFloor.DIRECTIONS:
+				var n: Vector2i = here + d
+				if walk.has(n) and int(walk[n]) < int(walk.get(next, 1 << 20)):
+					next = n
+			_count("passi")
+			if diag_limit > 0 and step > 4980:
+				print("  passo %d: capo %s meta %s prossima %s nemico lì %s hot %s" % [step, here, goal, next, foes.at(next) != null, fc.hot()])
+			if foes.at(next) != null:
+				_note(leader, fc.bump_attack(leader, next))
+				fc.round_cost = float(fc.state.actions["attacca"].get("costo", 100))
+			elif next != here:
+				_leader_walk(fc, leader, here, next, trail)
+				_pick(gs, loot, next)
+				fc.leader_stepped()
+		_floor_round(gs, fc, foes, leader, boss, fight, guardians)
+	gs.store_party(fc.heroes, false)
+	if boss != null and diag_limit > 0:
+		print("BOSS %s p%d ancora=%s risultato %s" % [boss.kind, fl, boss in foes.enemies, result])
+	if result == "":
+		_count("piani_bloccati")
+		if diag_limit > 0:
+			var es: Array[String] = []
+			for c in fc.engaged():
+				es.append("%s %s %d/%d" % [c.id, fc.cells[c], c.hp, c.max_hp])
+			var hs: Array[String] = []
+			for h in fc.heroes:
+				hs.append("%s %s %d" % [h.id, fc.cells[h], h.hp])
+			var lead: Combatant = fc.state.alive(Combatant.Side.HEROES)[0]
+			var near: Array[String] = []
+			for e in foes.enemies:
+				if fc.distance(e.cell, fc.cells[lead]) <= 3:
+					near.append("%s %s %s hid=%s" % [e.kind, e.cell, e.behavior, e.hidden])
+			print("BLOCCATO %s p%d hot=%s eroi %s nemici %s scala %s visitate %d/%d meta %s raggiungibile %s vicini %s tile %d" % [dungeon["name"], fl, fc.hot(), hs, es, level.stairs, visited.size(), level.rooms.size(), goal, level.walk_distances(goal).has(fc.cells[lead]), near, level.get_tile(goal)])
+		result = "sconfitta" if fc.state.alive(Combatant.Side.HEROES).is_empty() else "scala"
+	return result
+
+
+func _pick(gs: Node, loot: FloorItems, cell: Vector2i) -> void:
+	var found := loot.pick_up(cell)
+	if found == "ghiande":
+		gs.ghiande += int(GameData.items()["ghiande"].get("valuta", 3))
+	elif found != "":
+		gs.add_item(found)
+
+
+func _avg_level(gs: Node) -> int:
+	var total := 0
+	for h in gs.party_ids():
+		total += int(gs.hero_progress(h)["level"])
+	return total / maxi(1, gs.party_ids().size())
+
+
+## Dove va il capo fuori dagli scontri: un oggetto in vista lì vicino, la stanza non visitata più
+## vicina (finché non ne ha viste abbastanza e la scala), il guardiano di metà dungeon, la scala.
+func _explore_goal(level: DungeonFloor, here: Vector2i, loot: FloorItems, visited: Dictionary, boss: FloorEnemies.MapEnemy, foes: FloorEnemies) -> Vector2i:
+	var walk := level.walk_distances(here)
+	var best := Vector2i(-1, -1)
+	var best_d := 7
+	for c in loot.items:
+		var d: int = walk.get(c, 1 << 20)
+		if d < best_d and level.line_clear(here, c):
+			best_d = d
+			best = c
+	if best.x >= 0:
+		return best
+	if boss != null and boss in foes.enemies and not boss.guardian.get("sulla_scala", false):
+		return boss.cell
+	if float(visited.size()) < level.rooms.size() * EXPLORE_SHARE:
+		best_d = 1 << 20
+		for r in level.rooms:
+			if visited.has(r):
+				continue
+			var center: Vector2i = r.get_center()
+			var d: int = walk.get(center, 1 << 20)
+			if d < best_d:
+				best_d = d
+				best = center
+		if best.x >= 0:
+			return best
+	return level.stairs
+
+
+## Il capo fa un passo fuori dagli scontri: la fila lo segue (come DungeonRun._field_follow).
+func _leader_walk(fc: FieldCombat, leader: Combatant, here: Vector2i, next: Vector2i, trail: FollowerTrail) -> void:
+	var mates: Array[Combatant] = []
+	for c in fc.state.alive(Combatant.Side.HEROES):
+		if c != leader:
+			mates.append(c)
+	var before: Array[Vector2i] = []
+	for i in mates.size():
+		before.append(fc.cells[mates[i]])
+	trail.cells.assign(before)
+	trail.advance(here, next)
+	for i in mates.size():
+		var was: Vector2i = before[i]
+		var want: Vector2i = trail.cells[i]
+		if absi(want.x - was.x) + absi(want.y - was.y) > 1:
+			var walk := fc.level.walk_distances(want)
+			var best := was
+			for d in DungeonFloor.DIRECTIONS:
+				var n: Vector2i = was + d
+				if walk.has(n) and int(walk[n]) < int(walk.get(best, 1 << 20)) and n != next and fc.at(n) == null:
+					best = n
+			trail.cells[i] = best
+		# mai due sulla stessa casella: chi la troverebbe occupata resta dov'è
+		if trail.cells[i] == next or trail.cells.slice(0, i).has(trail.cells[i]):
+			trail.cells[i] = was
+		fc.place(mates[i], trail.cells[i])
+	fc.place(leader, next)
+
+
+## Il giro dopo la mossa del capo, come DungeonRun._field_round.
+func _floor_round(gs: Node, fc: FieldCombat, foes: FloorEnemies, leader: Combatant, boss: FloorEnemies.MapEnemy, fight: Dictionary, guardians: Dictionary) -> void:
+	fc.sync_enemies(foes.enemies)
+	var was_hot := fc.hot()
+	var boss_key := ""
+	fc.begin_round(leader)
+	if boss != null and boss in foes.enemies and not fc.is_engaged(fc.combatant_for(boss)) and _seen_by_party(fc, boss.cell, 4):
+		_wake_boss(fc, foes, boss)
+		boss_key = String(boss.kind)
+		if not guardians.has(boss_key):
+			guardians[boss_key] = {"primo": 0, "vinto_primo": 0, "seen": {}}
+	var engageable: Array[FloorEnemies.MapEnemy] = []
+	if foes.scared <= 0 and not foes.outclassed:
+		var seen := {}
+		for h in fc.state.alive(Combatant.Side.HEROES):
+			if h == leader or fc.hot():
+				for c in fc.level.visible_cells(fc.cells[h]):
+					seen[c] = true
+		for e in foes.enemies:
+			if not e.hidden and not e.is_guardian() and not e.rare and e.behavior != "timido" and seen.has(e.cell):
+				engageable.append(e)
+	fc.update_engagement(engageable)
+	if fc.hot() and not was_hot:
+		_count("scontri")
+		var keep := String(fight.get("boss", ""))
+		fight.clear()
+		if keep != "":
+			fight["boss"] = keep
+		fight["giri"] = 0
+		if not fc.level.room_at(fc.cells[leader]).has_area():
+			_count("scontri_in_corridoio")
+		for c in fc.state.alive(Combatant.Side.HEROES):
+			if c != leader:
+				fight["primo_" + c.id] = -1
+	if boss_key != "":
+		fight["boss"] = boss_key
+	if fc.hot():
+		fight["giri"] = int(fight.get("giri", 0)) + 1
+		for c in fc.state.alive(Combatant.Side.HEROES):
+			if c == leader:
+				continue
+			fc.gain(c)
+			var did := ""
+			for k in FieldCombat.MAX_TURNS:
+				var kind := fc.turn_kind(c)
+				if kind == FieldCombat.Turn.NONE or not c.is_alive() or not fc.hot():
+					break
+				if kind == FieldCombat.Turn.FULL:
+					fc.start(c)
+				if not c.is_alive():
+					break
+				if kind == FieldCombat.Turn.FULL and _field_heal(fc, c):
+					fc.spend(c, "usa_oggetto")
+					did = "azione"
+					continue
+				var at_before: Vector2i = fc.cells[c]
+				var turn := fc.auto_turn(c, kind == FieldCombat.Turn.STEP)
+				if turn["waited"]:
+					break
+				_note(c, turn["events"])
+				if String(turn["action"]) != "":
+					did = "azione"
+				elif at_before != fc.cells[c]:
+					if did == "":
+						did = "passo"
+				elif kind == FieldCombat.Turn.FULL:
+					did = "fermo" if did == "" else did
+			if did == "":
+				did = "attesa"
+			# chi aspetta col nemico accanto sta solo prendendo tempo; chi aspetta lontano no
+			if did == "attesa" or did == "fermo":
+				var near := fc.nearest_opponent(c)
+				if near != null and fc.distance(fc.cells[near], fc.cells[c]) > 1:
+					did += "_lontano"
+			_count("compagno_" + did)
+			if did == "fermo_lontano" and int(fm.get("debug_fermo", 0)) < diag_limit:
+				_count("debug_fermo")
+				var near := fc.nearest_opponent(c)
+				var best := FieldAI.best_move(fc, c)
+				var ring: Array[String] = []
+				for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+					var n: Vector2i = fc.cells[c] + d
+					ring.append("#" if not fc.level.is_walkable(n) else ("E" if fc.at(n) != null and fc.at(n).side != c.side else ("H" if fc.at(n) != null else ".")))
+				print("FERMO %s at %s corr=%s foe %s at %s d=%d walk=%d best=%s ring=%s leader=%s" % [c.id, fc.cells[c], not fc.level.room_at(fc.cells[c]).has_area(), near.id, fc.cells[near], fc.distance(fc.cells[c], fc.cells[near]), int(fc.level.walk_distances(fc.cells[c]).get(fc.cells[near], -1)), best, "".join(ring), fc.cells[leader]])
+			if did == "azione" and int(fight.get("primo_" + c.id, 0)) == -1:
+				fight["primo_" + c.id] = int(fight["giri"])
+				_count("primo_aiuto_giri", float(fight["giri"]))
+				_count("primo_aiuto_n")
+	var acted: Array = []
+	for c in fc.engaged():
+		var e := fc.map_enemy(c)
+		if e == null:
+			continue
+		acted.append(e)
+		fc.gain(c)
+		for k in FieldCombat.MAX_TURNS:
+			var kind := fc.turn_kind(c)
+			if kind == FieldCombat.Turn.NONE or not c.is_alive() or fc.state.alive(Combatant.Side.HEROES).is_empty():
+				break
+			if kind == FieldCombat.Turn.FULL:
+				fc.start(c)
+			if not c.is_alive():
+				break
+			var at_before: Vector2i = fc.cells[c]
+			var turn := fc.auto_turn(c, kind == FieldCombat.Turn.STEP)
+			if turn["waited"]:
+				_count("nemico_attesa")
+				break
+			_note(c, turn["events"])
+			if String(turn["action"]) != "":
+				_count("nemico_azione")
+			elif at_before != fc.cells[c]:
+				_count("nemico_passo")
+			elif e.is_guardian() and e.guardian.get("sulla_scala", false):
+				_count("nemico_sulla_scala")
+			else:
+				var near := fc.nearest_opponent(c)
+				var far := near != null and fc.distance(fc.cells[near], fc.cells[c]) > 1
+				_count("nemico_fermo" + ("_lontano" if far else ""))
+				if far and int(fm.get("debug_nemico", 0)) < diag_limit:
+					_count("debug_nemico")
+					var ring: Array[String] = []
+					for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+						var n: Vector2i = fc.cells[c] + d
+						ring.append("#" if not fc.level.is_walkable(n) else ("H" if fc.at(n) != null and fc.at(n).side != c.side else ("E" if fc.at(n) != null else ".")))
+					print("NEMICO FERMO %s at %s verso %s at %s d=%d mossa %s ring=%s" % [c.id, fc.cells[c], near.id, fc.cells[near], fc.distance(fc.cells[c], fc.cells[near]), FieldAI.enemy_move(fc, c), "".join(ring)])
+			for ev in turn["events"]:
+				if String(ev.get("type", "")) == "damage" and (ev["target"] as Combatant).side == Combatant.Side.HEROES:
+					_count("danno_subito", float(ev["amount"]))
+			for s in turn["path"]:
+				e.cell = s
+	_floor_collect(gs, fc, foes, fight, guardians)
+	if leader.is_alive():
+		var occupied: Array[Vector2i] = []
+		for h in fc.heroes:
+			if h.is_alive():
+				occupied.append(fc.cells[h])
+		foes.take_turn(fc.cells[leader], occupied, acted)
+		fc.sync_enemies(foes.enemies)
+		fc.start(leader)
+	fc.calm_turn()
+	if was_hot and not fc.hot() and not fc.state.alive(Combatant.Side.HEROES).is_empty():
+		_count("giri_per_scontro", float(fight.get("giri", 0)))
+	# il guardiano: vinto quando cade, perso quando cade la squadra
+	if fight.has("boss"):
+		var key: String = fight["boss"]
+		var down := not boss in foes.enemies
+		if down or fc.state.alive(Combatant.Side.HEROES).is_empty():
+			guardians[key]["primo"] += 1
+			if down:
+				guardians[key]["vinto_primo"] += 1
+			fight.erase("boss")
+
+
+func _party_hp(fc: FieldCombat) -> int:
+	var total := 0
+	for h in fc.heroes:
+		total += maxi(0, h.hp)
+	return total
+
+
+func _seen_by_party(fc: FieldCombat, cell: Vector2i, radius: int) -> bool:
+	for h in fc.state.alive(Combatant.Side.HEROES):
+		if fc.distance(fc.cells[h], cell) <= radius and fc.sees(fc.cells[h], cell):
+			return true
+	return false
+
+
+## Il guardiano si sveglia con la sua scorta accanto (come DungeonRun._field_wake_guardian).
+func _wake_boss(fc: FieldCombat, foes: FloorEnemies, e: FloorEnemies.MapEnemy) -> void:
+	fc.forget(e)
+	fc.level_bonus[e] = int(e.guardian.get("livelli_extra", 0))
+	fc.state.combatants.append(fc.combatant_for(e))
+	var free: Array[Vector2i] = []
+	for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+		var spot: Vector2i = e.cell + d
+		if fc.level.get_tile(spot) == DungeonFloor.FLOOR and foes.at(spot) == null and fc.at(spot) == null:
+			free.append(spot)
+	for kind in e.guardian.get("scorta", []):
+		if free.is_empty():
+			break
+		var guard := FloorEnemies.MapEnemy.new(String(kind), free.pop_front())
+		guard.alert = 2
+		foes.enemies.append(guard)
+		fc.level_bonus[guard] = 0
+		fc.state.combatants.append(fc.combatant_for(guard))
+
+
+## Nemici caduti: esperienza, ghiande e bottino; i guardiani lasciano il loro.
+func _floor_collect(gs: Node, fc: FieldCombat, foes: FloorEnemies, fight: Dictionary, guardians: Dictionary) -> void:
+	for e in fc.fallen_enemies():
+		var c: Combatant = fc.enemy_of[e]
+		if not gs.reward(c.xp, c.ghiande).is_empty():
+			for hid in gs.recruited:
+				unlock_micelio(GameData.combatants()["heroes"][hid], gs.hero_progress(hid))
+		var dropped: Dictionary = GameData.combatants()["enemies"][e.kind].get("bottino", {})
+		for item_id in dropped:
+			gs.add_item(item_id, int(dropped[item_id]))
+		if e.is_guardian():
+			for item_id in e.guardian.get("bottino", {}):
+				gs.add_item(item_id, int(e.guardian["bottino"][item_id]))
+			gs.guardian_gear(e.kind)
+		foes.remove(e)
+		fc.forget(e)
+
+
+func print_metrics() -> void:
+	if fm.is_empty():
+		return
+	var fights := maxf(1.0, float(fm.get("scontri", 0)))
+	print("scontri %d · %.1f giri l'uno · %.0f%% nei corridoi · danno subito %.1f a scontro · piani bloccati %d" % [fights,
+			float(fm.get("giri_per_scontro", 0)) / fights, 100.0 * float(fm.get("scontri_in_corridoio", 0)) / fights,
+			float(fm.get("danno_subito", 0)) / fights, int(fm.get("piani_bloccati", 0))])
+	var turns := 0.0
+	for k in fm:
+		if String(k).begins_with("compagno_"):
+			turns += float(fm[k])
+	var parts: Array[String] = []
+	for k in ["azione", "passo", "attesa", "attesa_lontano", "fermo", "fermo_lontano"]:
+		parts.append("%s %.1f%%" % [k, 100.0 * float(fm.get("compagno_" + k, 0)) / maxf(1.0, turns)])
+	print("giri dei compagni negli scontri: " + " · ".join(parts))
+	var et := 0.0
+	for k in ["azione", "passo", "attesa", "fermo", "fermo_lontano"]:
+		et += float(fm.get("nemico_" + k, 0))
+	var eparts: Array[String] = []
+	for k in ["azione", "passo", "attesa", "fermo", "fermo_lontano"]:
+		eparts.append("%s %.1f%%" % [k, 100.0 * float(fm.get("nemico_" + k, 0)) / maxf(1.0, et)])
+	print("turni dei nemici negli scontri: " + " · ".join(eparts))
+	print("primo aiuto di un compagno dopo %.2f giri in media" % (float(fm.get("primo_aiuto_giri", 0)) / maxf(1.0, float(fm.get("primo_aiuto_n", 0)))))

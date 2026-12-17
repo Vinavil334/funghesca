@@ -336,6 +336,27 @@ func _field_time_and_ai() -> void:
 	fc.lose_time(mate, mate.delay_for(100.0))
 	fc.begin_round(party[0])
 	check(fc.actions_this_round(mate) == 0, "chi viene rallentato perde un'azione")
+	# la squadra cammina insieme: anche un compagno lento fa un passo per ogni passo del capo
+	var slow := party[1]
+	slow.ifa = 6
+	fc.energy.clear()
+	var steps := 0
+	for i in 10:
+		fc.leader_stepped()
+		fc.begin_round(party[0])
+		fc.gain(slow)
+		if fc.turn_kind(slow) != FieldCombat.Turn.NONE:
+			fc.spend(slow, "passo")
+			steps += 1
+	check(steps == 10, "un compagno lento tiene il passo del capo (%d passi su 10)" % steps)
+	# ma agisce meno spesso di uno veloce
+	fc.energy.clear()
+	var hits := 0
+	for i in 10:
+		fc.begin_round(party[0])
+		hits += fc.actions_this_round(slow)
+	check(hits <= 7, "chi ha poca Ifa agisce meno spesso (%d azioni in 10 giri)" % hits)
+	slow.ifa = party[0].ifa
 	# l'IA: un'area si punta dove prende più nemici
 	var a := FloorEnemies.MapEnemy.new("lumachino", Vector2i(6, 4))
 	var b := FloorEnemies.MapEnemy.new("lumachino", Vector2i(6, 5))

@@ -14,7 +14,9 @@ extends RefCounted
 ## 5. Due stanze vicine e collegate a volte si fondono in una stanza grande.
 ## 6. Si scavano stanze e corridoi: ogni corridoio esce da un lato della stanza, piega una volta
 ##    a metà strada ed entra nel lato della cella vicina.
-## 7. Ritocchi: angoli rosicchiati (imperfezioni) e colonne o ceppi nelle stanze grandi (strutture).
+## 7. Ritocchi: corridoi larghi due caselle o con uno slargo (corridoi_larghi, slarghi: lì ci si
+##    può passare accanto, e i compagni non restano chiusi dietro al capo), angoli rosicchiati
+##    (imperfezioni) e colonne o ceppi nelle stanze grandi (strutture).
 ## 8. Ingresso in una stanza a caso, scala in una stanza lontana; se il piano non va bene
 ##    (scala troppo vicina, caselle staccate) si riprova con un seme derivato.
 
@@ -42,6 +44,10 @@ var merge: float = 0.1
 var imperfect: float = 0.3
 ## Probabilità che una stanza grande abbia colonne o ceppi in mezzo.
 var structures: float = 0.3
+## Probabilità che un tratto di corridoio sia largo due caselle per tutta la sua lunghezza.
+var wide: float = 0.15
+## Probabilità che un tratto di corridoio (lungo almeno 4) abbia uno slargo di 2-3 caselle.
+var bays: float = 0.5
 ## Griglia fissa (colonne, righe); Vector2i.ZERO = scelta in base alle stanze e alla mappa.
 var grid := Vector2i.ZERO
 
@@ -57,6 +63,8 @@ var _links: Dictionary = {}
 var _group := PackedInt32Array()
 var _group_rects: Dictionary = {}
 var _anchor_points: Dictionary = {}
+## tratti dritti dei corridoi scavati: [inizio, fine]
+var _segments: Array = []
 
 
 ## Legge il campo "forma" di un dungeon (vedi il _nota di dungeons.json).
@@ -71,6 +79,8 @@ func configure(shape: Dictionary) -> void:
 	merge = float(shape.get("fusione", 0.1))
 	imperfect = float(shape.get("imperfezioni", 0.3))
 	structures = float(shape.get("strutture", 0.3))
+	wide = float(shape.get("corridoi_larghi", 0.15))
+	bays = float(shape.get("slarghi", 0.5))
 	var g: Array = shape.get("griglia", [])
 	grid = Vector2i(int(g[0]), int(g[1])) if g.size() == 2 else Vector2i.ZERO
 
@@ -125,6 +135,7 @@ func _try_generate(seed_value: int, safe: bool) -> DungeonFloor:
 	_links = {}
 	_group_rects = {}
 	_anchor_points = {}
+	_segments = []
 	_areas = []
 	for i in _cols * _rows:
 		var gx := i % _cols
@@ -144,6 +155,7 @@ func _try_generate(seed_value: int, safe: bool) -> DungeonFloor:
 	_carve(level)
 	if level.rooms.size() < 2:
 		return null
+	_widen_corridors(level)
 	_add_imperfections(level)
 	_add_structures(level, layout)
 	if not _place_start_and_stairs(level):
@@ -448,6 +460,9 @@ func _carve_link(level: DungeonFloor, a: int, b: int) -> void:
 		level.carve_h(sa.end.x - 1, mid, ya)
 		level.carve_v(ya, yb, mid)
 		level.carve_h(mid, sb.position.x, yb)
+		_segments.append([Vector2i(sa.end.x - 1, ya), Vector2i(mid, ya)])
+		_segments.append([Vector2i(mid, ya), Vector2i(mid, yb)])
+		_segments.append([Vector2i(mid, yb), Vector2i(sb.position.x, yb)])
 	else:
 		var ra := _door_range(sa, _areas[a], false)
 		var rb := _door_range(sb, _areas[b], false)
@@ -459,9 +474,74 @@ func _carve_link(level: DungeonFloor, a: int, b: int) -> void:
 		level.carve_v(sa.end.y - 1, mid, xa)
 		level.carve_h(xa, xb, mid)
 		level.carve_v(mid, sb.position.y, xb)
+		_segments.append([Vector2i(xa, sa.end.y - 1), Vector2i(xa, mid)])
+		_segments.append([Vector2i(xa, mid), Vector2i(xb, mid)])
+		_segments.append([Vector2i(xb, mid), Vector2i(xb, sb.position.y)])
 
 
 # --- 7. ritocchi ------------------------------------------------------------------------------
+
+## Corridoi più larghi: alcuni tratti diventano larghi due caselle (wide), in altri si apre uno
+## slargo di 2-3 caselle (bays). Si allarga solo dentro la roccia, lontano dalle stanze (le pareti
+## delle stanze restano intere, le porte non cambiano).
+func _widen_corridors(level: DungeonFloor) -> void:
+	var added: Array[Vector2i] = []
+	for seg in _segments:
+		var a: Vector2i = seg[0]
+		var b: Vector2i = seg[1]
+		var along := Vector2i(signi(b.x - a.x), signi(b.y - a.y))
+		if along == Vector2i.ZERO:
+			continue
+		var cells: Array[Vector2i] = []
+		var c := a
+		while true:
+			if not _in_room(level, c):
+				cells.append(c)
+			if c == b:
+				break
+			c += along
+		if cells.size() < 3:
+			continue
+		var side := Vector2i(along.y, along.x)
+		if _rng.randf() < 0.5:
+			side = -side
+		var stretch: Array[Vector2i] = []
+		var roll := _rng.randf()
+		if roll < wide:
+			stretch = cells
+		elif roll < wide + bays and cells.size() >= 4:
+			var length := _rng.randi_range(2, 3)
+			var from := _rng.randi_range(0, cells.size() - length)
+			stretch = cells.slice(from, from + length)
+		for cell in stretch:
+			var n: Vector2i = cell + side
+			if level.get_tile(n) == DungeonFloor.WALL and n.x > 1 and n.y > 1 and n.x < level.width - 2 and n.y < level.height - 2 \
+					and not _in_room(level, n, 1) and not level.is_walkable(n + side):
+				level.set_tile(n, DungeonFloor.FLOOR)
+				added.append(n)
+	# una casella allargata da sola sarebbe una nicchia cieca: si richiude
+	var changed := true
+	while changed:
+		changed = false
+		for n in added:
+			if level.get_tile(n) != DungeonFloor.FLOOR:
+				continue
+			var exits := 0
+			for d in DungeonFloor.DIRECTIONS:
+				if level.is_walkable(n + d):
+					exits += 1
+			if exits <= 1:
+				level.set_tile(n, DungeonFloor.WALL)
+				changed = true
+
+
+## Vero se `c` è in una stanza (o a `margin` caselle da una).
+func _in_room(level: DungeonFloor, c: Vector2i, margin: int = 0) -> bool:
+	for r in level.rooms:
+		if r.grow(margin).has_point(c):
+			return true
+	return false
+
 
 ## Angoli rosicchiati: la parete entra di una o due caselle negli angoli delle stanze, così non
 ## sono tutte rettangoli perfetti. Mai dove arriva un corridoio.

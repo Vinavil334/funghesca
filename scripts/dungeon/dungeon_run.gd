@@ -318,7 +318,7 @@ func try_step(dir: Vector2i) -> bool:
 			toast.show_message(Lang.t("Hai raccolto: %s") % item["name"])
 	if field != null and level.get_tile(cell) != DungeonFloor.STAIRS:
 		field.place(_field_leader(), cell)
-		field.round_cost = FieldCombat.STEP_COST
+		field.leader_stepped()
 		await _field_round()
 	stepped.emit(cell)
 	moving = false
@@ -556,6 +556,10 @@ func _field_follow(previous: Vector2i, before: Array, tween: Tween) -> void:
 				if walk.has(n) and walk[n] < walk.get(best, 1 << 20) and n != cell and foes.at(n) == null:
 					best = n
 			trail.cells[i] = best
+		# mai due sulla stessa casella (dopo uno scontro la fila è sparsa): chi la troverebbe
+		# occupata resta dov'è
+		if trail.cells[i] == cell or trail.cells.slice(0, i).has(trail.cells[i]):
+			trail.cells[i] = was
 	walk_followers(followers, before, trail.cells, cell, tween, _cell_center)
 	for c in field_view.avatars:
 		var i := followers.find(field_view.avatars[c])
@@ -591,7 +595,7 @@ func _field_act(action_id: String, center: Vector2i) -> void:
 
 
 ## Un giro dopo l'azione del capo: i compagni (se c'è uno scontro), i nemici nello scontro, poi
-## gli altri nemici per il piano. Ognuno agisce secondo la sua velocità (FieldCombat.actions_this_round).
+## gli altri nemici per il piano. Ognuno agisce secondo il tempo che ha (FieldCombat.gain, turn_kind).
 func _field_round() -> void:
 	var leader := _field_leader()
 	field_view.mode = "busy"
@@ -607,13 +611,18 @@ func _field_round() -> void:
 	# i compagni
 	if field.hot():
 		for c in _field_companions():
-			for k in field.actions_this_round(c, leader):
-				if not c.is_alive() or not field.hot():
+			field.gain(c)
+			for k in FieldCombat.MAX_TURNS:
+				var kind := field.turn_kind(c)
+				if kind == FieldCombat.Turn.NONE or not c.is_alive() or not field.hot():
 					break
-				await field_view.show_events(field.start(c))
+				if kind == FieldCombat.Turn.FULL:
+					await field_view.show_events(field.start(c))
 				if not c.is_alive():
 					break
-				var turn := field.auto_turn(c)
+				var turn := field.auto_turn(c, kind == FieldCombat.Turn.STEP)
+				if turn["waited"]:
+					break
 				await field_view.walk(c, turn["from"], turn["path"])
 				var i := followers.find(field_view.avatars[c])
 				if i >= 0:
@@ -627,13 +636,18 @@ func _field_round() -> void:
 		if e == null:
 			continue
 		acted.append(e)
-		for k in field.actions_this_round(c, leader):
-			if not c.is_alive() or not _field_party_standing():
+		field.gain(c)
+		for k in FieldCombat.MAX_TURNS:
+			var kind := field.turn_kind(c)
+			if kind == FieldCombat.Turn.NONE or not c.is_alive() or not _field_party_standing():
 				break
-			await field_view.show_events(field.start(c))
+			if kind == FieldCombat.Turn.FULL:
+				await field_view.show_events(field.start(c))
 			if not c.is_alive():
 				break
-			var turn := field.auto_turn(c)
+			var turn := field.auto_turn(c, kind == FieldCombat.Turn.STEP)
+			if turn["waited"]:
+				break
 			for step in turn["path"]:
 				var dir: Vector2i = step - e.cell
 				e.cell = step

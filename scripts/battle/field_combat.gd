@@ -9,9 +9,9 @@ extends MapBattle
 ## - il capo cammina, urta un nemico per attaccarlo, oppure usa un'azione dal menu (abilità con la
 ##   loro gittata e area, Riparo, Passa); la sua azione decide quanto dura il giro (un passo
 ##   STEP_COST, un'abilità il suo costo);
-## - gli altri agiscono secondo la loro Ifa e il tempo del giro (begin_round, actions_this_round):
+## - gli altri agiscono secondo la loro Ifa e il tempo del giro (begin_round, gain, turn_kind):
 ##   in ogni turno o fanno un passo o agiscono; i costi, i rallentamenti e gli anticipi spostano
-##   la loro energia come l'attesa nella battaglia;
+##   il loro tempo come l'attesa nella battaglia; la squadra cammina allo stesso passo del capo;
 ## - un nemico entra nello scontro quando vede un eroe da vicino (ENGAGE_RANGE); gli altri girano
 ##   per il piano;
 ## - i compagni, finché c'è un nemico nello scontro, combattono da soli; altrimenti seguono il capo
@@ -35,18 +35,25 @@ var soften: Dictionary = {}
 var guardian_soften: Dictionary = {}
 ## FloorEnemies.MapEnemy -> livelli in più (guardiani)
 var level_bonus: Dictionary = {}
-## Combatant -> energia accumulata: la velocità decide quante azioni si fanno in un giro.
+## Combatant -> tempo accumulato (tick, come l'attesa in battaglia): chi ne ha abbastanza agisce.
 var energy: Dictionary = {}
-## Energia iniziale: chi non ha ancora agito.
+## Tempo iniziale, in parti di un turno: chi non ha ancora agito.
 const START_ENERGY := 0.4
 ## Un passo costa mezzo turno (un'azione normale costa 100): avvicinarsi non regala troppi colpi
 ## a chi aspetta, e spostarsi per mirare meglio conviene.
 const STEP_COST := 50.0
+## Turni al massimo per giro (chi è molto più veloce non ne fa a raffica).
+const MAX_TURNS := 3
 ## Combatant -> tempo perso (tick, come l'attesa in battaglia) da scontare al prossimo giro.
 var delayed: Dictionary = {}
-## Costo dell'azione del capo in questo giro (100 = un passo) e il tempo che ne risulta.
+## Costo dell'azione del capo in questo giro e il tempo che ne risulta; round_step = il capo ha
+## solo fatto un passo (vedi leader_stepped).
 var round_cost := 100.0
+var round_step := false
 var round_ticks := 100.0
+
+## Che turno può fare qualcuno con il tempo che ha (turn_kind).
+enum Turn { NONE, STEP, FULL }
 
 
 func _init(party: Array[Combatant], floor_level: DungeonFloor, seed_value: int, level_of_enemies: int = 1, soften_stats: Dictionary = {}) -> void:
@@ -133,36 +140,72 @@ func hot() -> bool:
 
 # --- turni -------------------------------------------------------------------------------------
 
-## Il tempo di un giro è quello dell'azione del capo: un passo vale STEP_COST, un'abilità il suo
+
+## Il capo ha fatto un passo: il giro dura un passo.
+func leader_stepped() -> void:
+	round_cost = STEP_COST
+	round_step = true
+
+
+## Quanto tempo costa un passo a `c`. La squadra cammina insieme, allo stesso passo del capo
+## (l'Ifa decide quante volte si agisce, non quanto si corre); i nemici camminano col loro passo.
+func step_ticks(c: Combatant) -> float:
+	if c.side == Combatant.Side.HEROES:
+		return STEP_COST
+	return c.delay_for(STEP_COST)
+
+
+## Il tempo di un giro è quello dell'azione del capo: un passo vale step_ticks, un'abilità il suo
 ## "costo" (un colpo pesante dura di più, Riparo di meno), più il tempo che il capo ha perso per
 ## un rallentamento (o meno, se un compagno l'ha spinto avanti). Va chiamato a inizio giro.
 func begin_round(leader: Combatant) -> void:
-	var ticks := leader.delay_for(round_cost) + float(delayed.get(leader, 0.0))
+	var base := step_ticks(leader) if round_step else leader.delay_for(round_cost)
+	var ticks := base + float(delayed.get(leader, 0.0))
 	delayed.erase(leader)
 	round_ticks = maxf(leader.delay_for(30.0), ticks)
 	round_cost = 100.0
+	round_step = false
 
 
-## Quante azioni fa `c` in questo giro: accumula energia in proporzione al tempo del giro e alla
-## sua Ifa, e agisce una volta per ogni punto (al massimo due). I rallentamenti tolgono energia, gli
-## anticipi ne danno; il costo di ogni azione si paga dopo (vedi spend).
-func actions_this_round(c: Combatant, _leader: Combatant = null) -> int:
+## Inizio del giro di `c`: riceve il tempo del giro (meno quello perso per un rallentamento, più
+## quello di un anticipo). Non si mette da parte più di un turno intero.
+func gain(c: Combatant) -> void:
 	var unit := c.delay_for(100.0)
-	var total := float(energy.get(c, START_ENERGY)) + round_ticks / unit - float(delayed.get(c, 0.0)) / unit
+	var had := clampf(float(energy.get(c, START_ENERGY * unit)), -2.0 * unit, unit)
+	energy[c] = had + round_ticks - float(delayed.get(c, 0.0))
 	delayed.erase(c)
-	var n := clampi(int(floor(total + 0.0001)), 0, 2)
-	energy[c] = clampf(total - n, -2.0, 1.5)
+
+
+## Che turno può fare `c` adesso: con un turno intero di tempo agisce o si muove (FULL), con
+## almeno un passo solo si muove (STEP), altrimenti aspetta.
+func turn_kind(c: Combatant) -> Turn:
+	var have := float(energy.get(c, 0.0))
+	if have >= c.delay_for(100.0) - 0.001:
+		return Turn.FULL
+	if have >= step_ticks(c) - 0.001:
+		return Turn.STEP
+	return Turn.NONE
+
+
+## Quanti turni fa `c` in questo giro, se ogni turno fosse un'azione (per i conti e i test).
+func actions_this_round(c: Combatant, _leader: Combatant = null) -> int:
+	gain(c)
+	var n := 0
+	while n < MAX_TURNS and turn_kind(c) == Turn.FULL:
+		spend(c, "attacca")
+		n += 1
 	return n
 
 
-## Dopo un'azione: chi ha usato una mossa lenta (costo oltre 100) perde energia per il giro dopo,
-## chi ne ha usata una rapida ne recupera. Un passo costa STEP_COST (action_id "passo").
+## Dopo un turno si paga il suo tempo: un passo step_ticks (action_id "passo"), un'azione il suo
+## costo (più lenta se costa più di 100), un turno passato senza far nulla un turno intero.
 func spend(c: Combatant, action_id: String) -> void:
-	var cost := STEP_COST if action_id == "passo" else 100.0
-	if state.actions.has(action_id):
-		cost = float(state.actions[action_id].get("costo", 100))
-	var extra := (cost - 100.0) / 100.0
-	energy[c] = clampf(float(energy.get(c, START_ENERGY)) - extra, -2.0, 1.5)
+	var ticks := c.delay_for(100.0)
+	if action_id == "passo":
+		ticks = step_ticks(c)
+	elif state.actions.has(action_id):
+		ticks = c.delay_for(float(state.actions[action_id].get("costo", 100)))
+	energy[c] = float(energy.get(c, 0.0)) - ticks
 
 
 ## Chi viene rallentato perde `ticks` di tempo; con ticks negativi viene spinto avanti.
@@ -223,16 +266,26 @@ func choose(actor: Combatant) -> Dictionary:
 
 
 ## Un turno di chi agisce da solo: o si muove di una casella o agisce, come il capo (chi è più
-## veloce fa più turni). Se deve muoversi ma ha un avversario accanto, lo colpisce invece di
-## passargli davanti. Restituisce {"from", "path", "events", "center", "action"}.
-func auto_turn(actor: Combatant) -> Dictionary:
+## veloce fa più turni). Con `step_only` (ha tempo solo per un passo, vedi turn_kind) si muove se
+## vuole muoversi, altrimenti aspetta: allora "waited" è vero e non si paga nulla.
+## Restituisce {"from", "path", "events", "center", "action", "waited"}.
+func auto_turn(actor: Combatant, step_only: bool = false) -> Dictionary:
 	var from: Vector2i = cells[actor]
-	var none := {"from": from, "path": [], "events": [] as Array[Dictionary], "center": from, "action": ""}
+	var none := {"from": from, "path": [], "events": [] as Array[Dictionary], "center": from, "action": "", "waited": false}
 	if nearest_opponent(actor) == null:
 		return none
 	var move := FieldAI.best_move(self, actor) if actor.side == Combatant.Side.HEROES else FieldAI.enemy_move(self, actor)
 	if move.is_empty():
 		move = {"target": nearest_opponent(actor), "action": "attacca"}
+	if step_only and move.has("center"):
+		none["waited"] = true
+		return none
+	if move.has("step"):
+		# un passo verso una casella da cui agire meglio (FieldAI.best_move guarda un passo avanti)
+		steps_left = 1
+		var went := move(actor, move["step"])
+		spend(actor, "passo" if not went.is_empty() else "")
+		return {"from": from, "path": went, "events": [] as Array[Dictionary], "center": move["step"], "action": "", "waited": false}
 	var events: Array[Dictionary] = []
 	var path: Array = []
 	var center: Vector2i = from
@@ -256,7 +309,7 @@ func auto_turn(actor: Combatant) -> Dictionary:
 			used = String(e.get("action", ""))
 			break
 	spend(actor, used if used != "" or path.is_empty() else "passo")
-	return {"from": from, "path": path, "events": events, "center": center, "action": used}
+	return {"from": from, "path": path, "events": events, "center": center, "action": used, "waited": false}
 
 
 ## Usa un'azione puntata su `center`: chi viene colpito entra nello scontro.
@@ -298,6 +351,8 @@ func calm_turn() -> bool:
 	if hot():
 		_calm_turns = 0
 		return false
+	# lo scontro è finito: al prossimo si riparte dal tempo iniziale
+	energy.clear()
 	_calm_turns += 1
 	if _calm_turns % REGEN_EVERY != 0:
 		return false

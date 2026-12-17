@@ -14,13 +14,54 @@ extends RefCounted
 
 ## Sotto questo valore una mossa non vale il turno (meglio avvicinarsi).
 const MIN_VALUE := 0.5
-## Lontano dai nemici, un passo verso di loro vale questa parte di un Attacca (un passo costa mezzo
-## turno, e dopo si colpisce).
-const APPROACH_SHARE := 0.6
 
 
-## La mossa migliore di `actor` dalla casella dove sta: {"action", "center", "value"}, o vuoto.
+## Guardare un passo avanti: i compagni valutano anche le mosse da ogni casella a un passo (per
+## mirare meglio, prendere più nemici con un'area, allontanarsi se sono feriti). Con false
+## scelgono solo da dove stanno (per i confronti nel simulatore: ia=semplice).
+static var lookahead := true
+
+
+## La mossa di `actor`: {"action", "center", "value"} per agire da dove sta, {"step", "value"} per
+## fare un passo verso una casella da cui agirà meglio, o vuoto (avvicinarsi al nemico più vicino).
+## Con `only` si considera solo quell'azione, da dove sta.
 static func best_move(fc: FieldCombat, actor: Combatant, only: String = "") -> Dictionary:
+	var best := best_action(fc, actor, only)
+	if only != "" or actor.side != Combatant.Side.HEROES:
+		return best
+	var from: Vector2i = fc.cells[actor]
+	var best_value := float(best.get("value", MIN_VALUE)) - _risk(fc, actor, from)
+	if lookahead:
+		# un passo e poi l'azione: dura mezzo turno in più, ma da lì può rendere di più
+		for n in fc.reachable(actor, 1):
+			if n == from:
+				continue
+			fc.cells[actor] = n
+			var there := best_action(fc, actor, "")
+			var risk := _risk(fc, actor, n)
+			fc.cells[actor] = from
+			var cost := float(there.get("cost", 100.0))
+			var value := float(there.get("value", 0.0)) * cost / (cost + FieldCombat.STEP_COST) - risk
+			if value > best_value + 0.25:
+				best_value = value
+				best = {"step": n, "value": value}
+	if best.has("step"):
+		return best
+	# lontano dai nemici una mossa debole (un po' di linfa, un rallentamento) può valere meno di
+	# qualche passo e poi un colpo: si confronta il danno per turno (ogni passo costa mezzo turno).
+	# Se la strada è chiusa (un compagno davanti in un corridoio) si fa quello che si può da qui.
+	var near := fc.nearest_opponent(actor)
+	if near != null and fc.distance(fc.cells[near], from) > 1:
+		var steps := fc.approach_steps(actor, fc.cells[near], 1)
+		if steps > 0 and _risk(fc, actor, from) <= 0.0:
+			var reach := expected_damage(actor, near, fc.state.actions["attacca"]) / (1.0 + steps * FieldCombat.STEP_COST / 100.0)
+			if best_value < reach:
+				return {}
+	return best
+
+
+## L'azione migliore di `actor` da dove sta: {"action", "center", "value", "cost"}, o vuoto.
+static func best_action(fc: FieldCombat, actor: Combatant, only: String = "") -> Dictionary:
 	var best := {}
 	var best_value := MIN_VALUE
 	var ids: Array[String] = []
@@ -35,26 +76,53 @@ static func best_move(fc: FieldCombat, actor: Combatant, only: String = "") -> D
 		if not fc.state.can_use(actor, id):
 			continue
 		var action: Dictionary = fc.state.actions[id]
+		var cost := float(action.get("costo", 100))
 		for center in _centers(fc, actor, action):
 			var value := action_value(fc, actor, id, center)
 			if value <= 0.0:
 				continue
-			value /= maxf(0.4, float(action.get("costo", 100)) / 100.0)
+			value /= maxf(0.4, cost / 100.0)
 			if actor.side == Combatant.Side.HEROES:
 				value -= _resource_cost(fc, actor, action, cautious)
 				# un filo di caso: due mosse quasi uguali non vengono scelte sempre allo stesso modo
 				value *= fc.state.rng.randf_range(0.92, 1.08)
 			if value > best_value:
 				best_value = value
-				best = {"action": id, "center": center, "value": value}
-	# lontano dai nemici una mossa debole (un po' di linfa, un rallentamento) vale meno di due passi
-	# verso un bersaglio da colpire: meglio avvicinarsi
-	if only == "" and actor.side == Combatant.Side.HEROES and not best.is_empty():
-		var near := fc.nearest_opponent(actor)
-		if near != null and fc.distance(fc.cells[near], fc.cells[actor]) > 1:
-			var reach := expected_damage(actor, near, fc.state.actions["attacca"]) * APPROACH_SHARE
-			if best_value < reach:
-				return {}
+				best = {"action": id, "center": center, "value": value, "cost": cost}
+	return best
+
+
+## Quanto costa a un eroe ferito stare in `cell`: il danno che gli avversari ci possono portare al
+## prossimo giro, pesato da quanto è ferito (sopra il 60% dei PV non conta; chi fa da esca non
+## scappa).
+static func _risk(fc: FieldCombat, actor: Combatant, cell: Vector2i) -> float:
+	if actor.side != Combatant.Side.HEROES or actor.statuses.has("esca"):
+		return 0.0
+	var share := float(actor.hp) / float(maxi(1, actor.max_hp))
+	if share >= 0.6:
+		return 0.0
+	return danger_at(fc, actor, cell) * (0.6 - share) / 0.6 * 0.8
+
+
+## Danno che `actor` può aspettarsi in `cell` al prossimo giro: chi arriva lì con un passo e la sua
+## gittata più lunga.
+static func danger_at(fc: FieldCombat, actor: Combatant, cell: Vector2i) -> float:
+	var total := 0.0
+	for o in fc.state.alive(fc.state.opponents_of(actor)):
+		if not fc.cells.has(o):
+			continue
+		if fc.distance(fc.cells[o], cell) <= 1 + _longest_range(fc, o):
+			total += maxf(1.0, maxf(float(o.attack_stat("forza")), float(o.spora)) - actor.defense() * BattleState.DEFENSE_SHARE)
+	return total
+
+
+## La gittata più lunga delle mosse offensive di `c` (almeno 1).
+static func _longest_range(fc: FieldCombat, c: Combatant) -> int:
+	var best := 1
+	for id in c.action_ids:
+		var a: Dictionary = fc.state.actions[id]
+		if MapBattle.is_offensive(a):
+			best = maxi(best, MapBattle.range_of(a))
 	return best
 
 
@@ -292,6 +360,11 @@ static func enemy_move(fc: FieldCombat, actor: Combatant) -> Dictionary:
 	var approach := id if MapBattle.is_offensive(chosen) and single and MapBattle.range_of(chosen) > 1 else "attacca"
 	if target == null or not target.is_alive() or target.side == actor.side:
 		target = fc.nearest_opponent(actor)
+	# la strada è chiusa (un altro nemico davanti in un corridoio): meglio qualunque mossa utile da qui
+	if target != null and fc.approach_steps(actor, fc.cells[target], MapBattle.range_of(fc.state.actions[approach])) < 0:
+		var any := best_action(fc, actor)
+		if not any.is_empty():
+			return any
 	return {"target": target, "action": approach}
 
 
