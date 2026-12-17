@@ -84,12 +84,7 @@ func _special_floor() -> SpecialFloor:
 
 func new_floor() -> void:
 	# forma dei piani: i dungeon più avanti hanno stanze di misure e numero diversi
-	var shape: Dictionary = GameState.current_dungeon().get("forma", {})
-	generator.width = int(shape.get("larghezza", 48))
-	generator.height = int(shape.get("altezza", 32))
-	generator.max_rooms = int(shape.get("stanze", 10))
-	generator.room_min = int(shape.get("lato_min", 5))
-	generator.room_max = int(shape.get("lato_max", 10))
+	generator.configure(GameState.current_dungeon().get("forma", {}))
 	special = _special_floor()
 	level = special.level if special != null else generator.generate(GameState.floor_seed())
 	cell = level.start
@@ -146,6 +141,18 @@ func new_floor() -> void:
 	var rare: Dictionary = dungeon.get("raro", {})
 	if not rare.is_empty() and not GameState.is_last_floor():
 		foes.add_rare(String(rare["nemico"]), float(rare["probabilita"]), hash([GameState.floor_seed(), "raro"]))
+	var lair_info: Dictionary = dungeon.get("tana", {})
+	if special != null or GameState.is_last_floor() or not guardian_info.is_empty():
+		lair_info = {}
+	var lair := foes.add_lair(enemy_kinds, int(lair_info.get("nemici", 0)), float(lair_info.get("probabilita", 0.0)), hash([GameState.floor_seed(), "tana"]))
+	if lair.has_area():
+		# il bottino della tana: oggetti in vista, per invogliare a entrare
+		var pick_lair := RandomNumberGenerator.new()
+		pick_lair.seed = hash([GameState.floor_seed(), "bottino_tana"])
+		for i in int(lair_info.get("oggetti", 0)):
+			var c := Vector2i(pick_lair.randi_range(lair.position.x, lair.end.x - 1), pick_lair.randi_range(lair.position.y, lair.end.y - 1))
+			if level.get_tile(c) == DungeonFloor.FLOOR and not loot.items.has(c) and foes.at(c) == null:
+				loot.items[c] = item_ids[pick_lair.randi_range(0, item_ids.size() - 1)]
 	var busy := loot.items.duplicate()
 	busy[level.stairs] = true
 	for e in foes.enemies:
@@ -398,6 +405,8 @@ func _enemy_events() -> void:
 		match String(ev["tipo"]):
 			"agguato":
 				toast.show_message(Lang.t("Agguato! %s salta fuori.") % name)
+			"tana":
+				toast.show_message(Lang.t("Una tana! I nemici saltano fuori da ogni angolo."))
 			"raro_visto":
 				toast.show_message(Lang.t("%s! Scappa: prendilo prima che sparisca.") % name)
 			"fuga_rara":

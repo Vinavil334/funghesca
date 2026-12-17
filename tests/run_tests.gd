@@ -10,6 +10,9 @@ func _initialize() -> void:
 	Lang.use("it")
 	test_generator_is_deterministic()
 	test_every_floor_is_connected()
+	test_floor_layouts()
+	test_dungeon_shapes()
+	test_lair()
 	test_stairs_are_far_from_start()
 	test_entering_a_room_reveals_it()
 	test_corridor_reveals_only_nearby()
@@ -102,6 +105,89 @@ func test_every_floor_is_connected() -> void:
 		check(reachable == level.walkable_count(), "seme %d: caselle irraggiungibili" % seed_value)
 		check(level.rooms.size() >= 2, "seme %d: meno di due stanze" % seed_value)
 
+
+
+## Ogni schema dà piani connessi, senza corridoi a vicolo cieco, con la scala in una stanza.
+func test_floor_layouts() -> void:
+	for layout in DungeonGenerator.LAYOUTS:
+		var used := 0
+		for seed_value in 60:
+			var gen := DungeonGenerator.new()
+			gen.configure({"schemi": {layout: 1}})
+			var level := gen.generate(seed_value)
+			check(level != null, "%s seme %d: piano non generato" % [layout, seed_value])
+			if level == null:
+				continue
+			if level.layout == layout:
+				used += 1
+			var again := gen.generate(seed_value)
+			check(again.tiles == level.tiles and again.stairs == level.stairs, "%s: stesso seme, stesso piano" % layout)
+			check(level.walk_distances(level.start).size() == level.walkable_count(), "%s seme %d: caselle irraggiungibili" % [layout, seed_value])
+			check(level.room_at(level.stairs).has_area(), "%s seme %d: la scala sta in una stanza" % [layout, seed_value])
+			check(level.room_at(level.start).has_area(), "%s seme %d: si parte in una stanza" % [layout, seed_value])
+			var dead_ends := 0
+			for y in level.height:
+				for x in level.width:
+					var c := Vector2i(x, y)
+					if not level.is_walkable(c) or level.room_at(c).has_area():
+						continue
+					var exits := 0
+					for d in DungeonFloor.DIRECTIONS:
+						if level.is_walkable(c + d):
+							exits += 1
+					if exits <= 1:
+						dead_ends += 1
+			check(dead_ends == 0, "%s seme %d: %d corridoi a vicolo cieco" % [layout, seed_value, dead_ends])
+		check(used >= 55, "lo schema %s si usa davvero (%d su 60)" % [layout, used])
+
+
+## Le forme dei dungeon di dungeons.json funzionano tutte, e la stanza segreta trova posto.
+func test_dungeon_shapes() -> void:
+	var dungeons := GameData.dungeons()
+	for id in dungeons:
+		if not dungeons[id] is Dictionary or not dungeons[id].has("forma"):
+			continue
+		var d: Dictionary = dungeons[id]
+		if not d.has("forma"):
+			continue
+		var secrets := 0
+		for seed_value in 30:
+			var gen := DungeonGenerator.new()
+			gen.configure(d["forma"])
+			var level := gen.generate(seed_value)
+			check(level != null and level.rooms.size() >= 2, "%s seme %d: piano non valido" % [id, seed_value])
+			if level == null:
+				continue
+			check(level.width == int(d["forma"].get("larghezza", 48)), "%s: larghezza dalla forma" % id)
+			var f := FloorFeatures.new(level, seed_value, {"stanza_segreta": 1.0}, {level.stairs: true})
+			if not f.secret_rooms.is_empty():
+				secrets += 1
+		check(secrets >= 20, "%s: la stanza segreta trova posto quasi sempre (%d su 30)" % [id, secrets])
+
+
+## La tana: nemici nascosti che saltano fuori tutti insieme quando la squadra entra nella stanza.
+func test_lair() -> void:
+	var level := DungeonGenerator.new().generate(8)
+	var foes := FloorEnemies.new(level, 1, ["lombrico"] as Array[String], 0)
+	check(not foes.add_lair(["lombrico"] as Array[String], 3, 0.0, 5).has_area(), "con probabilità 0 la tana non c'è")
+	var lair := foes.add_lair(["lombrico"] as Array[String], 3, 1.0, 5)
+	check(lair.has_area(), "con probabilità 1 la tana c'è")
+	check(not lair.has_point(level.start) and not lair.has_point(level.stairs), "la tana non è nella stanza dell'ingresso o della scala")
+	check(foes.enemies.size() == 3, "tre nemici nella tana (%d)" % foes.enemies.size())
+	for e in foes.enemies:
+		check(e.hidden and lair.has_point(e.cell), "i nemici della tana sono nascosti dentro la stanza")
+	# appena fuori dalla tana non succede niente, dentro saltano fuori tutti
+	foes.take_turn(level.start)
+	check(foes.enemies.all(func(e: FloorEnemies.MapEnemy) -> bool: return e.hidden), "da lontano la tana resta nascosta")
+	var inside := Vector2i(-1, -1)
+	for y in range(lair.position.y, lair.end.y):
+		for x in range(lair.position.x, lair.end.x):
+			var c := Vector2i(x, y)
+			if inside.x < 0 and level.get_tile(c) == DungeonFloor.FLOOR and foes.at(c) == null:
+				inside = c
+	foes.take_turn(inside)
+	check(foes.enemies.all(func(e: FloorEnemies.MapEnemy) -> bool: return not e.hidden), "entrando nella tana i nemici saltano fuori")
+	check(foes.events.size() == 1 and foes.events[0]["tipo"] == "tana", "un solo avviso per la tana")
 
 func test_stairs_are_far_from_start() -> void:
 	var gen := DungeonGenerator.new()

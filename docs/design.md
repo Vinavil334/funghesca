@@ -99,7 +99,7 @@ Idee per dopo: Cima del faggio (verso l'alto, nemici volanti), muffe che si prop
 
 Regole delle spedizioni:
 
-- **Piani generati.** Stanze e corridoi su griglia con un seme: stesso seme, stesso piano (utile per test e bug). La scala è sempre lontana dall'ingresso.
+- **Piani generati.** Stanze e corridoi su griglia con un seme: stesso seme, stesso piano (utile per test e bug). La scala è sempre in una stanza lontana dall'ingresso. Come funziona il generatore: vedi *Come si genera un piano* qui sotto.
 - **Un passo, un turno.** Sulla mappa ci si muove a caselle; i nemici si muovono quando ti muovi tu. Tenendo premuto si continua a camminare.
 - **Nemici diversi sulla mappa** (campo `mappa` in `combatants.json`). Quelli che *inseguono* (lumachini, muffine, millepiedi, lucciole, falene) vagano e ti vengono incontro appena ti vedono. Le *pattuglie* (formiche, coleotteri, tarli, cavallette, bombi, zanzare, gerridi) fanno avanti e indietro nella loro stanza e ti inseguono solo da vicino (4 caselle): si possono aggirare. Gli *agguati* (ragnetti, lombrichi, rane, sanguisughe, tritoni, talpe, radici grigie) stanno fermi e non si vedono finché non arrivi a 2 caselle, poi saltano fuori con un "!". Se la squadra è 6 livelli sopra i nemici del piano, scappano tutti: rigiocare un dungeon vecchio non fa perdere tempo.
 - **Nemici rari** (`raro` in `dungeons.json`, 15% per piano tranne l'ultimo): lo Scarabeo dorato (Lettiera, Prato, Ceppo, Grotta) e la Lumaca opalina (Ruscello, Torbiera, Radici). Luccicano, scappano appena ti vedono e dopo 14 passi si dileguano: bisogna chiuderli in un angolo. Sono duri da scalfire (cappello alto) ma valgono molta esperienza, molte ghiande e un bottino (`bottino` nei dati: linfa dolce, semi scoppiettanti, pane di ghianda).
@@ -110,6 +110,29 @@ Regole delle spedizioni:
 - **Zaino limitato.** Pochi posti: decidere cosa portare a casa fa parte del gioco.
 - **Punti di riposo.** A metà dei dungeon lunghi un piano sicuro con un piccolo mercante e la possibilità di tornare.
 - **Sconfitta gentile.** Si torna al villaggio, si perdono gli oggetti dello zaino e metà delle ghiande portate, si tengono livelli ed esperienza. La Dispensa è sempre al sicuro.
+
+### Come si genera un piano
+
+`DungeonGenerator` (logica pura, seme esplicito) segue l'idea dei roguelike a squadra classici, studiata dalle analisi pubbliche di come li generano e riscritta da noi:
+
+1. **Griglia di celle.** La mappa (48×32 di base) si divide in celle, scelte da sole in base a quante stanze servono (circa una volta e mezza) e a quanto devono essere grandi; `griglia` le fissa a mano. Ogni cella sarà una **stanza**, un **incrocio** (una casella dove i corridoi si incontrano) o **roccia**.
+2. **Schema del piano** (`schemi`, estratto a ogni piano con un peso):
+   - *classico*: stanze in celle a caso, incroci nelle altre;
+   - *anello*: le celle del bordo formano un giro chiuso, al centro una stanza raggiunta da uno o più raggi (si può sempre tornare indietro dall'altra parte);
+   - *crocevia*: al centro una rete di incroci, le stanze sul bordo si aprono solo verso il centro (molte scelte, si gira tanto);
+   - *salone*: quattro celle al centro diventano un'unica stanza enorme, con colonne o ceppi.
+3. **Collegamenti.** Un cammino casuale che preferisce tenere la direzione unisce tutte le celle, quindi il piano è sempre connesso; poi `anelli` (probabilità per ogni coppia di celle vicine) aggiunge strade alternative, così non si è costretti a una fila di stanze.
+4. **Niente vicoli ciechi.** Gli incroci con un solo collegamento si tolgono finché non ce ne sono più: ogni corridoio porta da qualche parte.
+5. **Stanze fuse** (`fusione`): due stanze vicine e collegate a volte diventano una stanza grande.
+6. **Scavo.** Ogni stanza sta nella sua cella con almeno una casella di roccia attorno; ogni corridoio esce da un lato, piega una volta in un punto a caso dello spazio tra le celle ed entra dal lato della vicina.
+7. **Ritocchi.** `imperfezioni`: angoli rosicchiati (mai dove arriva un corridoio), così le stanze non sono tutte rettangoli; `strutture`: colonne in fila o ceppi sparsi nelle stanze grandi (pilastri alti due caselle, staccati tra loro: non chiudono mai il passaggio).
+8. **Ingresso e scala.** Si parte vicino al centro di una stanza a caso; la scala va in una stanza fra le più lontane (almeno due terzi della distanza massima, mai meno di 10 passi). Se il piano non va bene si riprova con un seme derivato; gli ultimi tentativi usano lo schema classico, che riesce sempre.
+
+Poi, sopra il piano: nemici e oggetti nelle stanze (mai in quella d'ingresso), guardiano, nemico raro, **tana** e cose speciali.
+
+**Tana** (`tana` in `dungeons.json`: probabilità, nemici, oggetti; dal Ceppo in poi, mai sui piani con un guardiano né nel Pozzo): una stanza con nemici nascosti e qualche oggetto in vista. Quando la squadra entra saltano fuori tutti insieme ("Una tana!"). È un rischio scelto: gli oggetti invogliano, ma si può girare alla larga.
+
+Schemi per dungeon: Lettiera solo classico; Prato classico con qualche salone (radure); Ceppo classico e anello (gli anelli del tronco); Grotta classico e crocevia con molti angoli rosicchiati; Ruscello classico e anello; Torbiera soprattutto salone, con stanze spesso fuse; Radici crocevia, anello e classico, con molte strade alternative. Per vedere i piani senza giocare: `godot --headless --path . --script res://tools/dungeon_maps.gd -- /tmp/mappe.png dungeon=grotta` (anche `schema=anello`, `semi=1,2,3`).
 
 ### Piani dei dungeon finali (forme e stanze speciali)
 

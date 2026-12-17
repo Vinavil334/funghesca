@@ -79,6 +79,9 @@ func _add_secret_room(rng: RandomNumberGenerator) -> void:
 				door = Vector2i(rng.randi_range(room.position.x + 1, room.end.x - 2), room.position.y - 1)
 			_:
 				door = Vector2i(rng.randi_range(room.position.x + 1, room.end.x - 2), room.end.y)
+		# dietro la porta, nella stanza, ci deve essere pavimento (non un angolo rosicchiato)
+		if not _level.is_walkable(door - dir):
+			continue
 		var length := rng.randi_range(1, 3)
 		var corridor: Array[Vector2i] = []
 		for i in length:

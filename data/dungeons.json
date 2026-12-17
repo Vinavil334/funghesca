@@ -1,5 +1,5 @@
 {
-	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano). richiede = dungeon da completare prima (vuoto = aperto dall'inizio). aspetto = colonne dell'atlante dei tile (pavimento, speciale, muro_sopra, muro_fronte) e colore di sfondo (un nome della Palette). richiede_missione = missione da consegnare perché il dungeon compaia. buio = si vede solo vicino a sé, anche nelle stanze. dialogo (nei guardiani) = battute [chi parla, testo] prima della battaglia; la seconda volta si rilegge solo l'ultima battuta del guardiano. forma (facoltativa) = misure dei piani: larghezza, altezza, stanze, lato_min, lato_max. speciali (facoltativo) = cose dei dungeon avanzati (FloorFeatures): scrigni nascosti per piano (si vedono con Odore di tartufo o da vicino), stanza_segreta e fonte (probabilità per piano: stanzetta chiusa da radici grigie che si sciolgono con la Brace; fonte di rugiada che rimette in forze). scrigno = contenuto degli scrigni: oggetti possibili e ghiande. raro = {nemico, probabilita}: in ogni piano può comparire un nemico raro che scappa e lascia bottino. piano_speciale = un piano disegnato a mano (SpecialFloor): piano, nome, annuncio, mappa con '#' roccia, '.' pavimento, '@' ingresso, '>' scala, 'e' nemico, 'c' scrigno, 'h' scrigno nascosto, 's' fonte, 'r' radici secche, '*' oggetto. Mai su un piano con un guardiano.",
+	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano). richiede = dungeon da completare prima (vuoto = aperto dall'inizio). aspetto = colonne dell'atlante dei tile (pavimento, speciale, muro_sopra, muro_fronte) e colore di sfondo (un nome della Palette). richiede_missione = missione da consegnare perché il dungeon compaia. buio = si vede solo vicino a sé, anche nelle stanze. dialogo (nei guardiani) = battute [chi parla, testo] prima della battaglia; la seconda volta si rilegge solo l'ultima battuta del guardiano. forma (facoltativa) = come si generano i piani (DungeonGenerator): larghezza, altezza, stanze, lato_min, lato_max; schemi = {schema: peso} fra classico, anello, crocevia, salone; anelli = probabilità di un collegamento in più tra celle vicine (strade alternative); fusione = probabilità che due stanze vicine diventino una; imperfezioni = probabilità di angoli rosicchiati; strutture = probabilità di colonne o ceppi nelle stanze grandi; griglia = [colonne, righe] (facoltativa, altrimenti scelta da sola). tana (facoltativa) = {probabilita, nemici, oggetti}: una stanza con nemici nascosti che saltano fuori tutti quando la squadra entra, e oggetti in vista; mai sui piani con un guardiano. speciali (facoltativo) = cose dei dungeon avanzati (FloorFeatures): scrigni nascosti per piano (si vedono con Odore di tartufo o da vicino), stanza_segreta e fonte (probabilità per piano: stanzetta chiusa da radici grigie che si sciolgono con la Brace; fonte di rugiada che rimette in forze). scrigno = contenuto degli scrigni: oggetti possibili e ghiande. raro = {nemico, probabilita}: in ogni piano può comparire un nemico raro che scappa e lascia bottino. piano_speciale = un piano disegnato a mano (SpecialFloor): piano, nome, annuncio, mappa con '#' roccia, '.' pavimento, '@' ingresso, '>' scala, 'e' nemico, 'c' scrigno, 'h' scrigno nascosto, 's' fonte, 'r' radici secche, '*' oggetto. Mai su un piano con un guardiano.",
 	"lettiera": {
 		"name": "Lettiera di foglie",
 		"piani": 5,
@@ -126,6 +126,15 @@
 				"#######................#...>..##",
 				"################################"
 			]
+		},
+		"forma": {
+			"schemi": {
+				"classico": 1
+			},
+			"anelli": 0.15,
+			"fusione": 0.05,
+			"imperfezioni": 0.2,
+			"strutture": 0.1
 		}
 	},
 	"prato": {
@@ -263,6 +272,16 @@
 				"#h..........#.....#......#....>..#",
 				"##################################"
 			]
+		},
+		"forma": {
+			"schemi": {
+				"classico": 3,
+				"salone": 1
+			},
+			"anelli": 0.25,
+			"fusione": 0.1,
+			"imperfezioni": 0.3,
+			"strutture": 0.3
 		}
 	},
 	"ceppo": {
@@ -391,6 +410,21 @@
 				"#...#.e..........#.......#.....#>#",
 				"##################################"
 			]
+		},
+		"forma": {
+			"schemi": {
+				"classico": 2,
+				"anello": 1
+			},
+			"anelli": 0.2,
+			"fusione": 0.1,
+			"imperfezioni": 0.3,
+			"strutture": 0.3
+		},
+		"tana": {
+			"probabilita": 0.15,
+			"nemici": 3,
+			"oggetti": 2
 		}
 	},
 	"grotta": {
@@ -464,7 +498,15 @@
 		"forma": {
 			"stanze": 12,
 			"lato_min": 4,
-			"lato_max": 7
+			"lato_max": 7,
+			"schemi": {
+				"classico": 2,
+				"crocevia": 1
+			},
+			"anelli": 0.2,
+			"fusione": 0.1,
+			"imperfezioni": 0.7,
+			"strutture": 0.3
 		},
 		"speciali": {
 			"scrigni": 1,
@@ -508,6 +550,11 @@
 				"##############.>....*...........####",
 				"####################################"
 			]
+		},
+		"tana": {
+			"probabilita": 0.2,
+			"nemici": 3,
+			"oggetti": 2
 		}
 	},
 	"ruscello": {
@@ -611,7 +658,15 @@
 			"larghezza": 52,
 			"stanze": 13,
 			"lato_min": 4,
-			"lato_max": 7
+			"lato_max": 7,
+			"schemi": {
+				"classico": 2,
+				"anello": 1
+			},
+			"anelli": 0.3,
+			"fusione": 0.15,
+			"imperfezioni": 0.4,
+			"strutture": 0.2
 		},
 		"speciali": {
 			"scrigni": 1,
@@ -653,6 +708,11 @@
 				"#######.......h................>.....#",
 				"######################################"
 			]
+		},
+		"tana": {
+			"probabilita": 0.2,
+			"nemici": 3,
+			"oggetti": 2
 		}
 	},
 	"torbiera": {
@@ -761,7 +821,15 @@
 		"forma": {
 			"stanze": 7,
 			"lato_min": 7,
-			"lato_max": 12
+			"lato_max": 12,
+			"schemi": {
+				"salone": 2,
+				"classico": 1
+			},
+			"anelli": 0.2,
+			"fusione": 0.25,
+			"imperfezioni": 0.4,
+			"strutture": 0.5
 		},
 		"speciali": {
 			"scrigni": 1,
@@ -805,6 +873,11 @@
 				"##############.......#####....>......#",
 				"######################################"
 			]
+		},
+		"tana": {
+			"probabilita": 0.25,
+			"nemici": 4,
+			"oggetti": 3
 		}
 	},
 	"radici": {
@@ -916,7 +989,16 @@
 			"altezza": 34,
 			"stanze": 12,
 			"lato_min": 4,
-			"lato_max": 8
+			"lato_max": 8,
+			"schemi": {
+				"crocevia": 2,
+				"anello": 1,
+				"classico": 1
+			},
+			"anelli": 0.35,
+			"fusione": 0.1,
+			"imperfezioni": 0.5,
+			"strutture": 0.3
 		},
 		"speciali": {
 			"scrigni": 1,
@@ -962,6 +1044,11 @@
 				"#################.........######....####",
 				"########################################"
 			]
+		},
+		"tana": {
+			"probabilita": 0.3,
+			"nemici": 4,
+			"oggetti": 3
 		}
 	},
 	"pozzo": {

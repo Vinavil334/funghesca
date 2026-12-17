@@ -36,7 +36,7 @@ static func has_guardian(floor_number: int) -> bool:
 static func floor_dungeon(base: Dictionary, dungeons: Dictionary, floor_number: int, seed_value: int) -> Dictionary:
 	var theme: Dictionary = dungeons[theme_id(base, floor_number)]
 	var d := theme.duplicate(true)
-	for key in ["piano_speciale", "richiede", "richiede_missione", "guardiani", "premio", "buio"]:
+	for key in ["piano_speciale", "richiede", "richiede_missione", "guardiani", "premio", "buio", "tana"]:
 		d.erase(key)
 	for key in ["name", "descrizione", "infinito", "nemici_per_piano", "max_gruppo", "temi", "nemici_ridotti", "guardiani_ridotti", "recupero"]:
 		if base.has(key):

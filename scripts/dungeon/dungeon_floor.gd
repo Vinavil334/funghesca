@@ -18,6 +18,8 @@ var explored: PackedByteArray
 var rooms: Array[Rect2i] = []
 var start := Vector2i.ZERO
 var stairs := Vector2i.ZERO
+## Schema con cui è stato generato (classico, anello, crocevia, salone; vuoto se fatto a mano).
+var layout := ""
 ## Piano buio (Grotta delle lucciole): anche nelle stanze si vede solo vicino a sé.
 var dark := false
 

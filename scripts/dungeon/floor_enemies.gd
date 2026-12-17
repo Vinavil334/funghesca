@@ -28,6 +28,8 @@ class MapEnemy:
 	var escape_in := -1
 	## turni in cui mostrare il "!" (appena scoperto)
 	var alert := 0
+	## sta nella tana: nascosto finché la squadra non entra nella stanza
+	var in_lair := false
 
 	func _init(k: String, c: Vector2i) -> void:
 		kind = k
@@ -44,8 +46,12 @@ var rng := RandomNumberGenerator.new()
 var scared := 0
 ## La squadra è molto più forte dei nemici del piano: scappano tutti (non i guardiani).
 var outclassed := false
-## Cosa è successo nell'ultimo turno: [{tipo: "agguato" | "raro_visto" | "fuga_rara", nemico: MapEnemy}]
+## Cosa è successo nell'ultimo turno: [{tipo: "agguato" | "raro_visto" | "fuga_rara" | "tana", nemico: MapEnemy}]
 var events: Array[Dictionary] = []
+## La tana del piano (Rect2i vuoto se non c'è): una stanza piena di nemici nascosti e di oggetti.
+## Quando la squadra ci entra saltano fuori tutti insieme.
+var lair := Rect2i()
+var lair_awake := false
 
 const PATROL_SIGHT := 4
 const AMBUSH_RANGE := 2
@@ -122,6 +128,42 @@ func add_rare(kind: String, chance: float, seed_value: int) -> MapEnemy:
 	return e
 
 
+## Forse fa di una stanza la tana: `count` nemici nascosti, mai nella stanza dell'ingresso, della
+## scala o di un guardiano. Restituisce la stanza, o Rect2i vuoto se questa volta non c'è.
+func add_lair(kinds: Array[String], count: int, chance: float, seed_value: int) -> Rect2i:
+	var side := RandomNumberGenerator.new()
+	side.seed = seed_value
+	if kinds.is_empty() or count <= 0 or side.randf() >= chance:
+		return Rect2i()
+	var options: Array[Rect2i] = []
+	for room in level.rooms:
+		if room.has_point(level.start) or room.has_point(level.stairs) or room.get_area() < 20:
+			continue
+		var guarded := false
+		for e in enemies:
+			if e.is_guardian() and room.has_point(e.cell):
+				guarded = true
+		if not guarded:
+			options.append(room)
+	if options.is_empty():
+		return Rect2i()
+	lair = options[side.randi_range(0, options.size() - 1)]
+	var cells: Array[Vector2i] = []
+	for y in range(lair.position.y + 1, lair.end.y - 1):
+		for x in range(lair.position.x + 1, lair.end.x - 1):
+			var c := Vector2i(x, y)
+			if level.get_tile(c) == DungeonFloor.FLOOR and at(c) == null:
+				cells.append(c)
+	for i in count:
+		if cells.is_empty():
+			break
+		var e := MapEnemy.new(kinds[side.randi_range(0, kinds.size() - 1)], cells.pop_at(side.randi_range(0, cells.size() - 1)))
+		e.hidden = true
+		e.in_lair = true
+		enemies.append(e)
+	return lair
+
+
 func at(cell: Vector2i) -> MapEnemy:
 	for e in enemies:
 		if e.cell == cell:
@@ -169,6 +211,14 @@ func take_turn(player: Vector2i, occupied: Array[Vector2i] = []) -> MapEnemy:
 	var seen := {}
 	for c in level.visible_cells(player):
 		seen[c] = true
+	if lair.has_area() and not lair_awake and lair.has_point(player):
+		lair_awake = true
+		for e in enemies:
+			if e.in_lair and e.hidden:
+				e.hidden = false
+				e.alert = 2
+				if events.is_empty():
+					events.append({"tipo": "tana", "nemico": e})
 	var calm: Array[MapEnemy] = []
 	for e in enemies.duplicate():
 		if e.is_guardian():
@@ -190,7 +240,7 @@ func take_turn(player: Vector2i, occupied: Array[Vector2i] = []) -> MapEnemy:
 				events.append({"tipo": "fuga_rara", "nemico": e})
 				continue
 		if e.hidden:
-			if sees and dist <= AMBUSH_RANGE:
+			if sees and dist <= AMBUSH_RANGE and not e.in_lair:
 				e.hidden = false
 				e.alert = 2
 				events.append({"tipo": "agguato", "nemico": e})
