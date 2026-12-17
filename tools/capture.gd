@@ -8,7 +8,7 @@ extends SceneTree
 ## finiti: arrivano i compagni e la storia va avanti), "dungeon=ID" (spedizione in quel dungeon),
 ## "missioni=a,b" (missioni accettate), "consegnate=a,b" (missioni già consegnate),
 ## "esplora" (prima di camminare usa tutte le abilità di esplorazione, tasto F),
-## "titolo" (schermata del titolo e nuova partita), "scontri_mappa" (combattimento sulla mappa, prova).
+## "titolo" (schermata del titolo e nuova partita), "scontri_mappa" (combattimento dentro l'esplorazione, prova).
 ## Poi: python3 tools/frames_to_gif.py /cartella/output anteprima.gif
 
 var out_dir := "/tmp/funghesca_frames"

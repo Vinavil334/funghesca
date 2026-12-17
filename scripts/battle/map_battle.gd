@@ -1,6 +1,7 @@
 class_name MapBattle
 extends RefCounted
-## Scontro direttamente sulla mappa del dungeon (prototipo, opzione "Combattimento sulla mappa").
+## Scontro sulla mappa del dungeon: posizioni, gittata, aree e IA. È la base di FieldCombat (il
+## combattimento dentro l'esplorazione); da solo era la prima prova, uno scontro tattico sul posto.
 ## Logica pura sopra BattleState: turni, danni, stati e spore restano quelli; qui si aggiungono le
 ## posizioni, il movimento, la linea di vista, la gittata e le aree delle abilità.
 ##
@@ -297,10 +298,12 @@ func pass_turn(actor: Combatant) -> void:
 # --- intelligenza dei nemici (e dei compagni in automatico) -----------------------------------
 
 ## Il piano di chi agisce da solo: {"path": [...], "action": id o "", "center": casella}.
+## `choice` = mossa e bersaglio già scelti ({"action", "target"}), altrimenti come in battaglia.
 ## Mossa e bersaglio come in battaglia; poi la casella raggiungibile più vicina da cui l'azione
 ## arriva (chi colpisce da lontano resta il più lontano possibile); se non c'è, si avvicina.
-func auto_plan(actor: Combatant) -> Dictionary:
-	var choice := state.choose_enemy_move(actor)
+func auto_plan(actor: Combatant, choice: Dictionary = {}) -> Dictionary:
+	if choice.is_empty():
+		choice = state.choose_enemy_move(actor)
 	var action_id: String = choice["action"]
 	var target: Combatant = choice["target"]
 	var action: Dictionary = state.actions[action_id]

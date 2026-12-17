@@ -14,6 +14,7 @@ func _initialize() -> void:
 	test_dungeon_shapes()
 	test_lair()
 	test_map_battle()
+	test_field_combat()
 	test_stairs_are_far_from_start()
 	test_entering_a_room_reveals_it()
 	test_corridor_reveals_only_nearby()
@@ -252,6 +253,54 @@ func test_map_battle() -> void:
 			ma.run_plan(ma.current, ma.auto_plan(ma.current))
 			mbb.run_plan(mbb.current, mbb.auto_plan(mbb.current))
 	check(ma.cells.values() == mbb.cells.values() and a.combatants[0].hp == b.combatants[0].hp, "stesso seme, stesso scontro sulla mappa")
+
+func test_field_combat() -> void:
+	var level := DungeonFloor.new(24, 12)
+	level.carve_rect(Rect2i(1, 1, 22, 10))
+	level.rooms.append(Rect2i(1, 1, 22, 10))
+	var party: Array[Combatant] = []
+	var data := GameData.combatants()
+	for id in ["amanita", "porcino"]:
+		party.append(Combatant.from_data(id, data["heroes"][id], Combatant.Side.HEROES))
+	var fc := FieldCombat.new(party, level, 5)
+	fc.place(party[0], Vector2i(3, 5))
+	fc.place(party[1], Vector2i(2, 7))
+	var near := FloorEnemies.MapEnemy.new("lumachino", Vector2i(7, 5))
+	var far := FloorEnemies.MapEnemy.new("lumachino", Vector2i(20, 9))
+	var list: Array[FloorEnemies.MapEnemy] = [near, far]
+	fc.sync_enemies(list)
+	check(not fc.hot(), "senza nemici vicini non c'è scontro")
+	var joined := fc.update_engagement(list)
+	check(joined.size() == 1 and fc.is_engaged(fc.enemy_of[near]) and not fc.is_engaged(fc.enemy_of[far]), "entra nello scontro solo chi vede la squadra da vicino")
+	# il nemico si avvicina di una casella per giro
+	var slug: Combatant = fc.enemy_of[near]
+	var turn := fc.auto_turn(slug)
+	check((turn["path"] as Array).size() <= 1 and fc.distance(fc.cells[slug], Vector2i(3, 5)) < 4, "il nemico si avvicina di un passo")
+	# il compagno va verso il nemico più vicino
+	var porcino := party[1]
+	var start: Vector2i = fc.cells[porcino]
+	fc.auto_turn(porcino)
+	check(fc.distance(fc.cells[porcino], fc.cells[slug]) < fc.distance(start, fc.cells[slug]) or fc.distance(start, fc.cells[slug]) <= 1, "il compagno va incontro al nemico")
+	# urtare un nemico lo attacca; chi colpisce da sveglio un nemico lontano lo tira nello scontro
+	near.cell = Vector2i(4, 5)
+	fc.sync_enemies(list)
+	fc.place(porcino, Vector2i(2, 5))
+	var hp_before := slug.hp
+	var events := fc.bump_attack(party[0], Vector2i(4, 5))
+	check(slug.hp < hp_before and not events.is_empty(), "urtare un nemico è un attacco")
+	check(fc.bump_attack(party[0], Vector2i(5, 5)).is_empty(), "nel vuoto non si attacca")
+	# finché il nemico è in piedi gli si torna addosso; quando cade va tolto dal piano
+	var guard := 0
+	while slug.is_alive() and guard < 50:
+		guard += 1
+		fc.bump_attack(party[0], fc.cells[slug])
+		if slug.is_alive():
+			fc.auto_turn(slug)
+	var fallen := fc.fallen_enemies()
+	check(fallen.size() == 1 and fallen[0] == near, "il nemico sconfitto è pronto da togliere")
+	fc.forget(near)
+	check(not fc.hot() and not fc.enemy_of.has(near), "tolto il nemico lo scontro finisce")
+
 
 func test_stairs_are_far_from_start() -> void:
 	var gen := DungeonGenerator.new()

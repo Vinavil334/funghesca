@@ -204,17 +204,21 @@ Come funziona nel prototipo:
 - **Compagni.** Gli altri della squadra seguono Amanita in fila sulla mappa (`FollowerTrail`). Camminando addosso al primo ci si scambia di posto.
 - **Sconfitta.** Si torna al villaggio perdendo metà delle ghiande raccolte nella spedizione e metà di ogni pila di oggetti nello zaino. Livelli ed esperienza restano.
 
-### Scontri sulla mappa (prototipo)
+### Combattimento dentro l'esplorazione (prototipo)
 
-Prova della tappa 1 dello studio "Combattimento sulla mappa": si attiva da Opzioni, Combattimento, "Sulla mappa (prova)" (`Options.battle_mode = 1`, salvato in `opzioni/combattimento`). Vale solo nella Lettiera di foglie, mai per i guardiani né nel piano fatto a mano; con l'opzione su "Schermata" tutto resta come sopra.
+Prova che sostituisce la battaglia a parte, sul modello dei dungeon a turni: si attiva da Opzioni, Combattimento, "Sulla mappa (prova)" (`Options.battle_mode = 1`, salvato in `opzioni/combattimento`). Vale solo nella Lettiera di foglie, fuori dal piano fatto a mano; i guardiani restano nella schermata di battaglia. Con "Schermata" tutto resta come sopra.
 
-- **Dove.** Lo scontro si combatte dove scatta: gli eroi restano nelle loro caselle (Amanita e la fila dei compagni), i nemici vicini (raggio 4 invece di 2) entrano nello scontro. La telecamera passa a zoom 1× e si centra sullo scontro.
-- **Turni.** Stesso ordine di prima (velocità, barra dei turni in alto, Spore). Nel suo turno un eroe può muoversi fino a `passo` caselle (in `combatants.json`; senza campo 3) e poi agire; agire chiude il turno. Si può agire senza muoversi, o muoversi a pezzi. Passa chiude il turno e il prossimo arriva un po' prima.
-- **Gittata e area.** Ogni abilità ha `gittata` (caselle dal combattente, 0 = su di sé, 1 = mischia) e `area` (`{"forma": quadrato|croce|cerchio|linea|singolo, "raggio": n}`) in `actions.json`. Senza campi: attacchi di Forza in mischia, di Spora a gittata 4, effetti su tutti i nemici in un quadrato 3×3, su tutti gli alleati in un cerchio di raggio 2. Le aree colpiscono solo la parte giusta (un attacco non tocca gli alleati).
-- **Vista.** Per mirare serve la linea di vista: muri e colonne la bloccano, gli alleati no. Ci si muove attraverso gli alleati ma non attraverso i nemici.
-- **Nemici.** Usano la stessa scelta della mossa della battaglia normale, poi cercano la casella raggiungibile più vicina da cui colpire (chi tira da lontano preferisce restare a distanza); altrimenti si avvicinano.
-- **Codice.** Logica in `MapBattle` (`scripts/battle/map_battle.gd`, sopra `BattleState.perform_on`), grafica e input in `MapBattleView` (`scripts/dungeon/map_battle_view.gd`). Esito, esperienza e riepilogo passano da `DungeonRun.start_battle` come per la schermata.
-- **Limiti noti.** Niente animazioni di attacco né effetti, i compagni di fila vengono rimessi in coda alla fine; gli altri dungeon, i guardiani e il bilanciamento con le distanze sono le tappe successive.
+Storia: la prima versione (tappa 1 dello studio) apriva uno scontro tattico sul posto, con zoom 1× e movimento a più caselle. Giulio l'ha provata: meglio tenere zoom e sprite dell'esplorazione, non partire attaccati al nemico, e non avere proprio una modalità battaglia. Da qui questa versione.
+
+- **Turni.** Ogni azione del capo è un turno: un passo, un attacco, un'abilità, Riparo o Passa. Poi agiscono i compagni, poi i nemici nello scontro (una casella o un'azione ciascuno), poi gli altri nemici girano per il piano come sempre. Niente velocità per ora: ognuno agisce una volta per giro.
+- **Comandi.** Camminare addosso a un nemico lo attacca (Attacca, in mischia). Invio apre il menu delle azioni del capo: Attacca, le sue abilità con gittata e area, Riparo, Passa; le abilità si puntano con il cursore sulla mappa. Zaino e squadra restano quelli dell'esplorazione.
+- **Chi entra nello scontro.** Un nemico che vede un eroe entro 6 caselle (`FieldCombat.ENGAGE_RANGE`) entra nello scontro e da lì si avvicina o colpisce con la sua gittata; chi viene colpito da lontano entra subito. Rari, timidi, nemici spaventati o surclassati non entrano (scappano come prima). Con un nemico nello scontro compare la scritta "Scontro!" e le barre della vita.
+- **Compagni.** Durante uno scontro combattono da soli contro il nemico più vicino (stessa scelta delle mosse dei nemici); finito lo scontro tornano in fila, una casella alla volta. Il capo può scambiarsi di posto con un compagno camminandogli addosso.
+- **Ricompense.** Ogni nemico sconfitto dà subito esperienza, ghiande, missioni e bottino (messaggio in basso). Chi sale di livello è più forte già dal turno dopo.
+- **Sconfitta.** Se cade il capo la squadra si ritira, come dopo una battaglia persa. Un compagno a terra sparisce dalla mappa e si rialza con 1 PV al piano successivo.
+- **Gittata e area.** Ogni abilità ha `gittata` (caselle, 0 = su di sé, 1 = mischia) e `area` (`{"forma": quadrato|croce|cerchio|linea|singolo, "raggio": n}`) in `actions.json`; senza campi: attacchi di Forza in mischia, di Spora a gittata 4, effetti su tutti i nemici in un quadrato 3×3, su tutti gli alleati in un cerchio di raggio 2. Per mirare serve la linea di vista (muri e colonne la bloccano). `passo` in `combatants.json` era per la prima versione e per ora non si usa.
+- **Codice.** Logica in `FieldCombat` (`scripts/battle/field_combat.gd`, sopra `MapBattle` per posizioni, gittata, aree e scelta della casella, e `BattleState` per danni, stati e spore). Grafica e input in `FieldCombatView` (`scripts/dungeon/field_combat_view.gd`); il giro lo fa `DungeonRun._field_round`.
+- **Limiti noti.** Niente velocità (Ifa) nei turni, oggetti dello zaino gratuiti, nessuna animazione di attacco per i nemici, bilanciamento non ancora rifatto per questo modo di combattere.
 
 Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione), campo Umido o Secco, azioni combinate (Simbiosi).
 

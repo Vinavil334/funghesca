@@ -203,7 +203,7 @@ func place_guardian(info: Dictionary) -> MapEnemy:
 ## Un turno dei nemici dopo il passo del giocatore. Ognuno si muove secondo il suo comportamento.
 ## Restituisce il nemico che ha raggiunto la squadra (casella accanto), o null.
 ## I nemici che scappano non attaccano: si prendono solo andandogli addosso.
-func take_turn(player: Vector2i, occupied: Array[Vector2i] = []) -> MapEnemy:
+func take_turn(player: Vector2i, occupied: Array[Vector2i] = [], skip: Array = []) -> MapEnemy:
 	events.clear()
 	var fleeing_all := scared > 0
 	if fleeing_all:
@@ -221,8 +221,8 @@ func take_turn(player: Vector2i, occupied: Array[Vector2i] = []) -> MapEnemy:
 					events.append({"tipo": "tana", "nemico": e})
 	var calm: Array[MapEnemy] = []
 	for e in enemies.duplicate():
-		if e.is_guardian():
-			continue  # i guardiani non si muovono: aspettano chi arriva
+		if e.is_guardian() or e in skip:
+			continue  # i guardiani non si muovono: aspettano chi arriva (`skip`: chi si muove da sé)
 		if e.alert > 0:
 			e.alert -= 1
 		var sees := seen.has(e.cell)

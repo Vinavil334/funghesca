@@ -187,7 +187,7 @@ func _draw() -> void:
 		"tasti": "Scegli i tasti per camminare, correre, zaino, squadra e gli altri comandi.",
 		"grande": "Testo grande: dialoghi, elenchi e suggerimenti più facili da leggere.",
 		"difficolta": "Facile: nemici più deboli, e se la squadra si ritira non perdi ghiande né oggetti. Si cambia quando vuoi.",
-		"combattimento": "Prova: nella Lettiera di foglie gli scontri si combattono sulla mappa, muovendo gli eroi. I guardiani restano nella schermata di battaglia.",
+		"combattimento": "Prova: nella Lettiera di foglie si combatte mentre esplori, senza schermata di battaglia. Urta un nemico per attaccarlo, Invio per le abilità. I guardiani restano nella schermata di battaglia.",
 		"daltonismo": "Corregge i colori di tutto il gioco per chi distingue male rosso e verde, o blu e giallo.",
 	}
 	var note := String(notes.get(ROWS[_index], "Il testo dei dialoghi si scrive a questa velocità; Invio lo mostra subito tutto."))
