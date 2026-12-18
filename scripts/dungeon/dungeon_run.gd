@@ -458,6 +458,7 @@ func _setup_field() -> void:
 			Progression.enemy_level(dungeon, GameState.floor_number), dungeon.get("nemici_ridotti", {}))
 	field.guardian_soften = dungeon.get("guardiani_ridotti", dungeon.get("nemici_ridotti", {}))
 	field.state.inventory = GameState.inventory
+	field.tactic = GameState.companion_tactic
 	var hero_nodes := _match_avatars(field.heroes)
 	for c in field.heroes:
 		var avatar: PlayerAvatar = hero_nodes.get(c)

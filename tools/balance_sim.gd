@@ -51,6 +51,8 @@ var compare := ""
 ## Banco di prova dell'IA (banco=<variante>, con confronta=tutti o un guardiano): ogni scontro del
 ## confronto si gioca 20 volte con la variante accesa e 20 spenta, dallo stesso punto.
 var bench := ""
+## Tattica dei compagni (tattica=vicini; di base "liberi", vedi GameState.companion_tactic).
+var tactic := "liberi"
 ## Primo seme delle campagne (semi_da=N): più copie in parallelo giocano campagne diverse.
 var seed_offset := 0
 var duel_stats := {}
@@ -207,6 +209,7 @@ func field_fight(gs: Node, ids: Array, level: int, bonus: int, guardian: Diction
 	party.assign(gs.build_party())
 	var soften: Dictionary = gs.current_dungeon().get("nemici_ridotti", {})
 	var fc := FieldCombat.new(party, floor_level, rng.randi(), level, soften)
+	fc.tactic = tactic
 	fc.guardian_soften = gs.current_dungeon().get("guardiani_ridotti", soften)
 	fc.state.inventory = gs.inventory
 	for i in party.size():
@@ -699,6 +702,8 @@ func _initialize() -> void:
 			compare = arg.substr(10)
 		if arg.begins_with("banco="):
 			bench = arg.substr(6)
+		if arg.begins_with("tattica="):
+			tactic = arg.substr(8)
 		if arg.begins_with("semi_da="):
 			seed_offset = int(arg.substr(8))
 		if arg.begins_with("traccia="):
@@ -844,6 +849,7 @@ func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -
 	var party: Array[Combatant] = []
 	party.assign(gs.build_party())
 	var fc := FieldCombat.new(party, level, hash([seed_value, "scontri"]), enemy_level, dungeon.get("nemici_ridotti", {}))
+	fc.tactic = tactic
 	fc.guardian_soften = dungeon.get("guardiani_ridotti", dungeon.get("nemici_ridotti", {}))
 	fc.state.inventory = gs.inventory
 	var trail := FollowerTrail.new()
