@@ -64,7 +64,7 @@
 				["porcino", "Le caselle gialle sono quelle dove puoi mirare. Il numero sopra il nemico ti dice quanto male gli fai."],
 				["amanita", "Giallo dove posso mirare, e il numero dice quanto male faccio."]
 			],
-			"tasti": [["frecce", "Sposta la mira"], ["Invio", "Colpisci"], ["Esc", "Indietro"]]
+			"tasti": [["frecce", "Sposta la mira"], ["Invio", "Colpisci"]]
 		},
 		{
 			"id": "pericolo",
