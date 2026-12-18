@@ -53,7 +53,7 @@ static func best_move(fc: FieldCombat, actor: Combatant, only: String = "") -> D
 	var near := fc.nearest_opponent(actor)
 	if near != null and fc.distance(fc.cells[near], from) > 1:
 		var steps := fc.approach_steps(actor, fc.cells[near], 1)
-		if steps > 0 and _risk(fc, actor, from) <= 0.0:
+		if steps > 0 and (actor.hp * 5 >= actor.max_hp * 3 or actor.statuses.has("esca")):
 			var reach := expected_damage(actor, near, fc.state.actions["attacca"]) / (1.0 + steps * FieldCombat.STEP_COST / 100.0)
 			if best_value < reach:
 				return {}

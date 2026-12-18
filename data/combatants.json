@@ -400,9 +400,9 @@
 		"capitana_formica": {
 			"name": "Capitana Formica",
 			"sprite": "res://art/characters/capitana_formica.png",
-			"vigore": 66,
+			"vigore": 60,
 			"linfa": 16,
-			"forza": 9,
+			"forza": 8,
 			"cappello": 5,
 			"spora": 3,
 			"ifa": 11,
@@ -844,9 +844,9 @@
 		"talpa_anziana": {
 			"name": "Talpa Anziana",
 			"sprite": "res://art/characters/talpa_anziana.png",
-			"vigore": 120,
+			"vigore": 108,
 			"linfa": 18,
-			"forza": 13,
+			"forza": 12,
 			"cappello": 6,
 			"spora": 3,
 			"ifa": 8,
@@ -885,7 +885,7 @@
 		"radice_madre": {
 			"name": "Radice Madre",
 			"sprite": "res://art/characters/radice_madre.png",
-			"vigore": 120,
+			"vigore": 112,
 			"linfa": 34,
 			"forza": 9,
 			"cappello": 7,
@@ -987,9 +987,9 @@
 		"mantide": {
 			"name": "Mantide",
 			"sprite": "res://art/characters/mantide.png",
-			"vigore": 75,
+			"vigore": 68,
 			"linfa": 14,
-			"forza": 10,
+			"forza": 9,
 			"cappello": 4,
 			"spora": 4,
 			"ifa": 10,
@@ -1028,7 +1028,7 @@
 		"ovolo_rivale": {
 			"name": "Ovolo",
 			"sprite": "res://art/characters/ovolo.png",
-			"vigore": 70,
+			"vigore": 64,
 			"linfa": 20,
 			"forza": 9,
 			"cappello": 4,
@@ -1174,7 +1174,7 @@
 		"ditisco": {
 			"name": "Ditisco",
 			"sprite": "res://art/characters/ditisco.png",
-			"vigore": 110,
+			"vigore": 100,
 			"linfa": 16,
 			"forza": 13,
 			"cappello": 7,
@@ -1220,7 +1220,7 @@
 			"sprite": "res://art/characters/gambero_grigio.png",
 			"vigore": 85,
 			"linfa": 26,
-			"forza": 12,
+			"forza": 11,
 			"cappello": 8,
 			"spora": 8,
 			"ifa": 8,
@@ -1347,9 +1347,9 @@
 	},
 	"facile": {
 		"_nota": "Modalità facile (opzione di accessibilità): moltiplica vita, forza e spora dei nemici dopo \"nemici\". Se la squadra cade non si perde niente.",
-		"vigore": 0.7,
-		"forza": 0.75,
-		"spora": 0.8
+		"vigore": 0.6,
+		"forza": 0.65,
+		"spora": 0.7
 	},
 	"max_squadra": 3
 }
