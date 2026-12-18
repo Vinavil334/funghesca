@@ -627,11 +627,58 @@ def gelone(direction, frame):
     return p
 
 
+@mirror
+def gambasecca(direction, frame):
+    """Gambasecca: la viaggiatrice dei prati. Cappellino a campana color nocciola con l'umbone in
+    cima, gambo lungo, sottile e un po' storto, e una bisaccia di foglia sulla schiena."""
+    p = {}
+    bob = 1 if frame else 0
+    cx = 11 if direction == "left" else 11.5
+    def cap(x, y, dx, dy, d):
+        if y > 8 + bob:
+            return None
+        if dy > 0.3:
+            return "corteccia"
+        if dx > 0.4 and d > 0.4:
+            return "corteccia"
+        if dx < -0.2 and dy < -0.3:
+            return "corteccia_chiara"
+        return "nocciola"
+    ellipse(p, cx, 7.5 + bob, 6.5, 5, cap)
+    for x in (int(cx), int(cx) + 1):  # l'umbone in cima
+        p[(x, 2 + bob)] = "humus"
+    for x in range(int(cx - 6), int(cx + 7), 2):  # lamelle radi sotto l'orlo
+        if (x, 8 + bob) in p:
+            p[(x, 9 + bob)] = "humus"
+    # la bisaccia di foglia sulla schiena (dietro, o di lato verso cui non si guarda)
+    if direction != "down":
+        bx = int(cx) + (3 if direction == "left" else -6)
+        if direction == "up":
+            bx = int(cx) - 3
+        for y in range(10 + bob, 17 + bob):
+            for x in range(bx, bx + 6):
+                p[(x, y)] = "felce" if (x + y) % 4 else "muschio"
+        for x in range(bx, bx + 6):
+            p[(x, 10 + bob)] = "muschio_scuro"
+    stem(p, 9, 14, 9 + bob, 15 + bob, main="avena", shade="corteccia_chiara", light="panna")
+    stem(p, 10, 13, 15 + bob, 20, main="avena", shade="corteccia_chiara", light="panna")
+    if direction == "down":
+        # la cinghia della bisaccia di traverso sul gambo
+        for k in range(4):
+            p[(10 + k, 15 + k)] = "corteccia"
+    if direction != "up":
+        eyes(p, direction, cx, 11 + bob)
+        mouth(p, direction, cx, 14 + bob, blush=False)
+    arms(p, direction, cx, 14 + bob, frame, 3, color="avena", shade="corteccia_chiara")
+    feet(p, direction, cx, frame, y=20, width=2, color="corteccia_chiara", dark="corteccia")
+    return p
+
+
 SPECIES = {
     "funghetto": amanita, "porcino": porcino, "chiodino": chiodino, "esca": esca, "morchella": morchella,
     "vescia": vescia, "gallinaccio": gallinaccio, "prataiolo": prataiolo, "mazza": mazza,
     "ovolo": ovolo, "russola": russola, "lattario": lattario,
-    "trombetta": trombetta, "gelone": gelone,
+    "trombetta": trombetta, "gelone": gelone, "gambasecca": gambasecca,
 }
 
 

@@ -144,6 +144,17 @@ I dungeon della seconda metà non sono tutti uguali: in `dungeons.json` il campo
 
 Sono enigmi leggeri che premiano chi usa le abilità di esplorazione e chi porta in squadra l'eroe giusto. Valori attuali: uno scrigno per piano in Grotta, Ruscello, Torbiera e Radici, stanza segreta dal 40% (Grotta, Ruscello) al 60% (Radici), fonte dal 30% al 20%. Più generosi rendevano i boss finali troppo facili.
 
+### Eventi dei piani (atmosfere, trappole, Gambasecca, stanza d'ambra)
+
+Perché due piani dello stesso dungeon non sembrino uguali, ogni piano generato tira a sorte qualche evento (logica in `FloorEvents`, `scripts/dungeon/floor_events.gd`; dati e battute in `data/eventi.json`; quanto spesso nel campo `eventi` di ogni dungeon). Tutto viene dal seme del piano, mai sui piani fatti a mano. Gli eroi commentano con un **fumetto** sopra la testa (`SpeechBubbles`, `scripts/ui/speech_bubbles.gd`): carta come i biglietti della bacheca, la battuta si scrive lettera per lettera e il gioco non si ferma. Ogni battuta ha la sua versione per eroe (la dice il primo dell'elenco che è in squadra): Chiodino parla al plurale, Ovolo si dà arie, Porcino è asciutto.
+
+- **Atmosfera** (probabilità `atmosfera`, una al massimo, il nome compare accanto al numero del piano): *Nebbia di spore* (si vede a due passi, come la Torbiera), *Piano di rugiada* (fuori dagli scontri si recupera un PV ogni 2 passi invece di 4), *Fioritura* (tre oggetti in più per terra), *Brulichio* (due nemici in più, esperienza del piano ×1,5: un rischio che paga).
+- **Trappole di spore** (`trappole` = [minimo, massimo] per piano): nascoste sul pavimento, mai nella stanza dell'ingresso né davanti alla scala. Una su due si nota passandoci accanto (l'eroe lo dice), **Odore di tartufo** le mostra tutte; quelle scoperte hanno quattro angoli rosa che pulsano. Le fa scattare solo il capo. *Vescia scoppiona*: ogni eroe perde il 10% della vita. *Fungo urlatore*: per 24 passi tutti i nemici del piano vengono a cercare la squadra. *Muschio cedevole*: si cade al piano di sotto perdendo l'8% della vita (mai sul piano del guardiano o sull'ultimo). Una trappola non mette mai a terra nessuno: lascia sempre almeno un PV.
+- **Gambasecca** (probabilità `mercante`, mai sui piani con un guardiano): una gambasecca viaggiatrice con lo zaino di foglie, ferma in una stanza che non è né quella dell'ingresso né quella della scala. Urtandola saluta e apre la bisaccia: quattro oggetti presi dalla sua merce e dallo scrigno del dungeon, una o tre copie ciascuno, al prezzo della Bottega ×1,5 arrotondato a 5. Durante uno scontro si nasconde e lo dice. Serve a chi è a corto di rugiada a metà spedizione, ma costa: le ghiande spese qui non vanno alla Bottega.
+- **Stanza d'ambra** (`stanza_dorata` in `speciali`, generatore a parte così i piani di prima restano identici): una stanzetta dietro una **porta di resina**, con la **chiave d'ambra** per terra nella stanza più lontana dalla porta a piedi. Dentro lo **scrigno d'ambra**: quanto uno scrigno segreto più 2 o 3 pezzi d'**ambra**, la moneta delle migliorie del villaggio (`GameState.ambra`). Se non c'è una stanza adatta per la chiave la porta resta aperta.
+
+Valori (atmosfera · trappole · mercante · stanza d'ambra): Lettiera 25% · 0-1 · 12% · 15%; Prato 30% · 0-2 · 15% · 20%; Ceppo 30% · 1-2 · 15% · 25%; Grotta 25% · 1-2 · 20% · 25%; Ruscello 30% · 1-3 · 15% · 25%; Torbiera 35% · 1-3 · 15% · 30%; Radici 35% · 2-3 · 20% · 30%. Lettiera, Prato e Ceppo hanno ora anche loro uno `scrigno` (per la stanza d'ambra), ma niente scrigni nascosti.
+
 ### Piani speciali fatti a mano
 
 Ogni dungeon ha un piano disegnato a mano (`piano_speciale` in `dungeons.json`: numero del piano, nome, annuncio e la mappa come righe di testo; logica in `SpecialFloor`, `scripts/dungeon/special_floor.gd`). Legenda: `#` roccia, `.` pavimento, `@` ingresso, `>` scala, `e` nemico, `*` oggetto, `c` scrigno, `h` scrigno nascosto, `s` fonte, `r` radici secche (quello che c'è dietro diventa una stanza segreta). Il nome compare sul cartello delle scale e accanto al piano, l'annuncio come avviso all'arrivo. Mai sul piano del guardiano. I test controllano che scala, nemici, oggetti e scrigni siano raggiungibili (o dietro le radici).
@@ -272,6 +283,26 @@ Storia: la prima versione (tappa 1 dello studio) apriva uno scontro tattico sul 
   | Radici | 5,2 | 1,8 | 1,8 | 1,2 | 2,0 | 1,9 | 1,6 |
 
   (I rami sono stati provati prima degli ultimi ritocchi a Radici, quindi lì sono un po' pessimisti.) Guardiani al primo incontro, bravo: Cervo volante 82%, Madre Muffa 90%, Mantide 63%, Ovolo rivale 47%, Capitana Formica 55%, Tarlo Antico 95%, Ditisco 62%, Gambero grigio 83%, Rospo Grigio 93%, Il Grigiore 90%, Talpa Anziana 56%, Radice Madre 84%. Il bravo sta tra 1,3 e 2,0 tentativi, il facile sotto 1,6, il min-maxing in Forza resta peggio dei punti divisi (Ruscello 2,5: il Gambero grigio lo ferma). Il goffo, che sceglie quasi a caso, regge fino alla Torbiera (circa 3) ma sbatte contro Radice Madre (Radici 5,2, 45 campagne su 50 la finiscono): resta il limite di sotto, e per chi fatica c'è la modalità facile. `piani bloccati` (2-10 su 300 piani) sono piani che il simulatore non finisce entro 5.000 passi: resta da capire se è il suo esploratore che gira a vuoto o un piano difficile da attraversare.
+
+### Il primo piano guidato
+
+Il combattimento sulla mappa si impara giocando, non leggendo: niente schermate di spiegazione, niente pausa. Porcino, che ha già fatto spedizioni, accompagna Amanita e dice la cosa giusta nel momento in cui serve, in un fumetto sopra la testa (lo stesso degli eventi dei piani). Sotto, un **bigliettino** di carta appuntato con una spina mostra solo i tasti di quello che ha appena detto (`TutorialNote`, `scripts/ui/tutorial_note.gd`; tasti presi dai comandi veri, o dal controller). Il bigliettino resta nove secondi e si toglie da solo.
+
+I passi stanno in `data/tutorial.json` (logica in `Tutorial`, `scripts/dungeon/tutorial.gd`), ognuno parte da una cosa che succede:
+
+| Passo | Quando | Cosa insegna |
+| --- | --- | --- |
+| Camminare | si entra nel primo piano | si cammina, i compagni vengono dietro, si corre |
+| Attaccare | comincia il primo scontro | si urta il nemico per colpirlo |
+| Curarsi | tocca al capo con meno del 40% di vita | la rugiada dallo zaino, tra le mosse |
+| Le mosse | due turni dopo il primo nemico | Invio apre le mosse, il gioco aspetta |
+| Fin dove arriva | si aprono le mosse | gittata e costo: le mosse forti prendono più tempo |
+| Prendere la mira | si prende la mira | caselle gialle e numero del danno sopra il nemico |
+| Le caselle rosa | si aprono le mosse stando dentro il rosa | le caselle di pericolo del prossimo giro |
+| I compagni | tre turni dopo "Le mosse", con un compagno | i compagni fanno da soli, la voce Compagni |
+| Dopo lo scontro | finisce il primo scontro | si recupera camminando, si raccoglie |
+
+Al massimo un passo ogni due turni del capo, così c'è il tempo di provare quello che si è appena sentito; i passi legati al menu partono subito, perché il giocatore è lì. Ogni passo si vede una volta sola per partita (`GameState.tutorial_seen`, nel salvataggio) e resta negli **Appunti** del diario (J), con la battuta e i tasti, da rileggere. Il tutorial parte solo in una partita che comincia (nessun dungeon completato), solo negli scontri sulla mappa e mai nel Pozzo. Se in squadra non c'è Porcino, le stesse cose le dice Amanita tra sé.
 
 ### Come si provano IA e bilanciamento
 

@@ -1,0 +1,105 @@
+{
+	"_nota": "Il primo piano guidato: Porcino insegna ad Amanita il combattimento sulla mappa mentre si gioca (Tutorial, scripts/dungeon/tutorial.gd). Ogni passo si vede una volta sola per partita (GameState.tutorial_seen) e resta negli Appunti del diario. quando = cosa lo fa partire: arrivo (si entra nel primo piano), nemico (comincia uno scontro), turno (tocca al capo durante uno scontro), menu (si aprono le mosse), mira (si prende la mira), vittoria (finisce uno scontro). richiede = condizione del momento (vita_bassa, compagni, pericolo). dopo = passo che deve essere già stato visto; attesa = turni del capo da aspettare dopo quel passo. voci = [eroe, battuta]: la dice in un fumetto il primo dell'elenco che è in squadra. tasti = [tasto, cosa fa] sul bigliettino in basso: un tasto che comincia con @ è un'azione dei comandi (Options.key), frecce sono le quattro direzioni. Si legge in ordine: vince il primo passo che va bene.",
+	"passi": [
+		{
+			"id": "arrivo",
+			"titolo": "Camminare",
+			"quando": "arrivo",
+			"voci": [
+				["porcino", "Vai pure avanti tu, io ti sto dietro. Dove metti i piedi tu, li metto anch'io."],
+				["amanita", "Bene. Si comincia."]
+			],
+			"tasti": [["frecce", "Cammina"], ["@corri", "Corri"]]
+		},
+		{
+			"id": "nemico",
+			"titolo": "Attaccare",
+			"quando": "nemico",
+			"voci": [
+				["porcino", "Ci ha visti. Non serve niente di speciale: vagli addosso e colpisci."],
+				["amanita", "Ci ha visti. Gli vado addosso e colpisco."]
+			],
+			"tasti": [["frecce", "Contro il nemico: attacca"]]
+		},
+		{
+			"id": "vita",
+			"titolo": "Curarsi",
+			"quando": "turno",
+			"richiede": "vita_bassa",
+			"dopo": "nemico",
+			"voci": [
+				["porcino", "Sei ammaccata. Nello zaino c'è la rugiada: bevila adesso, non dopo."],
+				["amanita", "Sono ammaccata. Meglio bere una rugiada adesso, non dopo."]
+			],
+			"tasti": [["Invio", "Mosse"], ["", "Oggetti"]]
+		},
+		{
+			"id": "mosse",
+			"titolo": "Le mosse",
+			"quando": "turno",
+			"dopo": "nemico",
+			"attesa": 2,
+			"voci": [
+				["porcino", "Hai anche le tue mosse, sai. Aprile e scegli con calma: finché non decidi tu, il bosco aspetta."],
+				["amanita", "Ho anche le mie mosse. Le apro e scelgo con calma."]
+			],
+			"tasti": [["Invio", "Mosse"]]
+		},
+		{
+			"id": "gittata",
+			"titolo": "Fin dove arriva",
+			"quando": "menu",
+			"dopo": "nemico",
+			"voci": [
+				["porcino", "Ogni mossa arriva fin dove arriva. Le più forti ti prendono più tempo: intanto gli altri si muovono."],
+				["amanita", "Le mosse più forti prendono più tempo. Intanto gli altri si muovono."]
+			],
+			"tasti": [["↑/↓", "Scegli"], ["Invio", "Prendi la mira"]]
+		},
+		{
+			"id": "area",
+			"titolo": "Prendere la mira",
+			"quando": "mira",
+			"voci": [
+				["porcino", "Le caselle gialle sono quelle dove puoi mirare. Il numero sopra il nemico ti dice quanto male gli fai."],
+				["amanita", "Giallo dove posso mirare, e il numero dice quanto male faccio."]
+			],
+			"tasti": [["frecce", "Sposta la mira"], ["Invio", "Colpisci"], ["Esc", "Indietro"]]
+		},
+		{
+			"id": "pericolo",
+			"titolo": "Le caselle rosa",
+			"quando": "menu",
+			"richiede": "pericolo",
+			"dopo": "gittata",
+			"attesa": 1,
+			"voci": [
+				["porcino", "Vedi il rosa per terra? Fin lì arrivano loro, al prossimo giro. Ci sei dentro anche tu."],
+				["amanita", "Il rosa per terra è dove arrivano loro al prossimo giro. Ci sono dentro."]
+			],
+			"tasti": [["Esc", "Indietro"], ["frecce", "Fuori dal rosa"]]
+		},
+		{
+			"id": "compagni",
+			"titolo": "I compagni",
+			"quando": "turno",
+			"richiede": "compagni",
+			"dopo": "mosse",
+			"attesa": 3,
+			"voci": [
+				["porcino", "Io mi arrangio da solo, non pensarci. Se mi vuoi più vicino o più avanti, dimmelo tra le mosse, alla voce Compagni."]
+			],
+			"tasti": [["Invio", "Mosse"], ["", "Compagni"]]
+		},
+		{
+			"id": "vittoria",
+			"titolo": "Dopo lo scontro",
+			"quando": "vittoria",
+			"voci": [
+				["porcino", "Fatto. Camminando si riprende fiato, un passo alla volta. E quello che trovi per terra, raccoglilo."],
+				["amanita", "Fatto! Camminando riprendo fiato, un passo alla volta."]
+			],
+			"tasti": [["@zaino", "Zaino"], ["@squadra", "Squadra"]]
+		}
+	]
+}

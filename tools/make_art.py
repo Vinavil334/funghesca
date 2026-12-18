@@ -1118,6 +1118,135 @@ def chest_pixels(open_=False):
     return p
 
 
+def resin_door_pixels():
+    """Porta di resina della stanza d'ambra: un blocco d'ambra lucida con le bolle e un buco per la chiave."""
+    p = {}
+    for y in range(1, T):
+        for x in range(2, 22):
+            edge = x in (2, 21) or y == 1
+            c = "miele_scuro" if edge else ("ambra" if (x + y // 3) % 7 else "miele_scuro")
+            if not edge and x < 7 and y < 10:
+                c = "miele"  # il riflesso in alto a sinistra
+            p[(x, y)] = c
+    for (x, y) in ((5, 14), (16, 6), (13, 18), (18, 13), (9, 20)):  # bolle d'aria
+        p[(x, y)] = "lucciola"
+    for y in range(10, 15):  # il buco della chiave
+        p[(11, y)] = "corteccia"; p[(12, y)] = "corteccia"
+    p[(10, 11)] = "corteccia"; p[(13, 11)] = "corteccia"
+    for x in range(2, 22):  # radici scure ai piedi
+        if x % 3:
+            p[(x, 23)] = "humus"
+    return p
+
+
+def amber_key_pixels():
+    """Chiave d'ambra: anello tondo e stelo con due denti, ambra con il riflesso chiaro."""
+    p = {}
+    for y in range(T):
+        for x in range(T):
+            dx, dy = x - 8, y - 9
+            d = dx * dx + dy * dy
+            if 9 <= d <= 22:
+                p[(x, y)] = "miele" if dx < 0 and dy < 0 else "ambra"
+    for x in range(12, 20):
+        p[(x, 9)] = "ambra"; p[(x, 10)] = "miele_scuro"
+    for (x, y) in ((17, 11), (17, 12), (19, 11), (19, 12), (19, 13)):
+        p[(x, y)] = "miele_scuro"
+    p[(6, 7)] = "lucciola"
+    return p
+
+
+def amber_chest_pixels(open_=False):
+    """Scrigno d'ambra: un blocco d'ambra lucida a forma di scrigno, bande di miele e fibbia chiara."""
+    p = chest_pixels(open_)
+    top = 9 if not open_ else 11
+    for (x, y), c in list(p.items()):
+        if y < top:
+            if c == "corteccia_chiara":
+                p[(x, y)] = "miele"  # il coperchio aperto
+            continue
+        if c == "nocciola":
+            p[(x, y)] = "miele" if x < 8 and y < top + 4 else "ambra"  # riflesso in alto a sinistra
+        elif c == "corteccia" and not (x in (4, 19) or y == 19):
+            p[(x, y)] = "miele_scuro"
+        elif c == "corteccia_chiara":
+            p[(x, y)] = "lucciola"
+    for y in range(top + 1, 19):
+        for x in (7, 16):
+            if p.get((x, y)) not in ("inchiostro", None):
+                p[(x, y)] = "corteccia"
+    if not open_:
+        for y in range(12, 16):
+            p[(11, y)] = "lucciola"; p[(12, y)] = "panna"
+        p[(11, 13)] = "corteccia"; p[(12, 13)] = "corteccia"
+    else:
+        for (x, y) in ((9, 12), (13, 12), (15, 13)):  # ambra rimasta dentro
+            p[(x, y)] = "ambra"
+    return p
+
+
+def trap_puff_pixels(spent=False):
+    """Vescia scoppiona: tre palline bianche nascoste nel muschio; scoppiata, solo la buccia e la polvere."""
+    p = {}
+    for (cx, cy, r) in ((9, 15, 3.6), (15, 16, 2.8), (12, 11, 2.2)):
+        for y in range(T):
+            for x in range(T):
+                dx, dy = (x - cx) / r, (y - cy) / r
+                d = dx * dx + dy * dy
+                if d <= 1:
+                    if spent:
+                        p[(x, y)] = "topina" if d > 0.5 else "inchiostro"
+                    else:
+                        p[(x, y)] = "panna" if dx < -0.2 and dy < -0.2 else ("lilla_grigio" if dy > 0.4 else "avena")
+    if spent:
+        for (x, y) in ((5, 8), (18, 9), (7, 5), (16, 4), (20, 13)):
+            p[(x, y)] = "lilla_grigio"
+    else:
+        p[(9, 12)] = "corteccia"; p[(15, 14)] = "corteccia"
+    for x in range(5, 19, 2):  # muschio attorno
+        p.setdefault((x, 19), "muschio")
+    return p
+
+
+def trap_shrieker_pixels(spent=False):
+    """Fungo urlatore: un funghetto viola con la bocca spalancata; spento, piegato e muto."""
+    p = {}
+    lean = 2 if spent else 0
+    for y in range(13, 20):
+        for x in range(10, 13):
+            p[(x + (lean if y < 16 else 0), y)] = "avena" if x < 12 else "corteccia_chiara"
+    for y in range(6, 13):
+        half = 6 - abs(y - 9) * 0.9
+        for x in range(int(11.5 - half), int(11.5 + half) + 1):
+            p[(x + lean, y)] = "prugna_chiara" if y < 9 else "prugna"
+    if not spent:
+        for y in range(9, 12):  # la bocca aperta
+            p[(11, y)] = "prugna_notte"; p[(12, y)] = "prugna_notte"
+        for (x, y) in ((5, 5), (4, 8), (18, 5), (19, 8)):  # il grido
+            p[(x, y)] = "rosa_pallido"
+    else:
+        p[(11 + lean, 10)] = "prugna_notte"
+    return p
+
+
+def trap_hole_pixels(spent=False):
+    """Muschio cedevole: una toppa di muschio più chiaro con le crepe; dopo, una buca scura."""
+    p = {}
+    for y in range(T):
+        for x in range(T):
+            dx, dy = (x - 11.5) / 9, (y - 13) / 6.5
+            d = dx * dx + dy * dy
+            if d <= 1:
+                if spent:
+                    p[(x, y)] = "humus" if d > 0.6 else "prugna_notte"
+                else:
+                    p[(x, y)] = "felce" if (x * 3 + y) % 5 else "muschio"
+    if not spent:
+        for (x, y) in ((8, 12), (9, 13), (10, 13), (13, 11), (14, 12), (15, 14), (11, 15)):
+            p[(x, y)] = "muschio_profondo"
+    return p
+
+
 def spring_pixels():
     """Fonte di rugiada: una pozza tonda con il bordo di muschio e una goccia che cade."""
     p = {}
@@ -1463,7 +1592,11 @@ def main():
     fx.save(out / "fx.png")
 
     # cose speciali dei dungeon (FloorFeatures): radici grigie, scrigno chiuso e aperto, fonte
-    feats = [outlined(gray_roots_tile()), outlined(chest_pixels()), outlined(chest_pixels(True)), outlined(spring_pixels())]
+    feats = [outlined(gray_roots_tile()), outlined(chest_pixels()), outlined(chest_pixels(True)), outlined(spring_pixels()),
+             # stanza d'ambra (colonne 4-7) e trappole (8-13: vescia, urlatore, buca; poi le stesse scattate)
+             outlined(resin_door_pixels()), outlined(amber_key_pixels()), outlined(amber_chest_pixels()), outlined(amber_chest_pixels(True)),
+             outlined(trap_puff_pixels()), outlined(trap_shrieker_pixels()), outlined(trap_hole_pixels()),
+             outlined(trap_puff_pixels(True)), outlined(trap_shrieker_pixels(True)), outlined(trap_hole_pixels(True))]
     sheet = Image.new("RGBA", (T * len(feats), T), (0, 0, 0, 0))
     for i, f in enumerate(feats):
         sheet.paste(f, (i * T, 0))

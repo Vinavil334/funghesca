@@ -27,6 +27,8 @@ var level: DungeonFloor
 var visible_now: Dictionary = {}
 ## Scrigni, fonte e radici del piano (vuoto nei dungeon senza cose speciali).
 var features: FloorFeatures
+## Trappole del piano (le si vede solo scoperte) e il resto di FloorEvents.
+var events: FloorEvents
 ## Dove sta il capo: gli scrigni nascosti luccicano da vicino.
 var player_cell := Vector2i.ZERO
 var _time := 0.0
@@ -76,13 +78,13 @@ func _draw() -> void:
 
 ## Bordi delle pareti, ombre sul pavimento e decorazioni: rendono il piano meno a griglia.
 func _draw_details(cell: Vector2i, dest: Rect2, column: int) -> void:
-	var walkable := level.is_walkable(cell)
+	var walkable := _open(cell)
 	if walkable:
 		# ombra portata dalla parete sopra e dalle pareti ai lati
 		var shade := Palette.MUSCHIO_PROFONDO
-		if not level.is_walkable(cell + Vector2i.UP):
+		if not _open(cell + Vector2i.UP):
 			draw_rect(Rect2(dest.position, Vector2(TILE, 3)), shade)
-		if not level.is_walkable(cell + Vector2i.LEFT):
+		if not _open(cell + Vector2i.LEFT):
 			draw_rect(Rect2(dest.position, Vector2(2, TILE)), shade)
 		if column != STAIRS and level.get_tile(cell) == DungeonFloor.FLOOR:
 			var h := absi(hash([cell, "deco"]))
@@ -103,11 +105,43 @@ func _draw_details(cell: Vector2i, dest: Rect2, column: int) -> void:
 			draw_rect(Rect2(dest.position + Vector2(0, 2), Vector2(TILE, 1)), Palette.PRUGNA_NOTTE)
 
 
-## Radici grigie, scrigni e fonte sopra il pavimento.
+## Pavimento per la grafica: anche dove sta una cosa che sbarra il passo (porta di resina, Gambasecca).
+func _open(cell: Vector2i) -> bool:
+	return level.is_walkable(cell) or level.get_tile(cell) == DungeonFloor.PROP
+
+
+## Colonne di art/dungeon/features.png per le trappole: nascosta e scattata.
+const TRAP_COLUMNS := {"sbuffo": [8, 11], "urlatore": [9, 12], "buca": [10, 13]}
+
+
+## Radici grigie, scrigni, fonte, stanza d'ambra e trappole scoperte sopra il pavimento.
 func _draw_feature(cell: Vector2i, dest: Rect2) -> void:
 	if level.get_tile(cell) == DungeonFloor.ROOTS:
 		draw_texture_rect_region(FEATURES, dest, Rect2(0, 0, TILE, TILE))
 		return
+	if features.is_resin(cell):
+		draw_texture_rect_region(FEATURES, dest, Rect2(4 * TILE, 0, TILE, TILE))
+		return
+	if cell == features.key_cell:
+		var bob := roundf(sin(_time * 3.0) * 1.5)
+		EnemyLayer.draw_shadow(self, dest.position + Vector2(TILE / 2.0, 19), 12)
+		draw_texture_rect_region(FEATURES, Rect2(dest.position + Vector2(0, -3 + bob), dest.size), Rect2(5 * TILE, 0, TILE, TILE))
+		var glint := Palette.LUCCIOLA
+		glint.a = 0.5 + 0.5 * sin(_time * 5.0)
+		draw_rect(Rect2(dest.position + Vector2(6, 4 + bob), Vector2(1, 1)), glint)
+		return
+	if events != null and events.trap_visible(cell):
+		var trap: Dictionary = events.traps[cell]
+		var cols: Array = TRAP_COLUMNS.get(String(trap["tipo"]), [8, 11])
+		draw_texture_rect_region(FEATURES, dest, Rect2(int(cols[1 if trap["scattata"] else 0]) * TILE, 0, TILE, TILE), Color(1, 1, 1, 0.7) if trap["scattata"] else Color.WHITE)
+		if not trap["scattata"]:
+			# un segno che si nota: angolini rosa che pulsano piano
+			var warn := Palette.ROSA_CANINA
+			warn.a = 0.5 + 0.3 * sin(_time * 4.0)
+			draw_rect(Rect2(dest.position + Vector2(1, 1), Vector2(4, 1)), warn)
+			draw_rect(Rect2(dest.position + Vector2(1, 1), Vector2(1, 4)), warn)
+			draw_rect(Rect2(dest.position + Vector2(TILE - 5, TILE - 2), Vector2(4, 1)), warn)
+			draw_rect(Rect2(dest.position + Vector2(TILE - 2, TILE - 5), Vector2(1, 4)), warn)
 	if cell == features.spring:
 		var src := Rect2(3 * TILE, 0, TILE, TILE)
 		draw_texture_rect_region(FEATURES, dest, src, Color(1, 1, 1, 0.45) if features.spring_used else Color.WHITE)
@@ -119,7 +153,8 @@ func _draw_feature(cell: Vector2i, dest: Rect2) -> void:
 		var faint: bool = chest["nascosto"] and not features.revealed and not chest["aperto"]
 		if not faint:
 			EnemyLayer.draw_shadow(self, dest.position + Vector2(TILE / 2.0, 20), 18)
-		draw_texture_rect_region(FEATURES, dest, Rect2((2 if chest["aperto"] else 1) * TILE, 0, TILE, TILE), Color(1, 1, 1, 0.55) if faint else Color.WHITE)
+		var col := (7 if chest["aperto"] else 6) if chest.get("ambra", false) else (2 if chest["aperto"] else 1)
+		draw_texture_rect_region(FEATURES, dest, Rect2(col * TILE, 0, TILE, TILE), Color(1, 1, 1, 0.55) if faint else Color.WHITE)
 	if chest["aperto"]:
 		return
 	# luccichio: sempre sugli scrigni visibili, solo da vicino su quelli nascosti
@@ -135,7 +170,7 @@ func _atlas_column(cell: Vector2i) -> int:
 	match level.get_tile(cell):
 		DungeonFloor.STAIRS:
 			return STAIRS
-		DungeonFloor.FLOOR, DungeonFloor.ROOTS:
+		DungeonFloor.FLOOR, DungeonFloor.ROOTS, DungeonFloor.PROP:
 			# variante stabile per casella, così il pavimento non "sfarfalla"
 			var h := absi(hash(cell))
 			if h % 23 == 0:

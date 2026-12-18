@@ -101,7 +101,7 @@ func reachable(c: Combatant, steps: int) -> Dictionary:
 			continue
 		for d in DungeonFloor.DIRECTIONS:
 			var n: Vector2i = cur + d
-			if dist.has(n) or level.get_tile(n) == DungeonFloor.WALL or level.get_tile(n) == DungeonFloor.ROOTS:
+			if dist.has(n) or not level.is_walkable(n):
 				continue
 			var other := at(n)
 			if other != null and other.side != c.side:
@@ -129,7 +129,7 @@ func path_to(c: Combatant, goal: Vector2i) -> Array[Vector2i]:
 			break
 		for d in DungeonFloor.DIRECTIONS:
 			var n: Vector2i = cur + d
-			if prev.has(n) or level.get_tile(n) == DungeonFloor.WALL or level.get_tile(n) == DungeonFloor.ROOTS:
+			if prev.has(n) or not level.is_walkable(n):
 				continue
 			var other := at(n)
 			if other != null and other.side != c.side:

@@ -44,6 +44,18 @@ var moving := false
 var foes: FloorEnemies
 var loot: FloorItems
 var features: FloorFeatures
+## Atmosfera, trappole e Gambasecca (FloorEvents).
+var events: FloorEvents
+## Fumetti sopra la testa (battute brevi dei personaggi) e la bisaccia di Gambasecca.
+var bubbles := SpeechBubbles.new()
+var merchant_panel := MerchantPanel.new()
+## Il primo piano guidato: Porcino spiega il combattimento con i fumetti, i tasti sul bigliettino.
+var tutorial: Tutorial
+var note := TutorialNote.new()
+## Esperienza del piano (il brulichio la aumenta).
+var xp_bonus := 1.0
+## Una buca ha ceduto: finito il passo si cade al piano dopo.
+var _falling := false
 ## Il piano disegnato a mano, se questo lo è.
 var special: SpecialFloor
 var battle: BattleScreen
@@ -72,6 +84,11 @@ func _ready() -> void:
 	$Hud.add_child(field_panel)
 	pause_menu.in_village = false
 	$Hud.add_child(party_panel)
+	$Hud.add_child(bubbles)
+	$Hud.add_child(note)
+	tutorial = Tutorial.new(GameData.tutorial(), GameState.tutorial_seen)
+	$Hud.add_child(merchant_panel)
+	merchant_panel.closed.connect(_on_merchant_closed)
 	$Hud.add_child(dialogue)
 	$Hud.add_child(pause_menu)
 	field_panel.used.connect(_on_field_skill)
@@ -166,6 +183,7 @@ func new_floor() -> void:
 		special.fill_features(features)
 	else:
 		features = FloorFeatures.new(level, hash([GameState.floor_seed(), "speciali"]), dungeon.get("speciali", {}), busy)
+	_setup_events(dungeon, busy, guardian_info, enemy_kinds, behaviors, item_ids)
 	floor_view.features = features
 	minimap.features = features
 	enemy_layer.foes = foes
@@ -175,10 +193,18 @@ func new_floor() -> void:
 	enemy_layer.reset()
 	_look_around()
 	floor_label.text = Lang.t("%s · P%d") % [dungeon["name"], GameState.floor_number]
+	if events.mood != "":
+		floor_label.text += " · " + String(events.mood_info()["name"])
 	if special != null:
 		floor_label.text += " · " + String(dungeon["piano_speciale"]["nome"])
 		toast.show_message(String(dungeon["piano_speciale"]["annuncio"]))
 	_setup_field()
+	if field != null and events.mood_info().get("effetto", "") == "recupero":
+		field.regen_every = int(events.mood_info().get("ogni", FieldCombat.REGEN_EVERY))
+	bubbles.clear()
+	var teaching := _teach_arrival()
+	if events.mood != "":
+		_announce_mood(5.0 if teaching else 1.2)
 	floor_changed.emit(GameState.floor_number)
 	var reached := GameState.mission_floor(GameState.dungeon_id, GameState.floor_number)
 	if not reached.is_empty():
@@ -187,9 +213,118 @@ func new_floor() -> void:
 		toast.show_message(String(guardian_info.get("annuncio", "")))
 
 
+## Atmosfera del piano, trappole e Gambasecca; l'atmosfera cambia il piano (nebbia, nemici o
+## oggetti in più, esperienza).
+func _setup_events(dungeon: Dictionary, busy: Dictionary, guardian_info: Dictionary, enemy_kinds: Array[String], behaviors: Dictionary, item_ids: Array[String]) -> void:
+	var taken := busy.duplicate()
+	for c in features.chests:
+		taken[c] = true
+	taken[features.key_cell] = true
+	taken[features.spring] = true
+	var config: Dictionary = {} if special != null else dungeon.get("eventi", {})
+	events = FloorEvents.new(level, hash([GameState.floor_seed(), "eventi"]), config, dungeon,
+			not guardian_info.is_empty(), GameState.is_last_floor(), taken)
+	xp_bonus = 1.0
+	var mood := events.mood_info()
+	match String(mood.get("effetto", "")):
+		"buio":
+			level.dark = true
+		"nemici":
+			var avoid := taken.duplicate()
+			for c in events.traps:
+				avoid[c] = true
+			avoid[events.merchant] = true
+			foes.add_more(enemy_kinds, int(mood.get("quanti", 2)), hash([GameState.floor_seed(), "brulichio"]), behaviors, avoid)
+			xp_bonus = float(mood.get("esperienza", 1.0))
+		"oggetti":
+			var pick := RandomNumberGenerator.new()
+			pick.seed = hash([GameState.floor_seed(), "fioritura"])
+			var start_room := level.room_at(level.start)
+			var spots: Array[Vector2i] = []
+			for room in level.rooms:
+				if room == start_room or room == features.vault or room in features.secret_rooms:
+					continue
+				for y in range(room.position.y, room.end.y):
+					for x in range(room.position.x, room.end.x):
+						var c := Vector2i(x, y)
+						if level.get_tile(c) == DungeonFloor.FLOOR and not loot.items.has(c) and not taken.has(c) and not events.traps.has(c) and c != events.merchant and foes.at(c) == null:
+							spots.append(c)
+			for i in int(mood.get("quanti", 3)):
+				if spots.is_empty():
+					break
+				loot.items[spots.pop_at(pick.randi_range(0, spots.size() - 1))] = item_ids[pick.randi_range(0, item_ids.size() - 1)]
+	if events.has_merchant():
+		level.set_tile(events.merchant, DungeonFloor.PROP)
+	enemy_layer.merchant_cell = events.merchant
+	floor_view.events = events
+
+
+## Appena arrivati su un piano con un'atmosfera, qualcuno della squadra lo dice.
+func _announce_mood(delay: float) -> void:
+	await get_tree().create_timer(delay).timeout
+	if events != null and events.mood != "":
+		say(events.mood_info().get("voci", []))
+
+
+## Il primo piano guidato è acceso? Solo negli scontri sulla mappa, finché ci sono passi da vedere,
+## e solo per chi ha cominciato a giocare con lui (un salvataggio vecchio, già avanti, non lo vede).
+func _teaching() -> bool:
+	if Options.battle_mode != Options.FIELD or GameState.in_endless() or tutorial.finished():
+		return false
+	return not GameState.tutorial_seen.is_empty() or GameState.completed.is_empty()
+
+
+## Succede qualcosa che il primo piano guidato spiega: se tocca a un passo, Porcino lo dice e il
+## bigliettino mostra i tasti. Vero se è partito un passo.
+func teach(trigger: String, flags := {}) -> bool:
+	if not _teaching():
+		return false
+	var step := tutorial.fire(trigger, flags)
+	if step.is_empty():
+		return false
+	say(step.get("voci", []))
+	note.show_keys(step.get("tasti", []))
+	return true
+
+
+func _teach_arrival() -> bool:
+	if not _teaching() or GameState.tutorial_seen.has("arrivo"):
+		return false
+	_teach_later("arrivo", 0.8)
+	return true
+
+
+func _teach_later(trigger: String, delay: float) -> void:
+	await get_tree().create_timer(delay).timeout
+	teach(trigger)
+
+
+## Una battuta da un elenco di [eroe, testo]: la dice in un fumetto il primo eroe dell'elenco che
+## è in squadra.
+func say(lines: Array) -> void:
+	var line := FloorEvents.voice(lines, GameState.party_ids())
+	if line.is_empty():
+		return
+	var who := _avatar_of(String(line[0]))
+	bubbles.say(String(line[1]), who if who != null else player)
+
+
+## Il nodo sulla mappa di un eroe della squadra (dallo sprite), o null.
+func _avatar_of(hero_id: String) -> PlayerAvatar:
+	var sprite := String(GameData.combatants()["heroes"][hero_id]["sprite"])
+	var all: Array[PlayerAvatar] = [player]
+	all.append_array(followers)
+	for a in all:
+		if a.visible and a.sheet != null and a.sheet.resource_path == sprite:
+			return a
+	return null
+
+
 func _process(_delta: float) -> void:
 	_update_speaker()
-	if moving or Transition.busy or talking or in_battle() or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
+	bubbles.muted = talking or inventory_panel.visible or pause_menu.visible or party_panel.visible or merchant_panel.visible or battle != null
+	note.muted = bubbles.muted
+	if moving or Transition.busy or talking or in_battle() or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible or merchant_panel.visible:
 		return
 	var dir := _held_direction()
 	if dir != Vector2i.ZERO:
@@ -197,7 +332,7 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if talking or in_battle() or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible:
+	if talking or in_battle() or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible or merchant_panel.visible:
 		return
 	if field_view != null and event.is_action_pressed("ui_accept") and not moving:
 		field_view.open_menu()
@@ -237,6 +372,8 @@ func _on_field_skill(option: Dictionary) -> void:
 			minimap.show_items = true
 			if features != null and features.reveal_hidden() > 0:
 				_extra_message("Il fiuto trova anche qualcosa di nascosto: uno scrigno!")
+			if events != null and events.reveal_traps() > 0:
+				say(GameData.events()["scoperta"])
 		"rivela_scala":
 			minimap.show_stairs = true
 		"rivela_pianta":
@@ -271,6 +408,17 @@ func try_step(dir: Vector2i) -> bool:
 	if bumped != null:
 		start_battle(bumped)
 		return true
+	if events != null and target == events.merchant:
+		_meet_merchant()
+		return false
+	if features != null and features.is_resin(target):
+		var info: Dictionary = GameData.events()["stanza_dorata"]
+		if features.open_vault(target):
+			say(info["aperta"])
+			_look_around()
+		elif not moving:
+			say(info["chiusa"])
+		return false
 	if features != null and features.is_roots(target):
 		toast.show_message("Radici grigie sbarrano il passaggio. Solo il fuoco le scioglie.")
 		return false
@@ -299,6 +447,7 @@ func try_step(dir: Vector2i) -> bool:
 		f.set_walking(false)
 	_look_around()
 	_check_feature()
+	await _check_trap()
 	var found := loot.pick_up(cell)
 	if found.begins_with("missione:"):
 		var m := Missions.by_id(found.substr(9))
@@ -324,26 +473,97 @@ func try_step(dir: Vector2i) -> bool:
 	moving = false
 	if field != null and not _field_leader().is_alive():
 		return true
-	if level.get_tile(cell) == DungeonFloor.STAIRS:
+	if _falling:
+		_falling = false
+		_descend(false)
+	elif level.get_tile(cell) == DungeonFloor.STAIRS:
 		if GameState.is_last_floor():
 			finish("completata")
 			return true
-		GameState.floor_number += 1
-		if field != null:
-			GameState.store_party(field.heroes, false)
-		GameState.rest_between_floors()
-		if get_tree() != null and get_tree().current_scene == self:
-			# scendendo le scale lo schermo si scurisce e mostra il piano nuovo
-			var subtitle := Lang.t("Piano %d") % GameState.floor_number
-			var info: Dictionary = GameState.current_dungeon().get("piano_speciale", {})
-			if not info.is_empty() and int(info["piano"]) == GameState.floor_number:
-				subtitle = Lang.t("Piano %d: %s") % [GameState.floor_number, info["nome"]]
-			Transition.cover(new_floor, String(GameState.current_dungeon()["name"]), subtitle)
-		else:
-			new_floor()
+		_descend(true)
 	elif touching != null:
 		start_battle(touching)
 	return true
+
+
+## Si scende al piano dopo: dalle scale (`rest`: si recupera un po') o cadendo in una buca.
+func _descend(rest: bool) -> void:
+	GameState.floor_number += 1
+	if field != null:
+		GameState.store_party(field.heroes, false)
+	if rest:
+		GameState.rest_between_floors()
+	if get_tree() != null and get_tree().current_scene == self:
+		# scendendo le scale lo schermo si scurisce e mostra il piano nuovo
+		var subtitle := Lang.t("Piano %d") % GameState.floor_number
+		var info: Dictionary = GameState.current_dungeon().get("piano_speciale", {})
+		if not info.is_empty() and int(info["piano"]) == GameState.floor_number:
+			subtitle = Lang.t("Piano %d: %s") % [GameState.floor_number, info["nome"]]
+		Transition.cover(new_floor, String(GameState.current_dungeon()["name"]), subtitle)
+	else:
+		new_floor()
+
+
+## Le trappole: sotto i piedi del capo scattano; accanto, a volte, qualcuno se ne accorge.
+func _check_trap() -> void:
+	if events == null:
+		return
+	var trap := events.step_on(cell)
+	if trap.is_empty():
+		if not events.notice_near(cell).is_empty():
+			say(GameData.events()["scoperta"])
+		return
+	say(trap.get("voci", []))
+	match String(trap.get("effetto", "")):
+		"danno":
+			await _trap_damage(float(trap.get("danno", 0.1)))
+		"allarme":
+			foes.alarm = events.alarm
+			if field_view != null:
+				field_view.shake(3.0)
+		"buca":
+			await _trap_damage(float(trap.get("danno", 0.08)))
+			_falling = true
+
+
+## Una trappola toglie a ogni eroe in piedi una parte della vita (mai l'ultimo punto).
+func _trap_damage(share: float) -> void:
+	if field != null:
+		var shown: Array[Dictionary] = []
+		for h in field.heroes:
+			var lost := FloorEvents.trap_damage(h.hp, h.max_hp, share) if h.is_alive() else 0
+			if lost > 0:
+				h.hp -= lost
+				shown.append({"type": "damage", "target": h, "amount": lost, "source": "veleno"})
+		await field_view.show_events(shown)
+		_store_field_heroes()
+		return
+	for c in GameState.build_party():
+		var lost := FloorEvents.trap_damage(c.hp, c.max_hp, share)
+		GameState.party_status[c.id] = {"hp": c.hp - lost, "linfa": c.linfa}
+
+
+## Si va addosso a Gambasecca: due parole, poi la bisaccia. Durante uno scontro si nasconde.
+func _meet_merchant() -> void:
+	var info: Dictionary = GameData.events()["mercante"]
+	var at := _cell_center(events.merchant)
+	if field != null and field.hot():
+		bubbles.say(String(info["scontro"][1]), null, at)
+		return
+	if events.stock.is_empty():
+		bubbles.say(String(info["vuota"][1]), null, at)
+		return
+	talking = true
+	var greetings: Array = info["saluti"]
+	dialogue.play([greetings[absi(GameState.floor_seed()) % greetings.size()]])
+	await dialogue.finished
+	talking = false
+	merchant_panel.open(events)
+
+
+func _on_merchant_closed() -> void:
+	var info: Dictionary = GameData.events()["mercante"]
+	bubbles.say(String(info["congedo"][1]), null, _cell_center(events.merchant))
 
 
 func in_battle() -> bool:
@@ -389,8 +609,9 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	var result: Array = await host.finished
 	var outcome: String = result[0]
 	if outcome == "win":
-		var messages := GameState.reward(int(result[1]), state.total_ghiande())
-		var summary: Array[String] = [Lang.t("+%d esperienza   +%d ghiande") % [int(result[1]), state.total_ghiande()]]
+		var xp := roundi(int(result[1]) * xp_bonus)
+		var messages := GameState.reward(xp, state.total_ghiande())
+		var summary: Array[String] = [Lang.t("+%d esperienza   +%d ghiande") % [xp, state.total_ghiande()]]
 		summary.append_array(messages)
 		for c in state.combatants:
 			if c.side == Combatant.Side.ENEMIES:
@@ -576,6 +797,7 @@ func _field_act(action_id: String, center: Vector2i) -> void:
 	moving = true
 	_refresh_field_heroes()
 	var leader := _field_leader()
+	var fighting := field.hot()
 	field_view.mode = "busy"
 	# un guardiano urtato o colpito parla prima di combattere
 	var struck := foes.at(center)
@@ -592,6 +814,9 @@ func _field_act(action_id: String, center: Vector2i) -> void:
 	_field_collect()
 	turns += 1
 	await _field_round()
+	# il capo ha abbattuto l'ultimo nemico: lo scontro è finito con la sua azione
+	if fighting and not field.hot() and _field_party_standing():
+		teach("vittoria")
 	moving = false
 
 
@@ -611,6 +836,7 @@ func _field_round() -> void:
 	field.update_engagement(_field_engageable())
 	if not was_hot and field.hot():
 		field_view.flash_banner("In guardia!")
+		teach("nemico")
 	# i compagni
 	if field.hot():
 		for c in _field_companions():
@@ -687,6 +913,9 @@ func _field_round() -> void:
 		_field_defeat()
 	elif was_hot and not field.hot():
 		field_view.flash_banner("Via libera!")
+		teach("vittoria")
+	elif field.hot() and leader.is_alive():
+		teach("turno", {"vita_bassa": leader.hp * 5 < leader.max_hp * 2, "compagni": not _field_companions().is_empty()})
 
 
 func _field_party_standing() -> bool:
@@ -784,8 +1013,9 @@ func _field_collect() -> void:
 	for e in field.fallen_enemies():
 		var c: Combatant = field.enemy_of[e]
 		field_view.poof(enemy_layer.shown_at(e))
-		var messages := GameState.reward(c.xp, c.ghiande)
-		var lines: Array[String] = [Lang.t("%s sconfitto: +%d esperienza, +%d ghiande") % [c.name, c.xp, c.ghiande]]
+		var xp := roundi(c.xp * xp_bonus)
+		var messages := GameState.reward(xp, c.ghiande)
+		var lines: Array[String] = [Lang.t("%s sconfitto: +%d esperienza, +%d ghiande") % [c.name, xp, c.ghiande]]
 		lines.append_array(GameState.mission_defeat(c.id))
 		GameState.note_seen([e.kind])
 		GameState.note_defeated([e.kind])
@@ -861,8 +1091,11 @@ func _check_feature() -> void:
 		return
 	var found := features.step_on(cell)
 	match String(found.get("tipo", "")):
+		"chiave":
+			say(GameData.events()["stanza_dorata"]["chiave"])
 		"scrigno":
-			var loot_given := FloorFeatures.chest_loot(GameState.current_dungeon(), bool(found["segreto"]), hash([GameState.floor_seed(), cell]))
+			var amber := bool(found.get("ambra", false))
+			var loot_given := FloorFeatures.chest_loot(GameState.current_dungeon(), bool(found["segreto"]), hash([GameState.floor_seed(), cell]), amber)
 			var names: Array[String] = []
 			for id in loot_given["oggetti"]:
 				GameState.add_item(id, int(loot_given["oggetti"][id]))
@@ -870,7 +1103,10 @@ func _check_feature() -> void:
 			GameState.ghiande += int(loot_given["ghiande"])
 			GameState.expedition_ghiande += int(loot_given["ghiande"])
 			names.append(Lang.t("%d ghiande") % int(loot_given["ghiande"]))
-			var what := "Uno scrigno segreto!" if found["segreto"] else "Uno scrigno nascosto!"
+			if int(loot_given["ambra"]) > 0:
+				GameState.ambra += int(loot_given["ambra"])
+				names.append(Lang.t("%d ambra") % int(loot_given["ambra"]))
+			var what := "Lo scrigno d'ambra!" if amber else ("Uno scrigno segreto!" if found["segreto"] else "Uno scrigno nascosto!")
 			toast.show_message("%s %s" % [what, ", ".join(names)])
 		"fonte":
 			GameState.drink_spring()

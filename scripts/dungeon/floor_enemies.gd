@@ -52,6 +52,8 @@ var events: Array[Dictionary] = []
 ## Quando la squadra ci entra saltano fuori tutti insieme.
 var lair := Rect2i()
 var lair_awake := false
+## Passi in cui i nemici sanno dove sta la squadra e la vengono a cercare (il fungo urlatore).
+var alarm := 0
 
 const PATROL_SIGHT := 4
 const AMBUSH_RANGE := 2
@@ -164,6 +166,32 @@ func add_lair(kinds: Array[String], count: int, chance: float, seed_value: int) 
 	return lair
 
 
+## Nemici in più (il brulichio): come quelli del piano, nelle stanze lontane dall'ingresso, mai su
+## una casella di `avoid`. Restituisce quanti ne ha messi.
+func add_more(kinds: Array[String], count: int, seed_value: int, behaviors: Dictionary, avoid: Dictionary) -> int:
+	var side := RandomNumberGenerator.new()
+	side.seed = seed_value
+	var start_room := level.room_at(level.start)
+	var options: Array[Vector2i] = []
+	for room in level.rooms:
+		if room == start_room or room == lair:
+			continue
+		for y in range(room.position.y, room.end.y):
+			for x in range(room.position.x, room.end.x):
+				var c := Vector2i(x, y)
+				if level.get_tile(c) == DungeonFloor.FLOOR and at(c) == null and not avoid.has(c):
+					options.append(c)
+	var added := 0
+	for i in count:
+		if options.is_empty() or kinds.is_empty():
+			break
+		var e := MapEnemy.new(kinds[side.randi_range(0, kinds.size() - 1)], options.pop_at(side.randi_range(0, options.size() - 1)))
+		enemies.append(e)
+		set_behavior(e, String(behaviors.get(e.kind, "insegue")), side)
+		added += 1
+	return added
+
+
 func at(cell: Vector2i) -> MapEnemy:
 	for e in enemies:
 		if e.cell == cell:
@@ -211,6 +239,11 @@ func take_turn(player: Vector2i, occupied: Array[Vector2i] = [], skip: Array = [
 	var seen := {}
 	for c in level.visible_cells(player):
 		seen[c] = true
+	# allarme: tutti sanno da che parte andare (la strada più corta verso la squadra)
+	var hunt := {}
+	if alarm > 0:
+		alarm -= 1
+		hunt = level.walk_distances(player)
 	if lair.has_area() and not lair_awake and lair.has_point(player):
 		lair_awake = true
 		for e in enemies:
@@ -254,6 +287,8 @@ func take_turn(player: Vector2i, occupied: Array[Vector2i] = [], skip: Array = [
 				dir = _away(e.cell, player)
 			elif rng.randf() < 0.5:
 				dir = DungeonFloor.DIRECTIONS[rng.randi_range(0, 3)]
+		elif not hunt.is_empty() and not e.rare:
+			dir = _downhill(e.cell, hunt)
 		elif e.behavior == "pattuglia" and not (sees and dist <= PATROL_SIGHT):
 			var goal: Vector2i = e.patrol[e.patrol_index]
 			if e.cell == goal:
@@ -277,6 +312,20 @@ func take_turn(player: Vector2i, occupied: Array[Vector2i] = [], skip: Array = [
 		if not e in calm and _adjacent(e.cell, player):
 			return e
 	return null
+
+
+## Il passo libero che scende di più nella mappa delle distanze `walk` (verso la squadra), o nessuno.
+func _downhill(at_cell: Vector2i, walk: Dictionary) -> Vector2i:
+	var best := Vector2i.ZERO
+	var best_dist := int(walk.get(at_cell, 1 << 20))
+	for d in DungeonFloor.DIRECTIONS:
+		var t: Vector2i = at_cell + d
+		if level.get_tile(t) != DungeonFloor.FLOOR or at(t) != null or not walk.has(t):
+			continue
+		if int(walk[t]) < best_dist:
+			best_dist = int(walk[t])
+			best = d
+	return best
 
 
 ## Il passo che allontana di più da `from` (fra quelli liberi), o nessuno.

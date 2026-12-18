@@ -7,6 +7,8 @@ extends RefCounted
 ##   solo con il fuoco (Brace, luce, a 3 caselle). Dentro, uno scrigno migliore. Riflesso dorato
 ##   (rivela_pianta) la mostra sulla minimappa.
 ## - fonte di rugiada: una volta per piano rimette in forze la squadra.
+## - stanza d'ambra: una stanzetta chiusa da una porta di resina; la chiave d'ambra sta per terra in
+##   un'altra stanza del piano. Dentro, lo scrigno d'ambra (oggetti, ghiande e ambra per il villaggio).
 
 ## Distanza da cui la Brace scioglie le radici e da cui uno scrigno nascosto luccica.
 const BURN_RANGE := 3
@@ -19,6 +21,11 @@ var secret_rooms: Array[Rect2i] = []
 var roots: Array[Vector2i] = []
 var spring := Vector2i(-1, -1)
 var spring_used := false
+## Stanza d'ambra: la porta di resina (chiusa finché c'è), la chiave per terra e se la si ha.
+var vault := Rect2i()
+var resin_door := Vector2i(-1, -1)
+var key_cell := Vector2i(-1, -1)
+var has_key := false
 ## Odore di tartufo usato su questo piano: gli scrigni nascosti si vedono.
 var revealed := false
 
@@ -35,6 +42,11 @@ func _init(level: DungeonFloor, seed_value: int, config: Dictionary, busy: Dicti
 	rng.seed = seed_value
 	if rng.randf() < float(config.get("stanza_segreta", 0.0)):
 		_add_secret_room(rng)
+	# la stanza d'ambra usa un generatore a parte: i piani di prima restano come erano
+	var vault_rng := RandomNumberGenerator.new()
+	vault_rng.seed = hash([seed_value, "ambra"])
+	if vault_rng.randf() < float(config.get("stanza_dorata", 0.0)):
+		_add_vault(vault_rng, busy)
 	var spots := _free_room_cells(busy)
 	if rng.randf() < float(config.get("fonte", 0.0)) and not spots.is_empty():
 		spring = spots.pop_at(rng.randi_range(0, spots.size() - 1))
@@ -50,12 +62,12 @@ func _free_room_cells(busy: Dictionary) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
 	var start_room := _level.room_at(_level.start)
 	for room in _level.rooms:
-		if room == start_room or room in secret_rooms:
+		if room == start_room or room in secret_rooms or room == vault:
 			continue
 		for y in range(room.position.y + 1, room.end.y - 1):
 			for x in range(room.position.x + 1, room.end.x - 1):
 				var c := Vector2i(x, y)
-				if _level.get_tile(c) == DungeonFloor.FLOOR and not busy.has(c) and not chests.has(c):
+				if _level.get_tile(c) == DungeonFloor.FLOOR and not busy.has(c) and not chests.has(c) and c != key_cell:
 					cells.append(c)
 	return cells
 
@@ -63,6 +75,44 @@ func _free_room_cells(busy: Dictionary) -> Array[Vector2i]:
 ## Prova a scavare una stanzetta 3x3 dietro una parete, collegata da un corridoio corto la cui prima
 ## casella diventa radici grigie. Tutto ciò che scava deve essere roccia piena, con roccia intorno.
 func _add_secret_room(rng: RandomNumberGenerator) -> void:
+	var dug := _dig_hidden_room(rng, DungeonFloor.ROOTS)
+	if dug.is_empty():
+		return
+	roots.append(dug["porta"])
+	secret_rooms.append(dug["stanza"])
+	chests[dug["centro"]] = {"nascosto": false, "segreto": true, "aperto": false}
+
+
+## La stanza d'ambra: come la stanza segreta, ma la porta è di resina e si apre con la chiave,
+## che sta per terra nella stanza più lontana dalla porta (non quella dell'ingresso).
+func _add_vault(rng: RandomNumberGenerator, busy: Dictionary) -> void:
+	var dug := _dig_hidden_room(rng, DungeonFloor.PROP)
+	if dug.is_empty():
+		return
+	resin_door = dug["porta"]
+	vault = dug["stanza"]
+	chests[dug["centro"]] = {"nascosto": false, "segreto": true, "aperto": false, "ambra": true}
+	var distances := _level.walk_distances(resin_door - dug["verso"])
+	var best := -1
+	var start_room := _level.room_at(_level.start)
+	for room in _level.rooms:
+		if room == start_room or room == vault or room in secret_rooms:
+			continue
+		var c := room.get_center()
+		if _level.get_tile(c) != DungeonFloor.FLOOR or busy.has(c) or c == _level.stairs:
+			continue
+		if int(distances.get(c, -1)) > best:
+			best = int(distances[c])
+			key_cell = c
+	# nessuna stanza adatta per la chiave: la porta resta aperta, lo scrigno si prende lo stesso
+	if key_cell == Vector2i(-1, -1):
+		_level.set_tile(resin_door, DungeonFloor.FLOOR)
+		resin_door = Vector2i(-1, -1)
+
+
+## Scava una stanzetta 3x3 dietro la parete di una stanza, con un corridoio corto; la prima casella
+## del corridoio diventa `door_tile`. Restituisce {"stanza", "porta", "centro", "verso"} o {}.
+func _dig_hidden_room(rng: RandomNumberGenerator, door_tile: int) -> Dictionary:
 	var start_room := _level.room_at(_level.start)
 	for attempt in 80:
 		var room: Rect2i = _level.rooms[rng.randi_range(0, _level.rooms.size() - 1)]
@@ -101,12 +151,10 @@ func _add_secret_room(rng: RandomNumberGenerator) -> void:
 		for c in corridor:
 			_level.set_tile(c, DungeonFloor.FLOOR)
 		_level.carve_rect(secret)
-		_level.set_tile(door, DungeonFloor.ROOTS)
-		roots.append(door)
-		secret_rooms.append(secret)
+		_level.set_tile(door, door_tile)
 		_level.rooms.append(secret)
-		chests[center] = {"nascosto": false, "segreto": true, "aperto": false}
-		return
+		return {"stanza": secret, "porta": door, "centro": center, "verso": dir}
+	return {}
 
 
 ## Vero se il rettangolo è tutto roccia dentro la mappa (con un margine), tranne `except`.
@@ -155,20 +203,39 @@ func is_roots(cell: Vector2i) -> bool:
 	return cell in roots
 
 
-## Cosa succede camminando su `cell`: {} niente, {"tipo": "scrigno", "segreto": bool}
-## o {"tipo": "fonte"}. Lo scrigno si apre e la fonte si esaurisce.
+## La porta di resina si apre se si ha la chiave. Vero se si è aperta.
+func open_vault(cell: Vector2i) -> bool:
+	if cell != resin_door or not has_key:
+		return false
+	_level.set_tile(resin_door, DungeonFloor.FLOOR)
+	resin_door = Vector2i(-1, -1)
+	has_key = false
+	return true
+
+
+func is_resin(cell: Vector2i) -> bool:
+	return cell == resin_door
+
+
+## Cosa succede camminando su `cell`: {} niente, {"tipo": "scrigno", "segreto": bool, "ambra": bool},
+## {"tipo": "fonte"} o {"tipo": "chiave"}. Lo scrigno si apre, la fonte si esaurisce, la chiave si prende.
 func step_on(cell: Vector2i) -> Dictionary:
+	if cell == key_cell and not has_key:
+		has_key = true
+		key_cell = Vector2i(-1, -1)
+		return {"tipo": "chiave"}
 	if chests.has(cell) and not chests[cell]["aperto"]:
 		chests[cell]["aperto"] = true
-		return {"tipo": "scrigno", "segreto": chests[cell]["segreto"]}
+		return {"tipo": "scrigno", "segreto": chests[cell]["segreto"], "ambra": chests[cell].get("ambra", false)}
 	if cell == spring and not spring_used:
 		spring_used = true
 		return {"tipo": "fonte"}
 	return {}
 
 
-## Il contenuto di uno scrigno (dal campo "scrigno" del dungeon): {"oggetti": {id: n}, "ghiande": n}.
-static func chest_loot(dungeon: Dictionary, secret: bool, seed_value: int) -> Dictionary:
+## Il contenuto di uno scrigno (dal campo "scrigno" del dungeon): {"oggetti": {id: n}, "ghiande": n,
+## "ambra": n}. Lo scrigno d'ambra ha quanto quello segreto più un po' d'ambra per il villaggio.
+static func chest_loot(dungeon: Dictionary, secret: bool, seed_value: int, amber := false) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var table: Dictionary = dungeon.get("scrigno", {})
@@ -180,4 +247,4 @@ static func chest_loot(dungeon: Dictionary, secret: bool, seed_value: int) -> Di
 	var acorns := rng.randi_range(int(table.get("ghiande_min", 10)), int(table.get("ghiande_max", 25)))
 	if secret:
 		acorns *= 2
-	return {"oggetti": items, "ghiande": acorns}
+	return {"oggetti": items, "ghiande": acorns, "ambra": rng.randi_range(2, 3) if amber else 0}

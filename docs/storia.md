@@ -49,6 +49,10 @@ Oltre il ruscello, il villaggio degli Ovoli: cappelli d'oro, case più grandi, l
 - **Trombetta.** Fungo a trombetta scuro e cavo, il musicista del villaggio: suona soffiando nel suo stesso gambo. Ha perso la sua conchiglia cantante nel Prato e sogna un concerto con le rane del Ruscello.
 - **Gelone.** Fungo a ventaglio storto, il traghettatore del Ruscello di muschio: la piena lo ha lasciato su un sasso. Salvato, viene a vivere al villaggio e racconta delle sanguisughe che infestano l'acqua.
 
+### Per i piani
+
+- **Gambasecca.** Una gambasecca (il fungo degli anelli delle fate nei prati) dal cappello a campana color nocciola, magra e secca, con uno zaino di foglie di felce. Non ha casa: va e viene per i piani di tutti i dungeon con la sua bisaccia e vende quello che ha raccolto, a prezzi da viaggio. Chiama tutti "cappellini", si fa piccola piccola quando ci sono nemici e dice di essere "sempre un piano più in là". Si secca e rinasce con la pioggia, come la sua specie: per questo nessuno sa quanti anni abbia. Idea per dopo: una missione per scoprire dove dorme.
+
 ### Gli avversari
 
 Prima di ogni guardiano c'è una breve scena: Amanita e il guardiano si parlano (`dialogo` in `data/dungeons.json`), e si capisce cosa vuole e quanto il Grigiore lo ha cambiato.

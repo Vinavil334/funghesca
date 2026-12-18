@@ -36,6 +36,9 @@ func _initialize() -> void:
 	test_micelio_trees_are_sound()
 	test_guardian_scenes()
 	test_floor_features()
+	test_amber_vault()
+	test_floor_events()
+	test_tutorial()
 	test_key_bindings()
 	test_save_slots()
 	test_conditions_and_build_scenes()
@@ -790,6 +793,129 @@ func test_floor_features() -> void:
 	for id in loot["oggetti"]:
 		check(GameData.items().has(id), "l'oggetto %s dello scrigno esiste" % id)
 	check(FloorFeatures.new(level, 1, {}, {}).chests.is_empty(), "senza speciali niente scrigni")
+
+
+
+func test_amber_vault() -> void:
+	var vaults := 0
+	for seed_value in 40:
+		var gen := DungeonGenerator.new()
+		gen.max_rooms = 8
+		var level := gen.generate(seed_value)
+		var f := FloorFeatures.new(level, seed_value, {"stanza_dorata": 1.0}, {level.stairs: true})
+		check(level.walk_distances(level.start).has(level.stairs), "la stanza d'ambra non chiude la scala (seme %d)" % seed_value)
+		if f.resin_door == Vector2i(-1, -1):
+			continue
+		vaults += 1
+		var inside := f.vault.get_center()
+		check(not level.is_walkable(f.resin_door), "la porta di resina chiude la stanza")
+		check(not level.walk_distances(level.start).has(inside), "senza chiave la stanza d'ambra non si raggiunge")
+		check(level.walk_distances(level.start).has(f.key_cell), "la chiave si raggiunge (seme %d)" % seed_value)
+		check(not f.open_vault(f.resin_door), "senza chiave la porta non si apre")
+		check(f.step_on(f.key_cell)["tipo"] == "chiave", "la chiave si prende")
+		check(f.open_vault(f.resin_door) and level.walk_distances(level.start).has(inside), "con la chiave la porta si apre")
+		var chest := f.step_on(inside)
+		check(chest.get("ambra", false), "dentro c'è lo scrigno d'ambra")
+	check(vaults >= 25, "la stanza d'ambra si riesce a scavare quasi sempre (%d su 40)" % vaults)
+	var gen := DungeonGenerator.new()
+	var a := FloorFeatures.new(gen.generate(7), 7, {"scrigni": 2, "fonte": 1.0}, {})
+	var b := FloorFeatures.new(gen.generate(7), 7, {"scrigni": 2, "fonte": 1.0, "stanza_dorata": 0.0}, {})
+	check(a.chests == b.chests and a.spring == b.spring, "la stanza d'ambra non cambia il resto del piano")
+	var loot := FloorFeatures.chest_loot(GameData.dungeons()["lettiera"], true, 3, true)
+	check(int(loot.get("ambra", 0)) >= 2, "lo scrigno d'ambra dà ambra")
+
+
+func test_floor_events() -> void:
+	var dungeon: Dictionary = GameData.dungeons()["torbiera"]
+	var config := {"atmosfera": 1.0, "trappole": [3, 3], "mercante": 1.0}
+	var merchants := 0
+	var moods := {}
+	for seed_value in 30:
+		var gen := DungeonGenerator.new()
+		var level := gen.generate(seed_value)
+		var e := FloorEvents.new(level, seed_value, config, dungeon, false, false, {level.stairs: true})
+		var again := FloorEvents.new(level, seed_value, config, dungeon, false, false, {level.stairs: true})
+		check(e.traps.keys() == again.traps.keys() and e.merchant == again.merchant and e.mood == again.mood, "gli eventi sono riproducibili")
+		check(e.mood != "", "con atmosfera 1 c'è sempre un'atmosfera")
+		moods[e.mood] = true
+		var start_room := level.room_at(level.start)
+		for c in e.traps:
+			check(level.get_tile(c) == DungeonFloor.FLOOR and not start_room.has_point(c), "le trappole stanno sul pavimento, lontano dall'ingresso")
+			check(c != level.stairs, "mai una trappola sulla scala")
+			if e.has_merchant():
+				check(absi(c.x - e.merchant.x) + absi(c.y - e.merchant.y) > 1, "niente trappole accanto alla mercante")
+		if e.has_merchant():
+			merchants += 1
+			check(not level.room_at(e.merchant).has_point(level.stairs), "la mercante non sta nella stanza della scala")
+			check(not e.stock.is_empty(), "la mercante ha qualcosa da vendere")
+			for id in e.stock:
+				check(GameData.items().has(id) and int(e.stock[id]["prezzo"]) % 5 == 0, "merce vera, prezzi tondi")
+		var guarded := FloorEvents.new(level, seed_value, config, dungeon, true, false, {})
+		check(not guarded.has_merchant(), "niente mercante dove c'è un guardiano")
+		for c in guarded.traps:
+			check(guarded.traps[c]["tipo"] != "buca", "niente buche dove c'è un guardiano")
+	check(merchants >= 25, "la mercante trova quasi sempre posto (%d su 30)" % merchants)
+	check(moods.size() >= 3, "le atmosfere cambiano (%d)" % moods.size())
+	var level := DungeonGenerator.new().generate(4)
+	check(FloorEvents.new(level, 4, {}, dungeon, false, false).traps.is_empty(), "senza eventi niente trappole")
+	var e := FloorEvents.new(level, 4, {"trappole": [2, 2]}, dungeon, false, false)
+	var cell: Vector2i = e.traps.keys()[0]
+	e.traps[cell]["nota"] = true
+	check(not e.trap_visible(cell), "le trappole all'inizio non si vedono")
+	check(e.notice_near(cell + Vector2i(5, 5)).is_empty(), "da lontano non si notano")
+	var near := cell + Vector2i.RIGHT if level.is_walkable(cell + Vector2i.RIGHT) else cell + Vector2i.LEFT
+	check(cell in e.notice_near(near), "passandoci accanto si notano")
+	var info := e.step_on(cell)
+	check(info.get("tipo", "") == e.traps[cell]["tipo"], "calpestata scatta")
+	check(e.step_on(cell).is_empty(), "una trappola scatta una volta sola")
+	check(e.reveal_traps() <= 1, "Odore di tartufo mostra le altre")
+	check(FloorEvents.trap_damage(10, 40, 0.1) == 4, "il danno è una parte della vita")
+	check(FloorEvents.trap_damage(2, 40, 0.5) == 1, "una trappola non mette mai a terra")
+	check(FloorEvents.trap_damage(1, 40, 0.5) == 0, "a un PV non fa niente")
+	var shop := FloorEvents.new(level, 9, {"mercante": 1.0}, dungeon, false, false)
+	if shop.has_merchant():
+		var id: String = shop.stock.keys()[0]
+		var n := int(shop.stock[id]["quanti"])
+		for i in n:
+			check(shop.buy(id), "si compra finché ce n'è")
+		check(not shop.buy(id) and not shop.stock.has(id), "poi è finito")
+	check(FloorEvents.voice([["porcino", "a"], ["amanita", "b"]], ["amanita"]) == ["amanita", "b"], "parla il primo che c'è")
+
+
+
+func test_tutorial() -> void:
+	var data := GameData.tutorial()
+	for step in data["passi"]:
+		check(String(step["quando"]) in ["arrivo", "nemico", "turno", "menu", "mira", "vittoria"], "il passo %s parte da qualcosa che succede" % step["id"])
+		check(not (step["voci"] as Array).is_empty() and not (step["tasti"] as Array).is_empty(), "il passo %s ha battute e tasti" % step["id"])
+		for pair in step["tasti"]:
+			var key := String(pair[0])
+			if key.begins_with("@"):
+				check(KeyBindings.action_ids().has(key.substr(1)), "il tasto %s esiste" % key)
+	var seen := {}
+	var t := Tutorial.new(data, seen)
+	check(t.fire("arrivo")["id"] == "arrivo", "si comincia camminando")
+	check(t.fire("arrivo").is_empty(), "ogni passo una volta sola")
+	check(t.fire("menu").is_empty(), "le mosse si spiegano solo dopo il primo nemico")
+	check(t.fire("nemico")["id"] == "nemico", "al primo nemico: attaccare")
+	check(t.fire("turno", {"compagni": true}).is_empty(), "subito dopo, il tempo di provare")
+	check(t.fire("turno", {"compagni": true})["id"] == "mosse", "poi le mosse")
+	check(t.fire("menu", {"pericolo": true})["id"] == "gittata", "aprendo le mosse: la gittata")
+	check(t.fire("mira")["id"] == "area", "mirando: le caselle colpite")
+	check(t.fire("menu", {"pericolo": false}).is_empty(), "il rosa si spiega quando ci si è dentro")
+	var later := ""
+	for i in 8:
+		var step := t.fire("turno", {"compagni": true})
+		if not step.is_empty():
+			later += String(step["id"])
+	check(later == "compagni", "poi i compagni, una volta (%s)" % later)
+	check(t.fire("menu", {"pericolo": true})["id"] == "pericolo", "dentro il rosa")
+	for i in 3:
+		t.fire("turno", {"vita_bassa": true})
+	check(seen.has("vita"), "con poca vita: la rugiada")
+	check(t.fire("vittoria")["id"] == "vittoria" and t.finished(), "alla fine dello scontro il tutorial è finito")
+	check(Tutorial.notes(data, seen).size() == (data["passi"] as Array).size(), "tutti gli appunti nel diario")
+	check(Tutorial.notes(data, {}).is_empty(), "nessun appunto all'inizio")
 
 
 func test_key_bindings() -> void:

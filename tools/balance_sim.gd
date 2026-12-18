@@ -708,6 +708,8 @@ func _initialize() -> void:
 			seed_offset = int(arg.substr(8))
 		if arg.begins_with("traccia="):
 			trace_limit = int(arg.substr(8))
+		if arg == "senza_eventi":
+			no_events = true
 	var stats := {}
 	var guardians := {}
 	if "pozzo" in OS.get_cmdline_user_args():
@@ -787,6 +789,10 @@ var generator := DungeonGenerator.new()
 ## Con diagnosi=N stampa i primi N casi di compagni fermi lontano dai nemici. Con ia=semplice i
 ## compagni (e il capo bravo) scelgono solo da dove stanno, senza guardare un passo avanti.
 var diag_limit := 0
+## "senza_eventi": piani senza atmosfere, trappole e mercante (per confrontare).
+var no_events := false
+## Esperienza in più sul piano (atmosfera "brulichio").
+var xp_bonus := 1.0
 
 
 func _count(key: String, amount: float = 1.0) -> void:
@@ -846,9 +852,38 @@ func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -
 	for c in acorns.items:
 		if not loot.items.has(c):
 			loot.items[c] = "ghiande"
+	var busy := {level.stairs: true}
+	for c in loot.items:
+		busy[c] = true
+	var events := FloorEvents.new(level, hash([seed_value, "eventi"]), {} if special != null or no_events else dungeon.get("eventi", {}),
+			dungeon, not g.is_empty(), fl == int(dungeon["piani"]), busy)
+	var mood := events.mood_info()
+	xp_bonus = 1.0
+	match String(mood.get("effetto", "")):
+		"buio":
+			level.dark = true
+		"nemici":
+			foes.add_more(kinds, int(mood.get("quanti", 2)), hash([seed_value, "brulichio"]), behaviors, busy)
+			xp_bonus = float(mood.get("esperienza", 1.0))
+		"oggetti":
+			# la fioritura: qualche oggetto in più, il simulatore li raccoglie di sicuro
+			for i in int(mood.get("quanti", 3)):
+				gs.add_item(item_ids[rng.randi_range(0, item_ids.size() - 1)])
+	_count("atmosfera_" + (events.mood if events.mood != "" else "nessuna"))
+	if events.has_merchant():
+		level.set_tile(events.merchant, DungeonFloor.PROP)
+		_count("mercanti")
+		# chi incontra Gambasecca compra una rugiada se le ghiande bastano con larghezza
+		if events.stock.has("rugiada"):
+			var price := int(events.stock["rugiada"]["prezzo"])
+			if gs.ghiande >= price * 3 and events.buy("rugiada"):
+				gs.ghiande -= price
+				gs.add_item("rugiada")
 	var party: Array[Combatant] = []
 	party.assign(gs.build_party())
 	var fc := FieldCombat.new(party, level, hash([seed_value, "scontri"]), enemy_level, dungeon.get("nemici_ridotti", {}))
+	if String(mood.get("effetto", "")) == "recupero":
+		fc.regen_every = int(mood.get("ogni", 2))
 	fc.tactic = tactic
 	fc.guardian_soften = dungeon.get("guardiani_ridotti", dungeon.get("nemici_ridotti", {}))
 	fc.state.inventory = gs.inventory
@@ -903,6 +938,9 @@ func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -
 				_leader_walk(fc, leader, here, next, trail)
 				_pick(gs, loot, next)
 				fc.leader_stepped()
+				if _sim_trap(fc, events, foes, next):
+					result = "scala"
+					break
 		_floor_round(gs, fc, foes, leader, boss, fight, guardians)
 	gs.store_party(fc.heroes, false)
 	if boss != null and diag_limit > 0:
@@ -924,6 +962,28 @@ func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -
 			print("BLOCCATO %s p%d hot=%s eroi %s nemici %s scala %s visitate %d/%d meta %s raggiungibile %s vicini %s tile %d" % [dungeon["name"], fl, fc.hot(), hs, es, level.stairs, visited.size(), level.rooms.size(), goal, level.walk_distances(goal).has(fc.cells[lead]), near, level.get_tile(goal)])
 		result = "sconfitta" if fc.state.alive(Combatant.Side.HEROES).is_empty() else "scala"
 	return result
+
+
+## Il capo cammina su `cell`: le trappole che si notano le gira intorno (qui: non scattano), le
+## altre scattano come nel gioco. Vero se la squadra cade al piano di sotto (buca).
+func _sim_trap(fc: FieldCombat, events: FloorEvents, foes: FloorEnemies, cell: Vector2i) -> bool:
+	if events.trap_visible(cell):
+		return false
+	var trap := events.step_on(cell)
+	if trap.is_empty():
+		events.notice_near(cell)
+		return false
+	_count("trappole")
+	match String(trap.get("effetto", "")):
+		"danno", "buca":
+			for h in fc.heroes:
+				if h.is_alive():
+					var lost := FloorEvents.trap_damage(h.hp, h.max_hp, float(trap.get("danno", 0.1)))
+					h.hp -= lost
+					_count("danno_trappole", lost)
+		"allarme":
+			foes.alarm = events.alarm
+	return String(trap.get("effetto", "")) == "buca"
 
 
 func _pick(gs: Node, loot: FloorItems, cell: Vector2i) -> void:
@@ -1192,7 +1252,7 @@ func _wake_boss(fc: FieldCombat, foes: FloorEnemies, e: FloorEnemies.MapEnemy) -
 func _floor_collect(gs: Node, fc: FieldCombat, foes: FloorEnemies, fight: Dictionary, guardians: Dictionary) -> void:
 	for e in fc.fallen_enemies():
 		var c: Combatant = fc.enemy_of[e]
-		if not gs.reward(c.xp, c.ghiande).is_empty():
+		if not gs.reward(roundi(c.xp * xp_bonus), c.ghiande).is_empty():
 			for hid in gs.recruited:
 				unlock_micelio(GameData.combatants()["heroes"][hid], gs.hero_progress(hid))
 		var dropped: Dictionary = GameData.combatants()["enemies"][e.kind].get("bottino", {})
@@ -1213,6 +1273,9 @@ func print_metrics() -> void:
 	print("scontri %d · %.1f giri l'uno · %.0f%% nei corridoi · danno subito %.1f a scontro · piani bloccati %d" % [fights,
 			float(fm.get("giri_per_scontro", 0)) / fights, 100.0 * float(fm.get("scontri_in_corridoio", 0)) / fights,
 			float(fm.get("danno_subito", 0)) / fights, int(fm.get("piani_bloccati", 0))])
+	print("eventi: trappole scattate %d (PV persi %d) · mercanti %d · atmosfere %s" % [int(fm.get("trappole", 0)),
+			int(fm.get("danno_trappole", 0)), int(fm.get("mercanti", 0)),
+			", ".join(fm.keys().filter(func(k: String) -> bool: return k.begins_with("atmosfera_")).map(func(k: String) -> String: return "%s %d" % [k.substr(10), int(fm[k])]))])
 	var turns := 0.0
 	for k in fm:
 		if String(k).begins_with("compagno_"):

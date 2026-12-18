@@ -121,6 +121,7 @@ func open_menu() -> void:
 	list_kind = "azioni"
 	mode = "menu"
 	_update_danger()
+	run.teach("menu", {"pericolo": fc.cells.get(actor, Vector2i(-1, -1)) in danger_cells})
 
 
 func _update_danger() -> void:
@@ -253,6 +254,7 @@ func _start_aim(action_id: String) -> void:
 			best = fc.distance(c, here)
 			cursor = c
 	mode = "aim"
+	run.teach("mira")
 
 
 # --- animazioni ----------------------------------------------------------------------------------
@@ -510,6 +512,11 @@ func walk(c: Combatant, from: Vector2i, path: Array) -> void:
 func poof(at: Vector2) -> void:
 	_burst(at, [Palette.TOPINA, Palette.LILLA_GRIGIO, Palette.AVENA, Palette.PANNA], 22, 90.0)
 	_fx("colpo", at, 0.3)
+
+
+## Scuote la telecamera (una trappola, un urlo).
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)
 
 
 func flash_banner(text: String) -> void:

@@ -14,7 +14,7 @@ signal line_started(index: int)
 
 const SIZE := 24
 ## Ritratti di chi non è un eroe della squadra.
-const PORTRAITS := {"Nonna Morchella": "res://art/characters/morchella.png"}
+const PORTRAITS := {"Nonna Morchella": "res://art/characters/morchella.png", "Gambasecca": "res://art/characters/gambasecca.png"}
 
 var lines: Array = []
 var index := 0

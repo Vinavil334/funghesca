@@ -1,9 +1,10 @@
 class_name Journal
 extends RefCounted
-## Il diario (logica pura): le voci delle tre pagine, Missioni, Storia e Bestiario,
+## Il diario (logica pura): le voci delle pagine, Missioni, Storia, Bestiario e Appunti (i passi
+## del primo piano guidato già visti, Tutorial.notes),
 ## lette dallo stato della partita. Lo disegna JournalPanel.
 
-const PAGES := ["Missioni", "Storia", "Bestiario"]
+const PAGES := ["Missioni", "Storia", "Bestiario", "Appunti"]
 const BEHAVIORS := {
 	"insegue": "ti viene incontro appena ti vede",
 	"pattuglia": "fa la ronda nella sua stanza: si può aggirare",

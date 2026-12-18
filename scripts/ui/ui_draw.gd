@@ -66,7 +66,8 @@ static func divider(ci: CanvasItem, x: float, y0: float, y1: float) -> void:
 
 ## Suggerimenti dei comandi in fondo: [["Invio", "compra"], ["Esc", "esci"]], con i tasti disegnati.
 ## Tasti freccia nei suggerimenti: i font non hanno le frecce, si disegnano.
-const ARROW_KEYS := {"↑/↓": [Vector2i.UP, Vector2i.DOWN], "←/→": [Vector2i.LEFT, Vector2i.RIGHT]}
+const ARROW_KEYS := {"↑/↓": [Vector2i.UP, Vector2i.DOWN], "←/→": [Vector2i.LEFT, Vector2i.RIGHT],
+		"frecce": [Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN, Vector2i.RIGHT]}
 
 
 ## Triangolino pieno che punta in una direzione, centrato in `at`.
@@ -93,8 +94,13 @@ static func hints(ci: CanvasItem, pos: Vector2, pairs: Array, size := 11) -> voi
 	var pad: bool = Options.using_pad
 	for pair in pairs:
 		var key: String = PadBindings.hint_name(pair[0]) if pad else String(pair[0])
+		if key == "":
+			# solo la parola: il passo dopo dentro un menu ("poi Oggetti")
+			UiFont.draw(ci, Vector2(x, pos.y + 1), String(pair[1]), size, Palette.TOPINA)
+			x += UiFont.width(String(pair[1]), size) + 12
+			continue
 		var arrows: Array = ARROW_KEYS.get(key, [])
-		var kw := 22.0 if not arrows.is_empty() else UiFont.width(key, size) + 8
+		var kw := 2.0 + arrows.size() * 10.0 if not arrows.is_empty() else UiFont.width(key, size) + 8
 		var kr := Rect2(x, pos.y - size, kw, size + 4)
 		ci.draw_rect(Rect2(kr.position + Vector2(0, 1), kr.size), Palette.PRUGNA_NOTTE)
 		ci.draw_rect(kr, Palette.PRUGNA_CHIARA)

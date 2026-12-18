@@ -24,6 +24,9 @@ var offsets := {}
 var blink := {}
 ## Lampo chiaro di un attimo quando un colpo arriva (secondi rimasti, per nemico).
 var flash := {}
+## Gambasecca, la mercante del piano: dove sta (Vector2i(-1, -1) = non c'è).
+var merchant_cell := Vector2i(-1, -1)
+const MERCHANT_TEX := preload("res://art/characters/gambasecca.png")
 
 
 func _process(delta: float) -> void:
@@ -76,6 +79,12 @@ func _draw() -> void:
 			draw_shadow(self, center + Vector2(0, 8), 14 if bob < 0 else 16)
 			# icona a grandezza vera (1:1): scalata perderebbe i pixel
 			draw_texture_rect_region(ITEMS, Rect2(center + Vector2(-12, -15 + bob), Vector2(SPRITE, SPRITE)), Rect2(int(item["icona"]) * SPRITE, 0, SPRITE, SPRITE))
+	if merchant_cell != Vector2i(-1, -1) and floor_view.visible_now.has(merchant_cell):
+		# ferma, rivolta in giù; ogni tanto sposta il peso da un piede all'altro
+		var mp := Vector2(merchant_cell * TILE) + Vector2(TILE, TILE) / 2.0
+		draw_shadow(self, mp + Vector2(0, 9), 18)
+		var step := 1 if fmod(_time, 3.0) > 2.6 else 0
+		draw_texture_rect_region(MERCHANT_TEX, Rect2(mp.x - SPRITE / 2.0, mp.y - SPRITE / 2.0 - 2, SPRITE, SPRITE), Rect2(step * SPRITE, 0, SPRITE, SPRITE))
 	for e in foes.enemies:
 		if e.hidden or not floor_view.visible_now.has(e.cell):
 			continue

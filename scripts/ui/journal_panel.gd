@@ -46,6 +46,8 @@ func _entries() -> Array[Dictionary]:
 			var list: Array[Dictionary] = [{"id": "", "titolo": "Il consiglio di Nonna Morchella"}]
 			list.append_array(Journal.story(GameState.story_seen))
 			return list
+		3:
+			return Tutorial.notes(GameData.tutorial(), GameState.tutorial_seen)
 	return Journal.bestiary(GameState.bestiary)
 
 
@@ -93,7 +95,7 @@ func _draw() -> void:
 	UiDraw.divider(self, 262, 76, 306)
 	var entries := _entries()
 	if entries.is_empty():
-		var empty := "Nessuna missione presa: passa dal Nodo del Micelio." if _page == 0 else "Ancora nessun nemico: il bestiario si riempie combattendo."
+		var empty: String = ["Nessuna missione presa: passa dal Nodo del Micelio.", "", "Ancora nessun nemico: il bestiario si riempie combattendo.", "Ancora nessun appunto: Porcino ne scrive mentre si combatte."][_page]
 		UiFont.draw_multiline(self, Vector2(44, 96), empty, 200, 12, Palette.LILLA_GRIGIO)
 	else:
 		_index = clampi(_index, 0, entries.size() - 1)
@@ -134,6 +136,8 @@ func _draw_entry_row(entry: Dictionary, at: Vector2, selected: bool) -> void:
 			UiFont.draw(self, at + Vector2(4, 0), entry["titolo"], 12, color, HORIZONTAL_ALIGNMENT_LEFT, 196)
 		2:
 			UiFont.draw(self, at + Vector2(4, 0), entry["nome"], 12, color, HORIZONTAL_ALIGNMENT_LEFT, 196)
+		3:
+			UiFont.draw(self, at + Vector2(4, 0), entry["titolo"], 12, color, HORIZONTAL_ALIGNMENT_LEFT, 196)
 
 
 func _draw_detail(entry: Dictionary, area: Rect2) -> void:
@@ -171,6 +175,18 @@ func _draw_detail(entry: Dictionary, area: Rect2) -> void:
 				text_y += 44
 			if lines.size() > 4:
 				UiFont.draw(self, Vector2(x, text_y + 4), Lang.t("... e altre %d battute") % (lines.size() - 4), 11, Palette.TOPINA)
+		3:
+			UiFont.draw(self, Vector2(x, y + 14), entry["titolo"], 15, Palette.MIELE)
+			var line := FloorEvents.voice(entry.get("voci", []), GameState.party_ids())
+			if line.is_empty():
+				line = entry["voci"][0]
+			UiFont.draw(self, Vector2(x, y + 38), String(GameData.combatants()["heroes"][line[0]]["name"]), 11, Palette.MIELE)
+			UiFont.draw_multiline(self, Vector2(x, y + 52), String(line[1]), area.size.x, 12, Palette.AVENA, 5)
+			var keys: Array = []
+			for pair in entry.get("tasti", []):
+				var key := String(pair[0])
+				keys.append([Options.key(key.substr(1)) if key.begins_with("@") else key, pair[1]])
+			UiDraw.hints(self, Vector2(x, y + 140), keys, 11)
 		2:
 			var id: String = entry["id"]
 			var data: Dictionary = GameData.combatants()["enemies"][id]

@@ -1,0 +1,116 @@
+{
+	"_nota": "Cose che rendono diverso un piano dall'altro (FloorEvents, scripts/dungeon/floor_events.gd). Quante e quali le decide il campo eventi di ogni dungeon in dungeons.json. voci = [eroe, battuta]: dice la battuta il primo eroe dell'elenco che è in squadra (in un fumetto sopra la testa, senza fermare il gioco). atmosfere: una per piano al massimo; effetto buio (si vede a due passi), recupero (fuori dagli scontri si recupera ogni `ogni` passi invece di 4), oggetti (`quanti` oggetti in più sul piano), nemici (`quanti` nemici in più e l'esperienza del piano per `esperienza`). trappole: nascoste sul pavimento; le scopre chi passa accanto (una su due, `nota`), Odore di tartufo le mostra tutte, solo il capo le fa scattare. effetto danno (perde `danno` della vita, mai sotto 1), allarme (tutti i nemici del piano vengono a cercarvi per `passi` passi), buca (si cade al piano dopo perdendo `danno` della vita; mai sui piani con un guardiano o sull'ultimo). mercante: Gambasecca gira per i piani con la sua bisaccia; vende `quanti` cose prese da `merce` e dallo scrigno del dungeon, al prezzo della Bottega per `ricarico`.",
+	"atmosfere": {
+		"nebbia": {
+			"name": "Nebbia di spore",
+			"effetto": "buio",
+			"voci": [
+				["porcino", "Non vedo a un palmo dal cappello. Stiamo vicini, va bene?"],
+				["chiodino", "Nebbia! Noi nella nebbia ci perdiamo sempre. Sempre."],
+				["esca", "Nebbia. Tenete gli occhi aperti."],
+				["amanita", "Che nebbia... si vede solo a due passi."]
+			]
+		},
+		"rugiada": {
+			"name": "Piano di rugiada",
+			"effetto": "recupero",
+			"ogni": 2,
+			"voci": [
+				["porcino", "Senti che umido? Qui ci si rimette in forze solo a camminare."],
+				["chiodino", "Rugiada dappertutto! Noi la beviamo dai fili d'erba, ecco come."],
+				["ovolo", "Almeno qui l'aria è degna di un Ovolo."],
+				["amanita", "C'è rugiada ovunque, si respira bene."]
+			]
+		},
+		"fioritura": {
+			"name": "Fioritura",
+			"effetto": "oggetti",
+			"quanti": 3,
+			"voci": [
+				["amanita", "Guardate quante cose per terra! Qualcuno è passato di qui con le tasche bucate."],
+				["chiodino", "Fioritura! Noi raccogliamo tutto, voi tenete d'occhio i nemici."],
+				["porcino", "Quante cose sparse... ne porterei a casa una cesta."]
+			]
+		},
+		"brulichio": {
+			"name": "Brulichio",
+			"effetto": "nemici",
+			"quanti": 2,
+			"esperienza": 1.5,
+			"voci": [
+				["esca", "Sento zampe dappertutto. Sono tanti."],
+				["porcino", "Quanto fruscio... questo piano è pieno di gente che non ci vuole."],
+				["ovolo", "Tanti nemici, tanta gloria. Restate dietro di me."],
+				["amanita", "Qui sotto brulica di nemici. Ma chi resiste impara il doppio!"]
+			]
+		}
+	},
+	"trappole": {
+		"sbuffo": {
+			"name": "Vescia scoppiona",
+			"effetto": "danno",
+			"danno": 0.1,
+			"voci": [
+				["porcino", "Etciù! Una vescia scoppiona. Pizzica tutto, adesso."],
+				["chiodino", "Spore negli occhi! Noi non vediamo niente, per un attimo."],
+				["amanita", "Puah! Una vescia mi è scoppiata sotto i piedi."]
+			]
+		},
+		"urlatore": {
+			"name": "Fungo urlatore",
+			"effetto": "allarme",
+			"passi": 24,
+			"voci": [
+				["chiodino", "Un fungo urlatore! Adesso ci hanno sentiti tutti. Tutti!"],
+				["esca", "Quell'urlo l'hanno sentito fino in fondo al piano. Preparatevi."],
+				["amanita", "Ops. Quel fungo ha urlato. Arriveranno da ogni parte."]
+			]
+		},
+		"buca": {
+			"name": "Muschio cedevole",
+			"effetto": "buca",
+			"danno": 0.08,
+			"voci": [
+				["porcino", "Il muschio cede! Tenetevi forte!"],
+				["amanita", "Il pavimento... non c'è più!"]
+			]
+		}
+	},
+	"scoperta": [
+		["chiodino", "Fermi! Lì per terra c'è qualcosa di strano."],
+		["porcino", "Piano, lì. Quel pezzo di muschio non mi convince."],
+		["esca", "Lì. Non calpestate."],
+		["ovolo", "Un Ovolo non cade nei tranelli. Giratele intorno."],
+		["amanita", "Quel punto per terra è strano. Meglio girarci intorno."]
+	],
+	"mercante": {
+		"name": "Gambasecca",
+		"ricarico": 1.5,
+		"quanti": 4,
+		"merce": ["rugiada", "linfa_dolce", "seme_di_ritorno", "pane_di_ghianda", "muschio_morbido", "seme_scoppiettante"],
+		"saluti": [
+			["Gambasecca", "Oh, cappellini! Che fortuna incontrarvi quaggiù. Volete dare un'occhiata alla bisaccia?", "felice"],
+			["Gambasecca", "Non spaventatevi, sono solo io: Gambasecca, che va e viene per i piani. Merce buona, prezzi da viaggio.", "felice"],
+			["Gambasecca", "Ancora voi! Il bosco è piccolo, quando si scende abbastanza. Guardate pure.", "felice"]
+		],
+		"scontro": ["Gambasecca", "Prima sbrigatevela con quelli! Io mi faccio piccola piccola.", "preoccupato"],
+		"congedo": ["Gambasecca", "Buon viaggio, cappellini. Se mi cercate, sono sempre un piano più in là.", "normale"],
+		"vuota": ["Gambasecca", "La bisaccia è vuota! Avete comprato tutto. Tornerò più carica.", "sorpreso"]
+	},
+	"stanza_dorata": {
+		"chiusa": [
+			["amanita", "Una porta di resina! Dietro brilla qualcosa. Ci vuole una chiave."],
+			["porcino", "Resina dura come il sasso. Da qualche parte ci sarà la sua chiave."],
+			["chiodino", "Chiusa! Noi sentiamo odore di ambra, là dietro."]
+		],
+		"chiave": [
+			["amanita", "Una chiave d'ambra! Ci sarà una porta che la aspetta."],
+			["chiodino", "Una chiave! Noi l'abbiamo vista per primi."],
+			["porcino", "Una chiave tutta d'ambra. La tengo io, che non si perde."]
+		],
+		"aperta": [
+			["amanita", "La resina si scioglie... la porta è aperta!"],
+			["ovolo", "Finalmente una stanza alla mia altezza."]
+		]
+	}
+}

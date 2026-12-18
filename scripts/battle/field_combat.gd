@@ -22,6 +22,8 @@ extends MapBattle
 const ENGAGE_RANGE := 6
 ## Fuori dagli scontri, camminando, ogni tanti turni gli eroi in piedi recuperano 1 PV.
 const REGEN_EVERY := 4
+## Ogni quanti passi si recupera su questo piano (meno sui piani di rugiada).
+var regen_every := REGEN_EVERY
 
 var _calm_turns := 0
 
@@ -366,7 +368,7 @@ func calm_turn() -> bool:
 	# lo scontro è finito: al prossimo si riparte dal tempo iniziale
 	energy.clear()
 	_calm_turns += 1
-	if _calm_turns % REGEN_EVERY != 0:
+	if _calm_turns % regen_every != 0:
 		return false
 	var healed := false
 	for h in heroes:

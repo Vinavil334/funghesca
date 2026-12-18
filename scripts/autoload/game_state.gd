@@ -11,6 +11,11 @@ var expedition_seed: int = 0
 var floor_number: int = 1
 ## Ghiande: la moneta del bosco.
 var ghiande: int = 0
+## Ambra: si trova negli scrigni d'ambra e la lasciano i guardiani la prima volta; serve alle
+## migliorie del villaggio. Non sta nello zaino: non si perde mai.
+var ambra: int = 0
+## Passi del primo piano guidato già visti (Tutorial): id -> true.
+var tutorial_seen: Dictionary = {}
 ## Ghiande raccolte nella spedizione in corso (metà si perdono se si viene sconfitti).
 var expedition_ghiande: int = 0
 ## Progresso di ogni eroe: id -> {level, xp, nutrienti, bonus, equip} (vedi Progression).
@@ -89,6 +94,8 @@ func new_game() -> void:
 	endless_hero = ""
 	tour_done = false
 	companion_tactic = "liberi"
+	ambra = 0
+	tutorial_seen = {}
 	_main.clear()
 	check_story()
 

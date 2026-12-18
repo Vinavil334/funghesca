@@ -13,7 +13,7 @@ const SLOTS := 3
 const FIELDS := ["ghiande", "progress", "inventory", "recruited", "party", "completed",
 		"story_seen", "story_pending", "missions", "villagers", "battles_fought"]
 ## Campi aggiunti dopo: si salvano come gli altri, ma un salvataggio vecchio senza di loro va bene lo stesso.
-const OPTIONAL_FIELDS := ["boss_scenes", "bestiary", "gear", "day_time", "endless_best", "endless_hero", "tour_done", "companion_tactic"]
+const OPTIONAL_FIELDS := ["boss_scenes", "bestiary", "gear", "day_time", "endless_best", "endless_hero", "tour_done", "companion_tactic", "ambra", "tutorial_seen"]
 
 
 ## Fotografia dello stato, pronta da scrivere.

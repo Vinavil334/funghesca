@@ -52,6 +52,15 @@ static func dungeons() -> Dictionary:
 	return load_json("res://data/dungeons.json")
 
 
+## Atmosfere, trappole, la mercante e la stanza d'ambra dei piani (FloorEvents).
+static func events() -> Dictionary:
+	return load_json("res://data/eventi.json")
+
+
+static func tutorial() -> Dictionary:
+	return load_json("res://data/tutorial.json")
+
+
 static func missions() -> Dictionary:
 	return load_json("res://data/missioni.json")
 
