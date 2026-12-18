@@ -58,7 +58,7 @@ Tra una spedizione e l'altra il villaggio cresce, e si vede. **Mastro Coprino** 
 
 | Miglioria | Costo | Effetto | Nella mappa |
 | --- | --- | --- | --- |
-| Dispensa di ghiande | 80 gh., 4 ambra | ogni spedizione parte con una rugiada e una linfa dolce in più (non nel Pozzo) | un ceppo con lo sportello e i sacchi, a sinistra della Bottega |
+| Dispensa di ghiande | 80 gh., 4 ambra | ogni spedizione parte con una rugiada e una linfa dolce in più (non nel Pozzo) | un ceppo con lo sportello e i sacchi, accanto a Coprino a sinistra della Bottega |
 | Lanterne di lucciole | 80 gh., 4 ambra | sui piani bui (Grotta, nebbia di spore) si vede a 3 passi invece di 2 | sei pali con la lanterna lungo i sentieri, accesi di notte |
 | Bancone di Zia Vescia | 150 gh., 6 ambra | la Bottega costa il 15% in meno | il bancone con la tettoia di foglie accanto alla Bottega |
 | Ceppo d'allenamento (dopo la Dispensa) | 200 gh., 8 ambra | chi resta al villaggio prende tutta l'esperienza, non metà | ceppo e fantoccio di muschio vicino alla tana |
