@@ -83,6 +83,24 @@
 				[
 					"Nonna Morchella",
 					"All'Anello potete scegliere chi parte: in tre si va più lontano."
+				],
+				[
+					"Nonna Morchella",
+					"Ah, un'ultima cosa. Stanotte è arrivato qualcuno dai prati: Mastro Coprino, il costruttore. Si è messo vicino alla Bottega."
+				],
+				[
+					"Mastro Coprino",
+					"Piacere. Costruisco. Dispense, lanterne, cantine: quello che serve a un villaggio che va lontano.",
+					"felice"
+				],
+				[
+					"Mastro Coprino",
+					"Per lavorare mi servono ghiande e ambra. L'ambra la trovate laggiù, dietro le porte di resina. E i guardiani ne lasciano un po', la prima volta."
+				],
+				[
+					"Amanita",
+					"Ambra. Va bene, la cerchiamo!",
+					"felice"
 				]
 			],
 			"scena": {

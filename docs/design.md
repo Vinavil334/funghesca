@@ -33,7 +33,7 @@ Il villaggio sorge attorno a un anello delle fate in una radura. Niente combatti
 | --- | --- |
 | Anello delle fate | Ridistribuire Nutrienti e nodi del Micelio, cambiare la squadra |
 | Bottega | Comprare e vendere consumabili e semi, con le ghiande |
-| Dispensa | Deposito: ciò che sta qui non si perde mai |
+| Dispensa | Una scorta di rugiada e linfa a ogni partenza (miglioria di Mastro Coprino) |
 | Nodo del Micelio | Le missioni: chi ha bisogno d'aiuto lascia un messaggio nella rete (salvare qualcuno, recuperare un oggetto, raggiungere un piano, sconfiggere nemici) |
 | Maestro del Micelio | Sblocca i nodi dell'albero del Micelio con le Spore rare |
 | Serra | Coltiva i Simbionti (muschi, licheni, insetti) da equipaggiare |
@@ -51,6 +51,20 @@ Si cammina con la squadra al seguito e si interagisce con **Invio** (o Spazio, o
 **Il villaggio vive** (`VillageLayer`). L'ora del giorno (`GameState.day_time`, da 0 a 1, si salva) scorre piano mentre si sta al villaggio (un giorno ogni 8 minuti) e fa un salto a ogni spedizione: giorno, tramonto con la luce ambra, notte con il velo blu scuro, le finestre delle case e della Bottega accese, l'Anello e il Nodo che brillano e tante lucciole, poi l'alba. La notte è blu di luna, non nera (velo `STAGNO_NOTTE` 0,36 e poco buio): le luci (finestre, Bottega, Nodo, Anello, lucciole e una lanterna attorno alla squadra) si sommano ai colori con fusione additiva, così illuminano davvero. Dai comignoli esce il fumo, cadono foglie, gli abitanti si guardano intorno e ogni tanto fanno un saltello; di notte molti sonnecchiano (con le zeta). Nelle scene, sopra chi parla compare una freccina con il segno della sua espressione (anche prima dei guardiani, in `EnemyLayer`). Nelle scene nessuno si mette sull'Anello o sopra un cartello, e chi arriva si dispone sulla stessa fila di chi parla, mai subito sopra o sotto un altro (`_free_spots_near`, `_scene_clutter`); durante i dialoghi il cartello di Nonna Morchella si nasconde.
 
 **Abitanti** (`data/abitanti.json`). Ognuno ha un posto nella mappa (una lettera in `village.json`) e battute legate ai progressi: si usa l'ultima la cui condizione è vera (`sempre`, `completato:<dungeon>`, `missione:<id>`). Si parla guardandoli e premendo Invio. Dall'inizio: Zia Vescia (bottega), Gallinaccio (custode del Nodo), Mazza di tamburo (guardia della tana). Arrivano con le missioni: Prataiolo e Chiodinetto.
+
+### Le migliorie di Mastro Coprino
+
+Tra una spedizione e l'altra il villaggio cresce, e si vede. **Mastro Coprino** (un coprino: cappello alto, bianco e sfrangiato, con l'orlo che si scioglie in inchiostro e gocciola) arriva alla radura dopo la Lettiera e si mette accanto alla Bottega. Parlandogli si aprono i suoi progetti (`VillagePanel`, pagina `cantiere`): cinque migliorie da pagare in **ghiande** e **ambra**, una volta sola, ognuna con un effetto per sempre e un pezzo nuovo nella mappa (logica in `Upgrades`, `scripts/village/upgrades.gd`; dati in `data/migliorie.json`; grafica in `art/village/migliorie.png` da `tools/make_art.py`). Appena finita, la miglioria compare con una nuvola di trucioli e Coprino dice due parole.
+
+| Miglioria | Costo | Effetto | Nella mappa |
+| --- | --- | --- | --- |
+| Dispensa di ghiande | 80 gh., 4 ambra | ogni spedizione parte con una rugiada e una linfa dolce in più (non nel Pozzo) | un ceppo con lo sportello e i sacchi, a sinistra della Bottega |
+| Lanterne di lucciole | 80 gh., 4 ambra | sui piani bui (Grotta, nebbia di spore) si vede a 3 passi invece di 2 | sei pali con la lanterna lungo i sentieri, accesi di notte |
+| Bancone di Zia Vescia | 150 gh., 6 ambra | la Bottega costa il 15% in meno | il bancone con la tettoia di foglie accanto alla Bottega |
+| Ceppo d'allenamento (dopo la Dispensa) | 200 gh., 8 ambra | chi resta al villaggio prende tutta l'esperienza, non metà | ceppo e fantoccio di muschio vicino alla tana |
+| Cantina di radici (dopo le Lanterne) | 160 gh., 7 ambra | se la squadra si ritira lo zaino torna intero | una collinetta con la porta di radici |
+
+**L'ambra** (`GameState.ambra`) non sta nello zaino e non si perde mai. Viene dagli scrigni delle stanze d'ambra (2 o 3) e da ogni guardiano la prima volta che lo si batte (2, o `ambra` nel guardiano; `GameState.guardian_amber`, guardiani battuti in `guardians_beaten`). Nel simulatore (che costruisce appena ha ambra e 40 ghiande d'avanzo, e trova 7 stanze d'ambra su 10) le prime due migliorie arrivano dopo la Lettiera, il bancone dopo il Ceppo, le ultime due verso il Ruscello: si sentono lungo tutta la campagna, non tutte insieme. Gli effetti sono comodità, non potenza: nessuna tocca le statistiche degli eroi.
 
 ### Missioni del Micelio
 

@@ -358,6 +358,41 @@
 					"testo": "La nebbia se n'è andata dalla torbiera. L'acqua è scura, ma è la sua: non è più grigia."
 				}
 			]
+		},
+		"coprino": {
+			"name": "Mastro Coprino",
+			"sprite": "res://art/characters/coprino.png",
+			"lettera": "K",
+			"richiede": "completato:lettiera",
+			"battute": [
+				{
+					"quando": "sempre",
+					"testo": [
+						"Mastro Coprino, costruttore. I progetti li disegno con l'inchiostro del mio cappello: viene da sé, a una certa età.",
+						"Portatemi ambra e ghiande, e il villaggio cresce. L'ambra la trovate negli scrigni dietro la resina, e i guardiani ne lasciano un po' la prima volta.",
+						"Un buon muro si fa con pazienza. Un buon tetto con le foglie giuste. Un buon villaggio con tutti e due.",
+						"Non guardate il bordo del mio cappello. Sì, gocciola. No, non è grave."
+					]
+				},
+				{
+					"quando": "completato:prato",
+					"testo": [
+						"Quelli di Poggio Dorato hanno le case col tetto d'oro. Noi le abbiamo col tetto che non perde: scegliete voi."
+					]
+				},
+				{
+					"quando": "completato:ceppo",
+					"testo": [
+						"Il legno della Vecchia Quercia... non lo userei mai. Certe cose si lasciano dove sono."
+					]
+				},
+				{
+					"quando": "completato:torbiera",
+					"testo": [
+						"Nella torbiera l'acqua tiene tutto com'era. Mi piacerebbe un'acqua così per i miei disegni."
+					]
+				}
+			]
 		}
 	}
 }

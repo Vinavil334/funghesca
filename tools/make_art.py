@@ -1325,6 +1325,121 @@ def stump_house():
     return add_outline(img)
 
 
+def village_upgrades():
+    """Migliorie del villaggio, una per riquadro 48x48 in fila (ordine di data/migliorie.json):
+    dispensa (ceppo con lo sportello e i sacchi di ghiande, 2x2 caselle), lanterna (palo di
+    ramo con la lanterna di lucciole, 1 casella), bancone (banco con la tettoia di foglie),
+    ceppo d'allenamento (ceppo e fantoccio di muschio, 2x1), cantina (collinetta con la porta di
+    radici). Ognuna poggia sul fondo del suo riquadro."""
+    W = 48
+    sheet = Image.new("RGBA", (W * 5, W), (0, 0, 0, 0))
+
+    def ell(p, cx, cy, rx, ry, color_at):
+        for y in range(int(cy - ry), int(cy + ry) + 1):
+            for x in range(int(cx - rx), int(cx + rx) + 1):
+                dx, dy = (x - cx) / rx, (y - cy) / ry
+                if dx * dx + dy * dy <= 1:
+                    c = color_at(x, y, dx, dy)
+                    if c:
+                        p[(x, y)] = c
+
+    # dispensa
+    d = {}
+    for y in range(14, 44):
+        for x in range(8, 40):
+            c = "corteccia"
+            if x < 12:
+                c = "nocciola"
+            elif x > 35:
+                c = "humus"
+            elif (x * 5 + y // 5) % 11 == 0:
+                c = "humus"
+            d[(x, y)] = c
+    ell(d, 24, 14, 16, 4, lambda x, y, dx, dy: "corteccia_chiara" if dy < 0.3 else "nocciola")  # il taglio del ceppo
+    for r in (4, 8, 12):  # anelli del legno
+        ell(d, 24, 14, r, r / 4, lambda x, y, dx, dy: "nocciola" if dx * dx + dy * dy > 0.8 else None)
+    for y in range(22, 36):  # lo sportello
+        for x in range(18, 30):
+            d[(x, y)] = "humus" if x in (18, 29) or y in (22, 35) else ("corteccia_chiara" if (x // 2) % 2 else "nocciola")
+    d[(27, 29)] = "miele"
+    for (sx, sy) in ((4, 38), (36, 40)):  # sacchetti di ghiande
+        ell(d, sx + 4, sy + 2, 4, 4, lambda x, y, dx, dy: "avena" if dx < 0.3 else "corteccia_chiara")
+        d[(sx + 4, sy - 2)] = "corteccia"
+        for (gx, gy) in ((sx + 3, sy - 1), (sx + 5, sy - 1)):
+            d[(gx, gy)] = "miele_scuro"
+    for x in range(6, 42):  # radici
+        if x % 4 != 1:
+            d[(x, 44)] = "corteccia"
+    # lanterna
+    l = {}
+    for y in range(14, 46):
+        l[(23, y)] = "corteccia"
+        l[(24, y)] = "nocciola" if y % 5 else "corteccia_chiara"
+    for x in range(24, 31):  # il braccio
+        l[(x, 14)] = "corteccia"
+    l[(30, 15)] = "corteccia"
+    for y in range(16, 24):  # la lanterna di vetro, piena di lucciole
+        for x in range(27, 34):
+            edge = x in (27, 33) or y in (16, 23)
+            l[(x, y)] = "corteccia" if edge else ("lucciola" if (x + y) % 3 else "miele")
+    for x in range(26, 35):
+        l[(x, 16)] = "muschio_scuro"
+    for x in range(20, 28):
+        l[(x, 46)] = "corteccia"
+    # bancone
+    b = {}
+    for y in range(30, 45):
+        for x in range(8, 40):
+            c = "corteccia_chiara" if y < 33 else ("nocciola" if (x // 4) % 2 else "corteccia")
+            b[(x, y)] = c
+    for y in range(12, 45):
+        for x in (9, 10, 37, 38):
+            b[(x, y)] = "corteccia" if x in (9, 37) else "humus"
+    for y in range(8, 16):  # la tettoia di foglie a festoni
+        for x in range(5, 43):
+            if y < 13 or (x % 6) in (1, 2, 3, 4) and y < 13 + (2 - abs((x % 6) - 2.5)):
+                b[(x, y)] = "felce" if (x // 6) % 2 else "muschio"
+                if y == 8:
+                    b[(x, y)] = "muschio_scuro"
+    for (x, y, c) in ((14, 28, "rugiada"), (15, 28, "rugiada"), (15, 27, "panna"), (21, 28, "miele"), (22, 28, "miele"),
+                      (21, 27, "miele_scuro"), (28, 28, "muschio"), (29, 28, "felce"), (30, 28, "muschio"), (34, 28, "ambra"), (34, 27, "miele")):
+        b[(x, y)] = c
+    # ceppo d'allenamento: un ceppo a sinistra, il fantoccio di muschio a destra
+    t = {}
+    for y in range(30, 45):
+        for x in range(4, 20):
+            t[(x, y)] = "nocciola" if x < 7 else ("humus" if x > 17 else "corteccia")
+    ell(t, 12, 30, 8, 2.5, lambda x, y, dx, dy: "corteccia_chiara")
+    for (x, y) in ((10, 30), (13, 31), (15, 29)):  # tacche dei colpi
+        t[(x, y)] = "humus"
+    for y in range(26, 46):
+        t[(35, y)] = "corteccia"
+    for x in range(28, 43):
+        t[(x, 30)] = "corteccia"
+    ell(t, 35, 34, 6, 8, lambda x, y, dx, dy: "muschio_scuro" if dx > 0.4 else ("felce" if (x + y) % 4 == 0 else "muschio"))
+    ell(t, 35, 22, 4, 4, lambda x, y, dx, dy: "muschio_scuro" if dx > 0.4 else "muschio")
+    t[(34, 21)] = "humus"
+    t[(37, 21)] = "humus"
+    for y in range(34, 37):
+        t[(30, y)] = "avena"
+    # cantina: collinetta erbosa con una porta tonda di radici
+    k = {}
+    ell(k, 24, 44, 21, 20, lambda x, y, dx, dy: None if y > 45 else ("muschio_scuro" if dx > 0.5 else ("felce" if (x * 3 + y) % 7 == 0 else "muschio")))
+    ell(k, 24, 40, 8, 9, lambda x, y, dx, dy: None if y > 45 else ("humus" if dx * dx + dy * dy < 0.6 else "corteccia"))
+    for y in range(32, 46):
+        for x in (20, 24, 28):
+            if (x, y) in k and k[(x, y)] == "humus":
+                k[(x, y)] = "corteccia"
+    k[(26, 40)] = "miele"
+    for i, part in enumerate((d, l, b, t, k)):
+        img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+        for (x, y), c in part.items():
+            if 0 <= x < W and 0 <= y < W:
+                img.putpixel((x, y), C[c])
+        sheet.paste(add_outline(img), (i * W, 0))
+    return sheet
+
+
 def mycelium_node():
     """Nodo del Micelio: ceppetto con un fascio di fili luminosi che scendono nel terreno. 48x48."""
     W = 48
@@ -1612,6 +1727,7 @@ def main():
     stump_house().save(out / "bottega.png")
     burrow_entrance().save(out / "ingresso.png")
     mycelium_node().save(out / "nodo.png")
+    village_upgrades().save(out / "migliorie.png")
     mushroom_house().save(out / "casa.png")
     fairy_ring().save(out / "anello.png")
     ground = [path_tile(31), path_tile(32), path_tile(33), plaza_tile(34), plaza_tile(35)]

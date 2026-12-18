@@ -6,14 +6,18 @@ extends Control
 ##   sinistra/destra = colonna, su/giù = riga; Invio = spendi un punto o equipaggia/togli un'abilità,
 ##   R = ridistribuisci i punti, M = apre il Micelio delle abilità per sbloccarne di nuove);
 ## - "partenza": scelta del dungeon tra quelli aperti (su/giù), Invio parte, Esc resta;
-## - "micelio": il Nodo del Micelio con le missioni (su/giù), Invio accetta o consegna.
+## - "micelio": il Nodo del Micelio con le missioni (su/giù), Invio accetta o consegna;
+## - "cantiere": le migliorie di Mastro Coprino (su/giù), Invio costruisce con ghiande e ambra.
 
 signal depart_requested(dungeon_id: String)
 signal party_changed
+## Mastro Coprino ha finito una miglioria: il villaggio la mostra subito.
+signal upgrade_built(id: String)
 
 const ICON := 24
 const ITEMS_TEX := preload("res://art/items/items.png")
 const GEAR_TEX := preload("res://art/items/gear.png")
+const UPGRADES_TEX := preload("res://art/village/migliorie.png")
 const STAT_NAMES := {"vigore": "Vigore (PV)", "linfa": "Linfa", "forza": "Forza", "cappello": "Cappello (difesa)", "spora": "Spora (stati, cure)", "ifa": "Ifa (velocità)"}
 
 var place := ""
@@ -99,6 +103,29 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 	elif place == "anello":
 		if not _ring_input(event, up, down, accept):
+			return
+	elif place == "cantiere":
+		var all := Upgrades.all()
+		if up or down:
+			_index = (_index + (1 if down else -1) + all.size()) % all.size()
+		elif accept:
+			var id := String(all[_index]["id"])
+			match Upgrades.blocker(GameState.upgrades, id, GameState.ghiande, GameState.ambra):
+				"":
+					GameState.build_upgrade(id)
+					visible = false
+					get_viewport().set_input_as_handled()
+					upgrade_built.emit(id)
+					return
+				"costruita":
+					_note = "Questa è già fatta. Guardate fuori!"
+				"richiede":
+					_note = Lang.t("Prima serve: %s.") % Upgrades.info(String(all[_index]["richiede"]))["name"]
+				"ghiande":
+					_note = "Non bastano le ghiande."
+				_:
+					_note = "Serve più ambra: cercatela dietro le porte di resina."
+		else:
 			return
 	elif place == "micelio":
 		var board := Missions.board(GameState.missions, GameState.completed)
@@ -186,7 +213,7 @@ func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
 
 func _buy(entry: Dictionary) -> void:
 	var item := _shop_entry(entry)
-	var price := int(item["prezzo"])
+	var price := Upgrades.price(GameState.upgrades, int(item["prezzo"]))
 	if GameState.ghiande < price:
 		_note = "Non hai abbastanza ghiande."
 		return
@@ -211,7 +238,7 @@ func _draw() -> void:
 		return
 	var font := UiFont.text()
 	UiDraw.veil(self)
-	var titles := {"bottega": "Bottega di Zia Vescia", "anello": "Anello delle fate", "partenza": "Spedizioni", "micelio": "Nodo del Micelio"}
+	var titles := {"bottega": "Bottega di Zia Vescia", "anello": "Anello delle fate", "partenza": "Spedizioni", "micelio": "Nodo del Micelio", "cantiere": "I progetti di Mastro Coprino"}
 	UiDraw.panel(self, Rect2(28, 26, 584, 314), titles.get(place, ""))
 	match place:
 		"bottega":
@@ -222,6 +249,8 @@ func _draw() -> void:
 			_draw_depart(font)
 		"micelio":
 			_draw_board(font)
+		"cantiere":
+			_draw_works(font)
 	if _note != "":
 		_text(font, Vector2(46, 304), _note, 12, Palette.GERMOGLIO)
 
@@ -233,6 +262,59 @@ func _draw_acorns(font: Font) -> void:
 	var x := 588 - w
 	draw_texture_rect_region(ITEMS_TEX, Rect2(x - 22, 34, 20, 20), Rect2(5 * ICON, 0, ICON, ICON))
 	_text(font, Vector2(x, 49), text, 14, Palette.MIELE)
+
+
+## Una goccia d'ambra disegnata (non c'è un'icona: l'ambra non sta nello zaino).
+static func draw_amber(ci: CanvasItem, at: Vector2) -> void:
+	ci.draw_rect(Rect2(at + Vector2(1, 0), Vector2(5, 9)), Palette.PRUGNA_NOTTE)
+	ci.draw_rect(Rect2(at + Vector2(0, 2), Vector2(7, 6)), Palette.PRUGNA_NOTTE)
+	ci.draw_rect(Rect2(at + Vector2(2, 1), Vector2(3, 7)), Palette.MIELE_SCURO)
+	ci.draw_rect(Rect2(at + Vector2(1, 3), Vector2(5, 4)), Palette.MIELE_SCURO)
+	ci.draw_rect(Rect2(at + Vector2(4, 4), Vector2(2, 3)), Palette.AMBRA)
+	ci.draw_rect(Rect2(at + Vector2(2, 2), Vector2(1, 2)), Palette.LUCCIOLA)
+
+
+## I progetti di Coprino: a sinistra l'elenco con i costi, a destra il disegno e cosa cambia.
+func _draw_works(font: Font) -> void:
+	_draw_acorns(font)
+	var amber := "%d" % GameState.ambra
+	var aw := UiFont.width(amber, 14)
+	var acorn_w := UiFont.width("%d" % GameState.ghiande, 14)
+	draw_amber(self, Vector2(588 - acorn_w - 36 - aw - 12, 39))
+	_text(font, Vector2(588 - acorn_w - 36 - aw, 49), amber, 14, Palette.MIELE_SCURO)
+	var all := Upgrades.all()
+	for i in all.size():
+		var u: Dictionary = all[i]
+		var id := String(u["id"])
+		var y := 62 + i * 40
+		if i == _index:
+			UiDraw.selection(self, Rect2(44, y - 2, 312, 36), _time)
+		var why := Upgrades.blocker(GameState.upgrades, id, GameState.ghiande, GameState.ambra)
+		var done := why == "costruita"
+		_text(font, Vector2(56, y + 14), u["name"], 13, Palette.AVENA if why == "" or done else Palette.LILLA_GRIGIO)
+		if done:
+			UiDraw.check(self, Vector2(334, y + 10), Palette.GERMOGLIO)
+			_text(font, Vector2(56, y + 30), "Costruita", 11, Palette.GERMOGLIO)
+			continue
+		if why == "richiede":
+			_text(font, Vector2(56, y + 30), Lang.t("dopo: %s") % Upgrades.info(String(u["richiede"]))["name"], 11, Palette.TOPINA)
+			continue
+		var cost: Dictionary = u["costo"]
+		var gh := int(cost.get("ghiande", 0))
+		var am := int(cost.get("ambra", 0))
+		_text(font, Vector2(56, y + 30), Lang.t("%d gh.") % gh, 11, Palette.MIELE if GameState.ghiande >= gh else Palette.PRUGNA_CHIARA)
+		draw_amber(self, Vector2(112, y + 21))
+		_text(font, Vector2(124, y + 30), "%d" % am, 11, Palette.MIELE_SCURO if GameState.ambra >= am else Palette.PRUGNA_CHIARA)
+	UiDraw.divider(self, 368, 58, 290)
+	var sel: Dictionary = all[_index]
+	# il disegno su un foglio, come un progetto
+	var sheet := Rect2(384, 62, 104, 104)
+	UiDraw.paper(self, sheet)
+	draw_texture_rect_region(UPGRADES_TEX, Rect2(sheet.position + Vector2(4, 2), Vector2(96, 96)), Rect2(_index * 48, 0, 48, 48),
+			Color(1, 1, 1, 1.0 if GameState.upgrades.has(String(sel["id"])) else 0.55))
+	UiFont.draw(self, Vector2(384, 188), sel["name"], 15, Palette.MIELE, HORIZONTAL_ALIGNMENT_LEFT, 214)
+	UiFont.draw_multiline(self, Vector2(384, 206), sel["descrizione"], 214, 11, Palette.LILLA_GRIGIO, 6)
+	UiDraw.hints(self, Vector2(46, 326), [["Invio", "costruisci"], ["Esc", "esci"]])
 
 
 const SHOP_ROWS := 8
@@ -250,9 +332,9 @@ func _draw_shop(font: Font) -> void:
 		if i == _index:
 			UiDraw.selection(self, Rect2(44, y - 2, 312, 26), _time)
 		draw_texture_rect_region(GEAR_TEX if entry["gear"] else ITEMS_TEX, Rect2(52, y, ICON, ICON), Rect2(int(item["icona"]) * ICON, 0, ICON, ICON))
-		var affordable := GameState.ghiande >= int(item["prezzo"])
+		var affordable := GameState.ghiande >= Upgrades.price(GameState.upgrades, int(item["prezzo"]))
 		_text(font, Vector2(84, y + 16), item["name"], 13, Palette.AVENA if affordable else Palette.PRUGNA_CHIARA)
-		_text(font, Vector2(250, y + 16), Lang.t("%d gh.") % int(item["prezzo"]), 12, Palette.MIELE if affordable else Palette.PRUGNA_CHIARA)
+		_text(font, Vector2(250, y + 16), Lang.t("%d gh.") % Upgrades.price(GameState.upgrades, int(item["prezzo"])), 12, Palette.MIELE if affordable else Palette.PRUGNA_CHIARA)
 		if entry["gear"]:
 			_text(font, Vector2(310, y + 16), Lang.t(Equipment.SLOT_NAMES[String(item["posto"])]).left(4) + ".", 10, Palette.TOPINA)
 		else:

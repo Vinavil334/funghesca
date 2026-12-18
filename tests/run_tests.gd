@@ -39,6 +39,7 @@ func _initialize() -> void:
 	test_amber_vault()
 	test_floor_events()
 	test_tutorial()
+	test_village_upgrades()
 	test_key_bindings()
 	test_save_slots()
 	test_conditions_and_build_scenes()
@@ -916,6 +917,66 @@ func test_tutorial() -> void:
 	check(t.fire("vittoria")["id"] == "vittoria" and t.finished(), "alla fine dello scontro il tutorial è finito")
 	check(Tutorial.notes(data, seen).size() == (data["passi"] as Array).size(), "tutti gli appunti nel diario")
 	check(Tutorial.notes(data, {}).is_empty(), "nessun appunto all'inizio")
+
+
+
+func test_village_upgrades() -> void:
+	var letters := {}
+	for u in Upgrades.all():
+		check(not letters.has(u["lettera"]), "ogni miglioria ha la sua lettera")
+		letters[u["lettera"]] = true
+		var before := String(u.get("richiede", ""))
+		check(before == "" or not Upgrades.info(before).is_empty(), "%s richiede una miglioria che esiste" % u["id"])
+		for id in u.get("oggetti", {}):
+			check(GameData.items().has(id), "il dono %s esiste" % id)
+	var found := {}
+	for row in GameData.village()["layout"]:
+		for ch in String(row):
+			if letters.has(ch):
+				found[ch] = true
+	check(found.size() == letters.size(), "ogni miglioria ha il suo posto nel villaggio")
+	var gs = _game_state()
+	gs.autosave = false
+	gs.new_game()
+	check(Upgrades.blocker(gs.upgrades, "dispensa", 0, 0) == "ghiande", "senza ghiande non si costruisce")
+	check(Upgrades.blocker(gs.upgrades, "ceppo", 999, 99) == "richiede", "il ceppo viene dopo la dispensa")
+	gs.ghiande = 1000
+	check(not gs.build_upgrade("dispensa"), "senza ambra nemmeno")
+	gs.ambra = 4
+	check(gs.build_upgrade("dispensa") and gs.ambra == 0 and gs.ghiande == 920, "con ghiande e ambra si costruisce e si paga")
+	check(not gs.build_upgrade("dispensa"), "una volta sola")
+	gs.start_expedition(1, "lettiera")
+	check(int(gs.inventory.get("rugiada", 0)) >= 1 and int(gs.inventory.get("linfa_dolce", 0)) >= 1, "la dispensa riempie lo zaino alla partenza")
+	check(Upgrades.price(gs.upgrades, 20) == 20, "senza bancone i prezzi sono quelli")
+	gs.upgrades["bancone"] = true
+	check(Upgrades.price(gs.upgrades, 20) == 17, "con il bancone si risparmia")
+	check(Upgrades.dark_radius(gs.upgrades) == 2, "al buio due passi")
+	gs.upgrades["lanterne"] = true
+	check(Upgrades.dark_radius(gs.upgrades) == 3, "con le lanterne tre")
+	# esperienza di chi resta al villaggio
+	gs.recruited.append("chiodino")
+	var xp_before := int(gs.hero_progress("chiodino")["xp"])
+	gs.reward(10, 0)
+	var half := int(gs.hero_progress("chiodino")["xp"]) - xp_before
+	gs.upgrades["ceppo"] = true
+	gs.reward(10, 0)
+	var full := int(gs.hero_progress("chiodino")["xp"]) - xp_before - half
+	check(half < full, "con il ceppo d'allenamento chi resta impara di più (%d, %d)" % [half, full])
+	# la ritirata con la cantina
+	gs.inventory["rugiada"] = 4
+	gs.end_expedition("sconfitta")
+	check(int(gs.inventory["rugiada"]) == 2, "senza cantina metà zaino si perde")
+	gs.upgrades["cantina"] = true
+	gs.start_expedition(2, "lettiera")
+	var bag := int(gs.inventory["rugiada"])
+	gs.end_expedition("sconfitta")
+	check(int(gs.inventory["rugiada"]) == bag, "con la cantina lo zaino torna intero")
+	var guardian := {"nemico": "madre_muffa"}
+	check(gs.guardian_amber(guardian) == 2 and gs.guardian_amber(guardian) == 0, "l'ambra del guardiano solo la prima volta")
+	var snap := SaveGame.snapshot(gs)
+	check(snap.has("upgrades") and snap.has("guardians_beaten"), "migliorie e guardiani battuti si salvano")
+	gs.new_game()
+	check(gs.upgrades.is_empty() and gs.ambra == 0, "una partita nuova comincia senza migliorie")
 
 
 func test_key_bindings() -> void:

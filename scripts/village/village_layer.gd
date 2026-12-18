@@ -14,6 +14,8 @@ const CASA := preload("res://art/village/casa.png")
 const ANELLO := preload("res://art/village/anello.png")
 ## Sentiero (colonne 0-2) e piazza (3-4), generati da tools/make_art.py.
 const TERRENO := preload("res://art/village/terreno.png")
+## Le migliorie di Mastro Coprino: un riquadro 48x48 ciascuna, nell'ordine di data/migliorie.json.
+const MIGLIORIE := preload("res://art/village/migliorie.png")
 
 var buildings := {}
 var places := {}
@@ -28,6 +30,8 @@ var prompt := ""
 var prompt_at := Vector2.ZERO
 var _textures := {}
 var _time := 0.0
+## Polvere della miglioria appena costruita: {"id", "t"}.
+var _puff := {}
 var _ground_node: Node2D
 ## Il suggerimento sta sopra tutto, anche sopra i funghetti che camminano.
 var _prompt_node: Node2D
@@ -259,6 +263,7 @@ func _draw() -> void:
 		draw_texture(NODO, top_left)
 		_sign(font, top_left + Vector2(24, -2), "Nodo del Micelio")
 	_draw_fences()
+	_draw_upgrades(shadow)
 	for c in npcs:
 		var id: String = npcs[c]
 		var path := "res://art/characters/morchella.png" if id == "morchella" else String(GameData.villagers()[id]["sprite"])
@@ -282,6 +287,45 @@ func _draw() -> void:
 		g.a = 0.2 + 0.15 * sin(_time * 3.0 + i)
 		draw_rect(Rect2(p.round() - Vector2(2, 2), Vector2(5, 5)), g)
 		draw_rect(Rect2(p.round(), Vector2(1, 1)), Palette.LUCCIOLA)
+
+
+## Le migliorie costruite: ogni pezzo poggia sul fondo delle sue caselle (una lanterna per casella).
+## Appena costruita, una nuvola di polvere e trucioli per un secondo (puff).
+func _draw_upgrades(shadow: Color) -> void:
+	var spots: Dictionary = buildings.get("migliorie", {})
+	var order := Upgrades.all()
+	for i in order.size():
+		var id := String(order[i]["id"])
+		if not spots.has(id):
+			continue
+		var groups: Array = []
+		if String(order[i].get("effetto", "")) == "luce":
+			for c in spots[id]:
+				groups.append([c])
+		else:
+			groups.append(spots[id])
+		for cells in groups:
+			var box := Rect2i(cells[0], Vector2i.ONE)
+			for c in cells:
+				box = box.expand(c).expand(c + Vector2i.ONE)
+			var bottom := Vector2(box.position.x + box.size.x / 2.0, box.end.y) * TILE
+			draw_rect(Rect2(bottom + Vector2(-box.size.x * 10.0, -4), Vector2(box.size.x * 20.0, 4)), shadow)
+			draw_texture_rect_region(MIGLIORIE, Rect2((bottom - Vector2(24, 48)).round(), Vector2(48, 48)), Rect2(i * 48, 0, 48, 48))
+		if _puff.get("id", "") == id:
+			var at := Vector2(Rect2i(spots[id][0], Vector2i.ONE).get_center()) * TILE
+			var age := _time - float(_puff["t"])
+			if age < 1.2:
+				for k in 10:
+					var a := TAU * k / 10.0
+					var r := 6.0 + age * 26.0
+					var dust := Palette.AVENA if k % 2 else Palette.CORTECCIA_CHIARA
+					dust.a = 1.0 - age / 1.2
+					draw_rect(Rect2((at + Vector2(cos(a) * r, sin(a) * r * 0.6 - age * 10.0)).round(), Vector2(2, 2)), dust)
+
+
+## Una miglioria appena costruita fa polvere (la disegna _draw_upgrades).
+func puff(id: String) -> void:
+	_puff = {"id": id, "t": _time}
 
 
 ## Quanto è notte, da 0 (giorno pieno) a 1 (notte fonda), con il tramonto e l'alba in mezzo.
@@ -459,6 +503,12 @@ func _draw_lights() -> void:
 	if buildings.has("anello"):
 		var center := Vector2(buildings["anello"] * TILE) + Vector2(TILE, TILE) / 2.0
 		_glow(center, 50.0, Palette.LUCCIOLA, (0.1 + 0.05 * sin(_time * 2.0)) * night)
+	# le Lanterne di lucciole lungo i sentieri
+	var spots: Dictionary = buildings.get("migliorie", {})
+	for c in spots.get("lanterne", []):
+		var lamp := Vector2(c * TILE) + Vector2(18, -4)
+		var flicker := 0.85 + 0.15 * sin(_time * 4.0 + c.x * 1.3)
+		_glow(lamp, 30.0, Palette.LUCCIOLA, 0.16 * lit * flicker)
 	# di notte la radura si riempie di lucciole
 	for i in 26:
 		var base := Vector2(fposmod(40.0 + i * 151.0, map_size.x), fposmod(50.0 + i * 89.0, map_size.y))

@@ -36,6 +36,10 @@ var smart := false
 var branch := -1
 ## Con "senza_equip" il simulatore ignora l'equipaggiamento (per confrontare).
 var use_gear := true
+## "senza_migliorie": il villaggio resta com'è (per confrontare).
+var use_upgrades := true
+## Quante volte è stata costruita ogni miglioria (e quando, in tentativi di spedizione).
+var upgrade_log := {}
 ## Nel pozzo: dove finiscono le discese (id del guardiano o "piano").
 var deaths := {}
 ## Di base si combatte sulla mappa (FieldCombat), come nel gioco; con "schermata" nella battaglia
@@ -461,6 +465,7 @@ func expedition(gs: Node, id: String, guardians: Dictionary) -> String:
 				for item_id in g.get("bottino", {}):
 					gs.add_item(item_id, int(g["bottino"][item_id]))
 				gs.guardian_gear(key)
+				gs.guardian_amber(g)
 			if not won:
 				return "sconfitta"
 	return "completata"
@@ -484,6 +489,13 @@ func _specials(gs: Node, dungeon: Dictionary, fl: int) -> void:
 		gs.ghiande += int(loot["ghiande"])
 	if rng.randf() < float(spec.get("fonte", 0.0)):
 		gs.drink_spring()
+	# la stanza d'ambra: chi la trova di solito trova anche la chiave (qui 7 volte su 10)
+	if rng.randf() < float(spec.get("stanza_dorata", 0.0)) * 0.7:
+		var amber := FloorFeatures.chest_loot(dungeon, true, rng.randi(), true)
+		for id in amber["oggetti"]:
+			gs.add_item(id, int(amber["oggetti"][id]))
+		gs.ghiande += int(amber["ghiande"])
+		gs.ambra += int(amber.get("ambra", 0))
 
 
 func prepare(gs: Node) -> void:
@@ -493,7 +505,15 @@ func prepare(gs: Node) -> void:
 			var stat: String = all_in if all_in != "" else ["vigore", "forza", "cappello", "spora", "linfa"][rng.randi_range(0, 4)]
 			Progression.spend_point(pr, stat)
 		unlock_micelio(GameData.combatants()["heroes"][hid], pr)
-	var price := int(GameData.items()["rugiada"]["prezzo"])
+	if use_upgrades:
+		# da Mastro Coprino appena ci sono ambra e ghiande (tenendone un po' per le gocce)
+		for u in Upgrades.all():
+			var id := String(u["id"])
+			if Upgrades.blocker(gs.upgrades, id, gs.ghiande - 40, gs.ambra) == "":
+				gs.build_upgrade(id)
+				upgrade_log[id] = int(upgrade_log.get(id, 0)) + 1
+				upgrade_log[id + "_dopo"] = int(upgrade_log.get(id + "_dopo", 0)) + gs.completed.size()
+	var price := Upgrades.price(gs.upgrades, int(GameData.items()["rugiada"]["prezzo"]))
 	while int(gs.inventory.get("rugiada", 0)) < 4 and gs.ghiande >= price:
 		gs.ghiande -= price
 		gs.add_item("rugiada")
@@ -523,7 +543,7 @@ func gear_up(gs: Node) -> void:
 	else:
 		shop.shuffle()
 	for id in shop:
-		var cost := int(Equipment.piece(id)["prezzo"])
+		var cost := Upgrades.price(gs.upgrades, int(Equipment.piece(id)["prezzo"]))
 		if gs.ghiande - cost >= 40 and (smart or rng.randf() < 0.5):
 			gs.ghiande -= cost
 			gs.add_gear(id)
@@ -710,6 +730,8 @@ func _initialize() -> void:
 			trace_limit = int(arg.substr(8))
 		if arg == "senza_eventi":
 			no_events = true
+		if arg == "senza_migliorie":
+			use_upgrades = false
 	var stats := {}
 	var guardians := {}
 	if "pozzo" in OS.get_cmdline_user_args():
@@ -756,6 +778,12 @@ func _initialize() -> void:
 		var done: int = maxi(1, s["completati"])
 		print("%-10s completato %3d/%d · tentativi medi %.2f · livello medio alla fine %.1f" % [id, s["completati"], runs, float(s["tentativi"]) / runs, s["livello"] / done])
 	print_metrics()
+	if not upgrade_log.is_empty():
+		var built: Array[String] = []
+		for u in Upgrades.all():
+			var n := int(upgrade_log.get(String(u["id"]), 0))
+			built.append("%s %d (dopo %.1f dungeon)" % [u["id"], n, float(upgrade_log.get(String(u["id"]) + "_dopo", 0)) / maxf(1.0, n)])
+		print("migliorie costruite (su %d campagne): %s" % [runs, ", ".join(built)])
 	for g in guardians:
 		print("%-17s battuto al primo incontro %d/%d" % [g, guardians[g]["vinto_primo"], guardians[g]["primo"]])
 	for key in compare_totals:
@@ -824,6 +852,7 @@ func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -
 		level = special.level
 	else:
 		level = generator.generate(seed_value)
+	level.dark_radius = Upgrades.dark_radius(gs.upgrades)
 	var kinds := Progression.enemy_kinds(dungeon, fl)
 	var behaviors := {}
 	for kind in kinds:
@@ -1262,6 +1291,7 @@ func _floor_collect(gs: Node, fc: FieldCombat, foes: FloorEnemies, fight: Dictio
 			for item_id in e.guardian.get("bottino", {}):
 				gs.add_item(item_id, int(e.guardian["bottino"][item_id]))
 			gs.guardian_gear(e.kind)
+			gs.guardian_amber(e.guardian)
 		foes.remove(e)
 		fc.forget(e)
 

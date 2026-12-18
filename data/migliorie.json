@@ -1,0 +1,73 @@
+{
+	"_nota": "Le migliorie del villaggio che costruisce Mastro Coprino (Upgrades, scripts/village/upgrades.gd). Si pagano in ghiande e ambra (l'ambra si trova negli scrigni d'ambra e la lascia ogni guardiano la prima volta che lo si batte). costo = {ghiande, ambra}. effetto: dono (a ogni spedizione della campagna lo zaino parte con `oggetti` in più), luce (sui piani bui si vede fino a `raggio` caselle invece di 2), sconto (la Bottega costa `sconto` in meno, arrotondato), allenamento (chi resta al villaggio prende tutta l'esperienza invece di metà), cantina (se la squadra si ritira non perde gli oggetti dello zaino). richiede = id di una miglioria da costruire prima (facoltativo). lettera = dove compare nella mappa del villaggio (village.json): finché non è costruita quella casella è prato libero. battuta = cosa dice Coprino quando la finisce.",
+	"migliorie": [
+		{
+			"id": "dispensa",
+			"name": "Dispensa di ghiande",
+			"descrizione": "Una dispensa scavata in un ceppo, accanto alla Bottega. A ogni spedizione lo zaino parte con una goccia di rugiada e una linfa dolce in più.",
+			"costo": {
+				"ghiande": 80,
+				"ambra": 4
+			},
+			"effetto": "dono",
+			"oggetti": {
+				"rugiada": 1,
+				"linfa_dolce": 1
+			},
+			"lettera": "D",
+			"battuta": "Finita! Dentro c'è posto per una scorta a spedizione. Ve la preparo io, voi passate a prenderla."
+		},
+		{
+			"id": "lanterne",
+			"name": "Lanterne di lucciole",
+			"descrizione": "Pali con una lanterna di lucciole lungo i sentieri. Le lucciole insegnano a vedere al buio: sui piani bui si vede fino a tre passi invece di due.",
+			"costo": {
+				"ghiande": 80,
+				"ambra": 4
+			},
+			"effetto": "luce",
+			"raggio": 3,
+			"lettera": "l",
+			"battuta": "Le lucciole hanno accettato. In cambio vogliono che nessuno le chiuda nei barattoli. Mi pare giusto."
+		},
+		{
+			"id": "bancone",
+			"name": "Bancone di Zia Vescia",
+			"descrizione": "Un bancone con la tettoia di foglie fuori dalla Bottega: Zia Vescia compra all'ingrosso e tutto costa un po' meno.",
+			"costo": {
+				"ghiande": 150,
+				"ambra": 6
+			},
+			"effetto": "sconto",
+			"sconto": 0.15,
+			"lettera": "Q",
+			"battuta": "Zia Vescia dice che il bancone è storto. Non è storto: è il villaggio che pende."
+		},
+		{
+			"id": "ceppo",
+			"name": "Ceppo d'allenamento",
+			"descrizione": "Un ceppo da colpire e un fantoccio di muschio vicino alla tana delle spedizioni. Chi resta al villaggio si allena: prende tutta l'esperienza della squadra, non metà.",
+			"costo": {
+				"ghiande": 200,
+				"ambra": 8
+			},
+			"effetto": "allenamento",
+			"richiede": "dispensa",
+			"lettera": "U",
+			"battuta": "Il fantoccio l'ho fatto morbido. Qualcuno di voi picchia forte, e il muschio non ricresce in un giorno."
+		},
+		{
+			"id": "cantina",
+			"name": "Cantina di radici",
+			"descrizione": "Una cantina sotto la collinetta, legata alla rete del Micelio. Se la squadra si ritira, lo zaino torna intero: si perdono solo le ghiande.",
+			"costo": {
+				"ghiande": 160,
+				"ambra": 7
+			},
+			"effetto": "cantina",
+			"richiede": "lanterne",
+			"lettera": "R",
+			"battuta": "Le radici si ricordano di tutto quello che ci mettete dentro. Anche di quello che vi cade quando scappate."
+		}
+	]
+}

@@ -90,6 +90,7 @@ func _ready() -> void:
 	inventory_panel.in_village = true
 	panel.depart_requested.connect(_depart)
 	panel.party_changed.connect(_refresh_followers)
+	panel.upgrade_built.connect(_on_upgrade_built)
 	dialogue = DialoguePanel.new()
 	$Hud.add_child(dialogue)
 	dialogue.line_started.connect(_on_scene_line)
@@ -385,12 +386,49 @@ func _build() -> void:
 						if not building_cells.has("case"):
 							building_cells["case"] = []
 						building_cells["case"].append(c)
+				_ when Upgrades.letters().has(ch):
+					pass  # le migliorie: le mette _place_upgrades
 				_:
 					for id in GameState.present_villagers():
 						if GameData.villagers()[id]["lettera"] == ch:
 							blocked[c] = true
 							npcs[c] = id
 	level.explored.fill(1)
+	_place_upgrades()
+
+
+## Le migliorie di Mastro Coprino nella mappa: quelle costruite si vedono e non si attraversano,
+## le altre sono prato libero. building_cells["migliorie"] = id -> caselle.
+func _place_upgrades() -> void:
+	var rows: Array = GameData.village()["layout"]
+	var letters := Upgrades.letters()
+	var spots := {}
+	for y in rows.size():
+		var row := String(rows[y])
+		for x in row.length():
+			if not letters.has(row[x]):
+				continue
+			var id: String = letters[row[x]]
+			var c := Vector2i(x, y)
+			if GameState.upgrades.has(id):
+				blocked[c] = true
+				if not spots.has(id):
+					spots[id] = []
+				spots[id].append(c)
+			else:
+				blocked.erase(c)
+	building_cells["migliorie"] = spots
+
+
+## Dopo una costruzione: la mappa si aggiorna subito, con un po' di polvere, e Coprino ne parla.
+func _on_upgrade_built(id: String) -> void:
+	_place_upgrades()
+	village_layer.setup(building_cells, places, npcs, ground)
+	village_layer.puff(id)
+	var info := Upgrades.info(id)
+	dialogue.play([[GameData.villagers()["coprino"]["name"], String(info.get("battuta", "")), "felice"]])
+	if GameState.autosave:
+		GameState.save_game()
 
 
 ## Secondi reali per un giorno intero al villaggio.
@@ -515,7 +553,12 @@ func _step(dir: Vector2i) -> void:
 ## Parlare con qualcuno. Nonna Morchella racconta ciò che è successo, altrimenti dà un consiglio;
 ## gli abitanti dicono la loro battuta del momento.
 func talk(who: String = "morchella") -> void:
-	if who != "morchella":
+	if who == "coprino":
+		# Mastro Coprino: due parole, poi i suoi progetti
+		dialogue.play([[GameData.villagers()[who]["name"], GameState.villager_line(who)]])
+		await dialogue.finished
+		panel.open("cantiere")
+	elif who != "morchella":
 		dialogue.play([[GameData.villagers()[who]["name"], GameState.villager_line(who)]])
 	elif not GameState.story_pending.is_empty():
 		_tell_pending_story()

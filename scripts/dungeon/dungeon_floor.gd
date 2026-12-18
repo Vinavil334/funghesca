@@ -25,6 +25,8 @@ var stairs := Vector2i.ZERO
 var layout := ""
 ## Piano buio (Grotta delle lucciole): anche nelle stanze si vede solo vicino a sé.
 var dark := false
+## Quante caselle si vedono al buio (2, 3 con le Lanterne di lucciole del villaggio).
+var dark_radius := 2
 
 
 ## origine -> distanze a piedi (vedi walk_distances)
@@ -129,9 +131,11 @@ const SIGHT_CORRIDOR := 4
 ## Le caselle che il giocatore vede da `cell`: tutta la stanza con le sue pareti, più quello che si
 ## vede in linea d'aria (SIGHT_ROOM caselle da una stanza, SIGHT_CORRIDOR da un corridoio: muri e
 ## colonne coprono), così si vedono anche le stanze irregolari e chi arriva dai corridoi.
-## Al buio solo un quadrato di raggio `corridor_radius`.
-func visible_cells(cell: Vector2i, corridor_radius: int = 2) -> Array[Vector2i]:
+## Al buio solo un quadrato di raggio `corridor_radius` (di base `dark_radius`).
+func visible_cells(cell: Vector2i, corridor_radius: int = -1) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
+	if corridor_radius < 0:
+		corridor_radius = dark_radius
 	if dark:
 		for y in range(cell.y - corridor_radius, cell.y + corridor_radius + 1):
 			for x in range(cell.x - corridor_radius, cell.x + corridor_radius + 1):

@@ -674,11 +674,58 @@ def gambasecca(direction, frame):
     return p
 
 
+def coprino(direction, frame):
+    """Mastro Coprino, il costruttore: cappello alto e stretto a uovo, bianco e sfrangiato di
+    squame, con l'orlo che si scioglie in inchiostro e gocciola; gambo corto con la cintura
+    degli attrezzi e una matita di legno."""
+    p = {}
+    bob = 1 if frame else 0
+    cx = 11 if direction == "left" else 11.5
+    top = 1 + bob
+    bottom = 10 + bob
+    for y in range(top, bottom + 1):
+        t = (y - top) / (bottom - top)
+        half = 2.2 + 3.2 * min(1.0, t * 1.6)  # stretto in cima, poi dritto come una campana
+        for x in range(int(cx - half), int(cx + half) + 1):
+            dx = (x - cx) / half
+            c = "panna"
+            if dx > 0.45:
+                c = "lilla_grigio"
+            elif dx < -0.5 and t < 0.6:
+                c = "panna"
+            if t < 0.2:
+                c = "corteccia_chiara" if dx < 0.3 else "nocciola"  # la punta bruna
+            elif y % 3 == 1 and (x + y // 3) % 3 == 0 and t < 0.85:
+                c = "corteccia_chiara"  # le squame sfrangiate, a file
+            if y == bottom or (y == bottom - 1 and x % 3 == 0):
+                c = "prugna_notte" if (x + y) % 2 else "inchiostro"  # l'orlo che diventa inchiostro
+            p[(x, y)] = c
+    for (dx, length) in ((-5, 3), (-4, 1), (5, 2)):  # gocce d'inchiostro, ai lati del gambo
+        for k in range(length):
+            p[(int(cx + dx), bottom + 1 + k)] = "prugna_notte"
+    stem(p, 9, 14, 11 + bob, 20, main="avena", shade="corteccia_chiara", light="panna")
+    # la cintura degli attrezzi
+    for x in range(9, 15):
+        p[(x, 18 + bob)] = "corteccia"
+    p[(10 if direction != "left" else 13, 19)] = "nocciola"
+    if direction != "up":
+        eyes(p, direction, cx, 12 + bob)
+        mouth(p, direction, cx, 15 + bob, blush=True)
+    arms(p, direction, cx, 14 + bob, frame, 3, color="avena", shade="corteccia_chiara")
+    # la matita in mano (a destra di chi guarda), di legno con la punta scura
+    if direction in ("down", "right"):
+        hx = int(cx) + 5
+        for k in range(4):
+            p[(hx, 12 + bob + k)] = "miele" if k else "humus"
+    feet(p, direction, cx, frame, y=20, width=2, color="corteccia_chiara", dark="corteccia")
+    return p
+
+
 SPECIES = {
     "funghetto": amanita, "porcino": porcino, "chiodino": chiodino, "esca": esca, "morchella": morchella,
     "vescia": vescia, "gallinaccio": gallinaccio, "prataiolo": prataiolo, "mazza": mazza,
     "ovolo": ovolo, "russola": russola, "lattario": lattario,
-    "trombetta": trombetta, "gelone": gelone, "gambasecca": gambasecca,
+    "trombetta": trombetta, "gelone": gelone, "gambasecca": gambasecca, "coprino": coprino,
 }
 
 

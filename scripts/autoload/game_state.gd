@@ -14,6 +14,10 @@ var ghiande: int = 0
 ## Ambra: si trova negli scrigni d'ambra e la lasciano i guardiani la prima volta; serve alle
 ## migliorie del villaggio. Non sta nello zaino: non si perde mai.
 var ambra: int = 0
+## Migliorie del villaggio costruite da Mastro Coprino (Upgrades): id -> true.
+var upgrades: Dictionary = {}
+## Guardiani già battuti almeno una volta (la prima volta lasciano l'ambra): id del nemico -> true.
+var guardians_beaten: Dictionary = {}
 ## Passi del primo piano guidato già visti (Tutorial): id -> true.
 var tutorial_seen: Dictionary = {}
 ## Ghiande raccolte nella spedizione in corso (metà si perdono se si viene sconfitti).
@@ -96,6 +100,8 @@ func new_game() -> void:
 	companion_tactic = "liberi"
 	ambra = 0
 	tutorial_seen = {}
+	upgrades = {}
+	guardians_beaten = {}
 	_main.clear()
 	check_story()
 
@@ -142,6 +148,11 @@ func start_expedition(seed_value: int = -1, dungeon: String = "lettiera") -> voi
 	party_status.clear()
 	battles_fought = 0
 	expedition_ghiande = 0
+	# la Dispensa prepara la scorta per la partenza (non nel Pozzo: lì si comincia senza niente)
+	if not in_endless():
+		var gifts := Upgrades.gifts(upgrades)
+		for id in gifts:
+			add_item(id, int(gifts[id]))
 
 
 ## Fine della spedizione: "completata", "fuga" o "sconfitta".
@@ -164,7 +175,9 @@ func end_expedition(how: String) -> void:
 			var lost := expedition_ghiande / 2
 			ghiande -= lost
 			var lost_items := 0
-			for id in inventory.keys():
+			# con la Cantina di radici lo zaino torna intero
+			var keep := not Upgrades.effect(upgrades, "cantina").is_empty()
+			for id in (inventory.keys() if not keep else []):
 				var half := int(inventory[id]) / 2
 				inventory[id] = int(inventory[id]) - half
 				lost_items += half
@@ -397,7 +410,11 @@ func present_villagers() -> Array[String]:
 	var result: Array[String] = []
 	var all := GameData.villagers()
 	for id in all:
-		if not all[id].get("richiede", false) or id in villagers:
+		var need = all[id].get("richiede", false)
+		if need is String:
+			if condition_met(need):
+				result.append(String(id))
+		elif not need or id in villagers:
 			result.append(String(id))
 	return result
 
@@ -544,7 +561,8 @@ func reward(xp: int, acorns: int) -> Array[String]:
 		var hero: Dictionary = data["heroes"][id]
 		var progress := hero_progress(id)
 		# chi è rimasto al villaggio impara lo stesso qualcosa dai racconti: metà esperienza
-		var share := xp if id in party_ids() else xp / 2
+		var training := not Upgrades.effect(upgrades, "allenamento").is_empty()
+		var share := xp if id in party_ids() or training else xp / 2
 		if Progression.add_xp(progress, share) == 0:
 			continue
 		messages.append(Lang.t("%s sale al livello %d! Punti Micelio da spendere: %d (Tab, poi M)") % [hero["name"], progress["level"], Progression.micelio_free(hero, progress)])
@@ -574,6 +592,8 @@ func boss_scene_lines(guardian: Dictionary) -> Array:
 
 ## Fonte di rugiada nei dungeon: la squadra recupera parte dei PV e della linfa.
 const SPRING_HP := 0.4
+## Ambra che lascia un guardiano la prima volta, se non ha un suo valore.
+const GUARDIAN_AMBER := 2
 const SPRING_LINFA := 0.5
 
 
@@ -584,6 +604,29 @@ func add_gear(id: String) -> void:
 
 ## Il pezzo che un guardiano lascia la prima volta che cade ("" se l'ha già lasciato o non ne ha).
 ## Si tiene anche se la spedizione va male: l'equipaggiamento non sta nello zaino.
+## La prima volta che si batte un guardiano lascia un po' d'ambra (`ambra` del guardiano, di base 2).
+## Restituisce quanta ne ha lasciata (0 se era già stato battuto, o nel Pozzo).
+func guardian_amber(guardian: Dictionary) -> int:
+	var id := String(guardian.get("nemico", ""))
+	if in_endless() or id == "" or guardians_beaten.has(id):
+		return 0
+	guardians_beaten[id] = true
+	var amount := int(guardian.get("ambra", GUARDIAN_AMBER))
+	ambra += amount
+	return amount
+
+
+## Costruisce una miglioria se si può (ghiande e ambra bastano). Vero se è fatta.
+func build_upgrade(id: String) -> bool:
+	if Upgrades.blocker(upgrades, id, ghiande, ambra) != "":
+		return false
+	var cost: Dictionary = Upgrades.info(id)["costo"]
+	ghiande -= int(cost.get("ghiande", 0))
+	ambra -= int(cost.get("ambra", 0))
+	upgrades[id] = true
+	return true
+
+
 func guardian_gear(enemy_id: String) -> String:
 	if in_endless():
 		return ""

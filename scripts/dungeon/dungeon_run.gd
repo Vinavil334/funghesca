@@ -155,6 +155,7 @@ func new_floor() -> void:
 		if not loot.items.has(c):
 			loot.items[c] = "ghiande"
 	level.dark = dungeon.get("buio", false)
+	level.dark_radius = Upgrades.dark_radius(GameState.upgrades)
 	_place_mission_targets()
 	var guardian_info := Progression.guardian(dungeon, GameState.floor_number)
 	if not guardian_info.is_empty():
@@ -632,6 +633,9 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 				var found_piece := GameState.endless_gear()
 				if found_piece != "":
 					summary.append(Lang.t("Equipaggiamento: %s, indossato subito!") % Equipment.piece(found_piece)["name"])
+			var amber := GameState.guardian_amber(touched.guardian)
+			if amber > 0:
+				summary.append(Lang.t("Ambra: %d, per Mastro Coprino") % amber)
 			var piece := GameState.guardian_gear(touched.kind)
 			if piece != "":
 				summary.append(Lang.t("Equipaggiamento: %s! Si indossa all'Anello.") % Equipment.piece(piece)["name"])
@@ -1044,6 +1048,9 @@ func _guardian_rewards(e: FloorEnemies.MapEnemy) -> Array[String]:
 		var found_piece := GameState.endless_gear()
 		if found_piece != "":
 			lines.append(Lang.t("Equipaggiamento: %s, indossato subito!") % Equipment.piece(found_piece)["name"])
+	var amber := GameState.guardian_amber(e.guardian)
+	if amber > 0:
+		lines.append(Lang.t("Ambra: %d, per Mastro Coprino") % amber)
 	var piece := GameState.guardian_gear(e.kind)
 	if piece != "":
 		lines.append(Lang.t("Equipaggiamento: %s! Si indossa all'Anello.") % Equipment.piece(piece)["name"])

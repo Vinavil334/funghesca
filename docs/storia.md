@@ -48,6 +48,7 @@ Oltre il ruscello, il villaggio degli Ovoli: cappelli d'oro, case più grandi, l
 - **Chiodinetto.** Il fratellino di Chiodino rimasto indietro nella Torbiera. Soccorso, il grappolo è di nuovo al completo.
 - **Trombetta.** Fungo a trombetta scuro e cavo, il musicista del villaggio: suona soffiando nel suo stesso gambo. Ha perso la sua conchiglia cantante nel Prato e sogna un concerto con le rane del Ruscello.
 - **Gelone.** Fungo a ventaglio storto, il traghettatore del Ruscello di muschio: la piena lo ha lasciato su un sasso. Salvato, viene a vivere al villaggio e racconta delle sanguisughe che infestano l'acqua.
+- **Mastro Coprino.** Un coprino, il fungo dal cappello alto e bianco che invecchiando si scioglie in inchiostro: arriva dai prati dopo la Lettiera e costruisce per il villaggio (dispensa, lanterne, il bancone di Zia Vescia, il ceppo d'allenamento, la cantina). Disegna i progetti con l'inchiostro che gli gocciola dal cappello e non ama parlarne. Pratico, asciutto, un po' malinconico: sa che i suoi lavori dureranno più di lui. Vuole ghiande e ambra.
 
 ### Per i piani
 

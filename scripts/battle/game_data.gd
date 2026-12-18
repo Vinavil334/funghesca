@@ -57,6 +57,10 @@ static func events() -> Dictionary:
 	return load_json("res://data/eventi.json")
 
 
+static func upgrades() -> Dictionary:
+	return load_json("res://data/migliorie.json")
+
+
 static func tutorial() -> Dictionary:
 	return load_json("res://data/tutorial.json")
 
