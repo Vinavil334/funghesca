@@ -22,6 +22,8 @@ var speaker_line_time := 0.0
 ## viene colpito, per nemico.
 var offsets := {}
 var blink := {}
+## Lampo chiaro di un attimo quando un colpo arriva (secondi rimasti, per nemico).
+var flash := {}
 
 
 func _process(delta: float) -> void:
@@ -37,6 +39,10 @@ func _process(delta: float) -> void:
 		blink[e] = float(blink[e]) - delta
 		if blink[e] <= 0.0:
 			blink.erase(e)
+	for e in flash.keys():
+		flash[e] = float(flash[e]) - delta
+		if flash[e] <= 0.0:
+			flash.erase(e)
 	queue_redraw()
 
 
@@ -44,6 +50,7 @@ func reset() -> void:
 	_shown.clear()
 	offsets.clear()
 	blink.clear()
+	flash.clear()
 
 
 ## Dove è disegnato un nemico adesso (centro della casella, scivolamenti compresi).
@@ -75,7 +82,7 @@ func _draw() -> void:
 		var p: Vector2 = _shown.get(e, Vector2(e.cell * TILE))
 		p = (p + offsets.get(e, Vector2.ZERO)).round()
 		# colpito: lampeggia
-		if blink.has(e) and int(float(blink[e]) * 20.0) % 2 == 0:
+		if blink.has(e) and not flash.has(e) and int(float(blink[e]) * 20.0) % 2 == 0:
 			continue
 		draw_shadow(self, p + Vector2(0, 9), 18)
 		if e.rare:
@@ -106,7 +113,7 @@ func _draw() -> void:
 		var dest := Rect2(p.x - SPRITE / 2.0, p.y - SPRITE / 2.0 - 2, SPRITE, SPRITE)
 		if flip:
 			draw_set_transform(Vector2(p.x * 2, 0), 0.0, Vector2(-1, 1))
-		draw_texture_rect_region(tex, dest, region)
+		draw_texture_rect_region(tex, dest, region, Color(3, 3, 3) if flash.has(e) else Color.WHITE)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	_draw_speaker()
 
@@ -151,6 +158,11 @@ func _draw_speaker() -> void:
 	draw_colored_polygon(PackedVector2Array([tip + Vector2(-3, -4), tip + Vector2(3, -4), tip]), Palette.PANNA)
 	if speaker_expr != "normale":
 		UiDraw.expression_mark(self, speaker_at + Vector2(9, -12), speaker_expr, _time, speaker_line_time)
+
+
+## Lo sprite di una specie (anche per i ritratti piccoli del combattimento sulla mappa).
+func texture_for(kind: String) -> Texture2D:
+	return _texture_for(kind)
 
 
 func _texture_for(kind: String) -> Texture2D:

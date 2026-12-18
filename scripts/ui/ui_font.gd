@@ -73,6 +73,12 @@ static func draw(ci: CanvasItem, pos: Vector2, s: String, size: int, color: Colo
 	ci.draw_string(f[0], pos.round(), Lang.t(s), align, w, f[1], color)
 
 
+## Un numero nel carattere dei titoli (pixel) a una grandezza precisa: i danni e le cure che
+## saltano fuori negli scontri. Jersey 10 resta nitido sui multipli della sua griglia (19, 28, 38).
+static func draw_number(ci: CanvasItem, pos: Vector2, s: String, px: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
+	ci.draw_string(title(), pos.round(), s, align, w, px, color)
+
+
 static func draw_multiline(ci: CanvasItem, pos: Vector2, s: String, w: float, size: int, color: Color, max_lines := -1) -> void:
 	var f: Array = pick(size)
 	ci.draw_multiline_string(f[0], pos.round(), Lang.t(s), HORIZONTAL_ALIGNMENT_LEFT, w, f[1], max_lines, color)

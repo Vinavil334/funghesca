@@ -211,6 +211,11 @@ func perform_on(actor: Combatant, action_id: String, targets: Array[Combatant]) 
 					if not t.is_alive():
 						break
 					var hit_events := _hit(actor, t, power, String(action.get("scala", "forza")))
+					# per la grafica: chi colpisce e se il colpo prende una debolezza o una resistenza
+					for e in hit_events:
+						if e["type"] == "damage" and not e.has("source"):
+							e["actor"] = actor
+							e["mult"] = t.weakness(String(action.get("elemento", "")))
 					events.append_array(hit_events)
 					if action.has("assorbe"):
 						var dealt := 0

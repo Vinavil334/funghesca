@@ -609,6 +609,8 @@ func _field_round() -> void:
 			await _field_wake_guardian(e)
 			break
 	field.update_engagement(_field_engageable())
+	if not was_hot and field.hot():
+		field_view.flash_banner("In guardia!")
 	# i compagni
 	if field.hot():
 		for c in _field_companions():

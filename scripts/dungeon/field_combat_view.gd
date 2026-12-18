@@ -25,6 +25,13 @@ var aim_valid: Array[Vector2i] = []
 var danger_cells: Array[Vector2i] = []
 var banner := ""
 var banner_t := 0.0
+## Chi fa l'azione scritta nella targhetta in alto (per il nome e il ritratto), oppure null.
+var banner_actor: Combatant = null
+## Chi sta agendo adesso: una freccina sopra la testa, e la sua riga accesa nella squadra.
+var acting: Combatant = null
+## Barre della vita: la parte appena persa resta un attimo color miele, poi si svuota.
+## Combatant -> {"v": quota mostrata, "hold": secondi prima di scendere}
+var ghost := {}
 var floating: Array[Dictionary] = []
 var _time := 0.0
 var _hud: Node2D
@@ -64,7 +71,15 @@ func _process(delta: float) -> void:
 	banner_t = maxf(0.0, banner_t - delta)
 	for f in floating:
 		f["t"] += delta
-	floating = floating.filter(func(f: Dictionary) -> bool: return f["t"] < 1.0)
+	floating = floating.filter(func(f: Dictionary) -> bool: return f["t"] < float(f.get("life", 1.0)))
+	for c in ghost.keys():
+		var g: Dictionary = ghost[c]
+		g["hold"] = float(g["hold"]) - delta
+		var real := float(c.hp) / maxf(1.0, c.max_hp)
+		if g["hold"] <= 0.0:
+			g["v"] = maxf(real, float(g["v"]) - delta * 0.8)
+		if float(g["v"]) <= real:
+			ghost.erase(c)
 	for fx in effects:
 		fx["t"] += delta
 	effects = effects.filter(func(fx: Dictionary) -> bool: return fx["t"] < fx["delay"] + fx["dur"])
@@ -257,6 +272,7 @@ func pos_of(c: Combatant) -> Vector2:
 func play_action(actor: Combatant, action_id: String, center: Vector2i, events: Array[Dictionary]) -> void:
 	if events.is_empty():
 		return
+	acting = actor
 	var action: Dictionary = fc.state.actions.get(action_id, {})
 	var anim := BattleScreen._anim_of(action) if not action.is_empty() else "cura"
 	var offensive := not action.is_empty() and MapBattle.is_offensive(action)
@@ -282,6 +298,7 @@ func play_action(actor: Combatant, action_id: String, center: Vector2i, events: 
 	else:
 		await _hop(actor)
 	await show_events(events, anim)
+	acting = null
 
 
 ## Numeri, lampeggi, effetti e particelle per gli eventi della logica.
@@ -292,7 +309,8 @@ func show_events(events: Array[Dictionary], anim := "") -> void:
 	for e in events:
 		if e["type"] == "action" and String(e.get("action", "")) not in ["attacca", ""]:
 			banner = String(e["name"])
-			banner_t = 1.0
+			banner_actor = e.get("actor")
+			banner_t = 1.2
 		if not e.has("target"):
 			continue
 		var t: Combatant = e["target"]
@@ -301,6 +319,11 @@ func show_events(events: Array[Dictionary], anim := "") -> void:
 			"damage":
 				var source := String(e.get("source", ""))
 				var poison := source in ["veleno", "brucia"]
+				var amount := int(e["amount"])
+				var mult := float(e.get("mult", 1.0))
+				# un colpo grosso: sulla debolezza, che abbatte o che porta via un terzo della vita
+				var big := mult > 1.01 or not t.is_alive() or amount * 3 >= t.max_hp
+				_hurt(t, amount)
 				if poison:
 					_fx("spore" if source == "veleno" else "fuoco", body, 0.4)
 				else:
@@ -308,17 +331,33 @@ func show_events(events: Array[Dictionary], anim := "") -> void:
 					_fx(kind, body, 0.26, 0.0, t.side == Combatant.Side.HEROES)
 					_fx("colpo", body + Vector2(_fx_rng.randf_range(-3, 3), _fx_rng.randf_range(-3, 3)), 0.22, 0.05)
 					_recoil(t, e.get("actor"))
+					_flash(t)
 				_blink(t)
-				_shake = maxf(_shake, 1.0 if poison else 2.0)
+				_shake = maxf(_shake, 1.0 if poison else (3.0 if big else 2.0))
 				var colors := [Palette.PANNA, Palette.CORALLO, Palette.ROSA_CANINA]
 				if poison:
-					colors = [Palette.PRUGNA_CHIARA, Palette.LILLA_GRIGIO, Palette.ROSA_PALLIDO]
-				_burst(body, colors, 8, 70.0)
-				_float(t, str(e["amount"]), Palette.LUCCIOLA)
+					colors = [Palette.LICHENE, Palette.LILLA_GRIGIO, Palette.ROSA_PALLIDO] if source == "veleno" else [Palette.AMBRA, Palette.MIELE, Palette.CORALLO]
+				_burst(body, colors, 14 if big else 8, 90.0 if big else 70.0)
+				# i numeri: chiari sui nemici, corallo sugli eroi, color miele sulle debolezze
+				var col := Palette.PANNA if t.side == Combatant.Side.ENEMIES else Palette.CORALLO
+				var tag := ""
+				if poison:
+					col = Palette.LICHENE if source == "veleno" else Palette.AMBRA
+				elif mult > 1.01:
+					col = Palette.MIELE
+					tag = "Debole!"
+				elif mult < 0.99:
+					col = Palette.LILLA_GRIGIO
+					tag = "Resiste"
+				_float_number(t, str(amount), col, big, tag)
 				shown = true
+				if big and not poison:
+					# un attimo di fermo sul colpo, perché si senta
+					await get_tree().create_timer(0.07).timeout
 			"heal":
 				_fx("cura", body, 0.5)
-				_float(t, "+%d" % int(e["amount"]), Palette.GERMOGLIO)
+				_burst(body + Vector2(0, 6), [Palette.GERMOGLIO, Palette.LICHENE, Palette.PANNA], 6, 40.0)
+				_float_number(t, "+%d" % int(e["amount"]), Palette.GERMOGLIO, false, "")
 				shown = true
 			"linfa":
 				_float(t, Lang.t("+%d linfa") % int(e["amount"]), Palette.RUGIADA)
@@ -340,12 +379,15 @@ func show_events(events: Array[Dictionary], anim := "") -> void:
 				shown = true
 			"defeated":
 				_burst(body, [Palette.TOPINA, Palette.LILLA_GRIGIO, Palette.AVENA], 18, 80.0)
+				if t.side == Combatant.Side.HEROES:
+					_float(t, Lang.t("%s è a terra") % t.name, Palette.ROSA_CANINA)
 				if avatars.has(t):
 					(avatars[t] as PlayerAvatar).visible = false
 				shown = true
 			"phase":
 				banner = "Seconda fase!"
-				banner_t = 1.4
+				banner_actor = t
+				banner_t = 1.6
 				_shake = 4.0
 				_blink(t)
 				_burst(body, [Palette.LILLA_GRIGIO, Palette.CORALLO, Palette.LUCCIOLA], 30, 120.0)
@@ -427,6 +469,25 @@ func _blink(t: Combatant) -> void:
 			run.enemy_layer.blink[e] = 0.3
 
 
+## Un lampo chiaro sullo sprite di chi è colpito, prima del lampeggio.
+func _flash(t: Combatant) -> void:
+	if avatars.has(t):
+		var avatar: PlayerAvatar = avatars[t]
+		avatar.flash = 0.09
+	else:
+		var e := fc.map_enemy(t)
+		if e != null:
+			run.enemy_layer.flash[e] = 0.09
+
+
+## La barra della vita ricorda quanto valeva prima del colpo, per svuotarsi piano.
+func _hurt(t: Combatant, amount: int) -> void:
+	var before := float(t.hp + amount) / maxf(1.0, t.max_hp)
+	if ghost.has(t):
+		before = maxf(before, float(ghost[t]["v"]))
+	ghost[t] = {"v": minf(1.0, before), "hold": 0.35}
+
+
 ## Fa camminare un eroe lungo il percorso già deciso dalla logica.
 func walk(c: Combatant, from: Vector2i, path: Array) -> void:
 	if not avatars.has(c) or path.is_empty():
@@ -453,13 +514,33 @@ func poof(at: Vector2) -> void:
 
 func flash_banner(text: String) -> void:
 	banner = text
-	banner_t = 1.0
+	banner_actor = null
+	banner_t = 1.2
 
 
 func _float(t: Combatant, text: String, color: Color) -> void:
 	if not fc.cells.has(t):
 		return
-	floating.append({"pos": pos_of(t), "text": text, "color": color, "t": 0.0, "row": floating.size() % 2})
+	_push_up(t)
+	floating.append({"pos": pos_of(t), "who": t, "text": text, "color": color, "t": 0.0, "row": 0, "size": 12, "life": 1.1})
+
+
+## Un numero (danno o cura) nel carattere dei titoli, con il bordo scuro: salta fuori, sale e si
+## spegne. I colpi grossi sono più grandi; sotto, piccolo, "Debole!" o "Resiste".
+func _float_number(t: Combatant, text: String, color: Color, big: bool, tag: String) -> void:
+	if not fc.cells.has(t):
+		return
+	var jitter := Vector2(_fx_rng.randi_range(-3, 3), 0)
+	_push_up(t)
+	floating.append({"pos": pos_of(t) + jitter, "who": t, "text": text, "color": color, "t": 0.0, "row": 0,
+		"size": 56 if big else 38, "life": 1.15 if big else 0.95, "tag": tag, "number": true})
+
+
+## Due scritte sullo stesso combattente non si sovrappongono: quelle già in aria salgono di una riga.
+func _push_up(t: Combatant) -> void:
+	for f in floating:
+		if f.get("who") == t:
+			f["row"] = int(f["row"]) + 1
 
 
 func _fx(kind: String, pos: Vector2, dur: float, delay := 0.0, flip := false, tint := Color.WHITE, to = null) -> void:
@@ -506,7 +587,15 @@ func _cell_rect(c: Vector2i) -> Rect2:
 
 
 func _draw() -> void:
-	if fc == null or not mode in ["menu", "aim"]:
+	if fc == null:
+		return
+	if acting != null and acting.is_alive() and fc.cells.has(acting):
+		# chi sta agendo: quattro angolini sul suo pavimento, sotto lo sprite
+		var r := Rect2(pos_of(acting) - Vector2(TILE, TILE) / 2.0, Vector2(TILE, TILE)).grow(-1)
+		var col := Palette.MIELE if acting.side == Combatant.Side.HEROES else Palette.CORALLO
+		draw_rect(r, _tint(col, 0.18))
+		_corners(r, col, roundf(sin(_time * 8.0) * 0.5 + 0.5))
+	if not mode in ["menu", "aim"]:
 		return
 	for c in danger_cells:
 		draw_rect(_cell_rect(c), _tint(Palette.ROSA_CANINA, 0.16))
@@ -523,8 +612,11 @@ func _draw() -> void:
 		draw_rect(_cell_rect(c), _tint(Palette.ROSA_CANINA if offensive else Palette.GERMOGLIO, 0.4))
 		draw_rect(_cell_rect(c), Palette.CORALLO if offensive else Palette.GERMOGLIO, false, 1.0)
 	var r := Rect2(Vector2(cursor * TILE), Vector2(TILE, TILE))
-	var col := Palette.MIELE if ok else Palette.PRUGNA_CHIARA
-	var pulse := 1.0 + roundf(sin(_time * 6.0))
+	_corners(r, Palette.MIELE if ok else Palette.PRUGNA_CHIARA, 1.0 + roundf(sin(_time * 6.0)))
+
+
+## Quattro angolini attorno a una casella (il cursore della mira, chi sta agendo).
+func _corners(r: Rect2, col: Color, pulse: float) -> void:
 	for corner in [r.position, Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), r.end]:
 		var sx := 1.0 if corner.x == r.position.x else -1.0
 		var sy := 1.0 if corner.y == r.position.y else -1.0
@@ -562,41 +654,192 @@ func _draw_hud() -> void:
 		if not hero and not fc.is_engaged(who) and who.hp >= who.max_hp:
 			continue
 		var at := _screen_pos(pos_of(who)) + Vector2(-12, 22)
-		ci.draw_rect(Rect2(at - Vector2(1, 1), Vector2(26, 5)), Palette.PRUGNA_NOTTE)
-		ci.draw_rect(Rect2(at, Vector2(24, 3)), Palette.PRUGNA)
-		ci.draw_rect(Rect2(at, Vector2(roundf(24.0 * who.hp / maxf(1.0, who.max_hp)), 3)), Palette.GERMOGLIO if hero else Palette.CORALLO)
+		_draw_life_bar(ci, who, at, hero)
 	for f in floating:
-		var p := _screen_pos(f["pos"]) + Vector2(-30, -26 - float(f["t"]) * 16.0 - int(f["row"]) * 10)
-		UiFont.draw(ci, p, String(f["text"]), 14, f["color"], HORIZONTAL_ALIGNMENT_CENTER, 60)
+		_draw_floating(ci, f)
 	if banner_t > 0.0 and banner != "":
-		var w := UiFont.width(Lang.t(banner), 16) + 30
-		var r := Rect2(320 - w / 2.0, 40, w, 24)
-		ci.draw_rect(r, Palette.INCHIOSTRO_PROFONDO)
-		ci.draw_rect(r, Palette.MIELE, false, 1.0)
-		UiFont.draw(ci, Vector2(r.position.x, 57), banner, 16, Palette.MIELE, HORIZONTAL_ALIGNMENT_CENTER, w)
+		_draw_banner(ci)
 	_draw_party(ci)
+	if mode == "aim" and pending_action != "":
+		_draw_aim_preview(ci)
 	if mode in ["menu", "aim"]:
 		_draw_menu(ci)
 	elif mode == "idle" and fc.hot():
 		UiDraw.hints(ci, Vector2(470, 350), [["Invio", "Azioni"]], 10)
 
 
-## La squadra in basso a sinistra: PV, linfa e spore.
+## Mirando: sopra chi sta nell'area, quanto farà il colpo (da-a) o quanto curerà. Il numero è
+## rosa se il colpo può bastare ad abbatterlo; sotto, "Debole!" o "Resiste".
+func _draw_aim_preview(ci: Node2D) -> void:
+	var actor := leader()
+	var action: Dictionary = fc.state.actions[pending_action]
+	if not fc.can_aim(actor, pending_action, cursor):
+		return
+	var seen: Dictionary = run.floor_view.visible_now
+	var edge := Palette.PRUGNA_NOTTE
+	for cell in fc.area_cells(action, fc.cells[actor], cursor):
+		var t := fc.at(cell)
+		if t == null or not t.is_alive() or not seen.has(cell):
+			continue
+		var head := _screen_pos(pos_of(t)) + Vector2(-40, -20 + roundf(sin(_time * 4.0)))
+		if float(action.get("potenza", 0.0)) > 0.0 and t.side != actor.side:
+			var mean := FieldAI.expected_damage(actor, t, action)
+			var low := maxi(1, floori(mean * 0.85))
+			var high := maxi(1, ceili(mean * 1.15))
+			var col := Palette.ROSA_CANINA if high >= t.hp else Palette.PANNA
+			_outlined(ci, head, "%d-%d" % [low, high], 28, col, edge, 80, true)
+			var mult := t.weakness(String(action.get("elemento", "")))
+			if mult > 1.01:
+				_outlined(ci, head + Vector2(0, 10), "Debole!", 10, Palette.MIELE, edge, 80)
+			elif mult < 0.99:
+				_outlined(ci, head + Vector2(0, 10), "Resiste", 10, Palette.LILLA_GRIGIO, edge, 80)
+		elif t.side == actor.side and action.get("effetti", {}).has("cura"):
+			var amount := mini(t.max_hp - t.hp, int(action["effetti"]["cura"]) + actor.spora / 2)
+			_outlined(ci, head, "+%d" % amount, 28, Palette.GERMOGLIO, edge, 80, true)
+
+
+## Colore del segnetto di ogni stato, sotto la barra della vita.
+const STATUS_COLORS := {"veleno": Palette.LICHENE, "brucia": Palette.AMBRA, "difesa": Palette.RUGIADA,
+	"forza_su": Palette.ROSA_CANINA, "ifa_su": Palette.LUCCIOLA, "esca": Palette.MIELE, "lento": Palette.STAGNO,
+	"anticipo": Palette.PANNA}
+
+
+## La barra sotto un combattente: vita, la parte appena persa in miele, e un segnetto per stato.
+func _draw_life_bar(ci: Node2D, who: Combatant, at: Vector2, hero: bool) -> void:
+	var ratio := float(who.hp) / maxf(1.0, who.max_hp)
+	ci.draw_rect(Rect2(at - Vector2(1, 1), Vector2(26, 5)), Palette.PRUGNA_NOTTE)
+	ci.draw_rect(Rect2(at, Vector2(24, 3)), Palette.PRUGNA)
+	if ghost.has(who):
+		ci.draw_rect(Rect2(at, Vector2(roundf(24.0 * float(ghost[who]["v"])), 3)), Palette.MIELE)
+	var fill := Palette.GERMOGLIO if hero else Palette.CORALLO
+	if hero and ratio < 0.34:
+		fill = Palette.AMBRA
+	ci.draw_rect(Rect2(at, Vector2(roundf(24.0 * ratio), 3)), fill)
+	var x := at.x
+	for st in who.statuses:
+		if not STATUS_COLORS.has(st):
+			continue
+		ci.draw_rect(Rect2(x - 1, at.y + 4, 5, 4), Palette.PRUGNA_NOTTE)
+		ci.draw_rect(Rect2(x, at.y + 5, 3, 2), STATUS_COLORS[st])
+		x += 5
+
+
+## Una scritta che sale sopra un combattente. I numeri hanno il carattere dei titoli e il bordo scuro.
+func _draw_floating(ci: Node2D, f: Dictionary) -> void:
+	var t := float(f["t"])
+	var life := float(f.get("life", 1.0))
+	var size := int(f.get("size", 12))
+	# esce di scatto, poi rallenta salendo
+	var number: bool = f.get("number", false)
+	var rise := 12.0 * (1.0 - pow(1.0 - minf(1.0, t / 0.5), 3.0))
+	var pop := -5.0 * sin(minf(1.0, t / 0.18) * PI) if number else 0.0
+	var base := _screen_pos(f["pos"]) + Vector2(-40, -14 - rise + pop - int(f["row"]) * 16)
+	var col: Color = f["color"]
+	col.a = clampf((life - t) / 0.3, 0.0, 1.0)
+	var edge := Palette.PRUGNA_NOTTE
+	edge.a = col.a
+	_outlined(ci, base, String(f["text"]), size, col, edge, 80, number)
+	var tag := String(f.get("tag", ""))
+	if tag != "":
+		_outlined(ci, base + Vector2(0, 10), tag, 10, col, edge, 80, false)
+
+
+## Testo con un bordo di un pixel tutto attorno, che si legge su ogni pavimento.
+func _outlined(ci: Node2D, pos: Vector2, text: String, size: int, color: Color, edge: Color, w: float, number := false) -> void:
+	for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(1, 1), Vector2(-1, 1), Vector2(0, 2), Vector2(1, 2)]:
+		if number:
+			UiFont.draw_number(ci, pos + d, text, size, edge, HORIZONTAL_ALIGNMENT_CENTER, w)
+		else:
+			UiFont.draw(ci, pos + d, text, size, edge, HORIZONTAL_ALIGNMENT_CENTER, w)
+	if number:
+		UiFont.draw_number(ci, pos, text, size, color, HORIZONTAL_ALIGNMENT_CENTER, w)
+	else:
+		UiFont.draw(ci, pos, text, size, color, HORIZONTAL_ALIGNMENT_CENTER, w)
+
+
+## La targhetta in alto con chi agisce e cosa fa: carta come i titoli dei pannelli, il ritratto
+## di chi agisce a sinistra, un nastro color miele per gli eroi e rosa per i nemici.
+func _draw_banner(ci: Node2D) -> void:
+	var who := banner_actor
+	var title := Lang.t(banner)
+	var name := who.name if who != null else ""
+	var w := maxf(UiFont.width(title, 20), UiFont.width(name, 11)) + 24 + (26 if who != null else 0)
+	# scende di qualche pixel quando compare, e sparisce in fretta
+	var slide := roundf(clampf((banner_t - 1.0) / 0.2, 0.0, 1.0) * -6.0)
+	if banner_t < 0.15:
+		return
+	var r := Rect2(roundf(320 - w / 2.0), 34 + slide, roundf(w), 30)
+	ci.draw_rect(Rect2(r.position + Vector2(2, 2), r.size), Palette.PRUGNA_NOTTE)
+	ci.draw_rect(r, Palette.BIGLIETTO)
+	var ribbon := Palette.MIELE if who == null or who.side == Combatant.Side.HEROES else Palette.ROSA_CANINA
+	ci.draw_rect(Rect2(r.position.x, r.end.y - 3, r.size.x, 3), ribbon)
+	ci.draw_rect(r, Palette.CORTECCIA, false, 1.0)
+	var x := r.position.x + 10
+	if who != null:
+		_draw_face(ci, who, Vector2(x, r.position.y + 4))
+		x += 26
+	if name != "":
+		UiFont.draw(ci, Vector2(x, r.position.y + 11), name, 11, Palette.CORTECCIA)
+		UiFont.draw(ci, Vector2(x, r.position.y + 25), title, 20, Palette.HUMUS)
+	else:
+		UiFont.draw(ci, Vector2(x, r.position.y + 21), title, 20, Palette.HUMUS)
+
+
+## Il ritratto piccolo di un combattente (la testa del suo sprite, 22x20).
+func _draw_face(ci: Node2D, who: Combatant, at: Vector2) -> void:
+	var tex: Texture2D = null
+	var region := Rect2(1, 1, 22, 20)
+	if avatars.has(who):
+		tex = (avatars[who] as PlayerAvatar).sheet
+	else:
+		var e := fc.map_enemy(who)
+		if e != null:
+			tex = run.enemy_layer.texture_for(e.kind)
+	if tex == null:
+		return
+	ci.draw_texture_rect_region(tex, Rect2(at, region.size), region)
+
+
+## La squadra in basso a sinistra, su una tavoletta di corteccia: spore, poi per ognuno il
+## ritratto, la vita (anche in numero) e la linfa. Chi sta agendo ha la riga accesa.
 func _draw_party(ci: Node2D) -> void:
-	var y := 360.0 - 8.0 - fc.heroes.size() * 15.0
-	ci.draw_rect(Rect2(4, y - 18, 132, fc.heroes.size() * 15 + 22), _tint(Palette.INCHIOSTRO_PROFONDO, 0.75))
-	UiFont.draw(ci, Vector2(10, y - 5), "Spore", 10, Palette.TOPINA)
+	var row_h := 20.0
+	var h := 22.0 + fc.heroes.size() * row_h
+	var r := Rect2(6, 360.0 - 6.0 - h, 150, h)
+	UiDraw.panel(ci, r, "", false)
+	UiFont.draw(ci, Vector2(r.position.x + 10, r.position.y + 15), "Spore", 10, Palette.TOPINA)
 	for i in BattleState.MAX_SPORE:
-		var p := Vector2(48 + i * 12, y - 15)
+		var p := Vector2(r.position.x + 52 + i * 12, r.position.y + 5)
 		var col := Palette.ROSA_PALLIDO if i < fc.state.spore else Palette.PRUGNA
 		for d in [Vector2(0, 0), Vector2(4, 0), Vector2(2, 3), Vector2(2, -3)]:
 			ci.draw_rect(Rect2(p + d + Vector2(1, 5), Vector2(2, 2)), col)
 	for i in fc.heroes.size():
-		var h := fc.heroes[i]
-		var row := y + i * 15
-		UiFont.draw(ci, Vector2(10, row + 9), h.name, 10, Palette.AVENA if h.is_alive() else Palette.PRUGNA_CHIARA)
-		UiDraw.bar(ci, Rect2(64, row + 2, 64, 3), float(h.hp) / maxf(1.0, h.max_hp), Palette.GERMOGLIO)
-		UiDraw.bar(ci, Rect2(64, row + 7, 64, 2), float(h.linfa) / maxf(1.0, h.max_linfa), Palette.RUGIADA)
+		var c := fc.heroes[i]
+		var y := r.position.y + 20 + i * row_h
+		if c == acting:
+			ci.draw_rect(Rect2(r.position.x + 5, y, r.size.x - 10, row_h - 1), Palette.PRUGNA)
+			ci.draw_rect(Rect2(r.position.x + 5, y, 2, row_h - 1), Palette.MIELE)
+		var face := Vector2(r.position.x + 8, y - 1)
+		if c.is_alive():
+			_draw_face(ci, c, face)
+		else:
+			var dim := Palette.TOPINA
+			dim.a = 0.5
+			var tex: Texture2D = (avatars[c] as PlayerAvatar).sheet if avatars.has(c) else null
+			if tex != null:
+				ci.draw_texture_rect_region(tex, Rect2(face, Vector2(22, 20)), Rect2(1, 1, 22, 20), dim)
+		var alive := c.is_alive()
+		UiFont.draw(ci, Vector2(r.position.x + 34, y + 9), c.name, 10, Palette.AVENA if alive else Palette.PRUGNA_CHIARA)
+		var hp_text := "%d/%d" % [c.hp, c.max_hp] if alive else Lang.t("a terra")
+		UiFont.draw(ci, Vector2(r.end.x - 70, y + 9), hp_text, 10, Palette.LILLA_GRIGIO if alive else Palette.ROSA_CANINA, HORIZONTAL_ALIGNMENT_RIGHT, 60)
+		var ratio := float(c.hp) / maxf(1.0, c.max_hp)
+		var bar := Rect2(r.position.x + 34, y + 12, r.size.x - 44, 3)
+		if ghost.has(c):
+			UiDraw.bar(ci, bar, float(ghost[c]["v"]), Palette.MIELE)
+			ci.draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * ratio), bar.size.y)), Palette.GERMOGLIO if ratio >= 0.34 else Palette.AMBRA)
+		else:
+			UiDraw.bar(ci, bar, ratio, Palette.GERMOGLIO if ratio >= 0.34 else Palette.AMBRA)
+		UiDraw.bar(ci, Rect2(bar.position.x, y + 16, bar.size.x, 2), float(c.linfa) / maxf(1.0, c.max_linfa), Palette.RUGIADA)
 
 
 func _draw_menu(ci: Node2D) -> void:
