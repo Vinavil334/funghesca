@@ -66,6 +66,8 @@ Tra una spedizione e l'altra il villaggio cresce, e si vede. **Mastro Coprino** 
 
 **L'ambra** (`GameState.ambra`) non sta nello zaino e non si perde mai. Viene dagli scrigni delle stanze d'ambra (2 o 3) e da ogni guardiano la prima volta che lo si batte (2, o `ambra` nel guardiano; `GameState.guardian_amber`, guardiani battuti in `guardians_beaten`). Nel simulatore (che costruisce appena ha ambra e 40 ghiande d'avanzo, e trova 7 stanze d'ambra su 10) le prime due migliorie arrivano dopo la Lettiera, il bancone dopo il Ceppo, le ultime due verso il Ruscello: si sentono lungo tutta la campagna, non tutte insieme. Gli effetti sono comodità, non potenza: nessuna tocca le statistiche degli eroi.
 
+**Effetto sulla difficoltà** (simulatore `piani`, con e senza `senza_migliorie`, 80 campagne per parte dagli stessi semi): tentativi medi con / senza migliorie: Lettiera 1,80 / 1,80, Prato 3,20 / 2,94, Ceppo 1,98 / 1,80, Grotta 1,48 / 1,82, Ruscello 1,53 / 1,41, Torbiera 2,34 / 2,31, Radici 4,53 / 4,81; Radici completate 75 / 74 su 80, livello finale uguale (30,8). Le differenze stanno nel rumore: le migliorie risparmiano tempo e frustrazione (meno ghiande per le gocce, niente zaino perso, compagni in panchina al passo) ma non rendono il gioco più facile.
+
 ### Missioni del Micelio
 
 Al **Nodo del Micelio** (il ceppetto luminoso a nord-est) arrivano le richieste del bosco, in `data/missioni.json`. Se ne tengono al massimo 3 in corso; quando l'obiettivo è raggiunto si torna al Nodo a consegnarla per il premio.
