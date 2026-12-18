@@ -20,6 +20,9 @@ var list_index := 0
 var pending_action := ""
 var cursor := Vector2i.ZERO
 var aim_valid: Array[Vector2i] = []
+## Caselle dove un nemico dello scontro può colpire al prossimo giro (un passo più la sua gittata
+## più lunga): si vedono appena accennate mentre si sceglie l'azione (_update_danger).
+var danger_cells: Array[Vector2i] = []
 var banner := ""
 var banner_t := 0.0
 var floating: Array[Dictionary] = []
@@ -102,6 +105,26 @@ func open_menu() -> void:
 	list_index = 0
 	list_kind = "azioni"
 	mode = "menu"
+	_update_danger()
+
+
+func _update_danger() -> void:
+	danger_cells.clear()
+	if not fc.hot():
+		return
+	var seen: Dictionary = run.floor_view.visible_now
+	var marked := {}
+	for o in fc.engaged():
+		if not fc.cells.has(o) or not seen.has(fc.cells[o]):
+			continue
+		var at: Vector2i = fc.cells[o]
+		var reach := 1 + FieldAI._longest_range(fc, o)
+		for y in range(-reach, reach + 1):
+			for x in range(-reach, reach + 1):
+				var c := at + Vector2i(x, y)
+				if fc.distance(c, at) <= reach and fc.level.is_walkable(c) and seen.has(c):
+					marked[c] = true
+	danger_cells.assign(marked.keys())
 
 
 ## Apre direttamente gli oggetti dello zaino (durante uno scontro costano un turno).
@@ -483,7 +506,11 @@ func _cell_rect(c: Vector2i) -> Rect2:
 
 
 func _draw() -> void:
-	if fc == null or mode != "aim":
+	if fc == null or not mode in ["menu", "aim"]:
+		return
+	for c in danger_cells:
+		draw_rect(_cell_rect(c), _tint(Palette.ROSA_CANINA, 0.16))
+	if mode != "aim":
 		return
 	var actor := leader()
 	for c in aim_valid:
