@@ -28,6 +28,9 @@ const RING_REACH := 2
 ## Passo di chi cammina da solo nelle scene (la guida, gli ospiti) e della squadra durante il giro:
 ## la stessa velocità, così la squadra segue la guida senza restare indietro.
 const SCENE_STEP := 0.2
+## Un abitante chiamato in una scena (o che torna a casa) si vede camminare al massimo per tante
+## caselle: di più sarebbe fuori dallo schermo.
+const NEAR_STEPS := 9
 ## Caselle speciali: casella -> "bottega", "anello", "partenza".
 var places := {}
 var building_cells := {}
@@ -46,6 +49,8 @@ var followers: Array[PlayerAvatar] = []
 var moving := false
 ## Chi sta dove: casella -> "morchella" o id di un abitante.
 var npcs := {}
+## Gli abitanti lontani dal loro posto per una scena: id -> casella dove tornano.
+var _away := {}
 var _panel_was_open := false
 var dialogue: DialoguePanel
 var pause_menu: PauseMenu
@@ -599,23 +604,25 @@ func _tell_pending_story() -> void:
 	var scene: Dictionary = moment.get("scena", {})
 	moving = true
 	# la squadra va davanti a Nonna Morchella, di schiena (se non c'è già)
+	while not _away.is_empty():
+		await get_tree().process_frame  # chi torna a casa dalla scena di prima
 	var arriving: Array = scene.get("arrivano", [])
-	var guests: Array = scene.get("ospiti", []).filter(func(id: String) -> bool: return not npcs.values().has(id))
-	var stage := _stage_cells(_morchella_cell(), 1 + _party_size() - arriving.size(), arriving.size() + guests.size(), true)
+	var cast := _scene_cast(moment)
+	var party_count := 1 + _party_size() - arriving.size()
+	var stage := _stage_cells(_morchella_cell(), party_count, cast.size(), true)
+	while stage.is_empty() and cast.size() > arriving.size() + scene.get("ospiti", []).size():
+		cast.pop_back()  # non c'è posto per tutti: gli ultimi parlano da dove sono
+		stage = _stage_cells(_morchella_cell(), party_count, cast.size(), true)
 	var walkers := {}  # nome -> PlayerAvatar
 	var hidden: Array[PlayerAvatar] = []
 	var heroes: Dictionary = GameData.combatants()["heroes"]
-	for id in scene.get("arrivano", []):
-		var path: String = heroes[id]["sprite"]
-		for f in followers:
-			if f.sheet != null and f.sheet.resource_path == path:
-				f.visible = false
-				hidden.append(f)
-		walkers[id] = _spawn_walker(path)
-	for id in scene.get("ospiti", []):
-		if npcs.values().has(id):
-			continue  # abita già qui: non si duplica
-		walkers[id] = _spawn_walker(_guest_sheet(id))
+	for id in cast:
+		if id in arriving:
+			for f in followers:
+				if f.sheet != null and f.sheet.resource_path == heroes[id]["sprite"]:
+					f.visible = false
+					hidden.append(f)
+		walkers[id] = _spawn_walker(String(heroes[id]["sprite"]) if heroes.has(id) else _guest_sheet(id))
 	if not stage.is_empty() and cell != stage["party"][0]:
 		await _party_to(stage["party"])
 	elif not stage.is_empty():
@@ -626,7 +633,17 @@ func _tell_pending_story() -> void:
 		var spots: Array = stage["others"] if not stage.is_empty() else _free_spots_near(cell, walkers.size())
 		var k := 0
 		for id in walkers:
-			_walk(walkers[id], _path_to(_entrance(), spots[k]), 0.08 * k)
+			var from := _entrance()
+			if npcs.values().has(id):
+				# un abitante lascia il suo posto; chi è appena venuto a stare qui arriva dalla strada
+				var post := _take_from_post(id, walkers[id])
+				if not id in scene.get("ospiti", []):
+					from = post
+			var path := _path_to(from, spots[k])
+			if from != _entrance():
+				path = path.slice(maxi(0, path.size() - NEAR_STEPS))
+				walkers[id].position = _center(from if path.is_empty() else path[0])
+			_walk(walkers[id], path, 0.08 * k)
 			k += 1
 		while _anyone_walking(walkers):
 			await get_tree().process_frame
@@ -670,6 +687,34 @@ func _show_ending() -> void:
 	await ending.finished
 	ending.queue_free()
 	moving = false
+
+
+## Chi sale sul palco in un momento della storia, oltre alla squadra e a Nonna Morchella: chi arriva,
+## gli ospiti, poi gli abitanti e gli eroi rimasti in panchina che hanno almeno una battuta.
+func _scene_cast(moment: Dictionary) -> Array[String]:
+	var scene: Dictionary = moment.get("scena", {})
+	var cast: Array[String] = []
+	cast.assign(scene.get("arrivano", []) + scene.get("ospiti", []))
+	var speakers := {}
+	for line in moment["battute"]:
+		speakers[String(line[0])] = true
+	for id in npcs.values():
+		if id != "morchella" and not id in cast and speakers.has(String(GameData.villagers()[id]["name"])):
+			cast.append(id)
+	for id in GameState.recruited:
+		if not id in GameState.party_ids() and not id in cast and speakers.has(String(GameData.combatants()["heroes"][id]["name"])):
+			cast.append(id)
+	return cast
+
+
+## L'abitante `id` lascia il suo posto e diventa `walker`; la sua casella resta sua finché torna
+## (_leave lo riporta lì). Dice dov'era.
+func _take_from_post(id: String, walker: PlayerAvatar) -> Vector2i:
+	var post: Vector2i = npcs.find_key(id)
+	npcs.erase(post)
+	_away[id] = post
+	walker.set_meta("home", id)
+	return post
 
 
 func _anyone_walking(walkers: Dictionary) -> bool:
@@ -728,10 +773,22 @@ func _walk(w: PlayerAvatar, path: Array[Vector2i], delay := 0.0) -> void:
 		w.remove_meta("walking")
 
 
-## Se ne va verso la tana e sparisce.
+## Se ne va verso la tana e sparisce; un abitante invece torna al suo posto.
 func _leave(w: PlayerAvatar) -> void:
 	w.set_meta("leaving", true)
 	var start := Vector2i((w.position / TILE).floor())
+	if w.has_meta("home"):
+		var id := String(w.get_meta("home"))
+		var post: Vector2i = _away[id]
+		blocked.erase(post)
+		var path := _path_to(start, post)
+		blocked[post] = true
+		# più in là non si vede: ci arriva da solo
+		await _walk(w, path.slice(0, NEAR_STEPS))
+		npcs[post] = id
+		_away.erase(id)
+		w.queue_free()
+		return
 	await _walk(w, _path_to(start, _entrance()))
 	if is_instance_valid(w):
 		var tween := create_tween()
@@ -838,7 +895,7 @@ func _find_path(from: Vector2i, to: Vector2i, avoid: Dictionary) -> Array[Vector
 func _refresh_npcs() -> void:
 	var rows: Array = GameData.village()["layout"]
 	for id in GameState.present_villagers():
-		if npcs.values().has(id):
+		if npcs.values().has(id) or _away.has(id):
 			continue
 		for y in rows.size():
 			var x := String(rows[y]).find(GameData.villagers()[id]["lettera"])

@@ -125,7 +125,7 @@ func new_floor() -> void:
 		field.cold_every = Upgrades.cold_every(GameState.upgrades, FieldCombat.COLD_EVERY)
 		if events.mood_info().get("effetto", "") == "recupero":
 			field.regen_every = int(events.mood_info().get("ogni", FieldCombat.REGEN_EVERY))
-	_look_around()
+	look_around()
 	floor_label.text = _floor_title(dungeon)
 	bubbles.clear()
 	_talk_on_arrival(_teach_arrival())
@@ -280,6 +280,7 @@ func _avatar_of(hero_id: String) -> PlayerAvatar:
 
 func _process(_delta: float) -> void:
 	bubbles.muted = talking or inventory_panel.visible or pause_menu.visible or party_panel.visible or merchant_panel.visible or battle != null
+	bubbles.avoid = field_view.banner_rect() if field_view != null else Rect2()
 	note.muted = bubbles.muted
 	if moving or Transition.busy or talking or in_battle() or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible or merchant_panel.visible:
 		return
@@ -344,12 +345,12 @@ func _on_field_skill(option: Dictionary) -> void:
 			if field != null and field.cold:
 				field.cold = false
 				say(GameData.events()["gelo"]["brace"])
-			_look_around()
+			look_around()
 		"disfare":
 			events.clear_traps()
 			if features.rot_roots() > 0:
 				_extra_message("Le radici secche sono terra: il passaggio è libero!")
-			_look_around()
+			look_around()
 		"intimidire":
 			foes.scared = int(option["steps"])
 
@@ -380,7 +381,7 @@ func try_step(dir: Vector2i) -> bool:
 		var info: Dictionary = GameData.events()["stanza_dorata"]
 		if features.open_vault(target):
 			say(info["aperta"])
-			_look_around()
+			look_around()
 		elif not moving:
 			say(info["chiusa"])
 		return false
@@ -410,7 +411,7 @@ func try_step(dir: Vector2i) -> bool:
 	player.set_walking(false)
 	for f in followers:
 		f.set_walking(false)
-	_look_around()
+	look_around()
 	_check_feature()
 	await _check_trap()
 	var found := loot.pick_up(cell)
@@ -550,7 +551,7 @@ func _trap_wind() -> void:
 		for c in field_view.avatars:
 			field.place(c, spots[party.find(field_view.avatars[c])])
 	camera.reset_smoothing()
-	_look_around()
+	look_around()
 	var down := create_tween().set_parallel()
 	for i in party.size():
 		down.tween_property(party[i], "position", _cell_center(spots[i]), 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
@@ -905,7 +906,7 @@ func _field_round() -> void:
 	_field_collect()
 	field.calm_turn()
 	_store_field_heroes()
-	_look_around()
+	look_around()
 	if not leader.is_alive() and _field_party_standing():
 		_field_swap_leader()
 	field_view.mode = "idle"
@@ -952,7 +953,7 @@ func _field_swap_leader() -> void:
 		trail.cells[i] = old_cell
 	camera.reset_smoothing()
 	toast.show_message(Lang.t("%s è a terra: ora guida %s.") % [old.name, next.name])
-	_look_around()
+	look_around()
 
 
 ## Vero se il nemico vede un eroe entro `radius` caselle.
@@ -1198,10 +1199,14 @@ static func step_time() -> float:
 	return RUN_STEP_TIME if Input.is_action_pressed("corri") else STEP_TIME
 
 
-func _look_around() -> void:
+## `also`: una casella che si vede comunque con ciò che ha attorno (chi parla in una scena, anche al buio).
+func look_around(also := Vector2i(-1, -1)) -> void:
 	floor_view.player_cell = cell
 	level.reveal_from(cell)
 	var seen := level.visible_cells(cell)
+	if also != Vector2i(-1, -1):
+		level.reveal_from(also)
+		seen.append_array(level.visible_cells(also))
 	if field != null and field_view != null:
 		# combattendo sulla mappa la squadra vede insieme: anche quello che vedono i compagni
 		for c in _field_companions():

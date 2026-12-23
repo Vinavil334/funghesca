@@ -1312,7 +1312,7 @@
 			"muffina": 4
 		},
 		"nemici_per_piano": 5,
-		"livello_base": 26,
+		"livello_base": 25,
 		"livello_per_piano": 0.5,
 		"oggetti": [
 			"rugiada",

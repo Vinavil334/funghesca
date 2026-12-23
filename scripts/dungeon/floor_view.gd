@@ -80,6 +80,9 @@ func _draw() -> void:
 			if column < 0:
 				continue
 			var dest := Rect2(Vector2(cell * TILE), Vector2(TILE, TILE))
+			if column == STAIRS:
+				# il ceppo cavo sta sul pavimento di questo dungeon
+				draw_texture_rect_region(ATLAS, dest, Rect2(floor_variants[0] * TILE, 0, TILE, TILE))
 			draw_texture_rect_region(ATLAS, dest, Rect2(column * TILE, 0, TILE, TILE))
 			_draw_details(cell, dest, column)
 			if features != null:

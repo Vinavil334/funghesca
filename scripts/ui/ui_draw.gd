@@ -77,6 +77,18 @@ static func arrow(ci: CanvasItem, at: Vector2, dir: Vector2i, color: Color, r :=
 	ci.draw_colored_polygon(PackedVector2Array([at + d * r, at - d * r + side * r, at - d * r - side * r]), color)
 
 
+## Il segno sopra chi parla in una scena: una freccina che dondola, col bordo scuro perché si legga
+## anche sulla neve, e l'espressione della battuta. `head` = sopra la testa di chi parla.
+static func speaker_mark(ci: CanvasItem, head: Vector2, expr: String, time: float, line_time: float) -> void:
+	if head == Vector2.INF:
+		return
+	var tip := (head + Vector2(0, -4 + roundf(sin(time * 5.0)))).round()
+	ci.draw_colored_polygon(PackedVector2Array([tip + Vector2(-5, -5), tip + Vector2(5, -5), tip + Vector2(0, 2)]), Palette.PRUGNA_NOTTE)
+	ci.draw_colored_polygon(PackedVector2Array([tip + Vector2(-3, -4), tip + Vector2(3, -4), tip]), Palette.PANNA)
+	if expr != "normale":
+		expression_mark(ci, head + Vector2(9, -12), expr, time, line_time)
+
+
 ## Segno di spunta (dungeon completato).
 static func check(ci: CanvasItem, at: Vector2, color: Color) -> void:
 	ci.draw_polyline(PackedVector2Array([at + Vector2(0, -3), at + Vector2(3, 0), at + Vector2(9, -7)]), color, 2.0)

@@ -767,15 +767,12 @@ func _outlined(ci: Node2D, pos: Vector2, text: String, size: int, color: Color, 
 ## La targhetta in alto con chi agisce e cosa fa: carta come i titoli dei pannelli, il ritratto
 ## di chi agisce a sinistra, un nastro color miele per gli eroi e rosa per i nemici.
 func _draw_banner(ci: Node2D) -> void:
+	var r := banner_rect()
+	if not r.has_area():
+		return
 	var who := banner_actor
 	var title := Lang.t(banner)
 	var name := who.name if who != null else ""
-	var w := maxf(UiFont.width(title, 20), UiFont.width(name, 11)) + 24 + (26 if who != null else 0)
-	# scende di qualche pixel quando compare, e sparisce in fretta
-	var slide := roundf(clampf((banner_t - 1.0) / 0.2, 0.0, 1.0) * -6.0)
-	if banner_t < 0.15:
-		return
-	var r := Rect2(roundf(320 - w / 2.0), 34 + slide, roundf(w), 30)
 	ci.draw_rect(Rect2(r.position + Vector2(2, 2), r.size), Palette.PRUGNA_NOTTE)
 	ci.draw_rect(r, Palette.BIGLIETTO)
 	var ribbon := Palette.MIELE if who == null or who.side == Combatant.Side.HEROES else Palette.ROSA_CANINA
@@ -790,6 +787,17 @@ func _draw_banner(ci: Node2D) -> void:
 		UiFont.draw(ci, Vector2(x, r.position.y + 25), title, 20, Palette.HUMUS)
 	else:
 		UiFont.draw(ci, Vector2(x, r.position.y + 21), title, 20, Palette.HUMUS)
+
+
+## Dove sta la targhetta adesso (vuoto se non c'è): scende di qualche pixel quando compare, e
+## sparisce in fretta. I fumetti le girano attorno.
+func banner_rect() -> Rect2:
+	if banner == "" or banner_t < 0.15:
+		return Rect2()
+	var name := banner_actor.name if banner_actor != null else ""
+	var w := maxf(UiFont.width(Lang.t(banner), 20), UiFont.width(name, 11)) + 24 + (26 if banner_actor != null else 0)
+	var slide := roundf(clampf((banner_t - 1.0) / 0.2, 0.0, 1.0) * -6.0)
+	return Rect2(roundf(320 - w / 2.0), 34 + slide, roundf(w), 30)
 
 
 ## Il ritratto piccolo di un combattente (la testa del suo sprite, 22x20).
@@ -836,8 +844,9 @@ func _draw_party(ci: Node2D) -> void:
 			if tex != null:
 				ci.draw_texture_rect_region(tex, Rect2(face, Vector2(22, 20)), Rect2(1, 1, 22, 20), dim)
 		var alive := c.is_alive()
-		UiFont.draw(ci, Vector2(r.position.x + 34, y + 9), c.name, 10, Palette.AVENA if alive else Palette.PRUGNA_CHIARA)
 		var hp_text := "%d/%d" % [c.hp, c.max_hp] if alive else Lang.t("a terra")
+		var name := UiFont.clip(c.name, 10, r.size.x - 48 - UiFont.width(hp_text, 10))
+		UiFont.draw(ci, Vector2(r.position.x + 34, y + 9), name, 10, Palette.AVENA if alive else Palette.PRUGNA_CHIARA)
 		UiFont.draw(ci, Vector2(r.end.x - 70, y + 9), hp_text, 10, Palette.LILLA_GRIGIO if alive else Palette.ROSA_CANINA, HORIZONTAL_ALIGNMENT_RIGHT, 60)
 		var ratio := float(c.hp) / maxf(1.0, c.max_hp)
 		var bar := Rect2(r.position.x + 34, y + 12, r.size.x - 44, 3)

@@ -641,11 +641,11 @@
 			"spora": 10,
 			"ifa": 8,
 			"crescita": {
-				"vigore": 10,
+				"vigore": 11,
 				"linfa": 2,
 				"forza": 1.2,
 				"cappello": 0.6,
-				"spora": 1.4,
+				"spora": 1.5,
 				"ifa": 0.2
 			},
 			"actions": [
@@ -2044,9 +2044,9 @@
 			"spora": 4,
 			"ifa": 8,
 			"crescita": {
-				"vigore": 8,
+				"vigore": 9,
 				"linfa": 1,
-				"forza": 1.2,
+				"forza": 1.3,
 				"cappello": 0.65,
 				"spora": 0.5,
 				"ifa": 0.2
@@ -2089,11 +2089,11 @@
 			"spora": 14,
 			"ifa": 8,
 			"crescita": {
-				"vigore": 7.6,
+				"vigore": 8.8,
 				"linfa": 2,
 				"forza": 1,
 				"cappello": 0.6,
-				"spora": 1.35,
+				"spora": 1.5,
 				"ifa": 0.2
 			},
 			"actions": [

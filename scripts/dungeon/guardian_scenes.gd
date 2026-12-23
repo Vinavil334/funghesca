@@ -5,6 +5,8 @@ extends Node2D
 ## capo per il tempo della scena. La usa DungeonRun, che la tiene come figlio.
 
 const TILE := FloorView.TILE
+## Di quanto scende la telecamera durante le scene: il riquadro dei dialoghi copre la parte bassa.
+const LOWER := Vector2(0, 18)
 
 var _run: DungeonRun
 var _dialogue: DialoguePanel
@@ -53,14 +55,9 @@ func meet(guardian: FloorEnemies.MapEnemy) -> void:
 	if lines.is_empty():
 		return
 	_guardian = guardian
-	_run.minimap.visible = false
-	var toward := guardian.cell - _run.cell
-	_run.player.face(toward)
-	var middle := ((_center(guardian.cell) - _center(_run.cell)) / 2.0).round()
-	await _pan(middle, 0.45)
+	await _look_at_guardian()
 	await _play(lines)
-	await _pan(Vector2.ZERO, 0.3)
-	_run.minimap.visible = true
+	await _look_back()
 
 
 ## Il guardiano è caduto: vero se deve ancora dire la sua (allora resta in piedi, stordito, finché
@@ -85,9 +82,11 @@ func farewell() -> void:
 	_guardian = _beaten
 	_beaten = null
 	await get_tree().create_timer(0.7).timeout
+	await _look_at_guardian()
 	await _play(GameState.boss_farewell(_guardian.guardian))
 	_fade_out(_beaten_sprite, 0.5)
 	_beaten_sprite = null
+	await _look_back()
 
 
 func waiting() -> bool:
@@ -126,6 +125,20 @@ func _call_extras(lines: Array) -> void:
 		add_child(a)
 		create_tween().tween_property(a, "modulate:a", 1.0, 0.3)
 		_extras.append(a)
+
+
+## La telecamera a metà strada tra la squadra e il guardiano, che si vede anche se è al buio.
+func _look_at_guardian() -> void:
+	_run.minimap.visible = false
+	_run.look_around(_guardian.cell)
+	_run.player.face(_guardian.cell - _run.cell)
+	await _pan(((_center(_guardian.cell) - _center(_run.cell)) / 2.0).round() + LOWER, 0.45)
+
+
+func _look_back() -> void:
+	await _pan(Vector2.ZERO, 0.3)
+	_run.minimap.visible = true
+	_run.look_around()
 
 
 func _pan(offset: Vector2, seconds: float) -> void:

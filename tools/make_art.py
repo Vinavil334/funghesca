@@ -235,8 +235,9 @@ TORBA_WALL = {"humus": "muschio_profondo", "corteccia": "muschio_scuro", "noccio
 
 
 def stairs_tile():
-    """Ceppo cavo con gradini di radice che scendono al piano di sotto."""
-    img = floor_tile(77)
+    """Ceppo cavo con gradini di radice che scendono al piano di sotto (sotto si vede il pavimento
+    del dungeon, lo disegna FloorView)."""
+    img = Image.new("RGBA", (T, T), (0, 0, 0, 0))
     for y in range(3, 21):
         for x in range(3, 21):
             dx, dy = x - 11.5, y - 11.5
