@@ -2244,39 +2244,39 @@
 	},
 	"finale": [
 		{
-			"quando": "Il primo anno",
 			"testo": "Il germoglio fece nove foglie. Porcino le contò tutte, tutti i giorni, e ogni volta erano nove.",
 			"stagione": "primavera",
 			"eta": -1,
-			"funghi": 4
+			"funghi": 4,
+			"titolo": "Il primo anno"
 		},
 		{
-			"quando": "Il quinto anno",
 			"testo": "Era alto come sette funghi uno sull'altro. Lo sappiamo di sicuro, perché Chiodino volle controllare.",
 			"stagione": "estate",
 			"eta": 0,
-			"funghi": 7
+			"funghi": 7,
+			"titolo": "Il quinto anno"
 		},
 		{
-			"quando": "Il ventesimo anno",
 			"testo": "Fece la prima ombra vera. Nonna Morchella ci portò la sedia, e non la spostò più.",
 			"stagione": "autunno",
 			"eta": 1,
-			"funghi": 10
+			"funghi": 10,
+			"titolo": "Il ventesimo anno"
 		},
 		{
-			"quando": "Il cinquantesimo anno",
 			"testo": "Fece le prime ghiande. La Ghiandaia le nascose tutte prima della neve, e in primavera ne ritrovò tre.",
 			"stagione": "inverno",
 			"eta": 2,
-			"funghi": 13
+			"funghi": 13,
+			"titolo": "Il cinquantesimo anno"
 		},
 		{
-			"quando": "Il centesimo anno",
 			"testo": "Nessuno si ricordava più di quando la Quercia non c'era. Ma sotto, al buio, una mano nera teneva ancora una radice. Piano.",
 			"stagione": "primavera",
 			"eta": 3,
-			"funghi": 30
+			"funghi": 30,
+			"titolo": "Il centesimo anno"
 		}
 	]
 }

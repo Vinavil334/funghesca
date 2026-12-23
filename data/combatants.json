@@ -1529,7 +1529,7 @@
 				"puntura_di_vespa",
 				"sciame"
 			],
-			"xp": 10,
+			"xp": 7,
 			"ghiande": 6,
 			"mappa": "pattuglia",
 			"bestiario": "Il nido è appeso al ramo più storto. Quando una chiama, le altre arrivano più in fretta.",
@@ -1556,7 +1556,7 @@
 				"attacca",
 				"peli_urticanti"
 			],
-			"xp": 10,
+			"xp": 7,
 			"ghiande": 6,
 			"debolezze": {
 				"fuoco": 1.3
@@ -1586,7 +1586,7 @@
 				"beccata",
 				"colpo_d_ala"
 			],
-			"xp": 10,
+			"xp": 7,
 			"ghiande": 6,
 			"bestiario": "Allegra lei. Per una cinciallegra un fungo è un trampolino, un bruco è la colazione.",
 			"passo": 4
@@ -1612,7 +1612,7 @@
 				"attacca",
 				"antenne_a_frusta"
 			],
-			"xp": 11,
+			"xp": 8,
 			"ghiande": 7,
 			"debolezze": {
 				"fuoco": 1.2
@@ -1643,7 +1643,7 @@
 				"ghianda_in_testa",
 				"giravolta"
 			],
-			"xp": 44,
+			"xp": 32,
 			"ghiande": 60,
 			"rango": "mini",
 			"aggressivita": 0.6,
@@ -1686,7 +1686,7 @@
 				"furto",
 				"colpo_d_ala"
 			],
-			"xp": 84,
+			"xp": 60,
 			"ghiande": 150,
 			"rango": "boss",
 			"aggressivita": 0.6,
@@ -1727,7 +1727,7 @@
 				"attacca",
 				"salto_a_molla"
 			],
-			"xp": 10,
+			"xp": 7,
 			"ghiande": 6,
 			"debolezze": {
 				"fuoco": 1.3
@@ -1758,7 +1758,7 @@
 				"morso_velenoso",
 				"fiato_gelido"
 			],
-			"xp": 11,
+			"xp": 8,
 			"ghiande": 7,
 			"debolezze": {
 				"fuoco": 1.4
@@ -1787,7 +1787,7 @@
 				"attacca",
 				"zampe_sottili"
 			],
-			"xp": 11,
+			"xp": 8,
 			"ghiande": 7,
 			"debolezze": {
 				"fuoco": 1.3
@@ -1818,7 +1818,7 @@
 				"schegge",
 				"guscio_di_ghiaccio"
 			],
-			"xp": 11,
+			"xp": 8,
 			"ghiande": 7,
 			"debolezze": {
 				"fuoco": 1.6
@@ -1849,7 +1849,7 @@
 				"balzo_bianco",
 				"danza_d_inverno"
 			],
-			"xp": 52,
+			"xp": 37,
 			"ghiande": 70,
 			"rango": "mini",
 			"aggressivita": 0.6,
@@ -1895,7 +1895,7 @@
 				"fiato_gelido",
 				"guscio_di_ghiaccio"
 			],
-			"xp": 100,
+			"xp": 72,
 			"ghiande": 170,
 			"rango": "boss",
 			"aggressivita": 0.65,
@@ -1940,7 +1940,7 @@
 				"attacca",
 				"stringere"
 			],
-			"xp": 12,
+			"xp": 9,
 			"ghiande": 7,
 			"debolezze": {
 				"fuoco": 1.3
@@ -1971,7 +1971,7 @@
 				"dormiveglia",
 				"russare"
 			],
-			"xp": 12,
+			"xp": 9,
 			"ghiande": 7,
 			"debolezze": {
 				"fuoco": 1.2
@@ -2002,7 +2002,7 @@
 				"schiocco",
 				"lumini"
 			],
-			"xp": 12,
+			"xp": 9,
 			"ghiande": 8,
 			"bestiario": "Due lumini verdi al buio. Se cade sulla schiena scatta, schiocca e ricomincia.",
 			"passo": 3
@@ -2028,7 +2028,7 @@
 				"attacca",
 				"chele_lunghe"
 			],
-			"xp": 12,
+			"xp": 9,
 			"ghiande": 8,
 			"mappa": "agguato",
 			"bestiario": "Piccolo, però nessuno gliel'ha mai detto. Le chele sono più lunghe di lui.",
@@ -2056,7 +2056,7 @@
 				"testata_del_maggiore",
 				"braccia_larghe"
 			],
-			"xp": 58,
+			"xp": 42,
 			"ghiande": 80,
 			"rango": "mini",
 			"aggressivita": 0.6,
@@ -2102,7 +2102,7 @@
 				"cent_anelli",
 				"ombra_della_chioma"
 			],
-			"xp": 70,
+			"xp": 50,
 			"ghiande": 90,
 			"rango": "mini",
 			"aggressivita": 0.65,
@@ -2148,7 +2148,7 @@
 				"lacci_neri",
 				"ninnananna"
 			],
-			"xp": 160,
+			"xp": 115,
 			"ghiande": 300,
 			"rango": "boss",
 			"aggressivita": 0.65,

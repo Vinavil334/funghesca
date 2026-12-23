@@ -499,6 +499,8 @@ func _specials(gs: Node, dungeon: Dictionary, fl: int) -> void:
 
 
 func prepare(gs: Node) -> void:
+	# la storia in attesa si considera raccontata (apre migliorie e abitanti)
+	gs.story_pending.clear()
 	for hid in gs.recruited:
 		var pr: Dictionary = gs.hero_progress(hid)
 		while int(pr["nutrienti"]) > 0:
@@ -507,7 +509,7 @@ func prepare(gs: Node) -> void:
 		unlock_micelio(GameData.combatants()["heroes"][hid], pr)
 	if use_upgrades:
 		# da Mastro Coprino appena ci sono ambra e ghiande (tenendone un po' per le gocce)
-		for u in Upgrades.all():
+		for u in gs.available_upgrades():
 			var id := String(u["id"])
 			if Upgrades.blocker(gs.upgrades, id, gs.ghiande - 40, gs.ambra) == "":
 				gs.build_upgrade(id)
@@ -891,6 +893,8 @@ func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -
 	match String(mood.get("effetto", "")):
 		"buio":
 			level.dark = true
+		"luce":
+			level.dark = false
 		"nemici":
 			foes.add_more(kinds, int(mood.get("quanti", 2)), hash([seed_value, "brulichio"]), behaviors, busy)
 			xp_bonus = float(mood.get("esperienza", 1.0))
@@ -913,6 +917,10 @@ func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -
 	var fc := FieldCombat.new(party, level, hash([seed_value, "scontri"]), enemy_level, dungeon.get("nemici_ridotti", {}))
 	if String(mood.get("effetto", "")) == "recupero":
 		fc.regen_every = int(mood.get("ogni", 2))
+	if bool(dungeon.get("freddo", false)) and String(mood.get("effetto", "")) != "tepore":
+		fc.cold = true
+		fc.cold_every = Upgrades.cold_every(gs.upgrades, FieldCombat.COLD_EVERY)
+		_light_ember(gs, fc)
 	fc.tactic = tactic
 	fc.guardian_soften = dungeon.get("guardiani_ridotti", dungeon.get("nemici_ridotti", {}))
 	fc.state.inventory = gs.inventory
@@ -993,6 +1001,18 @@ func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -
 	return result
 
 
+## Al freddo chi ha imparato la Brace la accende appena arriva, se gli resta linfa per combattere.
+func _light_ember(gs: Node, fc: FieldCombat) -> void:
+	var cost := int(GameData.actions()["brace"].get("linfa", 0))
+	for h in fc.heroes:
+		var learned := Progression.learned(GameData.combatants()["heroes"][h.id], gs.hero_progress(h.id))
+		if h.is_alive() and "brace" in learned and h.linfa >= cost * 3:
+			h.linfa -= cost
+			fc.cold = false
+			_count("bracieri")
+			return
+
+
 ## Il capo cammina su `cell`: le trappole che si notano le gira intorno (qui: non scattano), le
 ## altre scattano come nel gioco. Vero se la squadra cade al piano di sotto (buca).
 func _sim_trap(fc: FieldCombat, events: FloorEvents, foes: FloorEnemies, cell: Vector2i) -> bool:
@@ -1012,6 +1032,10 @@ func _sim_trap(fc: FieldCombat, events: FloorEvents, foes: FloorEnemies, cell: V
 					_count("danno_trappole", lost)
 		"allarme":
 			foes.alarm = events.alarm
+		"linfa":
+			for h in fc.heroes:
+				if h.is_alive():
+					h.linfa = maxi(0, h.linfa - ceili(h.max_linfa * float(trap.get("danno", 0.15))))
 	return String(trap.get("effetto", "")) == "buca"
 
 

@@ -1300,7 +1300,10 @@ func test_story_unlocks_heroes_and_dungeons() -> void:
 	gs.end_expedition("completata")
 	check("ovolo" in gs.recruited, "dopo il Ruscello Ovolo si unisce")
 	check(int(gs.hero_progress("ovolo")["level"]) >= 14, "Ovolo arriva almeno al livello 14")
-	check("torbiera" in gs.available_dungeons(), "si apre la Torbiera")
+	check("orto" in gs.available_dungeons() and not "torbiera" in gs.available_dungeons(), "si apre l'Orto, non ancora la Torbiera")
+	gs.dungeon_id = "orto"
+	gs.end_expedition("completata")
+	check("torbiera" in gs.available_dungeons(), "dopo l'Orto si apre la Torbiera")
 
 
 func test_party_choice() -> void:
@@ -1663,7 +1666,7 @@ func test_every_dungeon_is_reachable() -> void:
 				check(dungeons.has(theme) and not Endless.is_endless(dungeons[theme]), "%s: il tema %s è un dungeon" % [id, theme])
 			continue
 		var cols: Array = d["aspetto"]["pavimento"]
-		check(int(d["aspetto"]["muro_fronte"]) < 48 and cols.size() == 3, "%s: colonne dei tile valide" % id)
+		check(int(d["aspetto"]["muro_fronte"]) < 72 and cols.size() == 3, "%s: colonne dei tile valide" % id)
 		for g in d.get("guardiani", []):
 			check(GameData.combatants()["enemies"].has(g["nemico"]), "%s: guardiano %s sconosciuto" % [id, g["nemico"]])
 	for m in GameData.story()["momenti"]:
@@ -1681,7 +1684,7 @@ func test_endless() -> void:
 	var dungeons := GameData.dungeons()
 	var base: Dictionary = dungeons["pozzo"]
 	check(Endless.is_endless(base) and String(base["richiede"]) == "radici", "il pozzo si apre dopo le Radici")
-	check(Endless.theme_id(base, 1) == "lettiera" and Endless.theme_id(base, 6) == "prato" and Endless.theme_id(base, 36) == "lettiera", "ogni 5 piani cambia tema, poi si ricomincia")
+	check(Endless.theme_id(base, 1) == "lettiera" and Endless.theme_id(base, 6) == "prato" and Endless.theme_id(base, 1 + 5 * base["temi"].size()) == "lettiera", "ogni 5 piani cambia tema, poi si ricomincia")
 	check(Endless.enemy_level(base, 1) == 1 and Endless.enemy_level(base, 30) > Endless.enemy_level(base, 10), "i nemici crescono con i piani")
 	var f3 := Endless.floor_dungeon(base, dungeons, 3, 7)
 	check(Progression.guardian(f3, 3).is_empty() and f3.has("aspetto") and not f3.has("piano_speciale"), "piano 3: aspetto del tema, niente guardiano")

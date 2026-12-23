@@ -84,7 +84,7 @@ func _draw() -> void:
 		var page: Dictionary = _pages[shown]
 		draw_rect(Rect2(0, 292, 640, 68), Palette.INCHIOSTRO_PROFONDO)
 		draw_rect(Rect2(0, 292, 640, 1), Palette.CORTECCIA)
-		UiFont.draw(self, Vector2(0, 312), page["quando"], 16, Palette.MIELE, HORIZONTAL_ALIGNMENT_CENTER, 640)
+		UiFont.draw(self, Vector2(0, 312), page["titolo"], 16, Palette.MIELE, HORIZONTAL_ALIGNMENT_CENTER, 640)
 		var lines := UiFont.wrap_lines(Lang.t(String(page["testo"])), 520, 13)
 		for i in lines.size():
 			UiFont.draw(self, Vector2(0, 330 + i * 16), lines[i], 13, Palette.AVENA, HORIZONTAL_ALIGNMENT_CENTER, 640)
