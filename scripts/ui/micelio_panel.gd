@@ -1,47 +1,64 @@
 class_name MicelioPanel
 extends Control
-## Il Micelio delle abilità (all'Anello delle fate, tasto M): per ogni eroe tre rami che
-## crescono dal suo ritratto verso l'alto. Un nodo si sblocca con i punti Micelio se l'eroe
-## ha il livello e il nodo sotto nello stesso ramo è già sbloccato.
-## Q/E = eroe, sinistra/destra = ramo, su/giù = nodo, Invio = sblocca, R = ridistribuisci, Esc = indietro.
+## Il Micelio di un eroe, visto in sezione (all'Anello delle fate e dalla squadra, tasto M). In alto
+## il fungo sull'erba con i compagni accanto; sotto, nella terra, i suoi tre fili che scendono e si
+## intrecciano. Si sbloccano i nodi con i punti Micelio (regole in Progression.unlock_problem); dove
+## due fili si incrociano c'è un nodo d'intreccio, in fondo il cuore. I fili che corrono sotto l'erba
+## verso i compagni sono i legami (Bonds): si scelgono anche loro, per leggerli.
+## Q/E = eroe, frecce = nodo vicino, Invio = sblocca, R = ridistribuisci, Esc = indietro.
 ## Se un'abilità nuova non entra tra le 4 in battaglia, chiede quale sostituire.
 ## Si apre anche in spedizione (Tab, poi M) per spendere i punti appena guadagnati; ridistribuire
 ## invece si può solo all'Anello (allow_refund).
 
 signal closed
 
-const TREE_X := [92, 222, 352]
-const NODE_BOTTOM := 257
-const NODE_STEP := 34
-const ROOT := Vector2(222, 300)
-const NODE_R := 11.0
+const SOIL_TEX := preload("res://art/ui/micelio_terra.png")
+const SOIL := Rect2(26, 25, 392, 292)
+const CARD := Rect2(428, 44, 180, 270)
+const COLUMNS := [92, 222, 352]
+const FIRST_ROW := 100
+const ROW := 33
+const GRASS := 67
+const HEART := Vector2(222, 298)
+## In che colonna sta ogni filo, riga per riga: è la treccia (gli scambi cadono sugli intrecci).
+const BRAID := [[0, 0, 1, 2, 2, 2], [1, 1, 0, 0, 1, 1], [2, 2, 2, 1, 0, 0]]
+const FRIENDS_X := [60, 128, 300, 346, 392]
 
 var _heroes: Array = []
 var _hero := 0
-var _branch := 0
-var _node := 0
+## Il nodo scelto (id), o "@eroe" per un legame.
+var _at := ""
 var _note := ""
 var _time := 0.0
 var _textures := {}
 ## Abilità appena sbloccata che aspetta un posto tra le 4 in battaglia ("" = nessuna).
 var _swap_new := ""
 var _swap_index := 0
+## Il nodo appena sbloccato e da quanto (per la fioritura).
+var _bloom := ""
+var _bloom_time := 9.0
 ## R ridistribuisce i punti: solo all'Anello delle fate.
 var allow_refund := true
+## Quello che si muove (scintille nei fili, cursore, fungo) si disegna sopra, su un nodo a parte:
+## la terra e i fili si ridisegnano solo quando cambia qualcosa.
+var _living: Control
 
 
 func _ready() -> void:
 	visible = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	_living = Control.new()
+	_living.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_living)
+	_living.draw.connect(_draw_living)
 
 
 func open(hero_index := 0, heroes: Array = []) -> void:
 	_heroes = heroes.duplicate() if not heroes.is_empty() else GameState.recruited.duplicate()
 	_hero = clampi(hero_index, 0, _heroes.size() - 1)
-	_branch = 0
-	_node = 0
 	_note = ""
 	_swap_new = ""
+	_bloom = ""
 	_select_first_open()
 	visible = true
 	queue_redraw()
@@ -50,7 +67,10 @@ func open(hero_index := 0, heroes: Array = []) -> void:
 func _process(delta: float) -> void:
 	if visible:
 		_time += delta
-		queue_redraw()
+		_bloom_time += delta
+		_living.queue_redraw()
+		if _swap_new != "":
+			queue_redraw()
 
 
 func _id() -> String:
@@ -65,24 +85,66 @@ func _progress() -> Dictionary:
 	return GameState.hero_progress(_id())
 
 
-func _nodes(branch: int) -> Array:
-	return Progression.branches(_data())[branch]["nodi"]
-
-
-func _current() -> Dictionary:
-	return _nodes(_branch)[_node]
-
-
-## Il cursore parte dal primo nodo ancora da sbloccare del primo ramo.
+## Il cursore parte dal primo nodo che si può sbloccare; se non ce ne sono, dalla base.
 func _select_first_open() -> void:
-	var nodes := _nodes(_branch)
-	_node = 0
-	for k in nodes.size():
-		if not Progression.is_unlocked(_data(), _progress(), String(nodes[k]["id"])):
-			_node = k
+	_at = String(Progression.branches(_data())[0]["nodi"][0]["id"])
+	for node in Progression.all_nodes(_data()):
+		if Progression.unlock_problem(_data(), _progress(), String(node["id"])) == "":
+			_at = String(node["id"])
 			return
-	_node = nodes.size() - 1
 
+
+# --- dove stanno le cose -------------------------------------------------------------------------
+
+func _strand_pos(branch: int, k: int) -> Vector2:
+	return Vector2(COLUMNS[BRAID[branch][k]], FIRST_ROW + k * ROW)
+
+
+func _node_pos(node: Dictionary) -> Vector2:
+	if node.has("intrecci_servono"):
+		return HEART
+	if node.has("tra"):
+		var row := int(node["dopo"])
+		var x := 0.0
+		for b in _strands_of(node):
+			x += _strand_pos(b, row).x / 2.0
+		return Vector2(x, FIRST_ROW + row * ROW + ROW / 2.0)
+	return _strand_pos(int(node["ramo"]), int(node["pos"]))
+
+
+## Gli indici dei due fili di un intreccio.
+func _strands_of(node: Dictionary) -> Array:
+	var rami := Progression.branches(_data())
+	return range(rami.size()).filter(func(b: int) -> bool: return rami[b]["id"] in node["tra"])
+
+
+func _colors_of(node: Dictionary) -> Array:
+	var rami := Progression.branches(_data())
+	if node.has("intrecci_servono"):
+		return []
+	if node.has("tra"):
+		var both := _strands_of(node)
+		# a sinistra il colore del filo che arriva da sinistra
+		both.sort_custom(func(a: int, b: int) -> bool: return _strand_pos(a, int(node["dopo"])).x < _strand_pos(b, int(node["dopo"])).x)
+		return both.map(func(b: int) -> String: return String(rami[b]["colore"]))
+	return [String(rami[int(node["ramo"])]["colore"])]
+
+
+func _friends() -> Array:
+	if GameState.in_endless():
+		return []
+	return GameState.recruited.filter(func(id: String) -> bool: return id != _id())
+
+
+func _friend_pos(id: String) -> Vector2:
+	return Vector2(FRIENDS_X[_friends().find(id) % FRIENDS_X.size()], GRASS - 12)
+
+
+func _open(id: String) -> bool:
+	return Progression.is_unlocked(_data(), _progress(), id)
+
+
+# --- comandi -------------------------------------------------------------------------------------
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
@@ -100,23 +162,23 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hero = (_hero + (1 if event.is_action_pressed("eroe_succ") else _heroes.size() - 1)) % _heroes.size()
 		_note = ""
 		_select_first_open()
-	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
-		var count := Progression.branches(_data()).size()
-		_branch = (_branch + (1 if event.is_action_pressed("ui_right") else count - 1)) % count
-		_node = mini(_node, _nodes(_branch).size() - 1)
-		_note = ""
-	elif event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down"):
-		var count := _nodes(_branch).size()
-		_node = (_node + (1 if event.is_action_pressed("ui_up") else count - 1)) % count
-		_note = ""
+	elif event.is_action_pressed("ui_left"):
+		_move(Vector2.LEFT)
+	elif event.is_action_pressed("ui_right"):
+		_move(Vector2.RIGHT)
+	elif event.is_action_pressed("ui_up"):
+		_move(Vector2.UP)
+	elif event.is_action_pressed("ui_down"):
+		_move(Vector2.DOWN)
 	elif event.is_action_pressed("ui_accept"):
-		_unlock()
+		if not _at.begins_with("@"):
+			_unlock()
 	elif event.is_action_pressed("ridistribuisci") and not allow_refund:
-		_note = "I punti Micelio si ridistribuiscono all'Anello delle fate, al villaggio."
+		_note = "Per ridistribuire i punti serve l'Anello delle fate, al villaggio."
 	elif event.is_action_pressed("ridistribuisci"):
 		Progression.refund_micelio(_data(), _progress())
 		Progression.auto_equip(_data(), _progress(), Progression.learned(_data(), _progress()))
-		_note = "Punti Micelio ridistribuiti: restano solo le abilità di partenza."
+		_note = "I fili si ritirano: tutti i punti sono di nuovo liberi."
 	elif not pressed and not event is InputEventJoypadButton:
 		return
 	# finestra in primo piano: gli altri tasti non arrivano alla mappa sotto
@@ -124,20 +186,49 @@ func _unhandled_input(event: InputEvent) -> void:
 	queue_redraw()
 
 
+## Il cursore va al nodo più vicino in quella direzione (contando anche i compagni sull'erba).
+func _move(dir: Vector2) -> void:
+	var places := {}
+	for node in Progression.all_nodes(_data()):
+		places[String(node["id"])] = _node_pos(Progression.find_node(_data(), String(node["id"])))
+	for friend in _friends():
+		places["@" + friend] = _friend_pos(friend)
+	var here: Vector2 = places.get(_at, HEART)
+	var best := ""
+	var best_score := INF
+	for id in places:
+		var d: Vector2 = places[id] - here
+		var along := d.dot(dir)
+		var side := absf(d.dot(Vector2(dir.y, dir.x)))
+		# ai lati si guarda quasi solo la stessa riga; in su e in giù si può seguire un filo in diagonale
+		if along < 6.0 or (dir.x != 0.0 and side > along * 1.2):
+			continue
+		var score := along + side * (2.4 if dir.x != 0.0 else 0.45)
+		if score < best_score:
+			best = id
+			best_score = score
+	if best != "":
+		_at = best
+		_note = ""
+
+
 func _unlock() -> void:
-	var node := _current()
-	var id := String(node["id"])
-	var before := Progression.learned(_data(), _progress())
-	_note = Progression.unlock(_data(), _progress(), id)
-	if Progression.is_passive(node) or before.has(id) or not Progression.is_unlocked(_data(), _progress(), id):
+	var node := Progression.find_node(_data(), _at)
+	var before := _open(_at)
+	_note = Progression.unlock(_data(), _progress(), _at)
+	if before or not _open(_at):
+		return
+	_bloom = _at
+	_bloom_time = 0.0
+	if Progression.is_passive(node):
 		return
 	var equipped := Progression.equipped(_data(), _progress())
 	if equipped.size() < Progression.MAX_EQUIPPED:
-		var ids: Array[String] = [id]
+		var ids: Array[String] = [_at]
 		Progression.auto_equip(_data(), _progress(), ids)
 		_note += " " + Lang.t("Pronta per la battaglia.")
-	else:
-		_swap_new = id
+	elif not _at in equipped:
+		_swap_new = _at
 		_swap_index = 0
 
 
@@ -162,196 +253,310 @@ func _swap_input(event: InputEvent) -> void:
 	queue_redraw()
 
 
-func _node_pos(branch: int, k: int) -> Vector2:
-	return Vector2(TREE_X[branch], NODE_BOTTOM - k * NODE_STEP)
-
+# --- la terra e i fili ---------------------------------------------------------------------------
 
 func _draw() -> void:
 	UiDraw.veil(self)
-	var r := Rect2(20, 20, 600, 326)
-	UiDraw.panel(self, r, "Micelio delle abilità")
+	UiDraw.panel(self, Rect2(20, 20, 600, 326), "Micelio")
 	if _heroes.is_empty():
+		return
+	draw_texture_rect(SOIL_TEX, SOIL, false)
+	draw_rect(SOIL, Palette.PRUGNA_NOTTE, false, 1.0)
+	var data := _data()
+	var progress := _progress()
+	for friend in _friends():
+		_draw_bond(friend)
+	var rami := Progression.branches(data)
+	for b in rami.size():
+		_draw_strand(b, rami[b])
+	for x in Progression.crossings(data):
+		if _open(String(x["id"])) and _open(String(Progression.heart(data)["id"])):
+			_thread(_node_pos(x), HEART, Palette.LUCCIOLA, true, 40)
+	for raw in Progression.all_nodes(data):
+		var node := Progression.find_node(data, String(raw["id"]))
+		_draw_node(node, data, progress)
+	_draw_card(data, progress)
+	var free := Progression.micelio_free(data, progress)
+	UiFont.draw(self, Vector2(428, 38), Lang.t("Punti Micelio: %d") % free, 12, Palette.MIELE if free > 0 else Palette.TOPINA)
+	var hints := [["Q/E", "eroe"], ["frecce", "segui i fili"], ["Invio", "sblocca"], ["R", "ridistribuisci"], ["Esc", "indietro"]]
+	if not allow_refund:
+		hints.remove_at(3)
+	if _swap_new != "":
+		hints = [["↑/↓", "scegli"], ["Invio", "conferma"], ["Esc", "più tardi"]]
+	UiDraw.hints(self, Vector2(34, 333), hints, 9)
+
+
+## Il percorso di un filo tra due punti: parte e arriva dritto, ondeggia in mezzo. Un punto per pixel.
+func _path(a: Vector2, b: Vector2, seed_value: int) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var flat := absf(b.x - a.x) > absf(b.y - a.y) * 3.0
+	var steps := int(maxf(absf(b.x - a.x), absf(b.y - a.y)))
+	for i in steps + 1:
+		var t := float(i) / maxf(1.0, steps)
+		var ease_t := t * t * (3.0 - 2.0 * t)
+		var p := Vector2(lerpf(a.x, b.x, t), lerpf(a.y, b.y, t if flat else lerpf(t, ease_t, 0.6)))
+		var sway := sin(t * PI * 2.0 + seed_value * 1.7) * 2.5 * sin(t * PI)
+		if flat:
+			p.y += sway + sin(t * PI) * (6.0 + seed_value % 3 * 2.0)
+		else:
+			p.x += sway
+		points.append(p.round())
+	return points
+
+
+## Un filo di micelio: acceso è spesso, chiaro e con i suoi pelucchi; spento si intravede appena.
+func _thread(a: Vector2, b: Vector2, color: Color, lit: bool, seed_value: int, thick := 2) -> void:
+	var points := _path(a, b, seed_value)
+	if not lit:
+		var faint := color.lerp(Palette.HUMUS, 0.55)
+		for i in points.size():
+			if i % 5 < 3:
+				draw_rect(Rect2(points[i], Vector2(1, 1)), faint)
+		return
+	for p in points:
+		draw_rect(Rect2(p - Vector2(1, 1), Vector2(thick + 2, 3)), Palette.PRUGNA_NOTTE)
+	for i in range(6, points.size() - 4, 7):
+		# pelucchi: ife sottili che cercano ai lati
+		var side := 1 if (i * 13 + seed_value * 7) % 4 < 2 else -1
+		var hair := points[i]
+		for k in 3 + (i * 5 + seed_value) % 5:
+			hair += Vector2(side, 1 if (k + i) % 3 != 0 else 0)
+			draw_rect(Rect2(hair, Vector2(1, 1)), color.lerp(Palette.HUMUS, 0.35))
+	for p in points:
+		draw_rect(Rect2(p, Vector2(thick, 1)), color)
+	for i in range(0, points.size(), 3):
+		draw_rect(Rect2(points[i], Vector2(1, 1)), color.lerp(Palette.PANNA, 0.45))
+
+
+## I tratti di un filo, dall'eroe in giù: [da, a, acceso, seme]. Dove c'è un intreccio ci passa.
+func _strand_runs(b: int, ramo: Dictionary) -> Array:
+	var nodes: Array = ramo["nodi"]
+	var runs := [[Vector2(COLUMNS[1], GRASS + 2), _strand_pos(b, 0), _open(String(nodes[0]["id"])), b]]
+	for k in range(1, nodes.size()):
+		var up := _open(String(nodes[k - 1]["id"]))
+		var down := _open(String(nodes[k]["id"]))
+		var from := _strand_pos(b, k - 1)
+		var to := _strand_pos(b, k)
+		var cross := {}
+		for x in Progression.crossings(_data()):
+			if ramo["id"] in x["tra"] and int(x["dopo"]) == k - 1:
+				cross = x
+		if cross.is_empty():
+			runs.append([from, to, up and down, b * 7 + k])
+		else:
+			var knot := _open(String(cross["id"]))
+			var mid := _node_pos(cross)
+			runs.append([from, mid, up and (down or knot), b * 7 + k])
+			runs.append([mid, to, down and (up or knot), b * 7 + k + 3])
+	return runs
+
+
+func _draw_strand(b: int, ramo: Dictionary) -> void:
+	var color := Palette.named(String(ramo["colore"]))
+	for run in _strand_runs(b, ramo):
+		_thread(run[0], run[1], color, run[2], run[3])
+	# il nome del filo, vicino a dove comincia
+	var at := _strand_pos(b, 0)
+	var name := Lang.t(String(ramo["nome"]))
+	var w := UiFont.width(name, 11)
+	var pos := Vector2(at.x + 15, at.y + 4)
+	if b == 2:
+		pos.x = minf(pos.x, SOIL.end.x - w - 4)
+	var shade := Palette.PRUGNA_NOTTE
+	shade.a = 0.6
+	draw_rect(Rect2(pos.x - 3, pos.y - 10, w + 6, 13), shade)
+	UiFont.draw(self, pos, name, 11, color)
+
+
+## Il filo sotto l'erba verso un compagno: più il legame è forte, più è spesso.
+func _draw_bond(friend: String) -> void:
+	var grade := Bonds.grade(GameState.bonds, _id(), friend)
+	var from := Vector2(COLUMNS[1], GRASS + 3)
+	var to := Vector2(_friend_pos(friend).x, GRASS + 3)
+	var seed_value: int = _friends().find(friend) * 2
+	_thread(from, to, Palette.AVENA if grade > 0 else Palette.TOPINA, grade > 0, seed_value, maxi(1, grade))
+
+
+func _draw_node(node: Dictionary, data: Dictionary, progress: Dictionary) -> void:
+	var id := String(node["id"])
+	var at := _node_pos(node)
+	var unlocked := _open(id)
+	var problem := Progression.unlock_problem(data, progress, id)
+	GrowthDraw.node(self, at, node, _colors_of(node), unlocked, problem == "")
+	if GameData.actions().has(id) and id in Progression.equipped(data, progress):
+		UiDraw.check(self, at + Vector2(6, -5), Palette.PANNA)
+
+
+# --- quello che si muove -------------------------------------------------------------------------
+
+func _draw_living() -> void:
+	if not visible or _heroes.is_empty():
 		return
 	var data := _data()
 	var progress := _progress()
-	var level := int(progress["level"])
-	var free := Progression.micelio_free(data, progress)
-	UiFont.draw(self, Vector2(200, 40), Lang.t("%s · livello %d") % [data["name"], level], 13, Palette.MIELE)
-	UiFont.draw(self, Vector2(424, 40), Lang.t("Punti Micelio: %d") % free, 13, Palette.ROSA_PALLIDO if free > 0 else Palette.TOPINA, HORIZONTAL_ALIGNMENT_RIGHT, 180)
+	# la linfa che scorre nei fili accesi, dall'eroe verso il fondo
 	var rami := Progression.branches(data)
-	# radici: dal ritratto alla base di ogni ramo
 	for b in rami.size():
-		var base := _node_pos(b, 0)
-		var color := Palette.named(String(rami[b]["colore"]))
-		color.a = 0.55
-		_hypha(ROOT + Vector2(0, -12), base + Vector2(0, NODE_R), color, 2.0, b)
-	_draw_portrait(data)
-	for b in rami.size():
-		_draw_branch(b, rami[b], data, progress)
-	_draw_info(data, progress)
-	var hints := [["Q/E", "eroe"], ["←/→", "ramo"], ["↑/↓", "nodo"], ["Invio", "sblocca"], ["R", "ridistribuisci"], ["Esc", "indietro"]]
-	if not allow_refund:
-		hints.remove_at(4)
-	if _swap_new != "":
-		hints = [["↑/↓", "scegli"], ["Invio", "conferma"], ["Esc", "più tardi"]]
-	UiDraw.hints(self, Vector2(34, 330), hints, 9)
+		var color := Palette.named(String(rami[b]["colore"])).lerp(Palette.PANNA, 0.7)
+		for run in _strand_runs(b, rami[b]):
+			if not run[2]:
+				continue
+			var a: Vector2 = run[0]
+			var t := fposmod(_time * 0.55 - a.y / 90.0 - b * 0.3, 1.6)
+			if t < 1.0:
+				var points := _path(a, run[1], run[3])
+				var p := points[int(t * (points.size() - 1))]
+				_living.draw_rect(Rect2(p - Vector2(1, 1), Vector2(4, 4)), color)
+	for friend in _friends():
+		var at := _friend_pos(friend)
+		var here: bool = friend in GameState.party_ids()
+		_sprite(friend, at, Color.WHITE if here else Color(0.6, 0.55, 0.65), 0.0)
+	_sprite(_id(), Vector2(COLUMNS[1], GRASS - 12), Color.WHITE, roundf(absf(sin(_time * 2.4))))
+	UiFont.draw(_living, Vector2(COLUMNS[1] - 80, 39), Lang.t("%s · livello %d") % [data["name"], int(progress["level"])], 12, Palette.MIELE, HORIZONTAL_ALIGNMENT_CENTER, 160)
+	# i nodi pronti respirano
+	for raw in Progression.all_nodes(data):
+		var id := String(raw["id"])
+		if Progression.unlock_problem(data, progress, id) == "":
+			var glow := Palette.LUCCIOLA
+			glow.a = 0.35 + 0.35 * sin(_time * 4.0)
+			_living.draw_arc(_node_pos(Progression.find_node(data, id)), 13, 0, TAU, 24, glow, 1.0)
+	if _at.begins_with("@"):
+		_cursor(_friend_pos(_at.substr(1)), 14)
+	else:
+		_cursor(_node_pos(Progression.find_node(data, _at)), 17 if _at == String(Progression.heart(data).get("id", "")) else 13)
+	if _bloom != "" and _bloom_time < 0.9:
+		_draw_bloom(_node_pos(Progression.find_node(data, _bloom)))
 
 
-## Un filo di micelio un po' ondulato tra due punti.
-func _hypha(a: Vector2, b: Vector2, color: Color, width: float, seed_value: int) -> void:
-	var points := PackedVector2Array()
-	var steps := 10
-	for i in steps + 1:
-		var t := float(i) / steps
-		var p := a.lerp(b, t)
-		p.x += roundf(sin(t * PI * 2.0 + seed_value) * 3.0 * sin(t * PI))
-		points.append(p.round())
-	draw_polyline(points, color, width)
-
-
-func _draw_portrait(data: Dictionary) -> void:
-	var path := String(data["sprite"])
+func _sprite(id: String, at: Vector2, tint: Color, bob: float) -> void:
+	var path := String(GameData.combatants()["heroes"][id]["sprite"])
 	if not _textures.has(path):
 		_textures[path] = load(path)
-	draw_circle(ROOT, 17, Palette.MUSCHIO_SCURO)
-	draw_arc(ROOT, 17, 0, TAU, 32, Palette.CORTECCIA, 2.0)
-	var bob := roundf(sin(_time * 3.0))
-	draw_texture_rect_region(_textures[path], Rect2(ROOT + Vector2(-12, -14 + bob), Vector2(24, 24)), Rect2(0, 0, 24, 24))
+	_living.draw_texture_rect_region(_textures[path], Rect2(at - Vector2(12, 12 + bob), Vector2(24, 24)), Rect2(0, 0, 24, 24), tint)
 
 
-func _draw_branch(b: int, ramo: Dictionary, data: Dictionary, progress: Dictionary) -> void:
-	var color := Palette.named(String(ramo["colore"]))
-	var nodes: Array = ramo["nodi"]
-	var x: int = TREE_X[b]
-	var title_color := color if b == _branch else Palette.TOPINA
-	UiFont.draw(self, Vector2(x - 60, 62), String(ramo["nome"]), 13, title_color, HORIZONTAL_ALIGNMENT_CENTER, 120)
-	if b == _branch:
-		draw_rect(Rect2(x - 30, 66, 60, 1), color)
-	# fili tra i nodi
-	for k in range(1, nodes.size()):
-		var lit := Progression.is_unlocked(data, progress, String(nodes[k]["id"]))
-		var a := _node_pos(b, k - 1) + Vector2(0, -NODE_R)
-		var c := _node_pos(b, k) + Vector2(0, NODE_R)
-		_hypha(a, c, color if lit else Palette.PRUGNA, 2.0 if lit else 1.0, b * 7 + k)
-	for k in nodes.size():
-		_draw_node(_node_pos(b, k), nodes[k], color, data, progress, b == _branch and k == _node)
+## Quattro angoli che si stringono attorno a quello che si guarda.
+func _cursor(at: Vector2, r: float) -> void:
+	var reach := r + roundf(sin(_time * 6.0) + 1.0)
+	for d in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		var corner: Vector2 = (at + d * reach).round()
+		_living.draw_rect(Rect2(corner - Vector2(5 if d.x > 0 else 0, 1), Vector2(6, 2)), Palette.MIELE)
+		_living.draw_rect(Rect2(corner - Vector2(1, 5 if d.y > 0 else 0), Vector2(2, 6)), Palette.MIELE)
 
 
-func _draw_node(at: Vector2, node: Dictionary, color: Color, data: Dictionary, progress: Dictionary, selected: bool) -> void:
-	var id := String(node["id"])
-	var unlocked := Progression.is_unlocked(data, progress, id)
-	var can := Progression.unlock_problem(data, progress, id) == ""
-	var passive := Progression.is_passive(node)
-	var reached := int(progress["level"]) >= int(node["livello"])
-	var fill := Palette.INCHIOSTRO_PROFONDO
-	var edge := Palette.PRUGNA_CHIARA
-	if unlocked:
-		fill = color
-		edge = Palette.AVENA
-	elif can:
-		fill = Palette.PRUGNA
-		edge = color
-		# chiama: un alone che pulsa
-		var glow := color
-		glow.a = 0.35 + 0.25 * sin(_time * 5.0)
-		draw_circle(at, NODE_R + 4, glow)
-	if passive:
-		var d := NODE_R + 1
-		var shape := PackedVector2Array([at + Vector2(0, -d), at + Vector2(d, 0), at + Vector2(0, d), at + Vector2(-d, 0)])
-		draw_colored_polygon(shape, fill)
-		shape.append(shape[0])
-		draw_polyline(shape, edge, 1.0)
-	else:
-		draw_circle(at, NODE_R, fill)
-		draw_arc(at, NODE_R, 0, TAU, 24, edge, 1.0)
-	# dentro: una spora (abilità) o un puntino doppio (passivo)
-	var inner := Palette.PRUGNA_NOTTE if unlocked else (color if can else Palette.PRUGNA)
-	if passive:
-		draw_rect(Rect2(at + Vector2(-3, -1), Vector2(2, 2)), inner)
-		draw_rect(Rect2(at + Vector2(1, -1), Vector2(2, 2)), inner)
-	else:
-		draw_circle(at, 3.0, inner)
-	if GameData.actions().has(id) and id in Progression.equipped(data, progress):
-		UiDraw.check(self, at + Vector2(NODE_R - 1, -NODE_R + 1), Palette.GERMOGLIO)
-	if not unlocked:
-		var label := Lang.t("Lv %d") % int(node["livello"]) if not reached else Lang.t("%d pt") % int(node["costo"])
-		UiFont.draw(self, at + Vector2(NODE_R + 4, 4), label, 10, Palette.TOPINA if not reached else Palette.MIELE)
-	if selected:
-		var nudge := roundf(sin(_time * 6.0))
-		var tip := at + Vector2(-NODE_R - 4 + nudge, 0)
-		draw_colored_polygon(PackedVector2Array([tip + Vector2(-6, -4), tip + Vector2(-6, 4), tip]), Palette.MIELE)
-		draw_arc(at, NODE_R + 2, 0, TAU, 24, Palette.MIELE, 1.0)
+## Un nodo che si apre: spore che schizzano e un anello che si allarga.
+func _draw_bloom(at: Vector2) -> void:
+	var t := _bloom_time / 0.9
+	var ring := Palette.PANNA
+	ring.a = 1.0 - t
+	_living.draw_arc(at, 10 + t * 22, 0, TAU, 32, ring, 2.0)
+	for k in 14:
+		var angle := k * TAU / 14 + (k % 3) * 0.2
+		var far := (12 + (k * 5) % 9) + t * (18 + (k * 7) % 14)
+		var size := 2 if t < 0.6 else 1
+		var p := at + Vector2(cos(angle), sin(angle)) * far + Vector2(0, t * t * 8)
+		_living.draw_rect(Rect2(p.round(), Vector2(size, size)), Palette.LUCCIOLA if k % 2 == 0 else Palette.PANNA)
 
 
-func _draw_info(data: Dictionary, progress: Dictionary) -> void:
-	var box := Rect2(424, 54, 184, 266)
-	draw_rect(box, Palette.PRUGNA_NOTTE)
-	draw_rect(box, Palette.PRUGNA, false, 1.0)
-	var x := box.position.x + 8
-	var w := box.size.x - 16
+# --- il biglietto a destra -----------------------------------------------------------------------
+
+func _draw_card(data: Dictionary, progress: Dictionary) -> void:
+	UiDraw.paper(self, CARD)
+	var x := CARD.position.x + 12
+	var w := CARD.size.x - 24
 	if _swap_new != "":
 		_draw_swap(data, progress, x, w)
-		return
-	var node := _current()
-	var id := String(node["id"])
-	var ramo: Dictionary = Progression.branches(data)[_branch]
-	var color := Palette.named(String(ramo["colore"]))
-	UiFont.draw(self, Vector2(x, 74), Progression.node_name(node), 14, color)
-	var desc := ""
-	var kind := ""
-	if Progression.is_passive(node):
-		kind = "Passivo: sempre attivo"
-		desc = String(node["desc"])
+	elif _at.begins_with("@"):
+		_draw_bond_card(_at.substr(1), x, w)
 	else:
-		var action: Dictionary = GameData.actions()[id]
-		kind = Lang.t("%d linfa") % int(action.get("linfa", 0)) if int(action.get("spore", 0)) == 0 else Lang.t("%d spore") % int(action["spore"])
-		kind = Lang.t("Abilità") + " · " + kind
-		desc = String(action["desc"])
-		if action.has("desc_esplorazione"):
-			desc += " " + String(action["desc_esplorazione"])
-	UiFont.draw(self, Vector2(x, 90), kind, 11, Palette.RUGIADA)
-	var lines := UiFont.wrap_lines(desc, w, 11)
-	var y := 108
-	for line in lines:
-		if y > 184:
-			break
-		UiFont.draw(self, Vector2(x, y), line, 11, Palette.LILLA_GRIGIO)
+		_draw_node_card(data, progress, x, w)
+
+
+## Scrive un paragrafo e restituisce la riga dopo.
+func _write(x: float, y: float, w: float, text: String, color: Color) -> float:
+	for line in UiFont.wrap_lines(Lang.t(text), w, 11):
+		UiFont.draw(self, Vector2(x, y), line, 11, color)
 		y += 14
-	# il ramo: a cosa serve
-	var branch_lines := UiFont.wrap_lines(String(ramo["desc"]), w, 11)
-	var by := 240 - branch_lines.size() * 14
-	UiFont.draw(self, Vector2(x, by - 2), Lang.t("Ramo %s") % String(ramo["nome"]), 11, color)
-	for i in branch_lines.size():
-		UiFont.draw(self, Vector2(x, by + 12 + i * 14), branch_lines[i], 11, Palette.TOPINA)
-	draw_rect(Rect2(x, 244, w, 1), Palette.PRUGNA)
-	var status := ""
-	var status_color := Palette.TOPINA
-	if Progression.is_unlocked(data, progress, id):
-		status = "Sbloccato."
-		status_color = Palette.GERMOGLIO
+	return y
+
+
+func _draw_node_card(data: Dictionary, progress: Dictionary, x: float, w: float) -> void:
+	var node := Progression.find_node(data, _at)
+	var rami := Progression.branches(data)
+	GrowthDraw.node(self, Vector2(x + 11, 66), node, _colors_of(node), true, true)
+	var y := 64.0
+	for line in UiFont.wrap_lines(Progression.node_name(node), w - 38, 13):
+		UiFont.draw(self, Vector2(x + 32, y), line, 13, Palette.HUMUS)
+		y += 15
+	var where := ""
+	if node.has("intrecci_servono"):
+		where = "Il cuore del Micelio"
+	elif node.has("tra"):
+		var names := _strands_of(node).map(func(b: int) -> String: return Lang.t(String(rami[b]["nome"])))
+		where = Lang.t("Tra %s e %s") % names
 	else:
-		UiFont.draw(self, Vector2(x, 260), Lang.t("Livello %d · %d punti") % [int(node["livello"]), int(node["costo"])], 11, Palette.AVENA)
-		var problem := Progression.unlock_problem(data, progress, id)
-		status = "Invio per sbloccarlo." if problem == "" else problem
-		status_color = Palette.MIELE if problem == "" else Palette.TOPINA
+		where = Lang.t("Filo: %s") % Lang.t(String(rami[int(node["ramo"])]["nome"]))
+	y = _write(x, maxf(y + 6, 92), w, where, Palette.CORTECCIA) + 4
+	var desc := String(node.get("desc", ""))
+	if not Progression.is_passive(node):
+		var action: Dictionary = GameData.actions()[_at]
+		desc = Lang.t(String(action["desc"]))
+		if action.has("desc_esplorazione"):
+			desc += " " + Lang.t(String(action["desc_esplorazione"]))
+		var price := Lang.t("%d linfa") % int(action.get("linfa", 0)) if int(action.get("spore", 0)) == 0 else Lang.t("%d spore") % int(action["spore"])
+		desc += " (%s)" % price
+	_write(x, y, w, desc, Palette.HUMUS)
+	# in fondo: quanto costa, o che ce l'hai già
+	draw_rect(Rect2(x, 252, w, 1), Palette.NOCCIOLA)
 	if _note != "":
-		status = _note
-		status_color = Palette.ROSA_PALLIDO
-	UiFont.draw_multiline(self, Vector2(x, 278), status, w, 11, status_color, 3)
+		_write(x, 268, w, _note, Palette.AMANITA_SCURA)
+		return
+	if _open(_at):
+		_write(x, 268, w, "Già cresciuto." if Progression.is_passive(node) else "Già imparata.", Palette.MUSCHIO)
+		return
+	var problem := Progression.unlock_problem(data, progress, _at)
+	UiFont.draw(self, Vector2(x, 268), Lang.t("Livello %d · %d punti") % [int(node["livello"]), int(node["costo"])], 11, Palette.HUMUS)
+	_write(x, 284, w, "Invio per farlo crescere." if problem == "" else problem, Palette.AMANITA_SCURA if problem == "" else Palette.CORTECCIA)
+
+
+## Il legame con un compagno: la loro riga, quello che dà adesso e cosa manca.
+func _draw_bond_card(friend: String, x: float, w: float) -> void:
+	var info := Bonds.info(_id(), friend)
+	var heroes: Dictionary = GameData.combatants()["heroes"]
+	var grade := Bonds.grade(GameState.bonds, _id(), friend)
+	var y := 64.0
+	for line in UiFont.wrap_lines(Lang.t(String(info["nome"])), w, 13):
+		UiFont.draw(self, Vector2(x, y), line, 13, Palette.HUMUS)
+		y += 15
+	y = _write(x, y + 2, w, Lang.t("%s e %s") % [_data()["name"], heroes[friend]["name"]], Palette.CORTECCIA) + 4
+	y = _write(x, y, w, String(info["testo"]), Palette.HUMUS) + 8
+	for g in range(1, Bonds.STEPS.size() + 1):
+		var gift := Bonds.gift(_id(), friend, g)
+		var line := Traits.line(gift["bonus"], gift["tratti"])
+		var have := grade >= g
+		# un pezzo di filo, spesso quanto il grado
+		draw_rect(Rect2(x, y - 5, 12, g), Palette.MUSCHIO if have else Palette.CORTECCIA_CHIARA)
+		y = _write(x + 18, y, w - 18, Lang.t(Bonds.STEP_NAMES[g - 1]) + ": " + line, Palette.MUSCHIO_SCURO if have else Palette.CORTECCIA) + 3
+	draw_rect(Rect2(x, 252, w, 1), Palette.NOCCIOLA)
+	var count := Bonds.count(GameState.bonds, _id(), friend)
+	if grade < Bonds.STEPS.size():
+		_write(x, 268, w, Lang.t("Battete insieme altri %d nemici e il filo cresce.") % (Bonds.STEPS[grade] - count), Palette.CORTECCIA)
+	else:
+		_write(x, 268, w, "Più stretto di così non si può.", Palette.MUSCHIO)
+	if not (friend in GameState.party_ids() and _id() in GameState.party_ids()):
+		_write(x, 296, w, "Vale quando siete in squadra insieme.", Palette.AMANITA_SCURA)
 
 
 func _draw_swap(data: Dictionary, progress: Dictionary, x: float, w: float) -> void:
-	var new_name := String(GameData.actions()[_swap_new]["name"])
-	UiFont.draw(self, Vector2(x, 74), new_name, 14, Palette.MIELE)
-	UiFont.draw_multiline(self, Vector2(x, 92), Lang.t("Le abilità in battaglia sono già %d. Quale lascia il posto?") % Progression.MAX_EQUIPPED, w, 11, Palette.LILLA_GRIGIO, 3)
-	var equipped := Progression.equipped(data, progress)
+	UiFont.draw(self, Vector2(x, 66), String(GameData.actions()[_swap_new]["name"]), 13, Palette.HUMUS)
+	_write(x, 84, w, Lang.t("In battaglia se ne portano %d. Quale resta a riposo?") % Progression.MAX_EQUIPPED, Palette.CORTECCIA)
 	var labels: Array[String] = []
-	for id in equipped:
+	for id in Progression.equipped(data, progress):
 		labels.append(String(GameData.actions()[id]["name"]))
 	labels.append("Tieni quelle di ora")
 	for i in labels.size():
-		var y := 142 + i * 22
+		var y := 134 + i * 22
 		if i == _swap_index:
-			UiDraw.selection(self, Rect2(x + 6, y - 1, w - 6, 20), _time)
-		var color := Palette.AVENA if i < equipped.size() else Palette.TOPINA
-		UiFont.draw(self, Vector2(x + 14, y + 14), labels[i], 12, color)
+			draw_rect(Rect2(x - 4, y - 1, w + 8, 19), Palette.CORTECCIA_CHIARA)
+			UiDraw.arrow(self, Vector2(x + 2 + roundf(sin(_time * 6.0)), y + 9), Vector2i.RIGHT, Palette.AMANITA_SCURA, 4.0)
+		UiFont.draw(self, Vector2(x + 12, y + 13), labels[i], 12, Palette.HUMUS if i < labels.size() - 1 else Palette.CORTECCIA)

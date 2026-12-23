@@ -71,7 +71,7 @@
 	},
 	"cappello_largo": {
 		"name": "Cappello largo",
-		"desc": "Ripara i compagni vicini: Cappello +3 per 3 turni.",
+		"desc": "Ripara i compagni vicini: Scorza +3 per 3 turni.",
 		"costo": 120,
 		"potenza": 0.0,
 		"linfa": 4,
@@ -182,7 +182,7 @@
 	},
 	"odore_di_tartufo": {
 		"name": "Odore di tartufo",
-		"desc": "Per 3 turni i nemici vicini colpiscono solo Porcino, che si fa più duro (Cappello +2).",
+		"desc": "Per 3 turni i nemici vicini colpiscono solo Porcino, che si fa più duro (Scorza +2).",
 		"costo": 80,
 		"potenza": 0.0,
 		"linfa": 2,
@@ -296,7 +296,7 @@
 	},
 	"corazza": {
 		"name": "Corazza",
-		"desc": "Si chiude nelle elitre: Cappello +3 per 3 turni.",
+		"desc": "Si chiude nelle elitre: Scorza +3 per 3 turni.",
 		"costo": 90,
 		"potenza": 0.0,
 		"linfa": 3,
@@ -582,7 +582,7 @@
 	},
 	"rosicchiare": {
 		"name": "Rosicchiare",
-		"desc": "Rode il cappello: Cappello -3 per 3 turni.",
+		"desc": "Rode il cappello: Scorza -3 per 3 turni.",
 		"costo": 100,
 		"potenza": 0.8,
 		"linfa": 2,
@@ -610,7 +610,7 @@
 	},
 	"galleria": {
 		"name": "Galleria",
-		"desc": "Si rintana nel legno: Cappello +4 per 2 turni e si cura.",
+		"desc": "Si rintana nel legno: Scorza +4 per 2 turni e si cura.",
 		"costo": 100,
 		"potenza": 0.0,
 		"linfa": 4,
@@ -868,7 +868,7 @@
 	},
 	"scudo_di_terra": {
 		"name": "Scudo di terra",
-		"desc": "Zolle davanti ai compagni vicini: Cappello +3 per 3 turni.",
+		"desc": "Zolle davanti ai compagni vicini: Scorza +3 per 3 turni.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 6,
@@ -938,7 +938,7 @@
 	},
 	"spore_lucenti": {
 		"name": "Spore lucenti",
-		"desc": "Una nuvola che abbaglia i nemici nell'area: turni che slittano e Cappello -2 per 3 turni.",
+		"desc": "Una nuvola che abbaglia i nemici nell'area: turni che slittano e Scorza -2 per 3 turni.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 7,
@@ -1029,7 +1029,7 @@
 	},
 	"portamento": {
 		"name": "Portamento",
-		"desc": "Testa alta: Forza +2 e Cappello +2 per 3 turni. Turno rapido.",
+		"desc": "Testa alta: Forza +2 e Scorza +2 per 3 turni. Turno rapido.",
 		"costo": 70,
 		"potenza": 0.0,
 		"linfa": 3,
@@ -1274,7 +1274,7 @@
 	},
 	"polvere_rossa": {
 		"name": "Polvere rossa",
-		"desc": "Una nuvola rossa sui nemici nell'area: turni che slittano e Cappello -2 per 3 turni.",
+		"desc": "Una nuvola rossa sui nemici nell'area: turni che slittano e Scorza -2 per 3 turni.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 5,
@@ -1315,7 +1315,7 @@
 	},
 	"fortezza": {
 		"name": "Fortezza",
-		"desc": "Porcino copre i compagni vicini col cappello: Cappello +4 per 3 turni.",
+		"desc": "Porcino copre i compagni vicini col cappello: Scorza +4 per 3 turni.",
 		"costo": 120,
 		"potenza": 0.0,
 		"linfa": 10,
@@ -1381,7 +1381,7 @@
 	},
 	"accecare": {
 		"name": "Accecare",
-		"desc": "Una manciata di spore lucenti negli occhi: il turno del nemico slitta molto e ha Cappello -4 per 3 turni.",
+		"desc": "Una manciata di spore lucenti negli occhi: il turno del nemico slitta molto e ha Scorza -4 per 3 turni.",
 		"costo": 100,
 		"potenza": 0.0,
 		"linfa": 8,
@@ -1414,7 +1414,7 @@
 	},
 	"braci_protettive": {
 		"name": "Braci protettive",
-		"desc": "Un cerchio di braci attorno alla squadra: i compagni vicini Cappello +3 per 3 turni e 6 PV a testa.",
+		"desc": "Un cerchio di braci attorno alla squadra: i compagni vicini Scorza +3 per 3 turni e 6 PV a testa.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 8,
@@ -1464,7 +1464,7 @@
 	},
 	"sfida": {
 		"name": "Sfida",
-		"desc": "Ovolo chiama su di sé i colpi dei nemici vicini: esca per 3 turni, Cappello +5 e 15 PV.",
+		"desc": "Ovolo chiama su di sé i colpi dei nemici vicini: esca per 3 turni, Scorza +5 e 15 PV.",
 		"costo": 90,
 		"potenza": 0.0,
 		"linfa": 8,
@@ -1497,7 +1497,7 @@
 	},
 	"bagliore": {
 		"name": "Bagliore",
-		"desc": "Un lampo dorato su un nemico: danno, turno che slitta e Cappello -4 per 3 turni.",
+		"desc": "Un lampo dorato su un nemico: danno, turno che slitta e Scorza -4 per 3 turni.",
 		"costo": 110,
 		"potenza": 0.8,
 		"linfa": 7,

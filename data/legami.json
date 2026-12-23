@@ -1,0 +1,153 @@
+{
+	"_nota": "I legami tra gli eroi (Bonds): per ogni coppia, nome, una riga su di loro, bonus = statistiche a tutti e due (al secondo grado raddoppiano) e tratti = la regola in più del terzo grado (nomi in scripts/battle/traits.gd). Crescono con i nemici battuti insieme.",
+	"amanita+porcino": {
+		"nome": "Cresciuti vicini",
+		"testo": "Lui conta le ghiande, lei conta su di lui.",
+		"bonus": {
+			"cappello": 1
+		},
+		"tratti": {
+			"rigenera": 1
+		}
+	},
+	"amanita+chiodino": {
+		"nome": "Sempre di corsa",
+		"testo": "Nessuno dei due sa aspettare. Insieme, ancora meno.",
+		"bonus": {
+			"ifa": 1
+		},
+		"tratti": {
+			"rapido_inizio": 1
+		}
+	},
+	"amanita+esca": {
+		"nome": "Veleno e fuoco",
+		"testo": "Lei chiede, l'Esca brontola, e poi risponde sempre.",
+		"bonus": {
+			"spora": 1
+		},
+		"tratti": {
+			"contagio": 1
+		}
+	},
+	"amanita+ovolo": {
+		"nome": "Cugini",
+		"testo": "Chi arriva secondo offre la rugiada.",
+		"bonus": {
+			"forza": 1
+		},
+		"tratti": {
+			"apertura": 20
+		}
+	},
+	"amanita+grigino": {
+		"nome": "Senza rancore",
+		"testo": "Lei gli ha tenuto un posto vicino al fuoco. Grigino non se l'aspettava.",
+		"bonus": {
+			"vigore": 4
+		},
+		"tratti": {
+			"veleno_dimezzato": 1
+		}
+	},
+	"porcino+chiodino": {
+		"nome": "Merenda divisa",
+		"testo": "Porcino porta da mangiare per tre. Chiodino mangia per quattro.",
+		"bonus": {
+			"linfa": 2
+		},
+		"tratti": {
+			"linfa_turno": 1
+		}
+	},
+	"porcino+esca": {
+		"nome": "Due vecchi ceppi",
+		"testo": "Possono stare zitti insieme per ore. È il loro modo di parlare.",
+		"bonus": {
+			"cappello": 1
+		},
+		"tratti": {
+			"spine": 2
+		}
+	},
+	"porcino+ovolo": {
+		"nome": "Chi sta davanti",
+		"testo": "Discutono ogni volta su chi para il primo colpo.",
+		"bonus": {
+			"vigore": 4
+		},
+		"tratti": {
+			"riparo_inizio": 1
+		}
+	},
+	"porcino+grigino": {
+		"nome": "Terra buona",
+		"testo": "Quello che uno disfa, l'altro lo fa ricrescere.",
+		"bonus": {
+			"vigore": 4
+		},
+		"tratti": {
+			"cura_piu": 15
+		}
+	},
+	"chiodino+esca": {
+		"nome": "Lanterna e corriere",
+		"testo": "Chiodino corre, la brace gli fa strada.",
+		"bonus": {
+			"linfa": 2
+		},
+		"tratti": {
+			"spore_inizio": 1
+		}
+	},
+	"chiodino+ovolo": {
+		"nome": "Scommessa aperta",
+		"testo": "La posta sale da settimane. Nessuno dei due ricorda più cosa c'è in palio.",
+		"bonus": {
+			"ifa": 1
+		},
+		"tratti": {
+			"linfa_su_ko": 2
+		}
+	},
+	"chiodino+grigino": {
+		"nome": "Piccoli e zitti",
+		"testo": "Con Grigino vicino, perfino Chiodino parla piano.",
+		"bonus": {
+			"spora": 1
+		},
+		"tratti": {
+			"attacco_ritardo": 8
+		}
+	},
+	"esca+ovolo": {
+		"nome": "Brace e oro",
+		"testo": "Ovolo dice che la luce del fuoco gli dona. L'Esca dice di spostarsi.",
+		"bonus": {
+			"forza": 1
+		},
+		"tratti": {
+			"attacco_brucia": 1
+		}
+	},
+	"esca+grigino": {
+		"nome": "Quel che resta del fuoco",
+		"testo": "Dopo il fuoco la cenere, dopo la cenere la terra.",
+		"bonus": {
+			"spora": 1
+		},
+		"tratti": {
+			"contro_brucia": 10
+		}
+	},
+	"ovolo+grigino": {
+		"nome": "Buone maniere",
+		"testo": "Ovolo gli insegna gli inchini. Grigino gli insegna a stare fermo.",
+		"bonus": {
+			"cappello": 1
+		},
+		"tratti": {
+			"contro_molle": 10
+		}
+	}
+}

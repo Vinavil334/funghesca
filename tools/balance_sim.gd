@@ -11,6 +11,7 @@ extends SceneTree
 ## "min-maxing", e serve a controllare che puntare tutto su una statistica non rompa il gioco.
 ## Con "bravo" gli eroi scelgono le mosse come un giocatore esperto e sbloccano il Micelio
 ## nell'ordine consigliato (senza "bravo" i nodi si sbloccano a caso tra quelli aperti).
+## Con parte=cappello|gambo|radici i Nutrienti vanno tutti a quella parte del corpo.
 ## Con ramo=N (0, 1 o 2) ogni eroe punta prima tutto sul suo ramo N: serve a vedere che ogni
 ## build regge, non solo quella pensata per l'eroe. L'equipaggiamento si compra alla Bottega (tenendo
 ## 40 ghiande per le gocce) e lo lasciano i guardiani; con senza_equip si gioca senza. Con facile si
@@ -34,6 +35,8 @@ var all_in := ""
 var smart := false
 ## Ramo del Micelio da far crescere per primo (-1 = nessuno).
 var branch := -1
+## Tra quali statistiche si dividono i Nutrienti (a caso); parte=gambo li tiene su una parte del corpo.
+var body_stats: Array = ["vigore", "forza", "cappello", "spora", "linfa"]
 ## Con "senza_equip" il simulatore ignora l'equipaggiamento (per confrontare).
 var use_gear := true
 ## "senza_migliorie": il villaggio resta com'è (per confrontare).
@@ -160,6 +163,10 @@ func _move(state: BattleState, hero: Combatant, id: String, foes: Array[Combatan
 	return {"kind": "action", "id": id, "target": target}
 
 
+func foes_beaten(state: BattleState) -> int:
+	return state.combatants.filter(func(c: Combatant) -> bool: return c.side == Combatant.Side.ENEMIES).size()
+
+
 ## `guardian` = il guardiano di dungeons.json quando il primo nemico è lui (vuoto per gli scontri normali).
 func fight(gs: Node, ids: Array, level: int, bonus: int, guardian: Dictionary = {}) -> bool:
 	if field_mode:
@@ -191,7 +198,7 @@ func fight(gs: Node, ids: Array, level: int, bonus: int, guardian: Dictionary = 
 		return state.outcome() == "win"
 	if state.outcome() != "win":
 		return false
-	if not gs.reward(state.total_xp(), state.total_ghiande()).is_empty():
+	if not gs.reward(state.total_xp(), state.total_ghiande(), foes_beaten(state)).is_empty():
 		# i punti Micelio si spendono anche in spedizione (Tab, poi M)
 		for hid in gs.recruited:
 			unlock_micelio(GameData.combatants()["heroes"][hid], gs.hero_progress(hid))
@@ -227,7 +234,7 @@ func field_fight(gs: Node, ids: Array, level: int, bonus: int, guardian: Diction
 		foes.append(e)
 	fc.sync_enemies(foes)
 	for e in foes:
-		fc.state.combatants.append(fc.combatant_for(e))
+		fc.enter(fc.combatant_for(e))
 	var rounds := 0
 	# se il capo cade guida il primo compagno in piedi: si perde quando cadono tutti
 	while fc.hot() and not fc.state.alive(Combatant.Side.HEROES).is_empty() and rounds < 300:
@@ -289,7 +296,7 @@ func field_fight(gs: Node, ids: Array, level: int, bonus: int, guardian: Diction
 		# camminando fino allo scontro dopo si recupera 1 PV ogni 4 passi (FieldCombat.REGEN_EVERY)
 		var hp := mini(h.max_hp, h.hp + WALK_REGEN) if h.is_alive() else h.hp
 		gs.party_status[h.id] = {"hp": hp, "linfa": h.linfa}
-	if not gs.reward(xp, acorns).is_empty():
+	if not gs.reward(xp, acorns, foes.size()).is_empty():
 		for hid in gs.recruited:
 			unlock_micelio(GameData.combatants()["heroes"][hid], gs.hero_progress(hid))
 	# chi è a terra si rialza con 1 PV (come nel gioco, al piano dopo: qui subito, per semplicità)
@@ -317,7 +324,7 @@ func _field_leader_turn(fc: FieldCombat, leader: Combatant) -> void:
 			return
 		if not best.is_empty():
 			_note(leader, fc.act(leader, String(best["action"]), best["center"]))
-			fc.round_cost = float(fc.state.actions[best["action"]].get("costo", 100))
+			fc.round_cost = BattleState.time_cost(leader, fc.state.actions[best["action"]])
 			return
 	var m := hero_move(fc.state, leader)
 	if smart:
@@ -344,7 +351,7 @@ func _field_leader_turn(fc: FieldCombat, leader: Combatant) -> void:
 		fc.leader_stepped()
 	for e in events:
 		if String(e.get("type", "")) == "action":
-			fc.round_cost = float(fc.state.actions[e["action"]].get("costo", 100))
+			fc.round_cost = BattleState.time_cost(leader, fc.state.actions[e["action"]])
 			break
 
 
@@ -503,9 +510,11 @@ func prepare(gs: Node) -> void:
 	gs.story_pending.clear()
 	for hid in gs.recruited:
 		var pr: Dictionary = gs.hero_progress(hid)
-		while int(pr["nutrienti"]) > 0:
-			var stat: String = all_in if all_in != "" else ["vigore", "forza", "cappello", "spora", "linfa"][rng.randi_range(0, 4)]
-			Progression.spend_point(pr, stat)
+		while true:
+			# chi non ha abbastanza Nutrienti per il gradino scelto se li tiene per dopo
+			var stat: String = all_in if all_in != "" else body_stats[rng.randi_range(0, body_stats.size() - 1)]
+			if not Progression.spend_point(pr, stat):
+				break
 		unlock_micelio(GameData.combatants()["heroes"][hid], pr)
 	if use_upgrades:
 		# da Mastro Coprino appena ci sono ambra e ghiande (tenendone un po' per le gocce)
@@ -581,10 +590,9 @@ func unlock_micelio(data: Dictionary, pr: Dictionary) -> void:
 	else:
 		while true:
 			var open: Array[String] = []
-			for r in Progression.branches(data):
-				for node in r["nodi"]:
-					if Progression.unlock_problem(data, pr, String(node["id"])) == "":
-						open.append(String(node["id"]))
+			for node in Progression.all_nodes(data):
+				if Progression.unlock_problem(data, pr, String(node["id"])) == "":
+					open.append(String(node["id"]))
 			if open.is_empty():
 				break
 			Progression.unlock(data, pr, open[rng.randi_range(0, open.size() - 1)])
@@ -666,7 +674,8 @@ func spend_points(gs: Node) -> void:
 				var attack := "spora" if float(growth.get("spora", 0)) > float(growth.get("forza", 0)) else "forza"
 				stat = ["vigore", attack, "cappello"][turn % 3] if smart else ["vigore", "forza", "cappello", "spora", "linfa"][rng.randi_range(0, 4)]
 			turn += 1
-			Progression.spend_point(pr, stat)
+			if not Progression.spend_point(pr, stat):
+				break
 		unlock_micelio(GameData.combatants()["heroes"][hid], pr)
 
 
@@ -718,6 +727,8 @@ func _initialize() -> void:
 			FieldAI.lookahead = false
 		if arg.begins_with("diagnosi="):
 			diag_limit = int(arg.substr(9))
+		if arg.begins_with("parte="):
+			body_stats = Progression.body_part(arg.get_slice("=", 1))["stats"]
 		if arg.begins_with("ramo="):
 			branch = int(arg.substr(5))
 		if arg.begins_with("confronta="):
@@ -1240,7 +1251,7 @@ func _seen_by_party(fc: FieldCombat, cell: Vector2i, radius: int) -> bool:
 func _wake_boss(fc: FieldCombat, foes: FloorEnemies, e: FloorEnemies.MapEnemy) -> void:
 	fc.forget(e)
 	fc.level_bonus[e] = int(e.guardian.get("livelli_extra", 0))
-	fc.state.combatants.append(fc.combatant_for(e))
+	fc.enter(fc.combatant_for(e))
 	var free: Array[Vector2i] = []
 	for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
 		var spot: Vector2i = e.cell + d
@@ -1253,7 +1264,7 @@ func _wake_boss(fc: FieldCombat, foes: FloorEnemies, e: FloorEnemies.MapEnemy) -
 		guard.alert = 2
 		foes.enemies.append(guard)
 		fc.level_bonus[guard] = 0
-		fc.state.combatants.append(fc.combatant_for(guard))
+		fc.enter(fc.combatant_for(guard))
 
 
 ## Nemici caduti: esperienza, ghiande e bottino; i guardiani lasciano il loro.

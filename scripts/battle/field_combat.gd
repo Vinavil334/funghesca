@@ -49,6 +49,8 @@ const START_ENERGY := 0.4
 ## Un passo costa mezzo turno (un'azione normale costa 100): avvicinarsi non regala troppi colpi
 ## a chi aspetta, e spostarsi per mirare meglio conviene.
 const STEP_COST := 50.0
+## Quanto lontano saltano veleno e fuoco di un nemico caduto (tratto "contagio").
+const SPREAD_RANGE := 3
 ## Turni al massimo per giro (chi è molto più veloce non ne fa a raffica).
 const MAX_TURNS := 3
 ## Combatant -> tempo perso (tick, come l'attesa in battaglia) da scontare al prossimo giro.
@@ -75,6 +77,32 @@ func _init(party: Array[Combatant], floor_level: DungeonFloor, seed_value: int, 
 	heroes = party
 	enemy_level = level_of_enemies
 	soften = soften_stats
+	state.nearest_friend = _nearest_to_fallen
+
+
+## Un nemico entra nello scontro. Se è il primo, lo scontro comincia: i tratti che valgono una
+## volta per scontro tornano pronti e chi ha le radici pronte agisce subito.
+func enter(c: Combatant) -> void:
+	var starting := not hot()
+	state.combatants.append(c)
+	if not starting:
+		return
+	state.begin_clash()
+	for h in heroes:
+		if h.traits.has("rapido_inizio"):
+			energy[h] = h.delay_for(100.0)
+
+
+## Il nemico nello scontro più vicino a uno appena caduto, entro SPREAD_RANGE caselle (o null).
+func _nearest_to_fallen(fallen: Combatant) -> Combatant:
+	var best: Combatant = null
+	var best_d := SPREAD_RANGE + 1
+	for c in engaged():
+		var d := distance(cells.get(fallen, Vector2i.ZERO), cells.get(c, Vector2i.ZERO))
+		if c != fallen and d < best_d:
+			best = c
+			best_d = d
+	return best
 
 
 # --- chi sta dove ------------------------------------------------------------------------------
@@ -136,7 +164,7 @@ func update_engagement(candidates: Array[FloorEnemies.MapEnemy]) -> Array[Combat
 			continue
 		for h in heroes:
 			if h.is_alive() and distance(cells[h], e.cell) <= ENGAGE_RANGE and sees(cells[h], e.cell):
-				state.combatants.append(c)
+				enter(c)
 				joined.append(c)
 				break
 	return joined
@@ -219,7 +247,7 @@ func spend(c: Combatant, action_id: String) -> void:
 	if action_id == "passo":
 		ticks = step_ticks(c)
 	elif state.actions.has(action_id):
-		ticks = c.delay_for(float(state.actions[action_id].get("costo", 100)))
+		ticks = c.delay_for(BattleState.time_cost(c, state.actions[action_id]))
 	energy[c] = float(energy.get(c, 0.0)) - ticks
 
 
@@ -337,7 +365,7 @@ func act(actor: Combatant, action_id: String, center: Vector2i) -> Array[Diction
 	if is_offensive(action):
 		for c in affected(actor, action, center):
 			if c.side == Combatant.Side.ENEMIES and not c in state.combatants:
-				state.combatants.append(c)
+				enter(c)
 	var events := super(actor, action_id, center)
 	apply_delays(events)
 	return events
@@ -347,7 +375,7 @@ func act(actor: Combatant, action_id: String, center: Vector2i) -> Array[Diction
 func use_item(actor: Combatant, item_id: String, center: Vector2i) -> Array[Dictionary]:
 	var target := at(center)
 	if target != null and target.side == Combatant.Side.ENEMIES and not target in state.combatants:
-		state.combatants.append(target)
+		enter(target)
 	return super(actor, item_id, center)
 
 

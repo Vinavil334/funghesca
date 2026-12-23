@@ -444,7 +444,7 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	var outcome: String = result[0]
 	if outcome == "win":
 		var xp := roundi(int(result[1]) * xp_bonus)
-		var messages := GameState.reward(xp, state.total_ghiande())
+		var messages := GameState.reward(xp, state.total_ghiande(), kinds.size())
 		var summary: Array[String] = [Lang.t("+%d esperienza   +%d ghiande") % [xp, state.total_ghiande()]]
 		summary.append_array(messages)
 		for c in state.combatants:
@@ -552,6 +552,9 @@ func _refresh_field_heroes() -> void:
 		if old != null:
 			fresh[i].statuses = old.statuses
 			fresh[i].guarding = old.guarding
+			fresh[i].fresh = old.fresh
+			fresh[i].covered = old.covered
+			fresh[i].stands_left = old.stands_left
 			field.cells[fresh[i]] = field.cells[old]
 			field.cells.erase(old)
 			field.state.combatants.erase(old)
@@ -627,7 +630,7 @@ func _field_act(action_id: String, center: Vector2i) -> void:
 		field.round_cost = float(GameData.actions()["usa_oggetto"]["costo"])
 	elif action_id == "riparo" or (action_id != "passa" and field.can_aim(leader, action_id, center)):
 		events = field.act(leader, action_id, center)
-		field.round_cost = float(GameData.actions()[action_id].get("costo", 100))
+		field.round_cost = BattleState.time_cost(_field_leader(), GameData.actions()[action_id])
 	await field_view.play_action(leader, action_id, center, events)
 	_field_collect()
 	turns += 1
@@ -793,7 +796,7 @@ func _field_wake_guardian(e: FloorEnemies.MapEnemy) -> void:
 	field.forget(e)
 	field.level_bonus[e] = int(e.guardian.get("livelli_extra", 0))
 	c = field.combatant_for(e)
-	field.state.combatants.append(c)
+	field.enter(c)
 	var kinds: Array = [e.kind]
 	var free := free_cells_around(e.cell)
 	for kind in e.guardian.get("scorta", []):
@@ -803,7 +806,7 @@ func _field_wake_guardian(e: FloorEnemies.MapEnemy) -> void:
 		guard.alert = 2
 		foes.enemies.append(guard)
 		field.level_bonus[guard] = 0
-		field.state.combatants.append(field.combatant_for(guard))
+		field.enter(field.combatant_for(guard))
 		field_view.poof(cell_center(guard.cell))
 		kinds.append(kind)
 	GameState.note_seen(kinds)

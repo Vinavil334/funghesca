@@ -57,6 +57,8 @@ var chats_heard: Dictionary = {}
 var bestiary: Dictionary = {}
 ## Equipaggiamento posseduto: id -> quanti (anche quelli indossati, vedi Equipment).
 var gear: Dictionary = {}
+## Legami tra gli eroi (Bonds): "amanita+porcino" -> nemici battuti insieme.
+var bonds: Dictionary = {}
 ## Ora del giorno al villaggio, da 0 a 1 (0,25 = mattina, 0,5 = tramonto, 0,75 = notte fonda).
 ## Scorre piano mentre si sta al villaggio e fa un salto a ogni spedizione (vedi VillageLayer).
 var day_time := 0.25
@@ -102,6 +104,7 @@ func new_game() -> void:
 	chats_heard.clear()
 	bestiary.clear()
 	gear.clear()
+	bonds.clear()
 	day_time = 0.25
 	endless_best = 0
 	endless_hero = ""
@@ -137,6 +140,15 @@ func load_game(from_slot := 0) -> bool:
 		return false
 	if not SaveGame.restore(self, data):
 		return false
+	# partite salvate prima del corpo a tre parti e dei legami
+	for id in progress:
+		Progression.migrate(progress[id])
+	if not data.has("bonds"):
+		var beaten := 0
+		for kind in bestiary:
+			beaten += int(bestiary[kind].get("sconfitti", 0))
+		bonds.clear()
+		Bonds.seed_from_history(bonds, recruited, party, beaten)
 	Missions.prune(missions)
 	slot = from_slot
 	# una versione nuova del gioco può avere momenti della storia che ora toccano a questa partita
@@ -537,12 +549,20 @@ func hero_progress(id: String) -> Dictionary:
 	return progress[id]
 
 
+## Un eroe com'è adesso, a riposo: livello, corpo, Micelio, equipaggiamento e i legami con chi è in squadra.
+func hero_combatant(id: String) -> Combatant:
+	var c := Combatant.from_data(id, GameData.combatants()["heroes"][id], Combatant.Side.HEROES, hero_progress(id))
+	if not in_endless():
+		Bonds.apply(bonds, party_ids(), c)
+	return c
+
+
 ## La squadra come Combatant, con livelli, punti spesi, PV e linfa attuali.
 func build_party() -> Array[Combatant]:
 	var data := GameData.combatants()
 	var party: Array[Combatant] = []
 	for id in party_ids():
-		var c := Combatant.from_data(id, data["heroes"][id], Combatant.Side.HEROES, hero_progress(id))
+		var c := hero_combatant(id)
 		if party_status.has(id):
 			c.hp = mini(c.max_hp, int(party_status[id]["hp"]))
 			c.linfa = mini(c.max_linfa, int(party_status[id]["linfa"]))
@@ -577,9 +597,9 @@ func rest_between_floors() -> void:
 		party_status[c.id] = {"hp": hp, "linfa": linfa}
 
 
-## Ricompense di una battaglia vinta. Restituisce i messaggi di salita di livello
-## e delle abilità imparate (che entrano in battaglia da sole se c'è posto).
-func reward(xp: int, acorns: int) -> Array[String]:
+## Ricompense per `foes` nemici battuti. Restituisce i messaggi di chi sale di livello e dei
+## legami che si stringono.
+func reward(xp: int, acorns: int, foes := 1) -> Array[String]:
 	ghiande += acorns
 	expedition_ghiande += acorns
 	var messages: Array[String] = []
@@ -592,8 +612,23 @@ func reward(xp: int, acorns: int) -> Array[String]:
 		var share := xp if id in party_ids() or training else xp / 2
 		if Progression.add_xp(progress, share) == 0:
 			continue
-		messages.append(Lang.t("%s sale al livello %d! Punti Micelio da spendere: %d (Tab, poi M)") % [hero["name"], progress["level"], Progression.micelio_free(hero, progress)])
+		messages.append(Lang.t("%s sale al livello %d! Nutrienti %d, punti Micelio %d (%s)") % [hero["name"], progress["level"], int(progress["nutrienti"]), Progression.micelio_free(hero, progress), _party_key()])
+	if not in_endless():
+		for risen in Bonds.grow(bonds, party_ids(), foes):
+			var a: String = data["heroes"][risen[0]]["name"]
+			var b: String = data["heroes"][risen[1]]["name"]
+			messages.append(Lang.t(BOND_NEWS[int(risen[2]) - 1]) % [a, b])
 	return messages
+
+
+## Cosa si legge quando un legame sale di grado.
+const BOND_NEWS := ["Tra %s e %s è spuntato un filo.", "Il filo tra %s e %s si fa treccia.", "%s e %s: ormai i loro fili sono un intreccio solo."]
+
+
+## Il tasto che apre la squadra, per i messaggi (nei test Options non c'è).
+func _party_key() -> String:
+	var options := get_node_or_null("/root/Options") if is_inside_tree() else null
+	return String(options.key("squadra")) if options != null else "Tab"
 
 
 func add_item(item_id: String, amount: int = 1) -> void:

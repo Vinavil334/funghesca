@@ -40,6 +40,11 @@ static func trees() -> Dictionary:
 	return load_json("res://data/miceli.json")
 
 
+## I legami tra gli eroi (Bonds).
+static func bonds() -> Dictionary:
+	return load_json("res://data/legami.json")
+
+
 static func actions() -> Dictionary:
 	return load_json("res://data/actions.json")
 

@@ -264,6 +264,7 @@ static func expected_damage(actor: Combatant, t: Combatant, action: Dictionary) 
 	for st in bonus:
 		if t.statuses.has(st):
 			power *= float(bonus[st])
+	power *= BattleState.trait_power(actor, t)
 	var one := maxf(1.0, actor.attack_stat(String(action.get("scala", "forza"))) * power - t.defense() * BattleState.DEFENSE_SHARE)
 	if t.guarding:
 		one *= 0.5
@@ -324,7 +325,7 @@ static func _big_fight(fc: FieldCombat) -> bool:
 ## Quanto pesa spendere linfa e spore: poco negli scontri difficili, di più in quelli facili, dove
 ## conviene tenerle per dopo.
 static func _resource_cost(fc: FieldCombat, actor: Combatant, action: Dictionary, cautious: bool) -> float:
-	var linfa := float(action.get("linfa", 0))
+	var linfa := float(BattleState.linfa_cost(actor, action))
 	var spore := float(action.get("spore", 0))
 	if linfa <= 0.0 and spore <= 0.0:
 		return 0.0
