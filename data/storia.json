@@ -1,5 +1,5 @@
 {
-	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters; per i guardiani si usa <nome>_amico.png) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice dopo quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano. Più condizioni si uniscono con '&'. Altre condizioni: visto:<momento> (quel momento è già stato raccontato: serve a far passare almeno una spedizione), non:<condizione> (vera se l'altra è falsa), unito:<eroe> (l'eroe è nel gruppo), ramo:<eroe>:<ramo> (il ramo del Micelio su cui l'eroe ha speso di più, almeno 4 punti: le battute che reagiscono alla build). titolo = nome del momento nel diario (pagina Storia, dove si può rileggere). Una battuta è [chi parla, testo] o [chi parla, testo, espressione]: felice, arrabbiato, preoccupato o sorpreso (ritratto e segno sopra la testa; senza = normale). finale = true: finito il momento comincia la schermata del finale (EndingScreen). finale (in fondo) = i quadri di quella schermata: stagione, eta della Quercia (-1 = germoglio, poi 0-3), quanti funghi si vedono.",
+	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters; per i guardiani si usa <nome>_amico.png) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice dopo quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano. Più condizioni si uniscono con '&'. Altre condizioni: visto:<momento> (quel momento è già stato raccontato: serve a far passare almeno una spedizione), non:<condizione> (vera se l'altra è falsa), unito:<eroe> (l'eroe è nel gruppo), ramo:<eroe>:<ramo> (il ramo del Micelio su cui l'eroe ha speso di più, almeno 4 punti: le battute che reagiscono alla build). legame:<eroe>:<eroe>:<grado> (il filo tra due eroi, da 1 a 3, cresce combattendo insieme). titolo = nome del momento nel diario (pagina Storia, dove si può rileggere). Una battuta è [chi parla, testo] o [chi parla, testo, espressione]: felice, arrabbiato, preoccupato o sorpreso (ritratto e segno sopra la testa; senza = normale). finale = true: finito il momento comincia la schermata del finale (EndingScreen). finale (in fondo) = i quadri di quella schermata: stagione, eta della Quercia (-1 = germoglio, poi 0-3), quanti funghi si vedono.",
 	"momenti": [
 		{
 			"id": "inizio",
@@ -1818,6 +1818,98 @@
 			]
 		},
 		{
+			"id": "fili_che_si_incrociano",
+			"titolo": "Fili che si incrociano",
+			"quando": "livello:6",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"Fermati un momento, piccola. Senti sotto i piedi?"
+				],
+				[
+					"Amanita",
+					"Sento... prurito.",
+					"preoccupato"
+				],
+				[
+					"Nonna Morchella",
+					"È il tuo Micelio che cresce. I tuoi fili si sono incrociati, laggiù. Dove due fili si toccano si può cambiare strada."
+				],
+				[
+					"Amanita",
+					"Quindi posso tirare una testata e avvelenare qualcuno. Nello stesso momento.",
+					"felice"
+				],
+				[
+					"Nonna Morchella",
+					"Io alla tua età ascoltavo i lombrichi. Ma sì. Puoi."
+				]
+			]
+		},
+		{
+			"id": "un_filo_fino_a_te",
+			"titolo": "Un filo tra due",
+			"quando": "legame:amanita:porcino:1",
+			"battute": [
+				[
+					"Porcino",
+					"Amanita, non ti muovere. C'è un filo che va da me a te. Sotto l'erba.",
+					"sorpreso"
+				],
+				[
+					"Amanita",
+					"L'hai fatto tu?"
+				],
+				[
+					"Porcino",
+					"Non credo. È spuntato. Forse a forza di stare vicini."
+				],
+				[
+					"Nonna Morchella",
+					"Nessuno li pianta, quelli. Crescono a chi si guarda le spalle."
+				],
+				[
+					"Amanita",
+					"Allora ne voglio uno con tutti.",
+					"felice"
+				]
+			]
+		},
+		{
+			"id": "un_intreccio_solo",
+			"titolo": "Un intreccio solo",
+			"quando": "legame:amanita:porcino:3",
+			"battute": [
+				[
+					"Amanita",
+					"Oggi mi sono girata e avevi già parato il colpo. Non avevo ancora detto niente.",
+					"sorpreso"
+				],
+				[
+					"Porcino",
+					"L'ho sentito arrivare. Dal filo, credo. O dalla tua faccia."
+				],
+				[
+					"Amanita",
+					"E adesso cosa sto pensando?"
+				],
+				[
+					"Porcino",
+					"Alla merenda."
+				],
+				[
+					"Amanita",
+					"...Fa paura.",
+					"sorpreso"
+				],
+				[
+					"Porcino",
+					"No, è che ci stavo pensando io.",
+					"felice"
+				]
+			]
+		},
+		{
 			"id": "build_amanita_cappello_rosso",
 			"titolo": "Amanita colpisce forte",
 			"quando": "ramo:amanita:cappello_rosso",
@@ -2228,7 +2320,7 @@
 		}
 	],
 	"consigli": {
-		"lettiera": "Il grigio arriva dalla Lettiera di foglie. Spendete i Nutrienti all'Anello prima di partire, e quando crescete fate germogliare il vostro Micelio delle abilità: all'Anello con M, o in cammino dalla squadra (Tab).",
+		"lettiera": "Il grigio arriva dalla Lettiera di foglie. Quando crescete, nutritevi: con Tab vedete cappello, gambo e radici. E con M si scende sotto l'erba, dove i vostri fili cercano la strada.",
 		"ceppo": "Al Ceppo cavo le formiche viaggiano in gruppo. Un attacco su tutti aiuta, e la Spinta di Chiodino vi dà tempo. Sulla mappa, il Filo di linfa di Chiodino trova la scala.",
 		"torbiera": "Nella Torbiera le muffe temono il fuoco, ma le rane no. Ricucire toglie il veleno a tutti. Sulla mappa, Ardore di Amanita fa scappare i nemici.",
 		"fine": "Il germoglio cresce e il bosco sta bene. Se avete voglia di camminare le strade sono tutte aperte. Se avete voglia di sedervi, c'è posto qui.",
@@ -2236,7 +2328,7 @@
 		"radici": "Le Radici profonde sono la prova più dura. Le radici grigie temono il fuoco del Fungo dell'esca.",
 		"prato": "Nel Prato delle ortiche la Mantide sta ferma finché non sei vicino. Russola è svelta e Lattario cura gli altri: colpite prima lui.",
 		"ruscello": "Nel Ruscello i girini resistono al fuoco. Il Gambero grigio rompe i cappelli: lo Scudo di terra di Porcino aiuta.",
-		"pozzo": "Nel Pozzo delle ife si cresce in fretta: spendi i Nutrienti dalla squadra (Tab, poi sinistra o destra). Ogni cinque piani un guardiano lascia un pezzo da indossare.",
+		"pozzo": "Nel Pozzo delle ife si cresce in fretta: ricordati di nutrirti, con Tab. Ogni cinque piani un guardiano lascia un pezzo da indossare.",
 		"orto": "Nell'Orto dimenticato gli afidi rimettono in forze chi sta loro vicino: fermateli per primi. Le forbicine aspettano tra i vasi. E il Grillotalpa rompe le difese, quindi non state fermi ad aspettarlo.",
 		"faggio": "In cima al faggio tutto vola, e tutto corre più di voi. Chi rallenta i nemici vale doppio. Attenti ai rami ballerini: una folata e vi ritrovate dall'altra parte.",
 		"conca": "Nella Conca di brina, camminando, il freddo mangia le forze. La Brace del Fungo dell'esca (tasto F) scalda tutto il piano, e il ghiaccio la teme.",

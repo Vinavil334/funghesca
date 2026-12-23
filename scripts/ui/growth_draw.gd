@@ -22,6 +22,17 @@ const TRAIT_SIGNS := {"attacco_veleno": "veleno", "attacco_brucia": "fuoco", "at
 		"furia": "forza", "riparo_inizio": "scudo", "resiste": "corpo"}
 
 
+## Un cerchio a gradini, un pixel alla volta; `share` = quanta parte disegnare, da mezzogiorno in senso orario.
+static func pixel_ring(ci: CanvasItem, center: Vector2, r: int, color: Color, share := 1.0, dot := 1) -> void:
+	var seen := {}
+	var steps := r * 8
+	for k in int(steps * clampf(share, 0.0, 1.0)):
+		var a := TAU * k / steps - PI / 2.0
+		seen[((center + Vector2(cos(a), sin(a)) * r) / dot).round() * dot] = true
+	for p in seen:
+		ci.draw_rect(Rect2(p, Vector2(dot, dot)), color)
+
+
 # --- nodi del Micelio ----------------------------------------------------------------------------
 
 ## Il segno di un nodo, da quello che fa.
@@ -76,7 +87,7 @@ static func node(ci: CanvasItem, center: Vector2, data: Dictionary, colors: Arra
 		for k in colors.size():
 			var row: int = COLOR_ROWS.find(colors[k]) + 1
 			ci.draw_texture_rect_region(NODES_TEX, Rect2(at + Vector2(part * k, 0), Vector2(part, CELL)), Rect2(col * CELL + part * k, row * CELL, part, CELL))
-	var ink := Palette.PRUGNA_NOTTE if open else (tint if ready else Palette.PRUGNA_CHIARA)
+	var ink := Palette.PRUGNA_NOTTE if open else (tint if ready else Palette.PRUGNA_CHIARA.lerp(Palette.TOPINA, 0.35))
 	sign_mark(ci, center, sign_of(data), ink)
 
 
@@ -134,7 +145,7 @@ static func _stat_line(ci: CanvasItem, at: Vector2, stat: String, value: int, pr
 	var steps := int(progress.get("bonus", {}).get(stat, 0))
 	var width := Progression.STEP_WIDTH
 	var lap := steps / width
-	var tones := [Palette.PRUGNA, Palette.FELCE, Palette.GERMOGLIO, Palette.MIELE, Palette.LUCCIOLA, Palette.PANNA]
+	var tones := [Palette.PRUGNA if not selected else Palette.INCHIOSTRO_PROFONDO, Palette.FELCE, Palette.GERMOGLIO, Palette.MIELE, Palette.LUCCIOLA, Palette.PANNA]
 	for k in width:
 		var tone: Color = tones[mini(lap + (1 if k < steps % width else 0), tones.size() - 1)]
 		ci.draw_rect(Rect2(at.x + 86 + k * 5, at.y + 5, 4, 5), tone)
@@ -152,14 +163,13 @@ static func _rings(ci: CanvasItem, at: Vector2, progress: Dictionary, part: Dict
 	var spent := Progression.fed(progress, part)
 	for k in Progression.RINGS.size():
 		var c := at + Vector2(k * 14, 0)
-		ci.draw_arc(c, 4.0, 0, TAU, 16, Palette.MIELE if k < have else Palette.PRUGNA_CHIARA, 1.0)
+		pixel_ring(ci, c, 4, Palette.MIELE if k < have else Palette.PRUGNA_CHIARA)
 		if k < have:
-			ci.draw_circle(c, 2.0, Palette.LUCCIOLA)
+			ci.draw_rect(Rect2(c - Vector2(1, 1), Vector2(3, 3)), Palette.LUCCIOLA)
 		elif k == have:
 			var before: int = 0 if k == 0 else Progression.RINGS[k - 1]
-			var share := float(spent - before) / (Progression.RINGS[k] - before)
-			if share > 0.0:
-				ci.draw_arc(c, 4.0, -PI / 2.0, -PI / 2.0 + TAU * share, 16, Palette.MIELE_SCURO, 2.0)
+			var need: int = Progression.RINGS[k]
+			pixel_ring(ci, c, 4, Palette.MIELE_SCURO, float(spent - before) / (need - before))
 
 
 static func _worn(ci: CanvasItem, at: Vector2, progress: Dictionary, slot: String) -> void:

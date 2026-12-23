@@ -409,6 +409,7 @@ func current_hint() -> String:
 ## "sempre", "inizio", "completato:<dungeon>", "missione:<id consegnata>", "livello:<N>" (livello di Amanita).
 ## Condizioni di storia, abitanti e missioni. Più condizioni insieme si uniscono con "&".
 ## ramo:<eroe>:<ramo> = il ramo del Micelio su cui l'eroe ha speso di più (vedi Progression.main_branch);
+## legame:<eroe>:<eroe>:<grado> = il filo tra due eroi è cresciuto almeno fin lì (Bonds, da 1 a 3);
 ## unito:<eroe> = l'eroe è nel gruppo (in squadra o al villaggio); visto:<momento> = quel momento
 ## della storia è già stato raccontato; non:<condizione> = vera se l'altra è falsa.
 func condition_met(when: String) -> bool:
@@ -432,6 +433,9 @@ func condition_met(when: String) -> bool:
 			return false
 		var data: Dictionary = GameData.combatants()["heroes"][bits[1]]
 		return Progression.main_branch(data, hero_progress(bits[1])) == bits[2]
+	if when.begins_with("legame:"):
+		var pair := when.split(":")
+		return pair.size() == 4 and pair[1] in recruited and pair[2] in recruited and Bonds.grade(bonds, pair[1], pair[2]) >= int(pair[3])
 	if when.begins_with("livello:"):
 		return int(hero_progress(String(GameData.combatants()["party"][0]))["level"]) >= int(when.substr(8))
 	if when.begins_with("completato:"):

@@ -257,11 +257,12 @@ func _swap_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	UiDraw.veil(self)
-	UiDraw.panel(self, Rect2(20, 20, 600, 326), "Micelio")
+	UiDraw.panel(self, Rect2(20, 20, 600, 326))
 	if _heroes.is_empty():
 		return
 	draw_texture_rect(SOIL_TEX, SOIL, false)
 	draw_rect(SOIL, Palette.PRUGNA_NOTTE, false, 1.0)
+	UiDraw.title_tab(self, Vector2(38, 11), "Micelio")
 	var data := _data()
 	var progress := _progress()
 	for friend in _friends():
@@ -355,13 +356,11 @@ func _draw_strand(b: int, ramo: Dictionary) -> void:
 	var color := Palette.named(String(ramo["colore"]))
 	for run in _strand_runs(b, ramo):
 		_thread(run[0], run[1], color, run[2], run[3])
-	# il nome del filo, vicino a dove comincia
+	# il nome del filo, accanto al primo tratto
 	var at := _strand_pos(b, 0)
 	var name := Lang.t(String(ramo["nome"]))
 	var w := UiFont.width(name, 11)
-	var pos := Vector2(at.x + 15, at.y + 4)
-	if b == 2:
-		pos.x = minf(pos.x, SOIL.end.x - w - 4)
+	var pos := Vector2(at.x + 9, at.y + 21) if b < 2 else Vector2(SOIL.end.x - w - 6, at.y - 16)
 	var shade := Palette.PRUGNA_NOTTE
 	shade.a = 0.6
 	draw_rect(Rect2(pos.x - 3, pos.y - 10, w + 6, 13), shade)
@@ -419,7 +418,7 @@ func _draw_living() -> void:
 		if Progression.unlock_problem(data, progress, id) == "":
 			var glow := Palette.LUCCIOLA
 			glow.a = 0.35 + 0.35 * sin(_time * 4.0)
-			_living.draw_arc(_node_pos(Progression.find_node(data, id)), 13, 0, TAU, 24, glow, 1.0)
+			GrowthDraw.pixel_ring(_living, _node_pos(Progression.find_node(data, id)), 12 + int(_time * 2.0) % 2, glow)
 	if _at.begins_with("@"):
 		_cursor(_friend_pos(_at.substr(1)), 14)
 	else:
@@ -449,7 +448,7 @@ func _draw_bloom(at: Vector2) -> void:
 	var t := _bloom_time / 0.9
 	var ring := Palette.PANNA
 	ring.a = 1.0 - t
-	_living.draw_arc(at, 10 + t * 22, 0, TAU, 32, ring, 2.0)
+	GrowthDraw.pixel_ring(_living, at, int(10 + t * 22), ring, 1.0, 2)
 	for k in 14:
 		var angle := k * TAU / 14 + (k % 3) * 0.2
 		var far := (12 + (k * 5) % 9) + t * (18 + (k * 7) % 14)
@@ -504,7 +503,7 @@ func _draw_node_card(data: Dictionary, progress: Dictionary, x: float, w: float)
 		if action.has("desc_esplorazione"):
 			desc += " " + Lang.t(String(action["desc_esplorazione"]))
 		var price := Lang.t("%d linfa") % int(action.get("linfa", 0)) if int(action.get("spore", 0)) == 0 else Lang.t("%d spore") % int(action["spore"])
-		desc += " (%s)" % price
+		y = _write(x, y, w, price, Palette.STAGNO) + 4
 	_write(x, y, w, desc, Palette.HUMUS)
 	# in fondo: quanto costa, o che ce l'hai già
 	draw_rect(Rect2(x, 252, w, 1), Palette.NOCCIOLA)
@@ -538,13 +537,14 @@ func _draw_bond_card(friend: String, x: float, w: float) -> void:
 		draw_rect(Rect2(x, y - 5, 12, g), Palette.MUSCHIO if have else Palette.CORTECCIA_CHIARA)
 		y = _write(x + 18, y, w - 18, Lang.t(Bonds.STEP_NAMES[g - 1]) + ": " + line, Palette.MUSCHIO_SCURO if have else Palette.CORTECCIA) + 3
 	draw_rect(Rect2(x, 252, w, 1), Palette.NOCCIOLA)
+	var below := 0.0
 	var count := Bonds.count(GameState.bonds, _id(), friend)
 	if grade < Bonds.STEPS.size():
-		_write(x, 268, w, Lang.t("Battete insieme altri %d nemici e il filo cresce.") % (Bonds.STEPS[grade] - count), Palette.CORTECCIA)
+		below = _write(x, 268, w, Lang.t("Battete insieme altri %d nemici e il filo cresce.") % (Bonds.STEPS[grade] - count), Palette.CORTECCIA)
 	else:
-		_write(x, 268, w, "Più stretto di così non si può.", Palette.MUSCHIO)
+		below = _write(x, 268, w, "Più stretto di così non si può.", Palette.MUSCHIO)
 	if not (friend in GameState.party_ids() and _id() in GameState.party_ids()):
-		_write(x, 296, w, "Vale quando siete in squadra insieme.", Palette.AMANITA_SCURA)
+		_write(x, below + 1, w, "Vale solo in squadra insieme.", Palette.AMANITA_SCURA)
 
 
 func _draw_swap(data: Dictionary, progress: Dictionary, x: float, w: float) -> void:
