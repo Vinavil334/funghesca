@@ -26,7 +26,7 @@ const VILLAGE_SCENE := "res://scenes/village.tscn"
 @onready var partner: PlayerAvatar = $Partner
 @onready var camera: Camera2D = $Player/Camera2D
 @onready var minimap: Minimap = $Hud/Minimap
-@onready var floor_label: Label = $Hud/FloorLabel
+@onready var floor_label: PlaceSign = $Hud/FloorLabel
 @onready var enemy_layer: EnemyLayer = $EnemyLayer
 @onready var toast: Toast = $Hud/Toast
 @onready var inventory_panel: InventoryPanel = $Hud/InventoryPanel
@@ -71,8 +71,6 @@ var autoplay_battles := false
 
 func _ready() -> void:
 	RenderingServer.set_default_clear_color(Palette.INCHIOSTRO_PROFONDO)
-	floor_label.add_theme_color_override("font_color", Palette.AVENA)
-	floor_label.add_theme_color_override("font_outline_color", Palette.PRUGNA_NOTTE)
 	if GameState.expedition_seed == 0:
 		GameState.start_expedition()
 	inventory_panel.escape_requested.connect(func() -> void: finish("fuga"))

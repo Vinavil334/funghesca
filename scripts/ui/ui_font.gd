@@ -1,25 +1,25 @@
 class_name UiFont
 extends RefCounted
-## I font del gioco, liberi (licenza OFL, in art/fonts).
-## Il gioco si disegna alla risoluzione della finestra (stretch "canvas_items"): gli sprite restano
-## pixel art ingranditi, il testo invece si disegna con tutti i pixel dello schermo, così si legge bene.
-## - fino a 11: Fredoka a 11 (etichette piccole, suggerimenti);
-## - da 12 a 16: Fredoka a 13 (testo, elenchi);
-## - 17: Fredoka a 15 (dialoghi);
-## - da 18 a 25: Jersey 10 a 19 (titoli, nomi, targhette, in stile pixel);
-## - da 26 a 40: Jersey 10 a 28 (banner);
-## - oltre: Jersey 10 a 56 (il titolo del gioco).
-## Fredoka ha l'antialiasing, Jersey no (è disegnato su una griglia di pixel).
+## I caratteri del gioco. Il testo è scritto con "Sottobosco", un font pixel disegnato per Funghesca
+## (tools/make_font.py), in due tagli: normale e piccolo. Un suo pixel è un pixel logico, quindi si usa
+## solo a 16 e ai multipli interi, sempre nitido:
+## - fino a 11: Sottobosco piccolo (etichette, suggerimenti);
+## - da 12 a 25: Sottobosco (testo, elenchi, dialoghi, nomi e titoli sulla carta);
+## - da 26 a 40: Sottobosco a scala 2 (cartelli tra le scene);
+## - oltre: Sottobosco a scala 4 (il titolo del gioco).
+## Con "Testo grande" il testo passa a Fredoka (OFL), liscio e più grande, per chi fatica coi pixel.
+## I numeri dei danni restano in Jersey 10 (OFL).
 ## Tutto il testo si disegna da qui, ed è qui che si traduce (Lang.t): le frasi fisse del codice
 ## arrivano in italiano e si mostrano nella lingua scelta.
 
-const BODY_PATH := "res://art/fonts/Fredoka.ttf"
-const TITLE_PATH := "res://art/fonts/Jersey10.ttf"
+const TEXT_PATH := "res://art/fonts/Sottobosco.ttf"
+const SMALL_PATH := "res://art/fonts/SottoboscoPiccolo.ttf"
+const SMOOTH_PATH := "res://art/fonts/Fredoka.ttf"
+const NUMBER_PATH := "res://art/fonts/Jersey10.ttf"
 
 static var _fonts := {}
-## Testo grande (opzione di accessibilità): il testo di Fredoka si disegna due punti più grande
-## (uno solo per le etichette piccole, che stanno in righe strette come i suggerimenti dei tasti).
-## I titoli in Jersey 10 sono già grandi e restano uguali.
+## Testo grande (opzione di accessibilità): elenchi, dialoghi ed etichette in Fredoka. I titoli
+## restano nel font del gioco.
 static var large := false
 
 
@@ -30,37 +30,32 @@ static func _load(path: String) -> Font:
 
 
 ## Fredoka è un font variabile: peso medio, più pieno del normale sui fondi scuri.
-static func _body() -> Font:
-	if not _fonts.has("body"):
+static func _smooth() -> Font:
+	if not _fonts.has("smooth"):
 		var v := FontVariation.new()
-		v.base_font = _load(BODY_PATH)
+		v.base_font = _load(SMOOTH_PATH)
 		v.variation_opentype = {"wght": 500}
-		_fonts["body"] = v
-	return _fonts["body"]
+		_fonts["smooth"] = v
+	return _fonts["smooth"]
 
 
 ## Font e dimensione per una dimensione chiesta.
 static func pick(size: int) -> Array:
-	var extra := 2 if large else 0
+	if large and size <= 17:
+		return [_smooth(), 12 if size <= 11 else 15 if size <= 16 else 17]
 	if size <= 11:
-		return [_body(), 11 + extra / 2]
-	if size <= 16:
-		return [_body(), 13 + extra]
-	if size == 17:
-		return [_body(), 15 + extra]
+		return [_load(SMALL_PATH), 16]
 	if size <= 25:
-		return [_load(TITLE_PATH), 19]
-	if size <= 40:
-		return [_load(TITLE_PATH), 28]
-	return [_load(TITLE_PATH), 56]
+		return [_load(TEXT_PATH), 16]
+	return [_load(TEXT_PATH), 32 if size <= 40 else 64]
 
 
 static func text() -> Font:
-	return _body()
+	return pick(13)[0]
 
 
 static func title() -> Font:
-	return _load(TITLE_PATH)
+	return _load(NUMBER_PATH)
 
 
 static func width(s: String, size: int) -> float:
@@ -112,10 +107,10 @@ static func wrap_lines(s: String, w: float, size: int) -> PackedStringArray:
 
 ## Come draw_multiline, ma mostra solo i primi `count` caratteri: le righe sono già quelle
 ## finali, così le parole non saltano a capo mentre si scrivono.
-static func draw_typed(ci: CanvasItem, pos: Vector2, s: String, w: float, size: int, color: Color, count: int) -> void:
+static func draw_typed(ci: CanvasItem, pos: Vector2, s: String, w: float, size: int, color: Color, count: int, line_height := 0.0) -> void:
 	var f: Array = pick(size)
 	var font: Font = f[0]
-	var line_h := font.get_height(f[1])
+	var line_h := maxf(line_height, font.get_height(f[1]))
 	var left := count
 	var y := 0.0
 	for line in wrap_lines(s, w, size):

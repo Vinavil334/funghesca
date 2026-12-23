@@ -37,7 +37,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if muted or _t >= _life or pairs.is_empty():
 		return
-	var w := 16.0
+	var w := 20.0
 	for pair in pairs:
 		w += _pair_width(pair)
 	var appear := clampf(_t / 0.25, 0.0, 1.0)
@@ -47,10 +47,8 @@ func _draw() -> void:
 	# tra il riquadro della squadra (a sinistra) e il menu delle mosse (a destra), sopra gli avvisi
 	var r := Rect2(roundf(clampf(283 - w / 2.0, 164, 404 - w)), 290 + slide, roundf(w), 24)
 	UiDraw.paper(self, r)
-	# la spina che tiene il foglietto
-	draw_rect(Rect2(r.position.x + 5, r.position.y - 2, 3, 3), Palette.CORTECCIA)
-	draw_rect(Rect2(r.position.x + 6, r.position.y - 1, 1, 1), Palette.CORTECCIA_CHIARA)
-	var x := r.position.x + 10
+	UiDraw.pin(self, Vector2(r.position.x + 7, r.position.y + 1), Palette.MIELE_SCURO)
+	var x := r.position.x + 14
 	var base := r.position.y + 16
 	for pair in pairs:
 		x = _draw_pair(pair, x, base)
@@ -61,29 +59,13 @@ func _pair_width(pair: Array) -> float:
 	var w := UiFont.width(Lang.t(String(pair[1])), SIZE) + 10
 	if key == "":
 		return w
-	var arrows := _arrows(key)
-	return w + (2.0 + arrows.size() * 10.0 if not arrows.is_empty() else UiFont.width(key, SIZE) + 8) + 4
+	return w + UiDraw.key_width(key, SIZE) + 4
 
 
-## Un tasto disegnato come quelli dei suggerimenti, ma sulla carta, e la parola in inchiostro.
+## Un tasto come quelli dei suggerimenti e la parola in inchiostro.
 func _draw_pair(pair: Array, x: float, base: float) -> float:
 	var key := String(pair[0])
 	if key != "":
-		var arrows := _arrows(key)
-		var kw := 2.0 + arrows.size() * 10.0 if not arrows.is_empty() else UiFont.width(key, SIZE) + 8
-		var kr := Rect2(x, base - SIZE, kw, SIZE + 4)
-		draw_rect(Rect2(kr.position + Vector2(0, 1), kr.size), Palette.PRUGNA_NOTTE)
-		draw_rect(kr, Palette.PRUGNA_CHIARA)
-		draw_rect(Rect2(kr.position, Vector2(kr.size.x, 1)), Palette.TOPINA)
-		if arrows.is_empty():
-			UiFont.draw(self, Vector2(x + 4, base + 1), key, SIZE, Palette.AVENA)
-		else:
-			for k in arrows.size():
-				UiDraw.arrow(self, kr.position + Vector2(6 + k * 10, kr.size.y / 2.0), arrows[k], Palette.AVENA)
-		x += kw + 4
+		x += UiDraw.key_cap(self, Vector2(x, base), key, SIZE) + 4
 	UiFont.draw(self, Vector2(x, base + 1), String(pair[1]), SIZE, Palette.HUMUS)
 	return x + UiFont.width(Lang.t(String(pair[1])), SIZE) + 10
-
-
-func _arrows(key: String) -> Array:
-	return UiDraw.ARROW_KEYS.get(key, [])

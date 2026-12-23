@@ -37,8 +37,9 @@ var season := "autunno"
 var sprout_stage := 0
 ## Prato libero, dove in primavera spuntano i fiori.
 var meadow: Array[Vector2i] = []
-## Cosa succede premendo Invio adesso ("" se niente) e dove scriverlo.
+## Cosa succede premendo Invio adesso ("" se niente), dove scriverlo e chi si ha davanti ("" = nessuno).
 var prompt := ""
+var prompt_name := ""
 var prompt_at := Vector2.ZERO
 var _textures := {}
 var _time := 0.0
@@ -53,8 +54,6 @@ var _light_node: Node2D
 var _mark_node: Node2D
 ## Dove sta la squadra (posizioni sulla mappa): di notte la circonda la luce della lanterna.
 var party_at: Array[Vector2] = []
-## Vero mentre c'è un dialogo: i cartelli degli abitanti si nascondono (il nome è già nel dialogo).
-var in_scene := false
 ## Ora del giorno, da 0 a 1 (la tiene aggiornata Village da GameState.day_time).
 var day_time := 0.25
 ## Grandezza del villaggio in pixel (per il velo della notte e le foglie).
@@ -267,7 +266,6 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var font := UiFont.text()
 	var shadow := Palette.PRUGNA_NOTTE
 	shadow.a = 0.4
 	var snowy := season == "inverno"
@@ -286,16 +284,16 @@ func _draw() -> void:
 			var spore := Palette.LUCCIOLA if k % 2 == 0 else Palette.ROSA_PALLIDO
 			spore.a = 0.8 * sin(phase * PI)
 			draw_rect(Rect2(p.round(), Vector2(1, 1)), spore)
-		_sign(font, center + Vector2(0, -TILE * 2.5), "Anello delle fate")
+		_sign(center + Vector2(0, -TILE * 2.5), "Anello delle fate")
 	if buildings.has("bottega"):
 		var top_left := Vector2(buildings["bottega"] * TILE)
 		draw_rect(Rect2(top_left + Vector2(4, 66), Vector2(64, 6)), shadow)
 		draw_texture(BOTTEGA_NEVE if snowy else BOTTEGA, top_left)
-		_sign(font, top_left + Vector2(36, -4), "Bottega")
+		_sign(top_left + Vector2(36, -4), "Bottega")
 	if buildings.has("ingresso"):
 		var top_left := Vector2(buildings["ingresso"] * TILE)
 		draw_texture(INGRESSO_NEVE if snowy else INGRESSO, top_left)
-		_sign(font, top_left + Vector2(24, -2), "Spedizioni")
+		_sign(top_left + Vector2(24, -2), "Spedizioni")
 	var smoke_from: Array[Vector2] = []
 	for top_left_cell in buildings.get("case", []):
 		var top_left := Vector2(top_left_cell * TILE)
@@ -316,7 +314,7 @@ func _draw() -> void:
 		pulse.a = 0.15 + 0.12 * sin(_time * 2.5)
 		draw_circle(top_left + Vector2(24, 30), 26.0, pulse)
 		draw_texture(NODO_NEVE if snowy else NODO, top_left)
-		_sign(font, top_left + Vector2(24, -2), "Nodo del Micelio")
+		_sign(top_left + Vector2(24, -2), "Nodo del Micelio")
 	_draw_fences()
 	_draw_upgrades(shadow)
 	_draw_sprout()
@@ -332,9 +330,6 @@ func _draw() -> void:
 				Rect2(int(pose["frame"]) * TILE, int(pose["row"]) * TILE, TILE, TILE))
 		if pose["sleep"]:
 			_draw_zzz(center + Vector2(6, -16), c.x + c.y)
-		# nelle scene il nome sta già nel dialogo: il cartello lascerebbe la freccina di chi parla sopra il testo
-		if id == "morchella" and not in_scene:
-			_sign(font, center + Vector2(0, -16), "Nonna Morchella")
 	match season:
 		"inverno":
 			_draw_snow()
@@ -547,7 +542,7 @@ const NIGHT_DARK := 0.06
 const GLOW_STEPS := 10
 
 
-## La freccina sopra chi parla in una scena, con il segno dell'espressione.
+## Il fumettino sopra chi parla in una scena, con il segno dell'espressione.
 func _draw_speaker_mark() -> void:
 	UiDraw.speaker_mark(_mark_node, speaker_at, speaker_expr, _time, speaker_line_time)
 
@@ -606,23 +601,43 @@ func _draw_lights() -> void:
 		_light_node.draw_rect(Rect2(p.round(), Vector2(1, 1)), core)
 
 
-## Il suggerimento sopra la testa del funghetto: "[Invio] parla", "[Invio] entra"...
+## Il foglietto sopra chi si ha davanti (il nome e "[Invio] parla") o sopra il funghetto ("[Invio] entra").
+## La telecamera ingrandisce la mappa due volte: le parole si disegnano a metà, così restano grandi
+## come nel resto dell'interfaccia e non coprono chi sta sotto.
 func _draw_prompt() -> void:
 	if prompt == "":
 		return
 	var size := 10
-	var w := UiFont.width("Invio", size) + 8 + 4 + UiFont.width(prompt, size) + 6
+	var key: String = PadBindings.hint_name("Invio") if Options.using_pad else "Invio"
+	var action_w := UiDraw.key_width(key, size) + 4 + UiFont.width(prompt, size)
+	var w := maxf(action_w, UiFont.width(prompt_name, 13)) + 26
+	var h := 46.0 if prompt_name != "" else 29.0
 	var bob := roundf(sin(_time * 3.0))
-	var r := Rect2(roundf(prompt_at.x - w / 2.0), prompt_at.y - 16 + bob, w, 16)
-	_prompt_node.draw_rect(r.grow(1), Palette.PRUGNA_NOTTE)
-	_prompt_node.draw_rect(r, Palette.INCHIOSTRO)
-	UiDraw.hints(_prompt_node, Vector2(r.position.x + 3, r.position.y + 12), [["Invio", prompt]], size)
+	_prompt_node.draw_set_transform((prompt_at + Vector2(-w / 4.0, -h / 2.0 + bob)).round(), 0.0, Vector2(0.5, 0.5))
+	UiDraw.patch(_prompt_node, "foglio", Rect2(0, 0, w, h))
+	var y := 18.0
+	if prompt_name != "":
+		UiFont.draw(_prompt_node, Vector2(roundf((w - UiFont.width(prompt_name, 13)) / 2.0), 17), prompt_name, 13, Palette.HUMUS)
+		y = 34.0
+	var x := roundf((w - action_w) / 2.0)
+	x += UiDraw.key_cap(_prompt_node, Vector2(x, y), key, size) + 4
+	UiFont.draw(_prompt_node, Vector2(x, y + 1), prompt, size, Palette.CORTECCIA)
+	_prompt_node.draw_set_transform(Vector2.ZERO)
 
 
-func _sign(font: Font, center: Vector2, text: String) -> void:
-	var size := 8
-	var w := UiFont.width(text, size) + 8
-	var r := Rect2(center.x - w / 2.0, center.y - 10, w, 11)
-	draw_rect(r.grow(1), Palette.PRUGNA_NOTTE)
-	draw_rect(r, Palette.BIGLIETTO)
-	UiFont.draw(self, Vector2(r.position.x + 4, r.position.y + 9), text, size, Palette.INCHIOSTRO)
+## Il cartello di un posto: una tavoletta di legno su un paletto, con la scritta incisa (a metà
+## grandezza, vedi _draw_prompt). `center` = dove poggia il paletto.
+func _sign(center: Vector2, text: String) -> void:
+	var w := ceilf(UiFont.width(text, 13) / 2.0) + 12
+	var r := Rect2(roundf(center.x - w / 2.0), center.y - 15, w, 14)
+	draw_rect(Rect2(roundf(center.x) - 2, r.end.y - 2, 4, 6), Palette.PRUGNA_NOTTE)
+	draw_rect(Rect2(roundf(center.x) - 1, r.end.y - 2, 1, 5), Palette.NOCCIOLA)
+	draw_rect(Rect2(roundf(center.x), r.end.y - 2, 1, 5), Palette.CORTECCIA)
+	UiDraw.patch(self, "tavoletta", r, 1)
+	if season == "inverno":
+		draw_rect(Rect2(r.position.x + 1, r.position.y, w - 2, 2), Palette.PANNA)
+	var at := Vector2(12, 18)
+	draw_set_transform(r.position, 0.0, Vector2(0.5, 0.5))
+	UiFont.draw(self, at + Vector2(0, 1), text, 13, Palette.PRUGNA_NOTTE)
+	UiFont.draw(self, at, text, 13, Palette.BIGLIETTO)
+	draw_set_transform(Vector2.ZERO)
