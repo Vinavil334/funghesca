@@ -1,26 +1,41 @@
 class_name Toast
 extends Label
 ## Messaggio breve in basso al centro che svanisce da solo ("Hai raccolto: ..."). Se ne arriva un
-## altro prima che si sia potuto leggere, aspetta il suo turno.
+## altro prima che si sia potuto leggere, aspetta il suo turno. È scritto su una striscia di corteccia
+## larga quanto le parole.
 
 ## Per quanto un messaggio non si può sostituire (secondi).
 const HOLD := 0.9
 
 var _tween: Tween
+var _strip := Node2D.new()
 var _waiting: Array[String] = []
 var _shown_at := -1000.0
 
 
 func _ready() -> void:
 	add_theme_color_override("font_color", Palette.AVENA)
-	add_theme_color_override("font_outline_color", Palette.PRUGNA_NOTTE)
-	add_theme_constant_override("outline_size", 4)
-	add_theme_font_size_override("font_size", 14)
+	add_theme_constant_override("line_spacing", 0)
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	# i messaggi lunghi vanno a capo e crescono verso l'alto, senza uscire dallo schermo
 	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
 	modulate.a = 0.0
+	_strip.show_behind_parent = true
+	_strip.draw.connect(_draw_strip)
+	add_child(_strip)
+	resized.connect(_strip.queue_redraw)
+
+
+## La striscia dietro le parole, larga quanto la riga più lunga.
+func _draw_strip() -> void:
+	var font := get_theme_font("font")
+	var lines := get_line_count()
+	var wide := 0.0
+	for line in UiFont.wrap_lines(text, size.x, 13):
+		wide = maxf(wide, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size")).x)
+	var h := lines * get_line_height() + 12.0
+	UiDraw.patch(_strip, "nastro", Rect2(roundf((size.x - wide) / 2.0) - 18, -6, roundf(wide) + 36, h))
 
 
 func show_message(text_to_show: String) -> void:
@@ -42,7 +57,11 @@ func _now() -> float:
 
 
 func _show(text_to_show: String) -> void:
+	var chosen: Array = UiFont.pick(13)  # con Testo grande cambia font
+	add_theme_font_override("font", chosen[0])
+	add_theme_font_size_override("font_size", chosen[1])
 	text = text_to_show
+	_strip.queue_redraw()
 	_shown_at = _now()
 	if _tween:
 		_tween.kill()

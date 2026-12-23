@@ -1,12 +1,12 @@
 class_name SpeechBubbles
 extends Node2D
 ## Fumetti sopra la testa: un eroe (o Gambasecca) dice una battuta breve mentre si gioca, senza
-## fermare niente. Carta come i biglietti della bacheca, bordo di corteccia, una codina che punta a
-## chi parla; il testo si scrive lettera per lettera e il fumetto sparisce da solo.
+## fermare niente. Un pezzetto di carta coi margini strappati e una codina che punta a chi parla; il testo si scrive lettera per lettera e il fumetto sparisce da solo.
 ## Si mette in un CanvasLayer: la posizione sullo schermo si ricava ogni volta da quella nel mondo.
 
-const WIDTH := 150.0
-const SIZE := 11
+const WIDTH := 176.0
+const SIZE := 13
+const LINE_HEIGHT := 15.0
 
 ## [{"follow": Node2D o null, "at": Vector2 (mondo), "text", "t", "life"}]
 var bubbles: Array[Dictionary] = []
@@ -55,36 +55,30 @@ func _draw() -> void:
 		var w := 0.0
 		for line in lines:
 			w = maxf(w, UiFont.width(line, SIZE))
-		var h := 8.0 + lines.size() * 13.0
-		var r := Rect2(roundf(head.x - w / 2.0 - 7.0), roundf(head.y - h - 9.0), roundf(w + 14.0), h)
+		var h := 14.0 + lines.size() * LINE_HEIGHT
+		var r := Rect2(roundf(head.x - w / 2.0 - 11.0), roundf(head.y - h - 10.0), roundf(w + 23.0), h)
 		if avoid.has_area() and r.intersects(avoid.grow(4)):
 			r.position.x = avoid.position.x - r.size.x - 6.0 if head.x < avoid.get_center().x else avoid.end.x + 6.0
 		# dentro lo schermo
 		r.position.x = clampf(r.position.x, 4.0, 636.0 - r.size.x)
 		r.position.y = maxf(r.position.y, 4.0)
 		var fade := clampf((float(b["life"]) - float(b["t"])) / 0.3, 0.0, 1.0)
-		modulate.a = 1.0
-		var paper := Palette.BIGLIETTO
-		paper.a = fade
-		var edge := Palette.CORTECCIA
-		edge.a = fade
-		var shadow := Palette.PRUGNA_NOTTE
-		shadow.a = 0.7 * fade
-		draw_rect(Rect2(r.position + Vector2(2, 2), r.size), shadow)
-		draw_rect(r, paper)
-		draw_rect(r, edge, false, 1.0)
-		# la codina verso chi parla
-		var tip_x := clampf(head.x, r.position.x + 6.0, r.end.x - 6.0)
-		var tail := PackedVector2Array([Vector2(tip_x - 4, r.end.y - 1), Vector2(tip_x + 4, r.end.y - 1), Vector2(tip_x, r.end.y + 6)])
-		draw_colored_polygon(tail, paper)
-		draw_line(Vector2(tip_x - 4, r.end.y), Vector2(tip_x, r.end.y + 6), edge, 1.0)
-		draw_line(Vector2(tip_x + 4, r.end.y), Vector2(tip_x, r.end.y + 6), edge, 1.0)
-		var ink := Palette.HUMUS
-		ink.a = fade
+		var tint := Color(1, 1, 1, fade)
+		UiDraw.patch(self, "fumetto", r, 2, tint)
+		# la codina verso chi parla, a gradini come il resto del disegno
+		var tip_x := roundf(clampf(head.x, r.position.x + 16.0, r.end.x - 16.0))
+		var foot := r.end.y - 6.0
+		for k in 4:
+			var half := 6.0 - k * 2.0
+			draw_rect(Rect2(tip_x - half - 2, foot + k * 2, half * 2 + 4, 2 if k else 4), Color(Palette.CORTECCIA, fade))
+			if half > 0.0:
+				draw_rect(Rect2(tip_x - half, foot + k * 2 - 2, half * 2, 4), Color(Palette.BIGLIETTO, fade))
+		draw_rect(Rect2(tip_x - 2, foot + 8, 4, 2), Color(Palette.PRUGNA_NOTTE, fade))
+		var ink := Color(Palette.HUMUS, fade)
 		var left := typed
 		for i in lines.size():
 			var line: String = lines[i]
 			var part := line.left(maxi(0, left))
 			left -= line.length() + 1
 			# il testo è già tradotto: si disegna così com'è
-			UiFont.draw(self, Vector2(r.position.x + 7, r.position.y + 13 + i * 13), part, SIZE, ink)
+			UiFont.draw(self, Vector2(r.position.x + 12, r.position.y + 17 + i * LINE_HEIGHT), part, SIZE, ink)

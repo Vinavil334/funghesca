@@ -2,7 +2,9 @@ extends SceneTree
 ## Istantanee del gioco, una PNG per richiesta, per controllare a occhio schermate e pannelli senza
 ## registrare una partita intera (per quello c'è tools/capture.gd). Serve un display, anche virtuale:
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screens.gd -- /tmp/schermate <cose> [opzioni]
-## Cose: "villaggio" (attorno all'Anello), "villaggio=X,Y" (con la squadra su quella casella), i pannelli "bottega",
+## Cose: "villaggio" (attorno all'Anello), "villaggio=X,Y" (con la squadra su quella casella),
+## "parla" (davanti a Nonna Morchella), "dialogo=N" (la battuta N di TALK; "scrivendo" la lascia a metà),
+## in spedizione "fumetti", "avviso", "tasti"; i pannelli "bottega",
 ## "anello", "partenza", "micelio" (le missioni), "cantiere", "albero=N" (il Micelio dell'eroe N),
 ## "squadra", "diario=N" (pagina N), "finale", "piano=N" (il piano N di dungeon=ID).
 ## Opzioni: completati=a,b  livello=N  dungeon=ID  seme=N  migliorie (tutte costruite)  ora=0.25  lingua=en
@@ -35,8 +37,12 @@ func _run() -> void:
 		var what := parts[0]
 		var value := parts[1] if parts.size() > 1 else ""
 		match what:
-			"villaggio", "bottega", "anello", "partenza", "micelio", "cantiere", "albero", "squadra", "diario", "finale":
+			"villaggio", "parla", "bottega", "anello", "partenza", "micelio", "cantiere", "albero", "squadra", "diario", "finale":
 				await _village(gs, what, value)
+			"dialogo":
+				await _village_talk(gs, value)
+			"fumetti", "avviso", "tasti":
+				await _floor_talk(gs, what, value)
 			"piano":
 				await _floor(gs, int(value))
 	quit()
@@ -74,6 +80,14 @@ func _village(gs: Node, what: String, value: String) -> void:
 		var at := value.split(",")
 		village.set("cell", Vector2i(int(at[0]), int(at[1])))
 		village.get_node("Player").position = village.call("cell_center", village.get("cell"))
+		village.call("_place_trail")
+		village.get_node("Player/Camera2D").reset_smoothing()
+	if what == "parla":  # davanti a Nonna Morchella, col foglietto del nome
+		for c in village.get("npcs"):
+			if village.get("npcs")[c] == "morchella":
+				village.set("cell", c + Vector2i.DOWN)
+		village.get_node("Player").position = village.call("cell_center", village.get("cell"))
+		village.get_node("Player").call("face", Vector2i.UP)
 		village.call("_place_trail")
 		village.get_node("Player/Camera2D").reset_smoothing()
 	var panel: Control = village.get_node("Hud/VillagePanel")
@@ -121,6 +135,63 @@ func _floor(gs: Node, number: int) -> void:
 		run.get("level").explored.fill(1)
 	await _wait(110)
 	_save("%s_%d" % [_option("dungeon", "lettiera"), number])
+	run.free()
+
+
+## Le battute di prova dei dialoghi: una per espressione, corte e lunghe.
+const TALK := [["Nonna Morchella", "Eccoti, cappellino. Il bosco parla piano, stamattina."],
+		["Nonna Morchella", "È quello che facciamo noi da sempre. Tu le dai da bere, lei ti dà un po' di sole. Si chiama Micelio. Armilla l'ha imparato per ultima, e ne aveva più bisogno di tutti.", "preoccupato"],
+		["Amanita", "Allora andiamo! Porcino, hai preso le ghiande?", "felice"],
+		["Porcino", "Una.", "arrabbiato"]]
+
+
+## Un dialogo al villaggio davanti a Nonna Morchella: "dialogo" (la prima battuta di prova) o
+## "dialogo=N" (la battuta N di TALK).
+func _village_talk(gs: Node, value: String) -> void:
+	var village: Node2D = load("res://scenes/village.tscn").instantiate()
+	root.add_child(village)
+	await _wait(6)
+	var scenes: Node = village.get("scenes")
+	var staged: Array = scenes.call("stand_by_morchella")
+	village.get_node("Player").position = village.call("cell_center", staged[0])
+	village.get_node("Player").call("face", Vector2i.UP)
+	village.get("trail").cells.assign(staged.slice(1))
+	var followers: Array = village.get("followers")
+	for i in mini(followers.size(), staged.size() - 1):
+		followers[i].position = village.call("cell_center", staged[i + 1])
+		followers[i].call("face", Vector2i.UP)
+	village.get_node("Player/Camera2D").reset_smoothing()
+	if value != "nomi":
+		var line: Array = TALK[clampi(int(value), 0, TALK.size() - 1)].duplicate()
+		line[1] = Lang.t(line[1])
+		village.get("dialogue").call("play", [line, line])
+		if not "scrivendo" in args:
+			village.get("dialogue").set("_typed", 9999.0)
+	await _wait(25)
+	_save("dialogo_" + value)
+	village.free()
+
+
+## Le scritte in spedizione: "fumetti" (due eroi che parlano), "avviso" (messaggio in basso),
+## "tasti" (il bigliettino del primo piano guidato).
+func _floor_talk(gs: Node, what: String, value: String) -> void:
+	gs.call("start_expedition", int(_option("seme", "1234")), _option("dungeon", "lettiera"))
+	gs.set("floor_number", 2)
+	var run: Node2D = load("res://scenes/dungeon_run.tscn").instantiate()
+	root.add_child(run)
+	await _wait(100)
+	var talk: Node = run.get("talk")
+	var bubbles: Node2D = talk.get("bubbles")
+	bubbles.call("clear")
+	match what:
+		"fumetti":
+			bubbles.call("say", "Sono foglie secche. Fanno rumore anche se le guardi.", run.get("player"))
+		"avviso":
+			run.get_node("Hud/Toast").call("show_message", Lang.t("Hai trovato %d ghiande.") % 12 if value == "" else value)
+		"tasti":
+			talk.get("note").call("show_keys", [["@su", "muoviti"], ["Invio", "azioni"], ["", "poi Oggetti"]])
+	await _wait(70 if what != "avviso" else 20)
+	_save(what)
 	run.free()
 
 

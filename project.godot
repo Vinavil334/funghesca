@@ -40,8 +40,8 @@ window/stretch/scale_mode="integer"
 
 [gui]
 
-theme/custom_font="res://art/fonts/Fredoka.ttf"
-theme/default_font_size=13
+theme/custom_font="res://art/fonts/Sottobosco.ttf"
+theme/default_font_size=16
 
 [rendering]
 
