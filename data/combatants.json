@@ -117,7 +117,7 @@
 				"spora": 1.2,
 				"ifa": 0.25
 			},
-			"livello_iniziale": 26,
+			"livello_iniziale": 28,
 			"passo": 3
 		}
 	},
@@ -1631,9 +1631,9 @@
 			"spora": 4,
 			"ifa": 13,
 			"crescita": {
-				"vigore": 7.2,
+				"vigore": 6.8,
 				"linfa": 1,
-				"forza": 1.15,
+				"forza": 1.05,
 				"cappello": 0.5,
 				"spora": 0.5,
 				"ifa": 0.25
@@ -2135,7 +2135,7 @@
 			"spora": 12,
 			"ifa": 9,
 			"crescita": {
-				"vigore": 9.6,
+				"vigore": 9.1,
 				"linfa": 2,
 				"forza": 1.2,
 				"cappello": 0.6,
