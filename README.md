@@ -29,7 +29,7 @@ Test: `godot --headless --path . --script res://tests/run_tests.gd`
 
 ## Crediti
 
-Font con licenza SIL Open Font License (testi in `art/fonts`): [Fredoka](https://github.com/hafontia/Fredoka-One) (The Fredoka Project Authors), [Jersey 10](https://github.com/scfried/soft-type-jersey) (The Soft Type Project Authors). Tutto il resto (grafica, personaggi, storia) è originale del progetto.
+Il font del testo, Sottobosco, è disegnato per il gioco (`tools/make_font.py`). Altri font, con licenza SIL Open Font License (testi in `art/fonts`): [Fredoka](https://github.com/hafontia/Fredoka-One) (The Fredoka Project Authors), [Jersey 10](https://github.com/scfried/soft-type-jersey) (The Soft Type Project Authors). Tutto il resto (grafica, personaggi, storia) è originale del progetto.
 
 ## Documenti
 

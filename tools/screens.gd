@@ -4,10 +4,10 @@ extends SceneTree
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screens.gd -- /tmp/schermate <cose> [opzioni]
 ## Cose: "villaggio" (attorno all'Anello), "villaggio=X,Y" (con la squadra su quella casella),
 ## "parla" (davanti a Nonna Morchella), "dialogo=N" (la battuta N di TALK; "scrivendo" la lascia a metà),
-## in spedizione "fumetti", "avviso", "tasti"; i pannelli "bottega",
+## in spedizione "fumetti", "avviso", "tasti", "menu", "mercante", "zaino", "pausa", "opzioni"; i pannelli "bottega",
 ## "anello", "partenza", "micelio" (le missioni), "cantiere", "albero=N" (il Micelio dell'eroe N),
 ## "squadra", "diario=N" (pagina N), "finale", "piano=N" (il piano N di dungeon=ID).
-## Opzioni: completati=a,b  livello=N  dungeon=ID  seme=N  migliorie (tutte costruite)  ora=0.25  lingua=en
+## Opzioni: completati=a,b  livello=N  dungeon=ID  seme=N  migliorie (tutte costruite)  ora=0.25  lingua=en  grande (testo grande)
 ## indice=N (voce scelta nei pannelli)  rivela (il piano tutto esplorato).
 
 var out_dir := "/tmp/schermate"
@@ -29,6 +29,7 @@ func _run() -> void:
 	if _option("lingua", "") != "":
 		Lang.use(_option("lingua", "it"))
 		GameData.clear_cache()
+	UiFont.large = "grande" in args
 	gs.call("new_game")
 	gs.set("tour_done", true)
 	_set_up(gs)
@@ -41,7 +42,7 @@ func _run() -> void:
 				await _village(gs, what, value)
 			"dialogo":
 				await _village_talk(gs, value)
-			"fumetti", "avviso", "tasti":
+			"fumetti", "avviso", "tasti", "menu", "mercante", "zaino", "pausa", "opzioni":
 				await _floor_talk(gs, what, value)
 			"piano":
 				await _floor(gs, int(value))
@@ -56,6 +57,11 @@ func _set_up(gs: Node) -> void:
 	gs.call("check_story")
 	gs.get("story_pending").clear()
 	gs.set("ghiande", 500)
+	if "incontrati" in args:  # il bestiario pieno
+		for id in GameData.combatants()["enemies"]:
+			gs.get("bestiary")[id] = {"visti": 3, "sconfitti": 2, "vinti": 2}
+	for m in _option("missioni", "").split(",", false):
+		gs.get("missions")[m] = {"stato": "attiva", "conta": 0}
 	gs.set("ambra", 20)
 	gs.set("day_time", float(_option("ora", "0.25")))
 	if "migliorie" in args:
@@ -190,6 +196,23 @@ func _floor_talk(gs: Node, what: String, value: String) -> void:
 			run.get_node("Hud/Toast").call("show_message", Lang.t("Hai trovato %d ghiande.") % 12 if value == "" else value)
 		"tasti":
 			talk.get("note").call("show_keys", [["@su", "muoviti"], ["Invio", "azioni"], ["", "poi Oggetti"]])
+		"menu":
+			run.get("field_view").call("open_menu")
+		"zaino":
+			run.get("inventory_panel").call("open")
+		"pausa":
+			run.get("pause_menu").call("open")
+		"opzioni":
+			var options: Control = load("res://scripts/ui/options_panel.gd").new()
+			run.get_node("Hud").add_child(options)
+			options.call("open")
+			options.set("_index", int(_option("indice", "0")))
+		"mercante":
+			var bag: Control = load("res://scripts/ui/merchant_panel.gd").new()
+			run.get_node("Hud").add_child(bag)
+			var events: RefCounted = run.get("events")
+			events.set("stock", {"rugiada": {"prezzo": 18, "quanti": 2}, "muschio_morbido": {"prezzo": 14, "quanti": 1}})
+			bag.call("open", events)
 	await _wait(70 if what != "avviso" else 20)
 	_save(what)
 	run.free()

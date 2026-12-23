@@ -345,8 +345,8 @@ func prompt_text() -> String:
 	if target.is_empty():
 		return ""
 	if target[0] == "npc":
-		return "parla"
-	return {"bottega": "entra in Bottega", "anello": "Anello delle fate", "partenza": "parti", "micelio": "leggi le missioni"}.get(target[1], "guarda")
+		return "Parla"
+	return {"bottega": "Entra in Bottega", "anello": "Anello delle fate", "partenza": "Parti", "micelio": "Leggi le missioni"}.get(target[1], "Guarda")
 
 
 func _step(dir: Vector2i) -> void:

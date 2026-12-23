@@ -597,7 +597,7 @@ func _draw() -> void:
 	_draw_timeline(font)
 	_draw_bottom_panel(font)
 	if action_banner_t > 0.0:
-		var w := UiFont.width(action_banner, 20) + 20
+		var w := UiDraw.title_width(action_banner)
 		UiDraw.title_tab(self, Vector2(roundf(320 - w / 2), 56), action_banner)
 	if banner != "":
 		draw_rect(Rect2(0, 126, 640, 50), Palette.INCHIOSTRO_PROFONDO)
@@ -898,6 +898,7 @@ func _draw_bar(r: Rect2, ratio: float, shown_ratio: float, color: Color) -> void
 
 
 func _text(font: Font, pos: Vector2, text: String, size: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
-	var f: Array = UiFont.pick(size)
-	draw_string_outline(f[0], pos.round(), text, align, width, f[1], 4, Palette.PRUGNA_NOTTE)
+	# il bordo si fa ridisegnando la scritta attorno: così resta a pixel come le lettere
+	for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(1, 1)]:
+		UiFont.draw(self, pos + d, text, size, Color(Palette.PRUGNA_NOTTE, color.a), align, width)
 	UiFont.draw(self, pos, text, size, color, align, width)

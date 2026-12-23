@@ -2,12 +2,20 @@ class_name JournalPanel
 extends Control
 ## Il diario (J, o dalla pausa): tre pagine, Missioni, Storia e Bestiario. Sinistra/destra
 ## cambiano pagina, su/giù scelgono la voce; nella Storia Invio fa rileggere un momento.
-## Le voci vengono da Journal (logica pura).
+## Le voci vengono da Journal (logica pura). È un quaderno vero: due fogli scritti a inchiostro.
 
 signal closed
 
 const ROWS := 11
 const ROW_H := 21
+## I due fogli: l'elenco a sinistra, la voce scelta a destra.
+const LEFT_PAGE := Rect2(34, 70, 230, 252)
+const RIGHT_PAGE := Rect2(268, 70, 340, 252)
+## Gli inchiostri sulla carta.
+var ink: Color = Palette.HUMUS
+var faded: Color = Palette.CORTECCIA
+var red: Color = Palette.AMANITA_SCURA
+var green: Color = Palette.MUSCHIO
 
 var _page := 0
 var _index := 0
@@ -92,24 +100,28 @@ func _draw() -> void:
 			draw_rect(Rect2(tab.position + Vector2(0, tab.size.y - 2), Vector2(w, 2)), Palette.MIELE)
 		UiFont.draw(self, tab.position + Vector2(10, 15), label, 13, Palette.AVENA if i == _page else Palette.TOPINA)
 		x += w + 6
-	UiDraw.divider(self, 262, 76, 306)
+	for page in [LEFT_PAGE, RIGHT_PAGE]:
+		UiDraw.paper(self, page)
+		for y in range(int(page.position.y) + 28, int(page.end.y) - 8, 21):  # righe del quaderno
+			draw_rect(Rect2(page.position.x + 8, y, page.size.x - 18, 1), Palette.CORTECCIA_CHIARA)
 	var entries := _entries()
 	if entries.is_empty():
 		var empty: String = ["Nessuna missione presa: passa dal Nodo del Micelio.", "", "Ancora nessun nemico: il bestiario si riempie combattendo.", "Ancora nessun appunto: Porcino ne scrive mentre si combatte."][_page]
-		UiFont.draw_multiline(self, Vector2(44, 96), empty, 200, 12, Palette.LILLA_GRIGIO)
+		UiFont.draw_multiline(self, Vector2(48, 93), empty, 200, 12, faded)
 	else:
 		_index = clampi(_index, 0, entries.size() - 1)
 		for row in mini(ROWS, entries.size() - _scroll):
 			var i := _scroll + row
 			var y := 80 + row * ROW_H
 			if i == _index:
-				UiDraw.selection(self, Rect2(36, y - 2, 216, ROW_H - 1), _time)
-			_draw_entry_row(entries[i], Vector2(48, y + 13), i == _index)
+				draw_rect(Rect2(42, y - 2, 212, ROW_H - 1), Palette.CORTECCIA_CHIARA)
+				UiDraw.symbol(self, 0, Vector2(39 + roundf(sin(_time * 6.0)), y + 5))
+			_draw_entry_row(entries[i], Vector2(52, y + 13), i == _index)
 		if _scroll > 0:
-			UiDraw.arrow(self, Vector2(240, 78), Vector2i.UP, Palette.TOPINA)
+			UiDraw.arrow(self, Vector2(240, 78), Vector2i.UP, faded)
 		if _scroll + ROWS < entries.size():
-			UiDraw.arrow(self, Vector2(240, 78 + ROWS * ROW_H), Vector2i.DOWN, Palette.TOPINA)
-		_draw_detail(entries[_index], Rect2(276, 80, 324, 226))
+			UiDraw.arrow(self, Vector2(240, 78 + ROWS * ROW_H), Vector2i.DOWN, faded)
+		_draw_detail(entries[_index], Rect2(284, 80, 308, 226))
 	if _page == 2:
 		UiFont.draw(self, Vector2(r.end.x - 150, 60), Lang.t("Incontrati: %d/%d") % [entries.size(), Journal.bestiary_total()], 11, Palette.TOPINA)
 	var hints := [["←/→", "pagina"], ["↑/↓", "scegli"]]
@@ -120,19 +132,19 @@ func _draw() -> void:
 
 
 func _draw_entry_row(entry: Dictionary, at: Vector2, selected: bool) -> void:
-	var color := Palette.AVENA if selected else Palette.LILLA_GRIGIO
+	var color := red if selected else ink
 	match _page:
 		0:
 			var done: bool = entry["stato"] == Missions.DONE
 			if entry["stato"] == Missions.DELIVERED:
-				UiDraw.check(self, at + Vector2(-6, -4), Palette.GERMOGLIO)
-				color = Palette.TOPINA
+				UiDraw.check(self, at + Vector2(-6, -4), green)
+				color = faded
 			elif done:
-				UiDraw.sparkle(self, at + Vector2(-6, -4), Palette.MIELE)
+				UiDraw.sparkle(self, at + Vector2(-6, -4), red)
 			UiFont.draw(self, at + Vector2(4, 0), entry["titolo"], 12, color, HORIZONTAL_ALIGNMENT_LEFT, 196)
 		1:
 			if entry["id"] == "":
-				UiDraw.sparkle(self, at + Vector2(-6, -4), Palette.MIELE)
+				UiDraw.sparkle(self, at + Vector2(-6, -4), red)
 			UiFont.draw(self, at + Vector2(4, 0), entry["titolo"], 12, color, HORIZONTAL_ALIGNMENT_LEFT, 196)
 		2:
 			UiFont.draw(self, at + Vector2(4, 0), entry["nome"], 12, color, HORIZONTAL_ALIGNMENT_LEFT, 196)
@@ -146,14 +158,14 @@ func _draw_detail(entry: Dictionary, area: Rect2) -> void:
 	match _page:
 		0:
 			var m: Dictionary = entry["missione"]
-			UiFont.draw(self, Vector2(x, y + 14), m["titolo"], 15, Palette.MIELE)
-			UiFont.draw(self, Vector2(x, y + 32), Lang.t("da %s") % m.get("mittente", ""), 11, Palette.TOPINA)
-			UiFont.draw_multiline(self, Vector2(x, y + 50), m["testo"], area.size.x, 12, Palette.AVENA, 6)
+			UiFont.draw(self, Vector2(x, y + 14), m["titolo"], 15, red)
+			UiFont.draw(self, Vector2(x, y + 32), Lang.t("da %s") % m.get("mittente", ""), 11, faded)
+			UiFont.draw_multiline(self, Vector2(x, y + 50), m["testo"], area.size.x, 12, ink, 6)
 			var where := Missions.where(m)
 			var status := Missions.progress_text(m, GameState.missions)
-			UiFont.draw(self, Vector2(x, y + 158), status, 12, Palette.GERMOGLIO if entry["stato"] != Missions.ACTIVE else Palette.MIELE)
+			UiFont.draw(self, Vector2(x, y + 158), status, 12, green if entry["stato"] != Missions.ACTIVE else red)
 			if where != "":
-				UiFont.draw(self, Vector2(x, y + 176), where, 11, Palette.LILLA_GRIGIO)
+				UiFont.draw(self, Vector2(x, y + 176), where, 11, faded)
 			var prize: Dictionary = m.get("premio", {})
 			var parts: Array[String] = []
 			if int(prize.get("ghiande", 0)) > 0:
@@ -161,43 +173,46 @@ func _draw_detail(entry: Dictionary, area: Rect2) -> void:
 			for item in prize.get("oggetti", {}):
 				parts.append("%s x%d" % [GameData.items()[item]["name"], int(prize["oggetti"][item])])
 			if not parts.is_empty():
-				UiFont.draw_multiline(self, Vector2(x, y + 194), Lang.t("Premio: %s") % ", ".join(parts), area.size.x, 11, Palette.LILLA_GRIGIO, 2)
+				UiFont.draw_multiline(self, Vector2(x, y + 194), Lang.t("Premio: %s") % ", ".join(parts), area.size.x, 11, faded, 2)
 		1:
-			UiFont.draw(self, Vector2(x, y + 14), entry["titolo"], 15, Palette.MIELE)
+			UiFont.draw(self, Vector2(x, y + 14), entry["titolo"], 15, red)
 			if entry["id"] == "":
-				UiFont.draw_multiline(self, Vector2(x, y + 36), GameState.current_hint(), area.size.x, 12, Palette.AVENA, 9)
+				UiFont.draw_multiline(self, Vector2(x, y + 36), GameState.current_hint(), area.size.x, 12, ink, 9)
 				return
 			var lines: Array = entry["battute"]
 			var text_y := y + 36
 			for i in mini(4, lines.size()):
-				UiFont.draw(self, Vector2(x, text_y), String(lines[i][0]), 11, Palette.MIELE)
-				UiFont.draw_multiline(self, Vector2(x, text_y + 14), String(lines[i][1]), area.size.x, 11, Palette.AVENA, 2)
+				UiFont.draw(self, Vector2(x, text_y), String(lines[i][0]), 11, red)
+				UiFont.draw_multiline(self, Vector2(x, text_y + 14), String(lines[i][1]), area.size.x, 11, ink, 2)
 				text_y += 44
 			if lines.size() > 4:
-				UiFont.draw(self, Vector2(x, text_y + 4), Lang.t("... e altre %d battute") % (lines.size() - 4), 11, Palette.TOPINA)
+				UiFont.draw(self, Vector2(x, text_y + 4), Lang.t("... e altre %d battute") % (lines.size() - 4), 11, faded)
 		3:
-			UiFont.draw(self, Vector2(x, y + 14), entry["titolo"], 15, Palette.MIELE)
+			UiFont.draw(self, Vector2(x, y + 14), entry["titolo"], 15, red)
 			var line := FloorEvents.voice(entry.get("voci", []), GameState.party_ids())
 			if line.is_empty():
 				line = entry["voci"][0]
-			UiFont.draw(self, Vector2(x, y + 38), String(GameData.combatants()["heroes"][line[0]]["name"]), 11, Palette.MIELE)
-			UiFont.draw_multiline(self, Vector2(x, y + 52), String(line[1]), area.size.x, 12, Palette.AVENA, 5)
-			var keys: Array = []
+			UiFont.draw(self, Vector2(x, y + 38), String(GameData.combatants()["heroes"][line[0]]["name"]), 11, red)
+			UiFont.draw_multiline(self, Vector2(x, y + 52), String(line[1]), area.size.x, 12, ink, 5)
+			var kx := x
 			for pair in entry.get("tasti", []):
 				var key := String(pair[0])
-				keys.append([Options.key(key.substr(1)) if key.begins_with("@") else key, pair[1]])
-			UiDraw.hints(self, Vector2(x, y + 140), keys, 11)
+				if key != "":
+					kx += UiDraw.key_cap(self, Vector2(kx, y + 140), Options.key(key.substr(1)) if key.begins_with("@") else key) + 4
+				UiFont.draw(self, Vector2(kx, y + 141), String(pair[1]), 11, ink)
+				kx += UiFont.width(String(pair[1]), 11) + 12
 		2:
 			var id: String = entry["id"]
 			var data: Dictionary = GameData.combatants()["enemies"][id]
-			draw_rect(Rect2(x, y, 52, 52), Palette.PRUGNA)
+			draw_rect(Rect2(x, y, 52, 52), Palette.CORTECCIA_CHIARA)
+			draw_rect(Rect2(x, y, 52, 52), faded, false, 2.0)
 			draw_texture_rect_region(_sprite(id, String(data["sprite"])), Rect2(x + 2, y + 2, 48, 48), Rect2(0, 0, 24, 24))
-			UiFont.draw(self, Vector2(x + 62, y + 18), entry["nome"], 15, Palette.MIELE)
-			UiFont.draw_multiline(self, Vector2(x + 62, y + 30), String(data.get("bestiario", "")), area.size.x - 62, 11, Palette.AVENA, 4)
+			UiFont.draw(self, Vector2(x + 62, y + 18), entry["nome"], 15, red)
+			UiFont.draw_multiline(self, Vector2(x + 62, y + 30), String(data.get("bestiario", "")), area.size.x - 62, 11, ink, 4)
 			var facts := Journal.enemy_facts(id, GameState.bestiary.get(id, {}))
 			var fy := y + 92
 			for line in facts:
-				UiFont.draw_multiline(self, Vector2(x, fy), line, area.size.x, 11, Palette.LILLA_GRIGIO, 2)
+				UiFont.draw_multiline(self, Vector2(x, fy), line, area.size.x, 11, faded, 2)
 				fy += 18 if UiFont.width(line, 11) <= area.size.x else 32
 
 

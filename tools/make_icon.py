@@ -65,13 +65,13 @@ def make_splash(out):
     d.rectangle((0, 140, W, 140), fill=C["corteccia"])
     for i, (x, y) in enumerate(((30, 30), (60, 90), (110, 20), (200, 40), (260, 95), (290, 25), (160, 105), (240, 15))):
         img.putpixel((x, y), C["lucciola" if i % 2 else "miele"])
-    font = ImageFont.truetype(str(ROOT / "art/fonts/Jersey10.ttf"), 40)
+    font = ImageFont.truetype(str(ROOT / "art/fonts/Sottobosco.ttf"), 48)
     title = "Funghesca"
     box = d.textbbox((0, 0), title, font=font)
     tx = (W - (box[2] - box[0])) // 2
     d.text((tx + 1, 42 + 2), title, font=font, fill=C["prugna"])
     d.text((tx, 42), title, font=font, fill=C["miele"])
-    small = ImageFont.truetype(str(ROOT / "art/fonts/Jersey10.ttf"), 10)
+    small = ImageFont.truetype(str(ROOT / "art/fonts/SottoboscoPiccolo.ttf"), 16)
     sub = "un gioco di funghi e sottobosco"
     box = d.textbbox((0, 0), sub, font=small)
     d.text(((W - (box[2] - box[0])) // 2, 88), sub, font=small, fill=C["lilla_grigio"])
