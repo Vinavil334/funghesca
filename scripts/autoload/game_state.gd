@@ -591,6 +591,12 @@ func add_item(item_id: String, amount: int = 1) -> void:
 	inventory[item_id] = int(inventory.get(item_id, 0)) + amount
 
 
+## Le migliorie che Mastro Coprino sa costruire adesso: alcune gli vengono in mente solo quando
+## serve (campo "quando", come le condizioni della storia).
+func available_upgrades() -> Array:
+	return Upgrades.all().filter(func(u: Dictionary) -> bool: return condition_met(String(u.get("quando", "sempre"))))
+
+
 ## Le battute prima di un guardiano: tutte la prima volta, poi solo l'ultima del guardiano
 ## (per non rileggere tutto a ogni tentativo). Segna la scena come vista.
 func boss_scene_lines(guardian: Dictionary) -> Array:
@@ -663,6 +669,8 @@ func guardian_amber(guardian: Dictionary) -> int:
 
 ## Costruisce una miglioria se si può (ghiande e ambra bastano). Vero se è fatta.
 func build_upgrade(id: String) -> bool:
+	if not available_upgrades().any(func(u: Dictionary) -> bool: return u["id"] == id):
+		return false
 	if Upgrades.blocker(upgrades, id, ghiande, ambra) != "":
 		return false
 	var cost: Dictionary = Upgrades.info(id)["costo"]

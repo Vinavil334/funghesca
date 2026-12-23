@@ -1,5 +1,5 @@
 {
-	"_nota": "Il villaggio, disegnato a mano su due strati della stessa misura. \"layout\": # = alberi, siepi e cespugli (non si passa), . = libero, B = Bottega (3x3), b = porta della Bottega, A = centro dell'Anello delle fate, N = Nodo del Micelio (2x2), n = casella davanti al Nodo, H = casetta (2x2, decorativa), E = ingresso delle spedizioni (2x2), e = casella davanti all'ingresso, M = Nonna Morchella, S = dove si arriva tornando al villaggio, I = dove comincia una partita nuova (al laghetto, fuori dal villaggio), x = il cancello: la prima volta che ci si passa comincia il giro del villaggio (\"giro\"), f = staccionata, g = orto, w = acqua (non si passa). o = dove cresce il germoglio della Quercia (nella seconda parte della storia). D, l, Q, U, R = migliorie di Mastro Coprino (data/migliorie.json): prato libero finché non sono costruite. Le altre lettere sono gli abitanti (data/abitanti.json). Si interagisce con Invio (o Spazio, o E) guardando qualcuno, un edificio o stando su una casella speciale. \"terreno\": . = prato, : = sentiero di terra, + = piazza lastricata. \"giro\": la guida (id di un abitante) che accoglie la squadra al cancello e le tappe (posto: bottega, micelio, anello, partenza; battute come in storia.json).",
+	"_nota": "Il villaggio, disegnato a mano su due strati della stessa misura. \"layout\": # = alberi, siepi e cespugli (non si passa), . = libero, B = Bottega (3x3), b = porta della Bottega, A = centro dell'Anello delle fate, N = Nodo del Micelio (2x2), n = casella davanti al Nodo, H = casetta (2x2, decorativa), E = ingresso delle spedizioni (2x2), e = casella davanti all'ingresso, M = Nonna Morchella, S = dove si arriva tornando al villaggio, I = dove comincia una partita nuova (al laghetto, fuori dal villaggio), x = il cancello: la prima volta che ci si passa comincia il giro del villaggio (\"giro\"), f = staccionata, g = orto, w = acqua (non si passa). o = dove cresce il germoglio della Quercia (nella seconda parte della storia). D, l, Q, U, R, F, r = migliorie di Mastro Coprino (data/migliorie.json): prato libero finché non sono costruite. Le altre lettere sono gli abitanti (data/abitanti.json). Si interagisce con Invio (o Spazio, o E) guardando qualcuno, un edificio o stando su una casella speciale. \"terreno\": . = prato, : = sentiero di terra, + = piazza lastricata. \"giro\": la guida (id di un abitante) che accoglie la squadra al cancello e le tappe (posto: bottega, micelio, anello, partenza; battute come in storia.json).",
 	"name": "Radura dell'Anello",
 	"layout": [
 		"##################################################",
@@ -12,7 +12,7 @@
 		"#####........................................#####",
 		"#####fffHH.............................HH.fff#####",
 		"#####fgfHHP..l.#######......#######....HHLfgf#####",
-		"#####fgf.X................................fgf#####",
+		"#####fgf.X...........................r....fgf#####",
 		"#####f.f..................................f.f#####",
 		"########...###...l............Tl.....J..R.########",
 		"########...###......M...A.......HH.#......########",
@@ -21,7 +21,7 @@
 		"#####fgfHHC..................o.........HH.fff#####",
 		"#####fgf...##..........l...l...........HHOfgf#####",
 		"#####fff...........................HHf.ff.fgf#####",
-		"#####...f.ffHH..........S.....UU...HHfggf.fff#####",
+		"#####...f.ffHH....FF....S.....UU...HHfggf.fff#####",
 		"#####...fggfHH...####......Z..####...fggf....#####",
 		"######..fggf...l.####...ee....####...ffff...######",
 		"#######.ffff..x..####...EE....####.........#######",

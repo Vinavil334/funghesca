@@ -57,6 +57,11 @@ static func events() -> Dictionary:
 	return load_json("res://data/eventi.json")
 
 
+## Le chiacchiere in cammino (Chatter).
+static func chatter() -> Array:
+	return load_json("res://data/chiacchiere.json").get("chiacchiere", [])
+
+
 static func upgrades() -> Dictionary:
 	return load_json("res://data/migliorie.json")
 

@@ -12,6 +12,8 @@ import math
 from mushroom_sprites import SPECIES
 from item_sprites import ICONS as ITEM_ICONS
 from winter_sprites import ENEMIES as WINTER_ENEMIES
+from season_sprites import (AGES, OAK_H, OAK_W, TRAPS as WINTER_TRAPS, UPGRADES as WINTER_UPGRADES,
+                            WINTER_BUSH, WINTER_GRASS, oak, snow_cap, sprout)
 from fx_sprites import FX_ROWS, S as FX_SIZE, FRAMES as FX_FRAMES
 import random
 
@@ -219,7 +221,7 @@ RADICI_WALL = {"humus": "prugna_notte", "corteccia": "ruggine", "nocciola": "ama
 # seconda parte: Orto (terra smossa e vasi rotti), Faggio (rami alti), Conca (neve), Lacci (nero e luce fredda)
 ORTO_FLOOR = {"muschio_scuro": "nocciola", "muschio_profondo": "corteccia", "muschio": "biglietto", "felce": "germoglio",
               "humus": "rosa_canina", "corteccia": "corallo", "rosa_canina": "miele"}
-ORTO_WALL = {"humus": "ruggine", "corteccia": "amanita_scura", "nocciola": "rosa_canina", "corteccia_chiara": "corallo"}
+ORTO_WALL = {"corteccia": "amanita_scura", "nocciola": "rosa_canina", "corteccia_chiara": "corallo"}
 FAGGIO_FLOOR = {"muschio_scuro": "prugna_chiara", "muschio_profondo": "prugna", "muschio": "topina", "felce": "miele_scuro",
                 "humus": "corteccia", "corteccia": "nocciola", "rosa_canina": "miele"}
 FAGGIO_WALL = {"humus": "corteccia", "prugna_notte": "humus", "corteccia": "ambra", "nocciola": "miele_scuro", "corteccia_chiara": "miele"}
@@ -1350,9 +1352,9 @@ def village_upgrades():
     dispensa (ceppo con lo sportello e i sacchi di ghiande, 2x2 caselle), lanterna (palo di
     ramo con la lanterna di lucciole, 1 casella), bancone (banco con la tettoia di foglie),
     ceppo d'allenamento (ceppo e fantoccio di muschio, 2x1), cantina (collinetta con la porta di
-    radici). Ognuna poggia sul fondo del suo riquadro."""
+    radici), poi quelle dell'inverno (focolare, posatoio: season_sprites). Ognuna poggia sul fondo del suo riquadro."""
     W = 48
-    sheet = Image.new("RGBA", (W * 5, W), (0, 0, 0, 0))
+    sheet = Image.new("RGBA", (W * (5 + len(WINTER_UPGRADES)), W), (0, 0, 0, 0))
 
     def ell(p, cx, cy, rx, ry, color_at):
         for y in range(int(cy - ry), int(cy + ry) + 1):
@@ -1451,7 +1453,7 @@ def village_upgrades():
             if (x, y) in k and k[(x, y)] == "humus":
                 k[(x, y)] = "corteccia"
     k[(26, 40)] = "miele"
-    for i, part in enumerate((d, l, b, t, k)):
+    for i, part in enumerate((d, l, b, t, k, *[fn() for fn in WINTER_UPGRADES])):
         img = Image.new("RGBA", (W, W), (0, 0, 0, 0))
         for (x, y), c in part.items():
             if 0 <= x < W and 0 <= y < W:
@@ -1649,6 +1651,15 @@ def add_outline(img):
     return out
 
 
+def pixels_image(p, w, h):
+    """Un disegno {(x, y): colore} in un'immagine w x h, con il contorno."""
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for (x, y), c in p.items():
+        if 0 <= x < w and 0 <= y < h:
+            img.putpixel((x, y), C[c])
+    return add_outline(img)
+
+
 def save_portraits(out):
     """Ritratti dei dialoghi: una riga con le espressioni di mushroom_sprites.EXPRESSIONS."""
     from mushroom_sprites import EXPRESSIONS, portrait
@@ -1670,6 +1681,9 @@ def main():
                                 (CONCA_FLOOR, CONCA_WALL), (LACCI_FLOOR, LACCI_WALL)):  # 60-65 e 66-71
         tiles += [recolor(floor_tile(i), floor_map) for i in (21, 22, 23)]
         tiles += [recolor(floor_tile(24, mushroom=True), floor_map), recolor(wall_top(25), wall_map), recolor(wall_face(26), wall_map)]
+    # villaggio d'inverno: cespugli e prato sotto la neve (72-76, come 7-11)
+    tiles += [recolor(t, WINTER_BUSH) for t in (bush_top(7), bush_face(8))]
+    tiles += [recolor(t, WINTER_GRASS) for t in (meadow_tile(9), meadow_tile(10), meadow_tile(11))]
     atlas = Image.new("RGBA", (T * len(tiles), T), (0, 0, 0, 0))
     for i, t in enumerate(tiles):
         atlas.paste(t, (i * T, 0))
@@ -1741,7 +1755,9 @@ def main():
              # stanza d'ambra (colonne 4-7) e trappole (8-13: vescia, urlatore, buca; poi le stesse scattate)
              outlined(resin_door_pixels()), outlined(amber_key_pixels()), outlined(amber_chest_pixels()), outlined(amber_chest_pixels(True)),
              outlined(trap_puff_pixels()), outlined(trap_shrieker_pixels()), outlined(trap_hole_pixels()),
-             outlined(trap_puff_pixels(True)), outlined(trap_shrieker_pixels(True)), outlined(trap_hole_pixels(True))]
+             outlined(trap_puff_pixels(True)), outlined(trap_shrieker_pixels(True)), outlined(trap_hole_pixels(True)),
+             # trappole della seconda parte: ramo, ghiaccio, neve, laccio (14-17) e le stesse scattate (18-21)
+             *[outlined(fn()) for fn in WINTER_TRAPS], *[outlined(fn(True)) for fn in WINTER_TRAPS]]
     sheet = Image.new("RGBA", (T * len(feats), T), (0, 0, 0, 0))
     for i, f in enumerate(feats):
         sheet.paste(f, (i * T, 0))
@@ -1760,6 +1776,20 @@ def main():
     village_upgrades().save(out / "migliorie.png")
     mushroom_house().save(out / "casa.png")
     fairy_ring().save(out / "anello.png")
+    # inverno: neve sui tetti
+    for name, img in (("bottega", stump_house()), ("ingresso", burrow_entrance()), ("nodo", mycelium_node()), ("casa", mushroom_house())):
+        snow_cap(img, C).save(out / f"{name}_neve.png")
+    # il germoglio della Quercia (tre momenti) e la Quercia che cresce, per la scena finale
+    sheet = Image.new("RGBA", (48 * 3, 48), (0, 0, 0, 0))
+    for i in range(3):
+        sheet.paste(pixels_image(sprout(i + 1), 48, 48), (i * 48, 0))
+    sheet.save(out / "germoglio.png")
+    sheet = Image.new("RGBA", (OAK_W * len(AGES), OAK_H), (0, 0, 0, 0))
+    for i in range(len(AGES)):
+        tree = pixels_image(oak(i), OAK_W, OAK_H)
+        # la terza età si vede solo d'inverno (storia.json, "finale")
+        sheet.paste(snow_cap(tree, C, 7) if i == 2 else tree, (i * OAK_W, 0))
+    sheet.save(out / "quercia.png")
     ground = [path_tile(31), path_tile(32), path_tile(33), plaza_tile(34), plaza_tile(35)]
     atlas = Image.new("RGBA", (T * len(ground), T), (0, 0, 0, 0))
     for i, t in enumerate(ground):

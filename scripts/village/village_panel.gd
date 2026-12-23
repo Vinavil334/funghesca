@@ -105,7 +105,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if not _ring_input(event, up, down, accept):
 			return
 	elif place == "cantiere":
-		var all := Upgrades.all()
+		var all := GameState.available_upgrades()
 		if up or down:
 			_index = (_index + (1 if down else -1) + all.size()) % all.size()
 		elif accept:
@@ -282,11 +282,14 @@ func _draw_works(font: Font) -> void:
 	var acorn_w := UiFont.width("%d" % GameState.ghiande, 14)
 	draw_amber(self, Vector2(588 - acorn_w - 36 - aw - 12, 39))
 	_text(font, Vector2(588 - acorn_w - 36 - aw, 49), amber, 14, Palette.MIELE_SCURO)
-	var all := Upgrades.all()
-	for i in all.size():
+	var all := GameState.available_upgrades()
+	var first := _scroll_from(_index, WORK_ROWS, all.size())
+	_scroll_arrows(first, WORK_ROWS, all.size())
+	for row in mini(WORK_ROWS, all.size()):
+		var i := first + row
 		var u: Dictionary = all[i]
 		var id := String(u["id"])
-		var y := 62 + i * 40
+		var y := 60 + row * 38
 		if i == _index:
 			UiDraw.selection(self, Rect2(44, y - 2, 312, 36), _time)
 		var why := Upgrades.blocker(GameState.upgrades, id, GameState.ghiande, GameState.ambra)
@@ -310,7 +313,7 @@ func _draw_works(font: Font) -> void:
 	# il disegno su un foglio, come un progetto
 	var sheet := Rect2(384, 62, 104, 104)
 	UiDraw.paper(self, sheet)
-	draw_texture_rect_region(UPGRADES_TEX, Rect2(sheet.position + Vector2(4, 2), Vector2(96, 96)), Rect2(_index * 48, 0, 48, 48),
+	draw_texture_rect_region(UPGRADES_TEX, Rect2(sheet.position + Vector2(4, 2), Vector2(96, 96)), Rect2(Upgrades.all().find(sel) * 48, 0, 48, 48),
 			Color(1, 1, 1, 1.0 if GameState.upgrades.has(String(sel["id"])) else 0.55))
 	UiFont.draw(self, Vector2(384, 188), sel["name"], 15, Palette.MIELE, HORIZONTAL_ALIGNMENT_LEFT, 214)
 	UiFont.draw_multiline(self, Vector2(384, 206), sel["descrizione"], 214, 11, Palette.LILLA_GRIGIO, 6)
@@ -318,12 +321,29 @@ func _draw_works(font: Font) -> void:
 
 
 const SHOP_ROWS := 8
+const WORK_ROWS := 6
+const DUNGEON_ROWS := 9
+
+
+## Da quale riga si comincia a disegnare un elenco di `count` voci che ne mostra `rows`: quella
+## scelta si vede sempre, con quella dopo.
+static func _scroll_from(index: int, rows: int, count: int) -> int:
+	return clampi(index - rows + 2, 0, maxi(0, count - rows))
+
+
+## Le frecce sopra e sotto un elenco che continua.
+func _scroll_arrows(first: int, rows: int, count: int) -> void:
+	if first > 0:
+		UiDraw.arrow(self, Vector2(200, 52), Vector2i.UP, Palette.TOPINA)
+	if first + rows < count:
+		UiDraw.arrow(self, Vector2(200, 290), Vector2i.DOWN, Palette.TOPINA)
 
 
 func _draw_shop(font: Font) -> void:
 	_draw_acorns(font)
 	var ids := _shop_ids()
-	var first := clampi(_index - SHOP_ROWS + 2, 0, maxi(0, ids.size() - SHOP_ROWS))
+	var first := _scroll_from(_index, SHOP_ROWS, ids.size())
+	_scroll_arrows(first, SHOP_ROWS, ids.size())
 	for row in mini(SHOP_ROWS, ids.size()):
 		var i := first + row
 		var entry: Dictionary = ids[i]
@@ -339,10 +359,6 @@ func _draw_shop(font: Font) -> void:
 			_text(font, Vector2(310, y + 16), Lang.t(Equipment.SLOT_NAMES[String(item["posto"])]).left(4) + ".", 10, Palette.TOPINA)
 		else:
 			_text(font, Vector2(310, y + 16), "x%d" % int(GameState.inventory.get(entry["id"], 0)), 11, Palette.TOPINA)
-	if first > 0:
-		UiDraw.arrow(self, Vector2(200, 52), Vector2i.UP, Palette.TOPINA)
-	if first + SHOP_ROWS < ids.size():
-		UiDraw.arrow(self, Vector2(200, 284), Vector2i.DOWN, Palette.TOPINA)
 	UiDraw.divider(self, 368, 58, 290)
 	var sel_entry: Dictionary = ids[_index]
 	var sel := _shop_entry(sel_entry)
@@ -364,18 +380,19 @@ func _draw_ring(font: Font) -> void:
 	var progress := GameState.hero_progress(id)
 	var level := int(progress["level"])
 	# eroi: ritratti in fila, la squadra con il cerchietto pieno
+	var slot_w := 78 if party.size() <= 5 else 390 / party.size()
 	for i in party.size():
 		var hero: Dictionary = GameData.combatants()["heroes"][party[i]]
-		var x := 208 + i * 78
+		var x := 208 + i * slot_w
 		var in_party: bool = party[i] in GameState.party_ids()
 		if i == _hero_index:
-			draw_rect(Rect2(x - 2, 30, 76, 26), Palette.PRUGNA)
-			draw_rect(Rect2(x - 2, 55, 76, 1), Palette.MIELE)
+			draw_rect(Rect2(x - 2, 30, slot_w - 2, 26), Palette.PRUGNA)
+			draw_rect(Rect2(x - 2, 55, slot_w - 2, 1), Palette.MIELE)
 		if not _textures.has(hero["sprite"]):
 			_textures[hero["sprite"]] = load(hero["sprite"])
 		draw_texture_rect_region(_textures[hero["sprite"]], Rect2(x, 32, 24, 24), Rect2(0, 0, 24, 24), Color.WHITE if in_party else Color(1, 1, 1, 0.45))
 		var name: String = hero["name"]
-		_text(font, Vector2(x + 25, 48), name if name.length() <= 9 else name.substr(0, 8) + ".", 10, Palette.AVENA if in_party else Palette.TOPINA)
+		_text(font, Vector2(x + 25, 48), UiFont.clip(name, 10, slot_w - 28), 10, Palette.AVENA if in_party else Palette.TOPINA)
 	UiFont.draw(self, Vector2(46, 80), Lang.t("%s · livello %d") % [data["name"], level], 20, Palette.MIELE)
 	UiDraw.bar(self, Rect2(46, 88, 150, 4), float(progress["xp"]) / Progression.xp_to_next(level), Palette.RUGIADA)
 	_text(font, Vector2(202, 93), Lang.t("esp. %d/%d") % [int(progress["xp"]), Progression.xp_to_next(level)], 10, Palette.TOPINA)
@@ -482,17 +499,21 @@ func _draw_gear(font: Font, progress: Dictionary) -> void:
 func _draw_depart(font: Font) -> void:
 	var ids := GameState.available_dungeons()
 	_index = clampi(_index, 0, ids.size() - 1)
-	for i in ids.size():
+	var first := _scroll_from(_index, DUNGEON_ROWS, ids.size())
+	_scroll_arrows(first, DUNGEON_ROWS, ids.size())
+	var shown := mini(DUNGEON_ROWS, ids.size())
+	for row in shown:
+		var i := first + row
 		var d: Dictionary = GameData.dungeons()[ids[i]]
-		var y := 58 + i * 26
+		var y := 58 + row * 25
 		if i == _index:
 			UiDraw.selection(self, Rect2(44, y - 2, 212, 24), _time)
 		_text(font, Vector2(52, y + 14), d["name"], 13, Palette.AVENA)
 		if GameState.completed.has(ids[i]):
 			UiDraw.check(self, Vector2(236, y + 12), Palette.GERMOGLIO)
 	var locked := GameData.dungeon_ids().size() - ids.size()
-	if locked > 0:
-		_text(font, Vector2(52, 58 + ids.size() * 26 + 14), (Lang.t("1 ancora nascosto...") if locked == 1 else Lang.t("%d ancora nascosti...") % locked), 11, Palette.TOPINA)
+	if locked > 0 and shown == ids.size():
+		_text(font, Vector2(52, 58 + shown * 25 + 14), (Lang.t("1 ancora nascosto...") if locked == 1 else Lang.t("%d ancora nascosti...") % locked), 11, Palette.TOPINA)
 	var dungeon: Dictionary = GameData.dungeons()[ids[_index]]
 	UiDraw.divider(self, 266, 58, 290)
 	UiFont.draw(self, Vector2(280, 72), dungeon["name"], 20, Palette.MIELE, HORIZONTAL_ALIGNMENT_LEFT, 310)

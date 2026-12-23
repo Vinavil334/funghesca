@@ -1007,7 +1007,7 @@
 			"speciale": 51,
 			"muro_sopra": 52,
 			"muro_fronte": 53,
-			"sfondo": "RUGGINE",
+			"sfondo": "PRUGNA_NOTTE",
 			"decorazioni": [
 				8,
 				9,
@@ -1016,7 +1016,12 @@
 				3,
 				4
 			],
-			"densita": 15
+			"densita": 15,
+			"ciglio": [
+				"CORALLO",
+				"AMANITA_SCURA",
+				"CORTECCIA"
+			]
 		},
 		"forma": {
 			"larghezza": 54,
@@ -1639,7 +1644,12 @@
 				1,
 				7
 			],
-			"densita": 20
+			"densita": 20,
+			"ciglio": [
+				"MIELE_SCURO",
+				"CORTECCIA",
+				"PRUGNA"
+			]
 		},
 		"forma": {
 			"larghezza": 56,
@@ -1878,7 +1888,12 @@
 				3,
 				11
 			],
-			"densita": 16
+			"densita": 16,
+			"ciglio": [
+				"PANNA",
+				"RUGIADA",
+				"TOPINA"
+			]
 		},
 		"forma": {
 			"larghezza": 58,
@@ -2195,7 +2210,12 @@
 				13,
 				12
 			],
-			"densita": 20
+			"densita": 20,
+			"ciglio": [
+				"STAGNO",
+				"PRUGNA",
+				"INCHIOSTRO_PROFONDO"
+			]
 		},
 		"forma": {
 			"larghezza": 58,

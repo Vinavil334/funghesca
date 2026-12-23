@@ -68,6 +68,16 @@ static func width(s: String, size: int) -> float:
 	return f[0].get_string_size(Lang.t(s), HORIZONTAL_ALIGNMENT_LEFT, -1, f[1]).x
 
 
+## `s` accorciato con un punto finché sta in `w` pixel (per i nomi nelle file strette).
+static func clip(s: String, size: int, w: float) -> String:
+	if width(s, size) <= w:
+		return s
+	var short := s
+	while short.length() > 1 and width(short + ".", size) > w:
+		short = short.left(short.length() - 1)
+	return short + "."
+
+
 static func draw(ci: CanvasItem, pos: Vector2, s: String, size: int, color: Color, align := HORIZONTAL_ALIGNMENT_LEFT, w := -1.0) -> void:
 	var f: Array = pick(size)
 	ci.draw_string(f[0], pos.round(), Lang.t(s), align, w, f[1], color)

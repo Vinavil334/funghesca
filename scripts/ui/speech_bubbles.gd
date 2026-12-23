@@ -19,10 +19,14 @@ var muted := false
 func say(text: String, follow: Node2D = null, at := Vector2.ZERO) -> void:
 	var shown := Lang.t(text)
 	bubbles = bubbles.filter(func(b: Dictionary) -> bool: return b["follow"] == null or b["follow"] != follow)
-	var life := 2.2 + shown.length() * 0.045
-	bubbles.append({"follow": follow, "at": at, "text": shown, "t": 0.0, "life": life})
+	bubbles.append({"follow": follow, "at": at, "text": shown, "t": 0.0, "life": life_of(shown)})
 	if bubbles.size() > 2:
 		bubbles.pop_front()
+
+
+## Per quanti secondi resta un fumetto con questo testo: il tempo di leggerlo.
+static func life_of(text: String) -> float:
+	return 2.2 + text.length() * 0.045
 
 
 func clear() -> void:

@@ -11,8 +11,8 @@ extends Control
 signal closed
 
 const TREE_X := [92, 222, 352]
-const NODE_BOTTOM := 252
-const NODE_STEP := 40
+const NODE_BOTTOM := 257
+const NODE_STEP := 34
 const ROOT := Vector2(222, 300)
 const NODE_R := 11.0
 

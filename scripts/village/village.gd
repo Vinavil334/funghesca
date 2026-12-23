@@ -59,7 +59,8 @@ func _ready() -> void:
 	RenderingServer.set_default_clear_color(Palette.MUSCHIO_PROFONDO)
 	GameState.ensure_started()
 	_build()
-	floor_view.use_village_look()
+	var season := GameState.season()
+	floor_view.use_village_look(season == "inverno")
 	floor_view.show_floor(level)
 	var all: Array[Vector2i] = []
 	for y in level.height:
@@ -68,6 +69,9 @@ func _ready() -> void:
 	floor_view.set_visible_cells(all)
 	village_layer.map_size = Vector2(level.width, level.height) * TILE
 	village_layer.decor = decor
+	village_layer.season = season
+	village_layer.sprout_stage = GameState.sprout_stage()
+	village_layer.meadow = _open_meadow()
 	village_layer.setup(building_cells, places, npcs, ground)
 	var staged: Array[Vector2i] = []
 	if not GameState.tour_done and intro_cell.x >= 0:
@@ -386,6 +390,11 @@ func _build() -> void:
 						if not building_cells.has("case"):
 							building_cells["case"] = []
 						building_cells["case"].append(c)
+				"o":
+					# il germoglio della Quercia, quando c'è
+					if GameState.sprout_stage() > 0:
+						blocked[c] = true
+						building_cells["germoglio"] = c
 				_ when Upgrades.letters().has(ch):
 					pass  # le migliorie: le mette _place_upgrades
 				_:
@@ -395,6 +404,17 @@ func _build() -> void:
 							npcs[c] = id
 	level.explored.fill(1)
 	_place_upgrades()
+
+
+## Le caselle di prato libero (né sentieri né orti né edifici), per i fiori di primavera.
+func _open_meadow() -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for y in level.height:
+		for x in level.width:
+			var c := Vector2i(x, y)
+			if level.is_walkable(c) and not blocked.has(c) and not ground.has(c):
+				result.append(c)
+	return result
 
 
 ## Le migliorie di Mastro Coprino nella mappa: quelle costruite si vedono e non si attraversano,
@@ -595,7 +615,7 @@ func _tell_pending_story() -> void:
 	for id in scene.get("ospiti", []):
 		if npcs.values().has(id):
 			continue  # abita già qui: non si duplica
-		walkers[id] = _spawn_walker("res://art/characters/%s.png" % id)
+		walkers[id] = _spawn_walker(_guest_sheet(id))
 	if not stage.is_empty() and cell != stage["party"][0]:
 		await _party_to(stage["party"])
 	elif not stage.is_empty():
@@ -635,9 +655,21 @@ func _tell_pending_story() -> void:
 	GameState.save_game()
 	_refresh_followers()
 	if moment.has("unisce"):
-		var hero: Dictionary = heroes[moment["unisce"]]
-		toast.show_message(Lang.t("%s si unisce alla squadra (livello %d)!") % [hero["name"], int(hero.get("livello_iniziale", 1))])
+		toast.show_message(Lang.t("%s si unisce alla squadra (livello %d)!") % [heroes[moment["unisce"]]["name"], int(GameState.hero_progress(moment["unisce"])["level"])])
+	village_layer.sprout_stage = GameState.sprout_stage()
+	if moment.get("finale", false):
+		await _show_ending()
 	_tell_pending_story()
+
+
+## Il finale: la Quercia che ricresce, un secolo in una schermata. Poi si torna al villaggio.
+func _show_ending() -> void:
+	moving = true
+	var ending := EndingScreen.new()
+	$Hud.add_child(ending)
+	await ending.finished
+	ending.queue_free()
+	moving = false
 
 
 func _anyone_walking(walkers: Dictionary) -> bool:
@@ -662,6 +694,12 @@ func _spawn_walker(sheet_path: String) -> PlayerAvatar:
 	move_child(w, player.get_index())
 	w.position = _center(_entrance())
 	return w
+
+
+## Il foglio di un ospite: i guardiani diventati amici ne hanno uno per camminare (<nome>_amico.png).
+static func _guest_sheet(id: String) -> String:
+	var friend := "res://art/characters/%s_amico.png" % id
+	return friend if ResourceLoader.exists(friend) else "res://art/characters/%s.png" % id
 
 
 ## La casella davanti alla tana delle spedizioni: di lì arriva e se ne va chi è di passaggio.
@@ -754,7 +792,6 @@ func _stacked(c: Vector2i, spots: Array[Vector2i], leader: Vector2i) -> bool:
 	return false
 
 
-## Strada più corta tra due caselle (senza la prima), girando attorno a case e abitanti.
 ## Percorso a piedi per le scene: gira intorno all'Anello delle fate (non lo si calpesta), a meno
 ## che non ci sia altra strada.
 func _path_to(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
@@ -771,6 +808,8 @@ func _path_to(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	return _find_path(from, to, {})
 
 
+## Strada più corta tra due caselle (senza la prima), girando attorno a case e abitanti e alle
+## caselle di `avoid`. Vuota se non c'è.
 func _find_path(from: Vector2i, to: Vector2i, avoid: Dictionary) -> Array[Vector2i]:
 	var came := {from: from}
 	var queue: Array[Vector2i] = [from]

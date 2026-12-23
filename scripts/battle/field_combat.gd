@@ -26,6 +26,11 @@ const REGEN_EVERY := 4
 var regen_every := REGEN_EVERY
 
 var _calm_turns := 0
+## Piano gelido (campo "freddo" del dungeon): camminando non si recupera, e ogni `cold_every` turni
+## fuori dagli scontri chi è in piedi perde 1 linfa. La Brace o un raggio di sole lo spengono.
+const COLD_EVERY := 12
+var cold := false
+var cold_every := COLD_EVERY
 
 var heroes: Array[Combatant] = []
 ## FloorEnemies.MapEnemy -> Combatant (creato la prima volta che serve)
@@ -359,7 +364,8 @@ func start(actor: Combatant) -> Array[Dictionary]:
 	return state.start_turn(actor)
 
 
-## Un turno fuori dagli scontri: ogni REGEN_EVERY turni gli eroi in piedi recuperano 1 PV.
+## Un turno fuori dagli scontri: ogni REGEN_EVERY turni gli eroi in piedi recuperano 1 PV (al
+## freddo invece perdono linfa).
 ## Restituisce vero se qualcuno ha recuperato.
 func calm_turn() -> bool:
 	if hot():
@@ -368,6 +374,12 @@ func calm_turn() -> bool:
 	# lo scontro è finito: al prossimo si riparte dal tempo iniziale
 	energy.clear()
 	_calm_turns += 1
+	if cold:
+		if _calm_turns % cold_every == 0:
+			for h in heroes:
+				if h.is_alive():
+					h.linfa = maxi(0, h.linfa - 1)
+		return false
 	if _calm_turns % regen_every != 0:
 		return false
 	var healed := false

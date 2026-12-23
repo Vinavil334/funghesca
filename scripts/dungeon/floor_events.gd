@@ -26,10 +26,12 @@ var alarm := 0
 var revealed := false
 
 var _level: DungeonFloor
+var _seed := 0
 
 
 func _init(level: DungeonFloor, seed_value: int, config: Dictionary, dungeon: Dictionary, guarded: bool, last: bool, busy: Dictionary = {}) -> void:
 	_level = level
+	_seed = seed_value
 	if config.is_empty():
 		return
 	var data := GameData.events()
@@ -146,6 +148,23 @@ func reveal_traps() -> int:
 
 func trap_visible(cell: Vector2i) -> bool:
 	return traps.has(cell) and (traps[cell]["visibile"] or traps[cell]["scattata"])
+
+
+## Dove posa la squadra una folata partita da `from`: il centro di un'altra stanza, libero e
+## raggiungibile a piedi (`from` stesso se non ce n'è). Sempre la stessa per lo stesso piano.
+func wind_target(from: Vector2i, foes: FloorEnemies, features: FloorFeatures) -> Vector2i:
+	var here := _level.room_at(from)
+	var walk := _level.walk_distances(from)
+	var spots: Array[Vector2i] = []
+	for room in _level.rooms:
+		var c := room.get_center()
+		if room == here or room == features.vault or not walk.has(c) or _level.get_tile(c) != DungeonFloor.FLOOR:
+			continue
+		if foes.at(c) == null and not traps.has(c):
+			spots.append(c)
+	if spots.is_empty():
+		return from
+	return spots[absi(hash([_seed, from, "vento"])) % spots.size()]
 
 
 ## Tocco grigio: le trappole non ancora scattate marciscono. Restituisce quante erano.

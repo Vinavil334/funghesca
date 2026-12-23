@@ -1,5 +1,5 @@
 {
-	"_nota": "Cose che rendono diverso un piano dall'altro (FloorEvents, scripts/dungeon/floor_events.gd). Quante e quali le decide il campo eventi di ogni dungeon in dungeons.json. voci = [eroe, battuta]: dice la battuta il primo eroe dell'elenco che è in squadra (in un fumetto sopra la testa, senza fermare il gioco). atmosfere: una per piano al massimo; effetto buio (si vede a due passi), recupero (fuori dagli scontri si recupera ogni `ogni` passi invece di 4), oggetti (`quanti` oggetti in più sul piano), vista (scala e stanze già sulla minimappa), luce (niente buio), tepore (nel freddo si sta come sempre), nemici (`quanti` nemici in più e l'esperienza del piano per `esperienza`). comune = può capitare in ogni dungeon che non ha il suo elenco (tipi_atmosfere, tipi_trappole). trappole: nascoste sul pavimento; le scopre chi passa accanto (una su due, `nota`), Odore di tartufo le mostra tutte, solo il capo le fa scattare. effetto danno (perde `danno` della vita, mai sotto 1), allarme (tutti i nemici del piano vengono a cercarvi per `passi` passi), linfa (si perde `danno` della linfa), vento (la squadra finisce in un'altra stanza), buca (si cade al piano dopo perdendo `danno` della vita; mai sui piani con un guardiano o sull'ultimo). mercante: Gambasecca gira per i piani con la sua bisaccia; vende `quanti` cose prese da `merce` e dallo scrigno del dungeon, al prezzo della Bottega per `ricarico`.",
+	"_nota": "Cose che rendono diverso un piano dall'altro (FloorEvents, scripts/dungeon/floor_events.gd). Quante e quali le decide il campo eventi di ogni dungeon in dungeons.json. voci = [eroe, battuta]: dice la battuta il primo eroe dell'elenco che è in squadra (in un fumetto sopra la testa, senza fermare il gioco). atmosfere: una per piano al massimo; effetto buio (si vede a due passi), recupero (fuori dagli scontri si recupera ogni `ogni` passi invece di 4), oggetti (`quanti` oggetti in più sul piano), vista (scala e stanze già sulla minimappa), luce (niente buio), tepore (nel freddo si sta come sempre), nemici (`quanti` nemici in più e l'esperienza del piano per `esperienza`). comune = può capitare in ogni dungeon che non ha il suo elenco (tipi_atmosfere, tipi_trappole). trappole: nascoste sul pavimento; le scopre chi passa accanto (una su due, `nota`), Odore di tartufo le mostra tutte, solo il capo le fa scattare. effetto danno (perde `danno` della vita, mai sotto 1), allarme (tutti i nemici del piano vengono a cercarvi per `passi` passi), linfa (si perde `danno` della linfa), vento (la squadra finisce in un'altra stanza), buca (si cade al piano dopo perdendo `danno` della vita; mai sui piani con un guardiano o sull'ultimo). mercante: Gambasecca gira per i piani con la sua bisaccia; vende `quanti` cose prese da `merce` e dallo scrigno del dungeon, al prezzo della Bottega per `ricarico`. gelo: le battute nei dungeon freddi (campo freddo: camminando non si recupera e si perde linfa, finché non si usa la Brace).",
 	"atmosfere": {
 		"nebbia": {
 			"comune": true,
@@ -170,6 +170,18 @@
 		["ovolo", "Un Ovolo non cade nei tranelli. Giratele intorno."],
 		["amanita", "Quel punto per terra è strano. Meglio girarci intorno."]
 	],
+	"gelo": {
+		"arrivo": [
+			["esca", "Freddo cattivo. Qui camminare non rimette in forze: le toglie. Ditemi quando accendo la brace."],
+			["porcino", "Il freddo mi beve la linfa. A ogni passo un sorso."],
+			["ovolo", "Mi si sta gelando l'oro. Sbrighiamoci."],
+			["amanita", "Che gelo... la linfa se ne va un po' alla volta, anche solo camminando."]
+		],
+		"brace": [
+			["esca", "Ecco. Finché siamo su questo piano, il freddo sta alla larga."],
+			["amanita", "Ah, che bel caldo!"]
+		]
+	},
 	"mercante": {
 		"name": "Gambasecca",
 		"ricarico": 1.5,

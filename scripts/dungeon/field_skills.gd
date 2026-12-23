@@ -54,7 +54,7 @@ static func use(option: Dictionary, party: Array[Combatant]) -> String:
 		"disfare":
 			return Lang.t("%s: trappole e radici secche del piano marciscono.") % option["name"]
 		"luce":
-			return Lang.t("%s: il buio si dirada per tutto il piano.") % option["name"]
+			return Lang.t("%s: luce e tepore per tutto il piano.") % option["name"]
 		"intimidire":
 			return Lang.t("%s: per %d passi i nemici vi stanno alla larga.") % [option["name"], int(option["steps"])]
 	return String(option["name"])

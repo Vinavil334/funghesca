@@ -1,5 +1,5 @@
 {
-	"_nota": "Le migliorie del villaggio che costruisce Mastro Coprino (Upgrades, scripts/village/upgrades.gd). Si pagano in ghiande e ambra (l'ambra si trova negli scrigni d'ambra e la lascia ogni guardiano la prima volta che lo si batte). costo = {ghiande, ambra}. effetto: dono (a ogni spedizione della campagna lo zaino parte con `oggetti` in più), luce (sui piani bui si vede fino a `raggio` caselle invece di 2), sconto (la Bottega costa `sconto` in meno, arrotondato), allenamento (chi resta al villaggio prende tutta l'esperienza invece di metà), cantina (se la squadra si ritira non perde gli oggetti dello zaino). richiede = id di una miglioria da costruire prima (facoltativo). lettera = dove compare nella mappa del villaggio (village.json): finché non è costruita quella casella è prato libero. battuta = cosa dice Coprino quando la finisce.",
+	"_nota": "Le migliorie del villaggio che costruisce Mastro Coprino (Upgrades, scripts/village/upgrades.gd). Si pagano in ghiande e ambra (l'ambra si trova negli scrigni d'ambra e la lascia ogni guardiano la prima volta che lo si batte). costo = {ghiande, ambra}. effetto: dono (a ogni spedizione della campagna lo zaino parte con `oggetti` in più), luce (sui piani bui si vede fino a `raggio` caselle invece di 2), sconto (la Bottega costa `sconto` in meno, arrotondato), allenamento (chi resta al villaggio prende tutta l'esperienza invece di metà), cantina (se la squadra si ritira non perde gli oggetti dello zaino), focolare (nei dungeon freddi la linfa se ne va `volte` volte più piano), vedetta (scrigni nascosti e oggetti di ogni piano già segnati sulla minimappa). quando = condizione come in storia.json: prima Coprino non ci pensa e la miglioria non si vede (facoltativo). richiede = id di una miglioria da costruire prima (facoltativo). lettera = dove compare nella mappa del villaggio (village.json): finché non è costruita quella casella è prato libero. battuta = cosa dice Coprino quando la finisce.",
 	"migliorie": [
 		{
 			"id": "dispensa",
@@ -68,6 +68,33 @@
 			"richiede": "lanterne",
 			"lettera": "R",
 			"battuta": "Le radici si ricordano di tutto quello che ci mettete dentro. Anche di quello che vi cade quando scappate."
+		},
+		{
+			"id": "focolare",
+			"name": "Focolare di sasso",
+			"descrizione": "Un cerchio di sassi con il paiolo della tisana, vicino alla strada della tana. Chi parte col calore nelle ossa resiste di più: nei posti gelati la linfa se ne va tre volte più piano.",
+			"costo": {
+				"ghiande": 260,
+				"ambra": 9
+			},
+			"effetto": "focolare",
+			"volte": 3,
+			"quando": "visto:prima_neve",
+			"lettera": "F",
+			"battuta": "Il paiolo è quello buono di Nonna Morchella. Se lo ammaccate, io non c'ero."
+		},
+		{
+			"id": "posatoio",
+			"name": "Posatoio della Ghiandaia",
+			"descrizione": "Un ramo secco con un nido finto in cima. La Ghiandaia ci sta volentieri, e in cambio vola avanti a guardare: scrigni nascosti e oggetti sono segnati sulla minimappa appena si arriva su un piano.",
+			"costo": {
+				"ghiande": 320,
+				"ambra": 12
+			},
+			"effetto": "vedetta",
+			"quando": "visto:dopo_faggio",
+			"lettera": "r",
+			"battuta": "Dice che il nido è scomodo. Poi ci si è seduta sopra e non si muove da un'ora."
 		}
 	]
 }

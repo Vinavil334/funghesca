@@ -2,8 +2,8 @@ class_name DungeonRun
 extends Node2D
 ## Una spedizione nel dungeon: piano generato, funghetto che cammina a caselle,
 ## telecamera ravvicinata, minimappa che si scopre, scala verso il piano successivo.
-## I nemici si muovono a ogni passo; se ti raggiungono (o li urti) si apre la battaglia.
-## Con l'opzione di prova "Sulla mappa" si combatte invece dentro l'esplorazione (FieldCombat).
+## I nemici si muovono a ogni passo; si combatte dentro l'esplorazione (FieldCombat), oppure, con
+## l'opzione "Schermata", se ti raggiungono (o li urti) si apre la battaglia classica.
 ## Frecce o WASD per muoversi (tenendo premuto si continua a camminare), M per la mappa grande,
 ## I o Tab per lo zaino, F per le abilità di esplorazione. La scala dell'ultimo piano riporta al villaggio.
 
@@ -22,6 +22,8 @@ const BATTLE_SCENE := preload("res://scenes/battle.tscn")
 const VILLAGE_SCENE := "res://scenes/village.tscn"
 ## Con la squadra così tanti livelli sopra i nemici del piano, i nemici scappano.
 const OUTCLASS_LEVELS := 6
+## Pausa tra la battuta sull'atmosfera del piano e l'inizio di una chiacchierata.
+const CHAT_AFTER_NOTICE := 6.0
 
 @onready var floor_view: FloorView = $FloorView
 @onready var player: PlayerAvatar = $Player
@@ -59,7 +61,7 @@ var _falling := false
 ## Il piano disegnato a mano, se questo lo è.
 var special: SpecialFloor
 var battle: BattleScreen
-## Combattimento dentro l'esplorazione (opzione di prova "Sulla mappa"), oppure null.
+## Combattimento dentro l'esplorazione, oppure null se nelle opzioni c'è la schermata classica.
 var field: FieldCombat
 var field_view: FieldCombatView
 var field_panel := FieldSkillPanel.new()
@@ -199,13 +201,20 @@ func new_floor() -> void:
 	if special != null:
 		floor_label.text += " · " + String(dungeon["piano_speciale"]["nome"])
 		toast.show_message(String(dungeon["piano_speciale"]["annuncio"]))
+	if not Upgrades.effect(GameState.upgrades, "vedetta").is_empty() and not GameState.in_endless():
+		# la Ghiandaia è volata avanti a guardare
+		minimap.show_items = true
+		features.reveal_hidden()
 	_setup_field()
 	if field != null and events.mood_info().get("effetto", "") == "recupero":
 		field.regen_every = int(events.mood_info().get("ogni", FieldCombat.REGEN_EVERY))
+	if field != null and bool(dungeon.get("freddo", false)) and events.mood_info().get("effetto", "") != "tepore":
+		field.cold = true
+		field.cold_every = Upgrades.cold_every(GameState.upgrades, FieldCombat.COLD_EVERY)
+		floor_label.text += " · " + Lang.t("gelo")
 	bubbles.clear()
 	var teaching := _teach_arrival()
-	if events.mood != "":
-		_announce_mood(5.0 if teaching else 1.2)
+	_talk_on_arrival(teaching)
 	floor_changed.emit(GameState.floor_number)
 	var reached := GameState.mission_floor(GameState.dungeon_id, GameState.floor_number)
 	if not reached.is_empty():
@@ -230,6 +239,11 @@ func _setup_events(dungeon: Dictionary, busy: Dictionary, guardian_info: Diction
 	match String(mood.get("effetto", "")):
 		"buio":
 			level.dark = true
+		"luce":
+			level.dark = false
+		"vista":
+			minimap.show_rooms = true
+			minimap.show_stairs = true
 		"nemici":
 			var avoid := taken.duplicate()
 			for c in events.traps:
@@ -260,11 +274,41 @@ func _setup_events(dungeon: Dictionary, busy: Dictionary, guardian_info: Diction
 	floor_view.events = events
 
 
-## Appena arrivati su un piano con un'atmosfera, qualcuno della squadra lo dice.
-func _announce_mood(delay: float) -> void:
-	await get_tree().create_timer(delay).timeout
-	if events != null and events.mood != "":
-		say(events.mood_info().get("voci", []))
+## Appena arrivati: qualcuno nota l'atmosfera del piano (o il gelo, la prima volta), poi a volte la
+## squadra scambia due chiacchiere camminando.
+func _talk_on_arrival(teaching: bool) -> void:
+	var here := level
+	await get_tree().create_timer(5.0 if teaching else 1.2).timeout
+	if level != here:
+		return
+	var notice: Array = events.mood_info().get("voci", [])
+	if notice.is_empty() and field != null and field.cold and GameState.floor_number == 1:
+		notice = GameData.events()["gelo"]["arrivo"]
+	if not notice.is_empty():
+		say(notice)
+	if teaching or GameState.in_endless() or GameState.is_last_floor():
+		return
+	if not notice.is_empty():
+		await get_tree().create_timer(CHAT_AFTER_NOTICE).timeout
+	_chat(here)
+
+
+## Una chiacchierata, una battuta alla volta nei fumetti. Se comincia uno scontro o si cambia piano
+## si interrompe; vale come sentita solo se è arrivata in fondo.
+func _chat(here: DungeonFloor) -> void:
+	var talk := Chatter.pick(Chatter.available(GameState.dungeon_id, GameState.party_ids(), GameState.chats_heard, GameState.condition_met),
+			hash([GameState.floor_seed(), "chiacchiere"]))
+	if talk.is_empty():
+		return
+	for line in talk["battute"]:
+		while bubbles.muted and level == here:
+			await get_tree().create_timer(0.5).timeout
+		if level != here or (field != null and field.hot()):
+			return
+		var who := _avatar_of(String(line[0]))
+		bubbles.say(String(line[1]), who if who != null else player)
+		await get_tree().create_timer(SpeechBubbles.life_of(Lang.t(String(line[1]))) - 0.4).timeout
+	GameState.chats_heard[talk["id"]] = true
 
 
 ## Il primo piano guidato è acceso? Solo negli scontri sulla mappa, finché ci sono passi da vedere,
@@ -385,6 +429,14 @@ func _on_field_skill(option: Dictionary) -> void:
 			level.dark = false
 			if features != null and features.burn_near(cell) > 0:
 				_extra_message("La brace scioglie le radici grigie: il passaggio è libero!")
+			if field != null and field.cold:
+				field.cold = false
+				say(GameData.events()["gelo"]["brace"])
+			_look_around()
+		"disfare":
+			events.clear_traps()
+			if features.rot_roots() > 0:
+				_extra_message("Le radici secche sono terra: il passaggio è libero!")
 			_look_around()
 		"intimidire":
 			foes.scared = int(option["steps"])
@@ -470,6 +522,7 @@ func try_step(dir: Vector2i) -> bool:
 		field.place(_field_leader(), cell)
 		field.leader_stepped()
 		await _field_round()
+		await _field_farewell()
 	stepped.emit(cell)
 	moving = false
 	if field != null and not _field_leader().is_alive():
@@ -525,6 +578,10 @@ func _check_trap() -> void:
 		"buca":
 			await _trap_damage(float(trap.get("danno", 0.08)))
 			_falling = true
+		"linfa":
+			_trap_drain(float(trap.get("danno", 0.15)))
+		"vento":
+			await _trap_wind()
 
 
 ## Una trappola toglie a ogni eroe in piedi una parte della vita (mai l'ultimo punto).
@@ -542,6 +599,52 @@ func _trap_damage(share: float) -> void:
 	for c in GameState.build_party():
 		var lost := FloorEvents.trap_damage(c.hp, c.max_hp, share)
 		GameState.party_status[c.id] = {"hp": c.hp - lost, "linfa": c.linfa}
+
+
+## Una trappola che beve la linfa: ogni eroe in piedi ne perde una parte del suo massimo.
+func _trap_drain(share: float) -> void:
+	if field != null:
+		field_view.shake(2.0)
+		for h in field.heroes:
+			if h.is_alive():
+				h.linfa = maxi(0, h.linfa - ceili(h.max_linfa * share))
+		_store_field_heroes()
+		return
+	for c in GameState.build_party():
+		GameState.party_status[c.id] = {"hp": c.hp, "linfa": maxi(0, c.linfa - ceili(c.max_linfa * share))}
+
+
+## Una folata solleva la squadra e la posa in un'altra stanza. In mezzo a uno scontro scuote soltanto.
+func _trap_wind() -> void:
+	if field != null and field.hot():
+		field_view.shake(3.0)
+		return
+	var target := events.wind_target(cell, foes, features)
+	if target == cell:
+		return
+	var party: Array[PlayerAvatar] = [player]
+	party.append_array(followers)
+	var up := create_tween().set_parallel()
+	for a in party:
+		up.tween_property(a, "position:y", a.position.y - 60.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		up.tween_property(a, "modulate:a", 0.0, 0.35)
+	await up.finished
+	cell = target
+	trail.place(level, cell, followers.size())
+	var spots: Array[Vector2i] = [cell]
+	spots.append_array(trail.cells)
+	for i in party.size():
+		party[i].position = _cell_center(spots[i]) + Vector2(0, -60)
+	if field != null:
+		for c in field_view.avatars:
+			field.place(c, spots[party.find(field_view.avatars[c])])
+	camera.reset_smoothing()
+	_look_around()
+	var down := create_tween().set_parallel()
+	for i in party.size():
+		down.tween_property(party[i], "position", _cell_center(spots[i]), 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		down.tween_property(party[i], "modulate:a", 1.0, 0.2)
+	await down.finished
 
 
 ## Si va addosso a Gambasecca: due parole, poi la bisaccia. Durante uno scontro si nasconde.
@@ -619,28 +722,9 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 				summary.append_array(GameState.mission_defeat(c.id))
 		GameState.note_defeated(kinds)
 		for e in group:
-			# i nemici rari lasciano il loro bottino
-			var dropped: Dictionary = GameData.combatants()["enemies"][e.kind].get("bottino", {})
-			for item_id in dropped:
-				GameState.add_item(item_id, int(dropped[item_id]))
-				summary.append(Lang.t("Bottino raro: %s x%d") % [GameData.items()[item_id]["name"], int(dropped[item_id])])
+			summary.append_array(_rare_loot(e.kind))
 		if touched.is_guardian():
-			var loot_given: Dictionary = touched.guardian.get("bottino", {})
-			for item_id in loot_given:
-				GameState.add_item(item_id, int(loot_given[item_id]))
-				summary.append(Lang.t("Bottino: %s x%d") % [GameData.items()[item_id]["name"], int(loot_given[item_id])])
-			if GameState.in_endless():
-				var found_piece := GameState.endless_gear()
-				if found_piece != "":
-					summary.append(Lang.t("Equipaggiamento: %s, indossato subito!") % Equipment.piece(found_piece)["name"])
-			var amber := GameState.guardian_amber(touched.guardian)
-			if amber > 0:
-				summary.append(Lang.t("Ambra: %d, per Mastro Coprino") % amber)
-			var piece := GameState.guardian_gear(touched.kind)
-			if piece != "":
-				summary.append(Lang.t("Equipaggiamento: %s! Si indossa all'Anello.") % Equipment.piece(piece)["name"])
-			if touched.guardian.get("sulla_scala", false):
-				summary.append("La scala è libera!")
+			summary.append_array(_guardian_rewards(touched))
 		# riepilogo prima di tornare sulla mappa, con Invio; le abilità nuove si possono scambiare
 		await host.show_summary(summary)
 		for e in group:
@@ -656,6 +740,8 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	battle_ended.emit(outcome)
 	if outcome != "win":
 		finish("sconfitta")
+	elif touched.is_guardian():
+		await _guardian_farewell(touched)
 
 
 # --- combattimento dentro l'esplorazione (di base; "Schermata" nelle opzioni apre la battaglia) ---
@@ -818,6 +904,7 @@ func _field_act(action_id: String, center: Vector2i) -> void:
 	_field_collect()
 	turns += 1
 	await _field_round()
+	await _field_farewell()
 	# il capo ha abbattuto l'ultimo nemico: lo scontro è finito con la sua azione
 	if fighting and not field.hot() and _field_party_standing():
 		teach("vittoria")
@@ -1016,17 +1103,19 @@ func _field_engageable() -> Array[FloorEnemies.MapEnemy]:
 func _field_collect() -> void:
 	for e in field.fallen_enemies():
 		var c: Combatant = field.enemy_of[e]
-		field_view.poof(enemy_layer.shown_at(e))
+		var speaks: bool = e.is_guardian() and not GameState.boss_farewells.has(e.kind) and not (e.guardian.get("dialogo_dopo", []) as Array).is_empty()
+		if speaks and not GameState.in_endless():
+			_beaten_guardian = e
+			_show_beaten(e)
+		else:
+			field_view.poof(enemy_layer.shown_at(e))
 		var xp := roundi(c.xp * xp_bonus)
 		var messages := GameState.reward(xp, c.ghiande)
 		var lines: Array[String] = [Lang.t("%s sconfitto: +%d esperienza, +%d ghiande") % [c.name, xp, c.ghiande]]
 		lines.append_array(GameState.mission_defeat(c.id))
 		GameState.note_seen([e.kind])
 		GameState.note_defeated([e.kind])
-		var dropped: Dictionary = GameData.combatants()["enemies"][e.kind].get("bottino", {})
-		for item_id in dropped:
-			GameState.add_item(item_id, int(dropped[item_id]))
-			lines.append(Lang.t("Bottino raro: %s x%d") % [GameData.items()[item_id]["name"], int(dropped[item_id])])
+		lines.append_array(_rare_loot(e.kind))
 		if e.is_guardian():
 			lines.append_array(_guardian_rewards(e))
 		toast.show_message("   ".join(lines))
@@ -1037,7 +1126,17 @@ func _field_collect() -> void:
 		field.forget(e)
 
 
-## Bottino, equipaggiamento e scala libera dopo un guardiano (come nella schermata di battaglia).
+## I nemici rari lasciano il loro bottino: lo mette nello zaino e restituisce le righe da mostrare.
+func _rare_loot(kind: String) -> Array[String]:
+	var lines: Array[String] = []
+	var dropped: Dictionary = GameData.combatants()["enemies"][kind].get("bottino", {})
+	for item_id in dropped:
+		GameState.add_item(item_id, int(dropped[item_id]))
+		lines.append(Lang.t("Bottino raro: %s x%d") % [GameData.items()[item_id]["name"], int(dropped[item_id])])
+	return lines
+
+
+## Bottino, equipaggiamento, ambra e scala libera dopo un guardiano, in tutti e due i modi di combattere.
 func _guardian_rewards(e: FloorEnemies.MapEnemy) -> Array[String]:
 	var lines: Array[String] = []
 	var loot_given: Dictionary = e.guardian.get("bottino", {})
@@ -1122,6 +1221,11 @@ func _check_feature() -> void:
 
 ## Il guardiano della scena in corso (per il segno sopra chi parla).
 var _scene_guardian: FloorEnemies.MapEnemy
+## Il guardiano appena battuto che deve ancora parlare, e il suo disegno sul piano.
+var _beaten_guardian: FloorEnemies.MapEnemy
+var _beaten_sprite: Sprite2D
+## Chi è comparso solo per la scena in corso (_play_scene).
+var _extras: Array[PlayerAvatar] = []
 
 
 ## Nelle scene: la freccina e l'espressione sopra chi parla, guardiano o eroe.
@@ -1140,8 +1244,8 @@ func _update_speaker() -> void:
 				continue
 			if player.sheet != null and player.sheet.resource_path == heroes[id]["sprite"]:
 				enemy_layer.speaker_at = player.position + head
-			for f in followers:
-				if f.sheet != null and f.sheet.resource_path == heroes[id]["sprite"]:
+			for f in followers + _extras:
+				if f.visible and f.sheet != null and f.sheet.resource_path == heroes[id]["sprite"]:
 					enemy_layer.speaker_at = f.position + head
 	enemy_layer.speaker_expr = dialogue.expression()
 	enemy_layer.speaker_line_time = dialogue.line_time()
@@ -1161,6 +1265,18 @@ func _guardian_scene(guardian: FloorEnemies.MapEnemy) -> void:
 	var pan := create_tween()
 	pan.tween_property(camera, "offset", middle, 0.45).set_trans(Tween.TRANS_SINE)
 	await pan.finished
+	await _play_scene(lines)
+	var back := create_tween()
+	back.tween_property(camera, "offset", Vector2.ZERO, 0.3).set_trans(Tween.TRANS_SINE)
+	await back.finished
+	minimap.visible = true
+	talking = false
+
+
+## Le battute di una scena. Chi parla ma è rimasto al villaggio compare accanto al capo per il tempo
+## della scena (ha seguito la squadra di nascosto: certe cose vuole dirle di persona).
+func _play_scene(lines: Array) -> void:
+	_extras = _call_extras(lines)
 	dialogue.play(lines)
 	if autoplay_battles:
 		while dialogue.visible:
@@ -1168,11 +1284,78 @@ func _guardian_scene(guardian: FloorEnemies.MapEnemy) -> void:
 			dialogue.next()
 	else:
 		await dialogue.finished
-	var back := create_tween()
-	back.tween_property(camera, "offset", Vector2.ZERO, 0.3).set_trans(Tween.TRANS_SINE)
-	await back.finished
-	minimap.visible = true
+	for a in _extras:
+		var tween := create_tween()
+		tween.tween_property(a, "modulate:a", 0.0, 0.3)
+		tween.tween_callback(a.queue_free)
+	_extras = []
+
+
+## Gli eroi del gruppo che parlano in `lines` ma non sono in spedizione, sulle caselle libere vicine.
+func _call_extras(lines: Array) -> Array[PlayerAvatar]:
+	var result: Array[PlayerAvatar] = []
+	var heroes: Dictionary = GameData.combatants()["heroes"]
+	var spots: Array[Vector2i] = []
+	for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.UP, Vector2i(-1, 1), Vector2i(1, 1), Vector2i(-1, -1), Vector2i(1, -1)]:
+		var c: Vector2i = cell + d
+		if level.is_walkable(c) and foes.at(c) == null and not c in trail.cells and (field == null or field.at(c) == null):
+			spots.append(c)
+	for id in GameState.recruited:
+		if id in GameState.party_ids() or spots.is_empty():
+			continue
+		if not lines.any(func(line: Array) -> bool: return line[0] == heroes[id]["name"]):
+			continue
+		var a := PlayerAvatar.new()
+		a.sheet = load(heroes[id]["sprite"])
+		a.position = _cell_center(spots.pop_front())
+		a.modulate.a = 0.0
+		a.face(player.facing)
+		add_child(a)
+		move_child(a, player.get_index())
+		create_tween().tween_property(a, "modulate:a", 1.0, 0.3)
+		result.append(a)
+	return result
+
+
+## Le battute dopo aver battuto un guardiano, la prima volta: lui è ancora lì, stordito, poi va via.
+func _guardian_farewell(guardian: FloorEnemies.MapEnemy) -> void:
+	var lines := GameState.boss_farewell(guardian.guardian)
+	if lines.is_empty():
+		return
+	_show_beaten(guardian)
+	talking = true
+	_scene_guardian = guardian
+	await get_tree().create_timer(0.7).timeout
+	await _play_scene(lines)
 	talking = false
+	var gone := _beaten_sprite
+	_beaten_sprite = null
+	var tween := create_tween()
+	tween.tween_property(gone, "modulate:a", 0.0, 0.5)
+	tween.tween_callback(gone.queue_free)
+
+
+## Nel combattimento sulla mappa le battute aspettano la fine del giro in cui il guardiano è caduto.
+func _field_farewell() -> void:
+	if _beaten_guardian == null:
+		return
+	var guardian := _beaten_guardian
+	_beaten_guardian = null
+	if _field_party_standing():
+		await _guardian_farewell(guardian)
+
+
+## Il guardiano battuto resta in piedi dov'era finché non ha detto la sua.
+func _show_beaten(guardian: FloorEnemies.MapEnemy) -> void:
+	if _beaten_sprite != null:
+		return
+	_beaten_sprite = Sprite2D.new()
+	_beaten_sprite.texture = load(String(GameData.combatants()["enemies"][guardian.kind]["sprite"]))
+	_beaten_sprite.region_enabled = true
+	_beaten_sprite.region_rect = Rect2(0, 0, TILE, TILE)
+	_beaten_sprite.position = _cell_center(guardian.cell) + Vector2(0, -2)
+	add_child(_beaten_sprite)
+	move_child(_beaten_sprite, enemy_layer.get_index() + 1)
 
 
 ## Chiude la spedizione e torna al villaggio.

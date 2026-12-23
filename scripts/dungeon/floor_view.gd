@@ -10,17 +10,29 @@ const DECOS := preload("res://art/dungeon/decorations.png")
 const FEATURES := preload("res://art/dungeon/features.png")
 ## Decorazioni per tema: colonne di art/dungeon/decorations.png (vedi tools/make_art.py).
 ## 0-2 foglie, 3 sassi, 4 felce, 5 funghetti, 6 radice, 7 ghianda.
-var deco_columns: Array[int] = [0, 1, 2, 0, 3, 4, 5, 6]
+## 8 coccio, 9 cartellino, 10 neve, 11 ciuffo gelato, 12 laccio, 13 funghetti luminosi.
+const DECO_COLUMNS: Array[int] = [0, 1, 2, 0, 3, 4, 5, 6]
+var deco_columns: Array[int] = DECO_COLUMNS
 ## Quante caselle di pavimento su 100 hanno una decorazione.
-var deco_density := 14
+const DECO_DENSITY := 14
+var deco_density := DECO_DENSITY
 # Colonne dell'atlante art/dungeon/tiles.png (vedi tools/make_art.py)
 const STAIRS := 6
+## Le cinque tile del villaggio (cespugli sopra e fronte, tre prati), d'estate e d'inverno.
+const VILLAGE := 7
+const WINTER_VILLAGE := 72
 var floor_variants: Array[int] = [0, 1, 2]
 var floor_special := 3
 var wall_top := 4
 var wall_face := 5
 ## Se falso, le pareti non hanno il ciglio chiaro (cespugli del villaggio).
 var wall_rims := true
+## Colori del ciglio delle pareti (lato in luce e in ombra) e dell'ombra che gettano sul pavimento:
+## campo "ciglio" dell'aspetto, senza sono quelli della terra e del muschio.
+const RIMS := ["NOCCIOLA", "CORTECCIA", "MUSCHIO_PROFONDO"]
+var rim_light := Palette.NOCCIOLA
+var rim_dark := Palette.CORTECCIA
+var edge_shade := Palette.MUSCHIO_PROFONDO
 
 var level: DungeonFloor
 ## Caselle visibili ora (chiave Vector2i -> true).
@@ -81,7 +93,7 @@ func _draw_details(cell: Vector2i, dest: Rect2, column: int) -> void:
 	var walkable := _open(cell)
 	if walkable:
 		# ombra portata dalla parete sopra e dalle pareti ai lati
-		var shade := Palette.MUSCHIO_PROFONDO
+		var shade := edge_shade
 		if not _open(cell + Vector2i.UP):
 			draw_rect(Rect2(dest.position, Vector2(TILE, 3)), shade)
 		if not _open(cell + Vector2i.LEFT):
@@ -95,13 +107,13 @@ func _draw_details(cell: Vector2i, dest: Rect2, column: int) -> void:
 	if column == wall_top and wall_rims:
 		# ciglio della parete: dove sotto o di lato c'è pavimento si vede il bordo chiaro
 		if level.is_walkable(cell + Vector2i.LEFT):
-			draw_rect(Rect2(dest.position, Vector2(2, TILE)), Palette.NOCCIOLA)
+			draw_rect(Rect2(dest.position, Vector2(2, TILE)), rim_light)
 			draw_rect(Rect2(dest.position + Vector2(2, 0), Vector2(1, TILE)), Palette.PRUGNA_NOTTE)
 		if level.is_walkable(cell + Vector2i.RIGHT):
-			draw_rect(Rect2(dest.position + Vector2(TILE - 2, 0), Vector2(2, TILE)), Palette.CORTECCIA)
+			draw_rect(Rect2(dest.position + Vector2(TILE - 2, 0), Vector2(2, TILE)), rim_dark)
 			draw_rect(Rect2(dest.position + Vector2(TILE - 3, 0), Vector2(1, TILE)), Palette.PRUGNA_NOTTE)
 		if level.is_walkable(cell + Vector2i.UP):
-			draw_rect(Rect2(dest.position, Vector2(TILE, 2)), Palette.NOCCIOLA)
+			draw_rect(Rect2(dest.position, Vector2(TILE, 2)), rim_light)
 			draw_rect(Rect2(dest.position + Vector2(0, 2), Vector2(TILE, 1)), Palette.PRUGNA_NOTTE)
 
 
@@ -111,7 +123,8 @@ func _open(cell: Vector2i) -> bool:
 
 
 ## Colonne di art/dungeon/features.png per le trappole: nascosta e scattata.
-const TRAP_COLUMNS := {"sbuffo": [8, 11], "urlatore": [9, 12], "buca": [10, 13]}
+const TRAP_COLUMNS := {"sbuffo": [8, 11], "urlatore": [9, 12], "buca": [10, 13],
+		"folata": [14, 18], "ghiaccio_sottile": [15, 19], "mucchio_di_neve": [16, 20], "laccio": [17, 21]}
 
 
 ## Radici grigie, scrigni, fonte, stanza d'ambra e trappole scoperte sopra il pavimento.
@@ -194,7 +207,6 @@ func _view_rect_in_cells() -> Rect2i:
 	return Rect2i(from, to - from)
 
 
-## Aspetto del villaggio: prato chiaro, cespugli al posto delle pareti di terra.
 ## Aspetto di un dungeon (campo "aspetto" di dungeons.json): colonne dell'atlante per pavimento e muri.
 func use_dungeon_look(look: Dictionary) -> void:
 	if look.is_empty():
@@ -203,14 +215,25 @@ func use_dungeon_look(look: Dictionary) -> void:
 	floor_special = int(look.get("speciale", floor_special))
 	wall_top = int(look.get("muro_sopra", wall_top))
 	wall_face = int(look.get("muro_fronte", wall_face))
+	var rims: Array = look.get("ciglio", RIMS)
+	rim_light = Palette.named(rims[0])
+	rim_dark = Palette.named(rims[1])
+	edge_shade = Palette.named(rims[2])
+	deco_columns.assign(look.get("decorazioni", DECO_COLUMNS))
+	deco_density = int(look.get("densita", DECO_DENSITY))
 	queue_redraw()
 
 
-func use_village_look() -> void:
-	floor_variants = [9, 10, 11]
-	floor_special = 10
-	wall_top = 7
-	wall_face = 8
+## Il prato del villaggio, con i cespugli al posto delle pareti di terra; d'inverno le stesse tile sotto la neve.
+func use_village_look(snowy := false) -> void:
+	var first := WINTER_VILLAGE if snowy else VILLAGE
+	wall_top = first
+	wall_face = first + 1
+	floor_variants = [first + 2, first + 3, first + 4]
+	floor_special = first + 3
 	wall_rims = false
-	deco_columns = [3, 4, 5, 4, 0]
+	if snowy:
+		deco_columns = [10, 3, 11]
+	else:
+		deco_columns = [3, 4, 5, 4, 0]
 	deco_density = 8
