@@ -206,63 +206,25 @@ func _hero_choice() -> Dictionary:
 	return move
 
 
-## Scelte automatiche degli eroi, solo per le registrazioni: mostrano un po' di tutto.
+## Scelte automatiche degli eroi, solo per le registrazioni: due volte su tre un'abilità a caso tra
+## quelle pronte (le cure solo se servono), così si vede un po' di tutto con ogni eroe.
 func _auto_move(hero: Combatant) -> Dictionary:
 	var foes := state.alive(Combatant.Side.ENEMIES)
-	var allies := state.alive(Combatant.Side.HEROES)
-	var weakest := allies[0]
-	for a in allies:
+	var weakest := hero
+	for a in state.alive(Combatant.Side.HEROES):
 		if a.hp * weakest.max_hp < weakest.hp * a.max_hp:
 			weakest = a
-	var ready := func(id: String) -> bool: return id in hero.action_ids and state.can_use(hero, id)
 	if weakest.hp * 3 < weakest.max_hp and int(state.inventory.get("rugiada", 0)) > 0:
 		return {"kind": "item", "id": "rugiada", "target": weakest}
-	var poisoned: Combatant = null
-	var clean: Combatant = null
-	for f in foes:
-		if f.statuses.has("veleno"):
-			poisoned = f
-		elif clean == null:
-			clean = f
-	if hero.id == "amanita":
-		if ready.call("ardore") and not hero.statuses.has("forza_su"):
-			return {"kind": "action", "id": "ardore", "target": hero}
-		if ready.call("infestazione") and foes.size() > 1 and clean != null:
-			return {"kind": "action", "id": "infestazione", "target": null}
-		if ready.call("pioggia_di_spore") and foes.size() > 1:
-			return {"kind": "action", "id": "pioggia_di_spore", "target": null}
-		if ready.call("fioritura_tossica") and poisoned != null:
-			return {"kind": "action", "id": "fioritura_tossica", "target": poisoned}
-		if ready.call("spore_velenose") and clean != null:
-			return {"kind": "action", "id": "spore_velenose", "target": clean}
-	elif hero.id in ["chiodino", "esca"]:
-		var options: Array[String] = []
-		for id in hero.action_ids:
-			if ready.call(id):
-				options.append(id)
-		if not options.is_empty() and _fx_rng.randf() < 0.65:
-			var id: String = options[_fx_rng.randi_range(0, options.size() - 1)]
-			var kind: String = state.actions[id]["bersaglio"]
-			var target: Combatant = foes[0] if kind == "nemico" else (weakest if kind == "alleato" else hero)
-			return {"kind": "action", "id": id, "target": target}
-	else:
-		if ready.call("rete_micelica") and weakest.hp * 2 < weakest.max_hp:
-			return {"kind": "action", "id": "rete_micelica", "target": null}
-		if ready.call("micelio_curativo") and weakest.hp * 2 < weakest.max_hp:
-			return {"kind": "action", "id": "micelio_curativo", "target": weakest}
-		if ready.call("odore_di_tartufo") and not hero.statuses.has("esca") and weakest != hero:
-			return {"kind": "action", "id": "odore_di_tartufo", "target": hero}
-		if ready.call("cappello_largo") and not hero.statuses.has("difesa"):
-			return {"kind": "action", "id": "cappello_largo", "target": null}
-		if ready.call("terra_smossa") and foes.size() > 1:
-			return {"kind": "action", "id": "terra_smossa", "target": null}
-		if ready.call("radici"):
-			var fastest := foes[0]
-			for f in foes:
-				if f.ifa > fastest.ifa:
-					fastest = f
-			return {"kind": "action", "id": "radici", "target": fastest}
-	return {"kind": "action", "id": "attacca", "target": foes[0]}
+	var options: Array[String] = []
+	for id in hero.action_ids:
+		if state.can_use(hero, id) and (not state.actions[id].get("effetti", {}).has("cura") or weakest.hp * 2 < weakest.max_hp):
+			options.append(id)
+	if options.is_empty() or _fx_rng.randf() > 0.65:
+		return {"kind": "action", "id": "attacca", "target": foes[0]}
+	var id := options[_fx_rng.randi_range(0, options.size() - 1)]
+	var targets := {"nemico": foes[0], "alleato": weakest}
+	return {"kind": "action", "id": id, "target": targets.get(state.actions[id]["bersaglio"], hero)}
 
 
 func _play(move: Dictionary) -> void:

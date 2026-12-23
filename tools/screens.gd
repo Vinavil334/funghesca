@@ -73,7 +73,7 @@ func _village(gs: Node, what: String, value: String) -> void:
 	if what == "villaggio" and value != "":
 		var at := value.split(",")
 		village.set("cell", Vector2i(int(at[0]), int(at[1])))
-		village.get_node("Player").position = village.call("_center", village.get("cell"))
+		village.get_node("Player").position = village.call("cell_center", village.get("cell"))
 		village.call("_place_trail")
 		village.get_node("Player/Camera2D").reset_smoothing()
 	var panel: Control = village.get_node("Hud/VillagePanel")

@@ -18,7 +18,6 @@ const ICON := 24
 const ITEMS_TEX := preload("res://art/items/items.png")
 const GEAR_TEX := preload("res://art/items/gear.png")
 const UPGRADES_TEX := preload("res://art/village/migliorie.png")
-const STAT_NAMES := {"vigore": "Vigore (PV)", "linfa": "Linfa", "forza": "Forza", "cappello": "Cappello (difesa)", "spora": "Spora (stati, cure)", "ifa": "Ifa (velocità)"}
 
 var place := ""
 var _index := 0
@@ -404,7 +403,7 @@ func _draw_ring(font: Font) -> void:
 		var y := 118 + i * 22
 		if _column == 0 and i == _index:
 			UiDraw.selection(self, Rect2(44, y - 1, 270, 21), _time)
-		_text(font, Vector2(52, y + 14), STAT_NAMES[stat], 12, Palette.AVENA)
+		_text(font, Vector2(52, y + 14), Progression.STAT_NAMES[stat], 12, Palette.AVENA)
 		_text(font, Vector2(184, y + 14), str(Progression.stat_value(data, progress, stat)), 13, Palette.AVENA)
 		var spent := int(progress["bonus"].get(stat, 0))
 		if spent > 0:
