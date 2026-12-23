@@ -527,7 +527,7 @@ func _draw_bond_card(friend: String, x: float, w: float) -> void:
 	for line in UiFont.wrap_lines(Lang.t(String(info["nome"])), w, 13):
 		UiFont.draw(self, Vector2(x, y), line, 13, Palette.HUMUS)
 		y += 15
-	y = _write(x, y + 2, w, Lang.t("%s e %s") % [_data()["name"], heroes[friend]["name"]], Palette.CORTECCIA) + 4
+	y = _write(x, y + 2, w, Lang.t("Insieme a %s") % heroes[friend]["name"], Palette.CORTECCIA) + 4
 	y = _write(x, y, w, String(info["testo"]), Palette.HUMUS) + 8
 	for g in range(1, Bonds.STEPS.size() + 1):
 		var gift := Bonds.gift(_id(), friend, g)
