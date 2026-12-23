@@ -88,13 +88,6 @@
 		"icona": 8,
 		"missione": true
 	},
-	"seme_della_quercia": {
-		"name": "Seme della Quercia",
-		"desc": "L'ultima ghianda della Vecchia Quercia. È tiepida, come se respirasse.",
-		"bersaglio": "sé",
-		"icona": 9,
-		"missione": true
-	},
 	"barattolo_di_miele": {
 		"name": "Barattolo di miele",
 		"desc": "Il miele della dispensa di Porcino, caduto in una galleria. Da riportare al Nodo.",
@@ -114,6 +107,79 @@
 		"desc": "Una conchiglia di lumaca a spirale. Se ci soffi dentro, suona. Per la Trombetta.",
 		"bersaglio": "sé",
 		"icona": 12,
+		"missione": true
+	},
+	"castagna_calda": {
+		"name": "Castagna calda",
+		"desc": "Appena tolta dalla brace: recupera 60 PV a un alleato.",
+		"bersaglio": "alleato",
+		"effetti": {
+			"cura": 60
+		},
+		"fuori_battaglia": true,
+		"icona": 13,
+		"prezzo": 60,
+		"richiede_missione": "prozio_secco"
+	},
+	"tisana_di_tiglio": {
+		"name": "Tisana di tiglio",
+		"desc": "Calda e dolce: recupera 12 linfa a un alleato.",
+		"bersaglio": "alleato",
+		"effetti": {
+			"linfa_rec": 12
+		},
+		"fuori_battaglia": true,
+		"icona": 14,
+		"prezzo": 45,
+		"richiede_missione": "penna_di_coprino"
+	},
+	"penna_di_coprino": {
+		"name": "Penna di canna",
+		"desc": "La prima penna di Mastro Coprino. La punta è ancora sporca d'inchiostro.",
+		"bersaglio": "sé",
+		"icona": 15,
+		"missione": true
+	},
+	"piuma_blu": {
+		"name": "Piuma a righe",
+		"desc": "Una piuma azzurra e nera, incastrata tra due rami. Russola ci tiene. Dice di no, ma ci tiene.",
+		"bersaglio": "sé",
+		"icona": 16,
+		"missione": true
+	},
+	"pigna_secca": {
+		"name": "Pigna secca",
+		"desc": "Una pigna aperta e leggera: per accendere il fuoco non c'è niente di meglio.",
+		"bersaglio": "sé",
+		"icona": 17,
+		"missione": true
+	},
+	"bucaneve": {
+		"name": "Bucaneve",
+		"desc": "Fiorito in mezzo al ghiaccio, con la testa bassa. Per Nonna Morchella.",
+		"bersaglio": "sé",
+		"icona": 18,
+		"missione": true
+	},
+	"carillon": {
+		"name": "Carillon di noce",
+		"desc": "Suona una ninnananna lenta. L'ultima nota manca.",
+		"bersaglio": "sé",
+		"icona": 19,
+		"missione": true
+	},
+	"legno_lucente": {
+		"name": "Legno lucente",
+		"desc": "Una scheggia di legno marcio che fa luce fredda. Non scalda, però tiene compagnia.",
+		"bersaglio": "sé",
+		"icona": 20,
+		"missione": true
+	},
+	"zaino_di_felce": {
+		"name": "Zaino di felce",
+		"desc": "Lo zaino di Gambasecca. È leggerissimo: dentro c'è solo un sasso con scritto «torno».",
+		"bersaglio": "sé",
+		"icona": 21,
 		"missione": true
 	}
 }

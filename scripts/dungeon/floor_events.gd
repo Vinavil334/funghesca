@@ -2,7 +2,7 @@ class_name FloorEvents
 extends RefCounted
 ## Quello che rende un piano diverso dagli altri (logica pura, dati in data/eventi.json, quanto
 ## spesso nel campo "eventi" di ogni dungeon):
-## - l'atmosfera del piano (nebbia, rugiada, fioritura, brulichio), una al massimo;
+## - l'atmosfera del piano (nebbia, rugiada, fioritura, brulichio, nevicata...), una al massimo;
 ## - le trappole di spore nascoste sul pavimento: le scopre chi ci passa accanto (non sempre),
 ##   Odore di tartufo le mostra tutte, solo il capo le fa scattare;
 ## - Gambasecca, la mercante che gira per i piani con la sua bisaccia.
@@ -37,8 +37,7 @@ func _init(level: DungeonFloor, seed_value: int, config: Dictionary, dungeon: Di
 	rng.seed = seed_value
 	# l'atmosfera
 	if rng.randf() < float(config.get("atmosfera", 0.0)):
-		var moods: Array = data["atmosfere"].keys()
-		moods.sort()
+		var moods := _kinds(data["atmosfere"], config.get("tipi_atmosfere", []))
 		mood = String(moods[rng.randi_range(0, moods.size() - 1)])
 	var spots := _free_cells(busy)
 	# Gambasecca, in una stanza che non sia quella dell'ingresso o della scala
@@ -51,10 +50,11 @@ func _init(level: DungeonFloor, seed_value: int, config: Dictionary, dungeon: Di
 	# le trappole
 	var span: Array = config.get("trappole", [0, 0])
 	var count := rng.randi_range(int(span[0]), int(span[1]))
-	var kinds: Array = data["trappole"].keys()
-	kinds.sort()
+	var kinds := _kinds(data["trappole"], config.get("tipi_trappole", []))
 	if guarded or last:
-		kinds.erase("buca")
+		kinds = kinds.filter(func(id: String) -> bool: return data["trappole"][id]["effetto"] != "buca")
+	if kinds.is_empty():
+		return
 	for i in count:
 		if spots.is_empty():
 			break
@@ -63,6 +63,14 @@ func _init(level: DungeonFloor, seed_value: int, config: Dictionary, dungeon: Di
 		if merchant != Vector2i(-1, -1) and _dist(c, merchant) <= 1:
 			continue
 		traps[c] = {"tipo": String(kinds[rng.randi_range(0, kinds.size() - 1)]), "visibile": false, "scattata": false, "nota": rng.randf() < 0.5}
+
+
+## Gli id che possono capitare qui, in ordine: quelli scelti dal dungeon o, senza, quelli comuni.
+func _kinds(all: Dictionary, chosen: Array) -> Array:
+	var ids: Array = chosen.duplicate() if not chosen.is_empty() else all.keys().filter(
+			func(id: String) -> bool: return bool(all[id].get("comune", false)))
+	ids.sort()
+	return ids
 
 
 ## Caselle libere per trappole e mercante: pavimento lontano dall'ingresso (non nella sua stanza,
@@ -138,6 +146,16 @@ func reveal_traps() -> int:
 
 func trap_visible(cell: Vector2i) -> bool:
 	return traps.has(cell) and (traps[cell]["visibile"] or traps[cell]["scattata"])
+
+
+## Tocco grigio: le trappole non ancora scattate marciscono. Restituisce quante erano.
+func clear_traps() -> int:
+	var count := 0
+	for c in traps.keys():
+		if not traps[c]["scattata"]:
+			traps.erase(c)
+			count += 1
+	return count
 
 
 ## Il capo mette il piede su `cell`: la trappola scatta (una volta sola). Restituisce i suoi dati

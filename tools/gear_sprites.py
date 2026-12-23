@@ -388,10 +388,155 @@ def living_root():
     return p
 
 
+# ---------------------------------------------------------------- seconda parte
+
+STRAW = ["miele_scuro", "miele_scuro", "miele", "lucciola", "biglietto"]
+FROST = ["stagno", "rugiada", "rugiada", "panna", "panna"]
+GREEN_GOLD = ["muschio_scuro", "muschio", "felce", "miele", "lucciola"]
+LEAF_LIGHT = ["stagno", "rugiada", "germoglio", "lichene", "panna"]
+
+
+def straw_hat():
+    p = {}
+    blob(p, 11.5, 15.5, 9.5, 3.4, STRAW)
+    blob(p, 11.5, 11.5, 5.4, 5, STRAW, 0.05, test=lambda x, y: y <= 14)
+    for x in range(6, 18):
+        p[(x, 13)] = "rosa_canina"
+    for (x, y) in list(p):
+        if (x * 2 + y) % 5 == 0 and p[(x, y)] != "rosa_canina":
+            p[(x, y)] = "miele_scuro"
+    return p
+
+
+def tuft():
+    p = {}
+    for dx, h in ((-5, 9), (-2, 13), (1, 14), (4, 11), (6, 8)):
+        line(p, (11, 19), (11 + dx, 19 - h), "rosa_canina", 2)
+        p[(11 + dx, 19 - h)] = "corallo"; p[(12 + dx, 18 - h)] = "corallo"
+    blob(p, 11.5, 18, 4, 2.6, WOOD)
+    return p
+
+
+def striped_feather():
+    p = {}
+    for i in range(16):
+        t = i / 15
+        x, y = 5 + 10 * t + 2 * math.sin(t * 3), 19 - 15 * t
+        w = round(3 * math.sin(math.pi * min(1, t * 1.1 + 0.05)))
+        for d in range(-w, w + 1):
+            p[(round(x) + d, round(y))] = ("rugiada", "stagno")[i // 2 % 2] if d <= 0 else ("panna", "inchiostro")[i // 3 % 2]
+    line(p, (4, 21), (7, 17), "corteccia_chiara")
+    return p
+
+
+def frost_crown():
+    p = {}
+    for x, h in ((5, 7), (8, 11), (11, 15), (14, 11), (17, 7)):
+        poly(p, [(x - 1, 18), (x + 2.5, 18), (x + 0.9, 18 - h)], FROST, 0.05)
+    for x in range(4, 20):
+        p[(x, 18)] = "rugiada"; p[(x, 19)] = "stagno"
+    sparkle(p, 11, 4); p[(6, 16)] = "stagno_notte"; p[(12, 15)] = "stagno_notte"; p[(17, 16)] = "stagno_notte"
+    return p
+
+
+def chafer_shell():
+    p = {}
+    blob(p, 11.5, 12.5, 6.4, 8, GREEN_GOLD, 0.05, spec=0.2)
+    line(p, (11, 5), (11, 20), "muschio_scuro")
+    for q in ((8, 16), (14, 10), (15, 15), (9, 11)):
+        p[q] = "panna"
+    p[(11, 3)] = "miele_scuro"; p[(12, 3)] = "miele_scuro"; p[(10, 4)] = "miele_scuro"; p[(13, 4)] = "miele_scuro"
+    return p
+
+
+def stoat_tail():
+    p = {}
+    for k in range(40):
+        t = k / 39
+        x, y = 6 + 10 * t, 18 - 11 * t + 3 * math.sin(t * 6)
+        blob(p, x, y, 2.6, 2.6, THREAD if t < 0.72 else PEAT, 0.1 if t < 0.72 else 0)
+    line(p, (4, 20), (6, 17), "miele", 2)
+    return p
+
+
+def moss_scarf():
+    p = {}
+    blob(p, 11.5, 9, 7, 4.4, MOSS, 0.05)
+    for x in range(8, 16):
+        p.pop((x, 8), None); p.pop((x, 9), None)
+    poly(p, [(12, 11), (17, 11), (18, 20), (13, 20)], MOSS)
+    for y in (13, 16):
+        for x in range(12, 19):
+            if (x, y) in p:
+                p[(x, y)] = "lichene"
+    for x in (13, 15, 17):
+        p[(x, 21)] = "felce"
+    return p
+
+
+def light_leaf():
+    p = {}
+    oak_leaf(p, 11, 11)
+    q = {}
+    for (x, y), c in p.items():
+        for k in range(2):
+            for j in range(2):
+                q[((x - 11) * 2 + 11 + k, (y - 11) * 2 + 11 + j)] = shade((x - 11) / 5, (y - 11) / 5, LEAF_LIGHT, 0.1)
+    sparkle(q, 18, 6); sparkle(q, 5, 17)
+    return q
+
+
+def rake_paws():
+    p = {}
+    for x0 in (4, 13):
+        blob(p, x0 + 3, 9, 3.4, 4.4, WOOD)
+        for k in range(3):
+            line(p, (x0 + k * 3 - (0 if x0 < 10 else 1), 12), (x0 + k * 3 - (0 if x0 < 10 else 1), 19 - (k == 1) * -1), "biglietto")
+            p[(x0 + k * 3 - (0 if x0 < 10 else 1), 13)] = "nocciola"
+    return p
+
+
+def bark_boots():
+    p = {}
+    for x0, y0 in ((4, 5), (13, 7)):
+        poly(p, [(x0, y0), (x0 + 5, y0), (x0 + 5, y0 + 12), (x0, y0 + 12)], WOOD)
+        poly(p, [(x0 - 2, y0 + 9), (x0 + 5, y0 + 9), (x0 + 5, y0 + 13), (x0 - 2, y0 + 13)], EARTH, 0.1)
+        for x in range(x0, x0 + 5):
+            p[(x, y0)] = "panna"
+        p[(x0 + 2, y0 + 4)] = "humus"; p[(x0 + 1, y0 + 7)] = "humus"
+    return p
+
+
+def cluster_knot():
+    p = {}
+    for k in range(70):
+        t = k / 69 * math.tau
+        blob(p, 11.5 + 6.4 * math.sin(2 * t), 12.5 + 5.6 * math.sin(3 * t + 0.6), 1.5, 1.5, PEAT, 0.05)
+    blob(p, 11.5, 12.5, 2.6, 2.6, HONEY, spec=0.25)
+    return p
+
+
+def armilla_ring():
+    p = {}
+    blob(p, 11.5, 12.5, 8, 6.4, HONEY, 0.05)
+    for (x, y) in list(p):
+        if ((x - 11.5) / 4.4) ** 2 + ((y - 11.5) / 2.8) ** 2 <= 1:
+            del p[(x, y)]
+    for x in range(4, 20):
+        for y in range(15, 20):
+            if (x, y) in p and (x + y) % 3 == 0:
+                p[(x, y)] = "panna"
+    sparkle(p, 6, 8)
+    return p
+
+
 ICONS = [acorn_hood, poppy_petal, fern_frond, stag_horn, claw_helm, bark_plate, mist_crown,
          holed_stone, amber_drop, nettle_seed, golden_scallop, moss_heart, firefly_vial, peat_gem,
          braided_threads, nimble_rootlets, earth_clod, ant_legs, oak_root, paddle_legs, mole_claws,
-         living_root]
+         living_root,
+         # 22-33: seconda parte
+         straw_hat, tuft, striped_feather, frost_crown, chafer_shell, stoat_tail, moss_scarf, light_leaf,
+         rake_paws, bark_boots, cluster_knot, armilla_ring]
 
 
 def save_sheet(path):

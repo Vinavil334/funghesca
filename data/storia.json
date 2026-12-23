@@ -1,5 +1,5 @@
 {
-	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice dopo quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano. Più condizioni si uniscono con '&'. Altre condizioni: unito:<eroe> (l'eroe è nel gruppo), ramo:<eroe>:<ramo> (il ramo del Micelio su cui l'eroe ha speso di più, almeno 4 punti: le battute che reagiscono alla build). titolo = nome del momento nel diario (pagina Storia, dove si può rileggere). Una battuta è [chi parla, testo] o [chi parla, testo, espressione]: felice, arrabbiato, preoccupato o sorpreso (ritratto e segno sopra la testa; senza = normale).",
+	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters; per i guardiani si usa <nome>_amico.png) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice dopo quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano. Più condizioni si uniscono con '&'. Altre condizioni: visto:<momento> (quel momento è già stato raccontato: serve a far passare almeno una spedizione), non:<condizione> (vera se l'altra è falsa), unito:<eroe> (l'eroe è nel gruppo), ramo:<eroe>:<ramo> (il ramo del Micelio su cui l'eroe ha speso di più, almeno 4 punti: le battute che reagiscono alla build). titolo = nome del momento nel diario (pagina Storia, dove si può rileggere). Una battuta è [chi parla, testo] o [chi parla, testo, espressione]: felice, arrabbiato, preoccupato o sorpreso (ritratto e segno sopra la testa; senza = normale).",
 	"momenti": [
 		{
 			"id": "inizio",
@@ -405,6 +405,47 @@
 			}
 		},
 		{
+			"id": "strada_orto",
+			"titolo": "Undici inverni",
+			"quando": "completato:ruscello",
+			"richiede": "non:completato:torbiera",
+			"battute": [
+				[
+					"Ovolo",
+					"Per la Torbiera c'è una strada sola: il canale asciutto dietro l'Orto dimenticato."
+				],
+				[
+					"Mastro Coprino",
+					"L'Orto. Hm. Io sono nato lì, tra il secondo e il terzo filare.",
+					"preoccupato"
+				],
+				[
+					"Chiodino",
+					"Non ce l'avevi mai detto!",
+					"sorpreso"
+				],
+				[
+					"Mastro Coprino",
+					"Non me l'avevate mai chiesto. C'era un Gigante che zappava e bagnava. Un giorno non è più venuto. Il Grillotalpa dice che torna domani."
+				],
+				[
+					"Porcino",
+					"E da quanto lo dice?",
+					"sorpreso"
+				],
+				[
+					"Mastro Coprino",
+					"Undici inverni. Intanto tiene tutto in riga, e chi spunta fuori posto lo strappa. Io spuntavo fuori posto.",
+					"preoccupato"
+				],
+				[
+					"Amanita",
+					"Allora andiamo a spuntare fuori posto tutti insieme.",
+					"felice"
+				]
+			]
+		},
+		{
 			"id": "legame_ovolo",
 			"titolo": "Un segreto di Ovolo",
 			"quando": "livello:17",
@@ -465,6 +506,79 @@
 					"russola"
 				]
 			}
+		},
+		{
+			"id": "dopo_orto",
+			"titolo": "Storto quanto?",
+			"quando": "completato:orto",
+			"scena": {
+				"ospiti": [
+					"grillotalpa"
+				],
+				"escono": {
+					"grillotalpa": 9
+				}
+			},
+			"battute": [
+				[
+					"Grillotalpa",
+					"È permesso? Ho lasciato l'Orto aperto. È la prima volta.",
+					"preoccupato"
+				],
+				[
+					"Mastro Coprino",
+					"Tu.",
+					"arrabbiato"
+				],
+				[
+					"Grillotalpa",
+					"Io. Ti ho strappato che eri alto due dita. Avevo un filare da finire. Mi dispiace.",
+					"preoccupato"
+				],
+				[
+					"Mastro Coprino",
+					"Mi hai lanciato oltre la siepe. Se non lo avessi fatto, non avrei mai visto un bosco."
+				],
+				[
+					"Amanita",
+					"E il Gigante?"
+				],
+				[
+					"Grillotalpa",
+					"Non torna. Lo sapevo da un po'. Ma se smettevo di aspettarlo, io che cosa facevo tutto il giorno?",
+					"preoccupato"
+				],
+				[
+					"Porcino",
+					"Noi avremmo un orto. È storto, è pieno di erbacce e nessuno si ricorda cosa ci abbiamo piantato.",
+					"felice"
+				],
+				[
+					"Grillotalpa",
+					"Storto quanto?",
+					"sorpreso"
+				],
+				[
+					"Porcino",
+					"Tantissimo.",
+					"felice"
+				],
+				[
+					"Grillotalpa",
+					"...Vado a vedere. Ah, un'altra cosa. Sotto i vasi ho trovato dei fili neri, grossi come me. Non sono del Micelio. Stringono le radici e stanno fermi. Aspettano.",
+					"preoccupato"
+				],
+				[
+					"Nonna Morchella",
+					"Neri, dici.",
+					"preoccupato"
+				],
+				[
+					"Chiodino",
+					"Perché guardate noi? Noi non ne sappiamo niente. Di fili ne vediamo tanti. È il nostro lavoro.",
+					"preoccupato"
+				]
+			]
 		},
 		{
 			"id": "finale",
@@ -566,7 +680,123 @@
 				],
 				[
 					"Fungo dell'esca",
-					"Hm. La mia brace è più calda. Forse sente che la Quercia può tornare.",
+					"Hm. Il seme lo porto io, vicino alla brace. Ma non troppo vicino.",
+					"felice"
+				]
+			]
+		},
+		{
+			"id": "epilogo",
+			"titolo": "Il seme della Quercia",
+			"quando": "completato:radici",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"Il seme della Quercia. È tiepido, lo sentite? Respira.",
+					"sorpreso"
+				],
+				[
+					"Nonna Morchella",
+					"Lo pianto stasera nel Ceppo cavo, dove c'era la sua mamma. Tra cento anni ci sarà di nuovo una Quercia a nutrire il Micelio.",
+					"felice"
+				],
+				[
+					"Chiodino",
+					"E noi lo teniamo d'occhio! Tutti noi, il grappolo intero! A turno!",
+					"felice"
+				],
+				[
+					"Amanita",
+					"Cento anni? E noi, nel frattempo?",
+					"sorpreso"
+				],
+				[
+					"Nonna Morchella",
+					"Nel frattempo si dorme. Domani è un giorno come tutti gli altri. Finalmente.",
+					"felice"
+				]
+			]
+		},
+		{
+			"id": "grigino",
+			"titolo": "Qualcuno nel Ceppo",
+			"quando": "completato:radici",
+			"unisce": "grigino",
+			"scena": {
+				"arrivano": [
+					"grigino"
+				]
+			},
+			"battute": [
+				[
+					"Chiodino",
+					"Sveglia! Sveglia tutti! Il seme non c'è più! C'era il buco, e nel buco c'era lui!",
+					"arrabbiato"
+				],
+				[
+					"Zia Vescia",
+					"È il Grigiore! È in piazza! Vicino alla mia bottega!",
+					"preoccupato"
+				],
+				[
+					"Fungo dell'esca",
+					"Fatevi indietro. La brace è pronta.",
+					"arrabbiato"
+				],
+				[
+					"Grigino",
+					"Non sono quello grande. Quello grande aveva sempre fame. Io ho fame il giusto.",
+					"preoccupato"
+				],
+				[
+					"Amanita",
+					"L'hai preso tu, il seme?",
+					"arrabbiato"
+				],
+				[
+					"Grigino",
+					"No. Io disfo le cose che hanno finito. Lui non ha neanche cominciato."
+				],
+				[
+					"Grigino",
+					"Dormivo lì perché il legno è morbido. L'ha preso una cosa con le ali. Blu qui, a righe. Faceva cra."
+				],
+				[
+					"Nonna Morchella",
+					"La Ghiandaia! Ha il nido in cima al faggio, dove il vento non lascia dormire nessuno.",
+					"sorpreso"
+				],
+				[
+					"Fungo dell'esca",
+					"E noi gli crediamo.",
+					"preoccupato"
+				],
+				[
+					"Nonna Morchella",
+					"Senza di lui le foglie di cento autunni sarebbero ancora tutte qui, più alte della Bottega. Sì. Gli crediamo."
+				],
+				[
+					"Grigino",
+					"Posso venire? So stare zitto. È la cosa che mi viene meglio."
+				],
+				[
+					"Chiodino",
+					"Come ti chiami?",
+					"sorpreso"
+				],
+				[
+					"Grigino",
+					"Di solito gridano e basta.",
+					"preoccupato"
+				],
+				[
+					"Chiodino",
+					"Allora Grigino! Perché sei grigio, e sei piccolo. Come noi. Cioè, piccolo come noi.",
+					"felice"
+				],
+				[
+					"Grigino",
+					"Grigino. È la prima volta che mi danno qualcosa.",
 					"felice"
 				]
 			]
@@ -600,36 +830,760 @@
 					"Per vedere quanto giù arriva. Le ghiande che trovi te le tieni, e il bosco si ricorda del più coraggioso.",
 					"felice"
 				]
-			]
+			],
+			"richiede": "visto:grigino"
 		},
 		{
-			"id": "epilogo",
-			"titolo": "Il seme della Quercia",
-			"quando": "missione:seme_antico",
+			"id": "dopo_faggio",
+			"titolo": "Un posto con della terra",
+			"quando": "completato:faggio",
+			"scena": {
+				"ospiti": [
+					"ghiandaia"
+				]
+			},
 			"battute": [
 				[
+					"Ghiandaia",
+					"Allora. L'ho nascosto. Questo è sicuro."
+				],
+				[
+					"Amanita",
+					"Dove?"
+				],
+				[
+					"Ghiandaia",
+					"Ah, quello. Di solito me lo ricordo. Una volta su tre.",
+					"preoccupato"
+				],
+				[
+					"Ovolo",
+					"Ne perde due su tre! È uno scandalo!",
+					"arrabbiato"
+				],
+				[
 					"Nonna Morchella",
-					"Il seme della Quercia. È tiepido, lo sentite? Respira.",
+					"È un bosco, Ovolo. Le ghiande che le ghiandaie dimenticano si chiamano querce.",
+					"felice"
+				],
+				[
+					"Nonna Morchella",
+					"Anche la Vecchia Quercia. Una tua trisavola la mise sotto due dita di terra e si scordò dove."
+				],
+				[
+					"Ghiandaia",
+					"La trisavola Cra! Parlava sempre di una ghianda buonissima che non aveva più ritrovato!",
+					"sorpreso"
+				],
+				[
+					"Grigino",
+					"Quindi rubare va bene?",
 					"sorpreso"
 				],
 				[
 					"Nonna Morchella",
-					"Lo pianterò nel Ceppo cavo, dove c'era la sua mamma. Tra cento anni ci sarà di nuovo una Quercia a nutrire il Micelio.",
+					"Dimenticare va bene. Ogni tanto.",
+					"felice"
+				],
+				[
+					"Ghiandaia",
+					"Freddo! Ecco cos'era! Avevo freddo alle zampe. Era tutto bianco. La Conca di brina!",
+					"sorpreso"
+				],
+				[
+					"Nonna Morchella",
+					"Bianco? Adesso? È troppo presto.",
+					"preoccupato"
+				],
+				[
+					"Nonna Morchella",
+					"...No. È che non c'è più nessuno a tenerlo su, il freddo. Lo faceva lei, con le foglie. Quest'anno l'inverno arriva tutto insieme.",
+					"preoccupato"
+				],
+				[
+					"Mazza di tamburo",
+					"Scusate. Mi è appena caduto un fiocco sul cappello.",
+					"preoccupato"
+				]
+			]
+		},
+		{
+			"id": "prima_neve",
+			"titolo": "A palle di neve",
+			"quando": "completato:faggio",
+			"richiede": "visto:dopo_faggio",
+			"scena": {
+				"ospiti": [
+					"russola",
+					"lattario"
+				]
+			},
+			"battute": [
+				[
+					"Russola",
+					"Radura! Chi tira la prima?",
+					"felice"
+				],
+				[
+					"Lattario",
+					"Ha camminato tre ore nella neve per dirvi questo. Tre ore.",
+					"preoccupato"
+				],
+				[
+					"Ovolo",
+					"Un Ovolo non tira palle di neve."
+				],
+				[
+					"Russola",
+					"Un Ovolo le prende in faccia, infatti.",
+					"felice"
+				],
+				[
+					"Ovolo",
+					"...Chi è stato? CHI È STATO?",
+					"arrabbiato"
+				],
+				[
+					"Grigino",
+					"Io. Volevo vedere se si disfaceva.",
+					"sorpreso"
+				],
+				[
+					"Porcino",
+					"Dietro la bottega! Presto! Prendete quella più morbida!",
+					"felice"
+				],
+				[
+					"Zia Vescia",
+					"Chi mi colpisce la vetrina la ricompra!",
+					"arrabbiato"
+				],
+				[
+					"Lattario",
+					"Io curo i feriti. Fate piano. ...No, non fate piano, vero?",
+					"felice"
+				]
+			]
+		},
+		{
+			"id": "dopo_conca",
+			"titolo": "Una fogliolina",
+			"quando": "completato:conca",
+			"battute": [
+				[
+					"Amanita",
+					"La Galaverna ce l'ha ridato. Dice che adesso è pronto.",
+					"felice"
+				],
+				[
+					"Nonna Morchella",
+					"Un seme che non dorme l'inverno non si sveglia più. Io volevo tenerlo al caldo, vicino al fuoco. L'avrei perso.",
+					"preoccupato"
+				],
+				[
+					"Fungo dell'esca",
+					"Hm. Anche il freddo ha il suo mestiere."
+				],
+				[
+					"Nonna Morchella",
+					"Questa volta niente Ceppo. Qui, nella radura, vicino all'Anello. Dove lo vediamo tutti."
+				],
+				[
+					"Grigino",
+					"Ci ho messo la terra buona. Quella che faccio io.",
+					"felice"
+				],
+				[
+					"Porcino",
+					"Guardate. No, guardate! Una fogliolina!",
+					"sorpreso"
+				],
+				[
+					"Ovolo",
+					"È minuscola."
+				],
+				[
+					"Porcino",
+					"È bellissima.",
 					"felice"
 				],
 				[
 					"Chiodino",
-					"E noi la terremo d'occhio! Tutti noi, il grappolo intero!",
+					"Zitti un attimo. La sentite anche voi, questa canzone?",
+					"sorpreso"
+				],
+				[
+					"Amanita",
+					"Quale canzone?",
+					"sorpreso"
+				],
+				[
+					"Chiodino",
+					"La cantava la mamma. Che sonno. Noi... noi abbiamo un sonno...",
+					"preoccupato"
+				]
+			]
+		},
+		{
+			"id": "ninnananna",
+			"titolo": "Usciti in sei",
+			"quando": "completato:conca",
+			"battute": [
+				[
+					"Mazza di tamburo",
+					"Allarme! Stanotte sono usciti in sei. Tutti chiodini, tutti in fila, con gli occhi chiusi. Li ho chiamati per nome. Niente.",
+					"preoccupato"
+				],
+				[
+					"Chiodino",
+					"I nostri fratelli. Tutti. Noi siamo qui solo perché Grigino ci teneva per il gambo.",
+					"preoccupato"
+				],
+				[
+					"Grigino",
+					"Russava e camminava. Insieme."
+				],
+				[
+					"Ovolo",
+					"Il germoglio! Ha dei fili neri intorno! Stringono!",
+					"arrabbiato"
+				],
+				[
+					"Nonna Morchella",
+					"Lacci. Chiodino, credo che tocchi a te dirglielo.",
+					"preoccupato"
+				],
+				[
+					"Chiodino",
+					"Sono di mamma. Armilla, la Madre del Grappolo. Noi chiodini nasciamo tutti da lei, sotto il ceppo più vecchio del bosco.",
+					"preoccupato"
+				],
+				[
+					"Chiodino",
+					"Lei abbraccia gli alberi. Li abbraccia così forte che dopo un po' l'albero smette.",
+					"preoccupato"
+				],
+				[
+					"Fungo dell'esca",
+					"La Quercia.",
+					"arrabbiato"
+				],
+				[
+					"Chiodino",
+					"Non è stata la tempesta. La tempesta ha solo finito. Noi lo sapevamo dal primo giorno, e non ve l'abbiamo detto.",
+					"preoccupato"
+				],
+				[
+					"Amanita",
+					"Perché no?",
+					"sorpreso"
+				],
+				[
+					"Chiodino",
+					"Perché poi vi dovevamo dire anche di chi siamo figli.",
+					"preoccupato"
+				],
+				[
+					"Porcino",
+					"Sei quello che ci ha trovato la scala ogni volta che ci siamo persi. Io so questo. Andiamo a prendere i tuoi fratelli.",
+					"felice"
+				]
+			]
+		},
+		{
+			"id": "notte_lacci",
+			"titolo": "Le parole della ninnananna",
+			"quando": "missione:svegliateli",
+			"richiede": "unito:grigino",
+			"battute": [
+				[
+					"Chiodino",
+					"Ci siamo ricordati le parole. Della ninnananna.",
+					"preoccupato"
+				],
+				[
+					"Amanita",
+					"Come fa?"
+				],
+				[
+					"Chiodino",
+					"Dice: stringi forte, che fuori è inverno. Stringi forte, che sennò te ne vai."
+				],
+				[
+					"Grigino",
+					"E poi?",
+					"sorpreso"
+				],
+				[
+					"Chiodino",
+					"E poi ricomincia. Non ha una fine.",
+					"preoccupato"
+				],
+				[
+					"Porcino",
+					"Magari una fine gliela troviamo noi.",
+					"felice"
+				]
+			]
+		},
+		{
+			"id": "dopo_lacci",
+			"titolo": "Una mano",
+			"quando": "completato:lacci",
+			"scena": {
+				"ospiti": [
+					"ghiandaia"
+				]
+			},
+			"battute": [
+				[
+					"Mazza di tamburo",
+					"Registro: usciti sei, tornati sei. Più uno che non era uscito ma ha contato lo stesso. Torna tutto.",
+					"felice"
+				],
+				[
+					"Chiodino",
+					"Tutti e sette! Ci siamo contati due volte!",
 					"felice"
 				],
 				[
 					"Amanita",
-					"E nel frattempo?",
+					"Armilla ha lasciato andare il germoglio. Un laccio alla volta. Ci ha messo tutta la notte."
+				],
+				[
+					"Chiodino",
+					"Le abbiamo fatto vedere come si fa. Non intorno. Sotto. Le punte delle dita contro la radice, e basta."
+				],
+				[
+					"Nonna Morchella",
+					"È quello che facciamo noi da sempre. Tu le dai da bere, lei ti dà un po' di sole. Si chiama Micelio. Armilla l'ha imparato per ultima, e ne aveva più bisogno di tutti."
+				],
+				[
+					"Fungo dell'esca",
+					"La vecchia Quercia lo sapeva."
+				],
+				[
+					"Nonna Morchella",
+					"Me lo diceva attraverso le radici. Io le dicevo: difenditi. E lei: ha freddo, lasciala stare. Per cent'anni la stessa risposta.",
+					"preoccupato"
+				],
+				[
+					"Amanita",
+					"E adesso che cosa facciamo?",
 					"sorpreso"
 				],
 				[
 					"Nonna Morchella",
-					"Nel frattempo il bosco è grande, e il Micelio ha sempre qualcosa da chiedere. Fine... per ora.",
+					"Adesso si scioglie la neve, e voi avete un albero da crescere. Tutti quanti. Anche chi ruba le ghiande.",
+					"felice"
+				],
+				[
+					"Ghiandaia",
+					"Cra! Trovate, le ghiande! TROVATE!",
+					"arrabbiato"
+				],
+				[
+					"Grigino",
+					"Io ci metto l'autunno. Però dopo. Prima voglio vedere com'è l'estate.",
+					"felice"
+				]
+			]
+		},
+		{
+			"id": "primavera",
+			"titolo": "La festa del germoglio",
+			"quando": "completato:lacci",
+			"richiede": "visto:dopo_lacci",
+			"scena": {
+				"ospiti": [
+					"russola",
+					"lattario"
+				]
+			},
+			"battute": [
+				[
+					"Russola",
+					"Ha tre foglie. Ieri erano due. Ho scommesso che domani sono quattro.",
+					"felice"
+				],
+				[
+					"Lattario",
+					"Con chi hai scommesso?"
+				],
+				[
+					"Russola",
+					"Con il germoglio."
+				],
+				[
+					"Grillotalpa",
+					"Sta crescendo storto. Di almeno due dita.",
+					"preoccupato"
+				],
+				[
+					"Amanita",
+					"Lo raddrizziamo?",
+					"sorpreso"
+				],
+				[
+					"Grillotalpa",
+					"Guai a chi lo tocca.",
+					"arrabbiato"
+				],
+				[
+					"Nonna Morchella",
+					"Il bosco è grande, e il Micelio ha sempre qualcosa da chiedere. Ma oggi no. Oggi si mangia.",
+					"felice"
+				],
+				[
+					"Porcino",
+					"Finalmente qualcuno che ragiona.",
+					"felice"
+				]
+			]
+		},
+		{
+			"id": "prozio",
+			"titolo": "Il prozio",
+			"quando": "missione:prozio_secco",
+			"scena": {
+				"ospiti": [
+					"zio_secco"
+				]
+			},
+			"battute": [
+				[
+					"Porcino",
+					"Prozio! Sei... sei leggerissimo.",
+					"preoccupato"
+				],
+				[
+					"Prozio Secco",
+					"Quarant'anni al sole, giovanotto. L'acqua va via e restano solo i pensieri. E le ossa, se uno le ha."
+				],
+				[
+					"Porcino",
+					"Ti ha fatto male?",
+					"preoccupato"
+				],
+				[
+					"Prozio Secco",
+					"Ma no. Lassù si vede il mare. O era nebbia. Però che vista!",
+					"felice"
+				],
+				[
+					"Ovolo",
+					"Con un po' d'acqua torna come prima?",
+					"sorpreso"
+				],
+				[
+					"Prozio Secco",
+					"Con un po' d'acqua divento zuppa. State lontani con quelle pentole.",
+					"arrabbiato"
+				]
+			]
+		},
+		{
+			"id": "gambasecca",
+			"titolo": "Dove dorme Gambasecca",
+			"quando": "missione:dove_dorme",
+			"richiede": "unito:grigino",
+			"scena": {
+				"ospiti": [
+					"gambasecca"
+				]
+			},
+			"battute": [
+				[
+					"Amanita",
+					"L'abbiamo trovata in mezzo al Prato. Era secca, tutta. Come una foglia di novembre. Aveva lo zaino accanto.",
+					"preoccupato"
+				],
+				[
+					"Porcino",
+					"Non si muoveva. Le abbiamo messo sopra una foglia, perché non prendesse vento.",
+					"preoccupato"
+				],
+				[
+					"Nonna Morchella",
+					"E poi ha piovuto.",
+					"felice"
+				],
+				[
+					"Gambasecca",
+					"E poi ha piovuto! Buongiorno, cappellini. Che giorno è? No, non me lo dite: rovina la sorpresa.",
+					"felice"
+				],
+				[
+					"Chiodino",
+					"Ma tu eri... noi pensavamo...",
+					"sorpreso"
+				],
+				[
+					"Gambasecca",
+					"Morta? Tutte le volte. Mi secco, mi passa, mi rimetto in cammino. Voi come fate, tutto di fila? Non vi stancate?",
+					"felice"
+				],
+				[
+					"Grigino",
+					"Ti capisco benissimo.",
+					"felice"
+				],
+				[
+					"Gambasecca",
+					"Grazie della foglia. Nessuno me l'aveva mai messa."
+				]
+			]
+		},
+		{
+			"id": "esca_grigino",
+			"titolo": "La brace e la muffa",
+			"quando": "livello:30",
+			"richiede": "visto:grigino&unito:esca&unito:grigino",
+			"battute": [
+				[
+					"Grigino",
+					"Perché dormi così lontano?"
+				],
+				[
+					"Fungo dell'esca",
+					"Perché tu temi il fuoco. E io brucio."
+				],
+				[
+					"Grigino",
+					"Quello grande lo temeva. Io ho solo freddo."
+				],
+				[
+					"Fungo dell'esca",
+					"Hm."
+				],
+				[
+					"Grigino",
+					"Se mi metto qui, disfo qualcosa?",
+					"preoccupato"
+				],
+				[
+					"Fungo dell'esca",
+					"C'è della cenere da vent'anni. Disfala pure."
+				],
+				[
+					"Grigino",
+					"È buona. Sa di quercia.",
+					"felice"
+				],
+				[
+					"Fungo dell'esca",
+					"...Lo so. Mettiti più vicino, che tira vento.",
+					"felice"
+				]
+			]
+		},
+		{
+			"id": "porcino_grigino",
+			"titolo": "Il formaggio in dispensa",
+			"quando": "livello:33",
+			"richiede": "visto:dopo_faggio&unito:grigino",
+			"battute": [
+				[
+					"Porcino",
+					"Chi ha toccato il formaggio?",
+					"arrabbiato"
+				],
+				[
+					"Grigino",
+					"Io. Gli ho solo dato un consiglio.",
+					"preoccupato"
+				],
+				[
+					"Porcino",
+					"È tutto blu!",
+					"sorpreso"
+				],
+				[
+					"Grigino",
+					"Era il consiglio."
+				],
+				[
+					"Porcino",
+					"...È la cosa più buona che abbia mai mangiato.",
+					"sorpreso"
+				],
+				[
+					"Porcino",
+					"Grigino. La dispensa ha bisogno di te. Il ripiano in fondo è tuo. Il miele no. Il miele non si tocca.",
+					"felice"
+				]
+			]
+		},
+		{
+			"id": "ovolo_ghiandaia",
+			"titolo": "La cosa più lucida del bosco",
+			"quando": "missione:piuma_a_righe",
+			"richiede": "visto:dopo_faggio&unito:ovolo",
+			"scena": {
+				"ospiti": [
+					"russola",
+					"ghiandaia"
+				]
+			},
+			"battute": [
+				[
+					"Ovolo",
+					"Chi ha preso il mio specchio?",
+					"arrabbiato"
+				],
+				[
+					"Ghiandaia",
+					"Trovato! Stava sul davanzale, tutto solo."
+				],
+				[
+					"Ovolo",
+					"Era sul MIO davanzale.",
+					"arrabbiato"
+				],
+				[
+					"Ghiandaia",
+					"Te lo ridò. Appena mi ricordo dove l'ho messo.",
+					"preoccupato"
+				],
+				[
+					"Russola",
+					"Tanto lo sai già che faccia hai, cugino. Quella di uno senza specchio.",
+					"felice"
+				],
+				[
+					"Ovolo",
+					"Senza specchio come so se il cappello è dritto?",
+					"preoccupato"
+				],
+				[
+					"Amanita",
+					"Te lo dico io. È dritto.",
+					"felice"
+				],
+				[
+					"Ovolo",
+					"...Domani me lo ridici?"
+				]
+			]
+		},
+		{
+			"id": "chiodino_amanita_inverno",
+			"titolo": "Quello che non si dice",
+			"quando": "livello:37",
+			"richiede": "visto:ninnananna",
+			"battute": [
+				[
+					"Amanita",
+					"Sei arrabbiato con lei?"
+				],
+				[
+					"Chiodino",
+					"Con mamma? No. Sì. Ci cantava tutte le sere. Eravamo trecento, e sapeva i nomi di tutti.",
+					"preoccupato"
+				],
+				[
+					"Amanita",
+					"Io una mamma non me la ricordo. Mi ricordo l'Anello, e Nonna che brontola."
+				],
+				[
+					"Chiodino",
+					"Nonna brontola tantissimo.",
+					"felice"
+				],
+				[
+					"Nonna Morchella",
+					"Vi sento. Si sente tutto, qui.",
+					"arrabbiato"
+				],
+				[
+					"Chiodino",
+					"Amanita... se ci addormentiamo di nuovo, ci tieni tu?",
+					"preoccupato"
+				],
+				[
+					"Amanita",
+					"Per il gambo. Come Grigino. Promesso.",
+					"felice"
+				]
+			]
+		},
+		{
+			"id": "build_grigino_disfare",
+			"titolo": "Le cose molli",
+			"quando": "ramo:grigino:disfare",
+			"richiede": "unito:grigino&unito:esca&visto:grigino",
+			"battute": [
+				[
+					"Fungo dell'esca",
+					"Hai toccato la corazza di quello lì ed è diventata farina."
+				],
+				[
+					"Grigino",
+					"Si disfa tutto, se glielo chiedi con calma."
+				],
+				[
+					"Fungo dell'esca",
+					"Anche un vecchio fungo di legno?",
+					"preoccupato"
+				],
+				[
+					"Grigino",
+					"Tu no. Tu non hai ancora finito.",
+					"felice"
+				]
+			]
+		},
+		{
+			"id": "build_grigino_terriccio",
+			"titolo": "Terra fresca",
+			"quando": "ramo:grigino:terriccio",
+			"richiede": "unito:grigino&visto:grigino",
+			"battute": [
+				[
+					"Porcino",
+					"Dove passi tu, dopo due giorni cresce il prezzemolo.",
+					"sorpreso"
+				],
+				[
+					"Grigino",
+					"È il Terriccio. Prendo quello che cade e lo rimetto a posto. Sotto."
+				],
+				[
+					"Porcino",
+					"Sai che cosa sei? Sei un orto che cammina.",
+					"felice"
+				],
+				[
+					"Grigino",
+					"Nessuno mi aveva mai detto una cosa così gentile.",
+					"sorpreso"
+				]
+			]
+		},
+		{
+			"id": "build_grigino_silenzio",
+			"titolo": "Ovolo si addormenta",
+			"quando": "ramo:grigino:silenzio",
+			"richiede": "unito:grigino&unito:ovolo&visto:grigino",
+			"battute": [
+				[
+					"Ovolo",
+					"Stavo raccontando la mia vittoria più bella e mi sono addormentato. IO.",
+					"arrabbiato"
+				],
+				[
+					"Grigino",
+					"Scusa. È il mio Silenzio. Ogni tanto scappa.",
+					"preoccupato"
+				],
+				[
+					"Ovolo",
+					"E gli altri?",
+					"sorpreso"
+				],
+				[
+					"Amanita",
+					"Noi dormivamo già da prima.",
 					"felice"
 				]
 			]
@@ -1277,11 +2231,15 @@
 		"lettiera": "Il grigio arriva dalla Lettiera di foglie. Spendete i Nutrienti all'Anello prima di partire, e quando crescete fate germogliare il vostro Micelio delle abilità: all'Anello con M, o in cammino dalla squadra (Tab).",
 		"ceppo": "Al Ceppo cavo le formiche viaggiano in gruppo. Un attacco su tutti aiuta, e la Spinta di Chiodino vi dà tempo. Sulla mappa, il Filo di linfa di Chiodino trova la scala.",
 		"torbiera": "Nella Torbiera le muffe temono il fuoco, ma le rane no. Ricucire toglie il veleno a tutti. Sulla mappa, Ardore di Amanita fa scappare i nemici.",
-		"fine": "Il bosco è salvo. Le spedizioni restano aperte, se volete allenarvi.",
+		"fine": "Il germoglio cresce e il bosco sta bene. Se avete voglia di camminare le strade sono tutte aperte. Se avete voglia di sedervi, c'è posto qui.",
 		"grotta": "Nella Grotta delle lucciole si vede solo a due passi: la Brace del Fungo dell'esca fa luce anche sulla mappa (tasto F).",
 		"radici": "Le Radici profonde sono la prova più dura. Le radici grigie temono il fuoco del Fungo dell'esca.",
 		"prato": "Nel Prato delle ortiche la Mantide sta ferma finché non sei vicino. Russola è svelta e Lattario cura gli altri: colpite prima lui.",
 		"ruscello": "Nel Ruscello i girini resistono al fuoco. Il Gambero grigio rompe i cappelli: lo Scudo di terra di Porcino aiuta.",
-		"pozzo": "Nel Pozzo delle ife si cresce in fretta: spendi i Nutrienti dalla squadra (Tab, poi sinistra o destra). Ogni cinque piani un guardiano lascia un pezzo da indossare."
+		"pozzo": "Nel Pozzo delle ife si cresce in fretta: spendi i Nutrienti dalla squadra (Tab, poi sinistra o destra). Ogni cinque piani un guardiano lascia un pezzo da indossare.",
+		"orto": "Nell'Orto dimenticato gli afidi rimettono in forze chi sta loro vicino: fermateli per primi. Le forbicine aspettano tra i vasi. E il Grillotalpa rompe le difese, quindi non state fermi ad aspettarlo.",
+		"faggio": "In cima al faggio tutto vola, e tutto corre più di voi. Chi rallenta i nemici vale doppio. Attenti ai rami ballerini: una folata e vi ritrovate dall'altra parte.",
+		"conca": "Nella Conca di brina, camminando, il freddo mangia le forze. La Brace del Fungo dell'esca (tasto F) scalda tutto il piano, e il ghiaccio la teme.",
+		"lacci": "Nei Lacci neri è buio, e i fili stringono chi sta fermo. Gli assonnati sono i fratelli di Chiodino: battuti si svegliano, state tranquilli. Portate castagne calde."
 	}
 }

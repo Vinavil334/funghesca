@@ -11,6 +11,7 @@ import math
 
 from mushroom_sprites import SPECIES
 from item_sprites import ICONS as ITEM_ICONS
+from winter_sprites import ENEMIES as WINTER_ENEMIES
 from fx_sprites import FX_ROWS, S as FX_SIZE, FRAMES as FX_FRAMES
 import random
 
@@ -215,6 +216,19 @@ GROTTA_WALL = {"humus": "inchiostro", "corteccia": "prugna", "nocciola": "prugna
 RADICI_FLOOR = {"muschio_scuro": "humus", "muschio_profondo": "prugna_notte", "muschio": "corteccia", "felce": "ruggine",
                 "rosa_canina": "lilla_grigio"}
 RADICI_WALL = {"humus": "prugna_notte", "corteccia": "ruggine", "nocciola": "amanita_scura", "corteccia_chiara": "corteccia"}
+# seconda parte: Orto (terra smossa e vasi rotti), Faggio (rami alti), Conca (neve), Lacci (nero e luce fredda)
+ORTO_FLOOR = {"muschio_scuro": "nocciola", "muschio_profondo": "corteccia", "muschio": "biglietto", "felce": "germoglio",
+              "humus": "rosa_canina", "corteccia": "corallo", "rosa_canina": "miele"}
+ORTO_WALL = {"humus": "ruggine", "corteccia": "amanita_scura", "nocciola": "rosa_canina", "corteccia_chiara": "corallo"}
+FAGGIO_FLOOR = {"muschio_scuro": "prugna_chiara", "muschio_profondo": "prugna", "muschio": "topina", "felce": "miele_scuro",
+                "humus": "corteccia", "corteccia": "nocciola", "rosa_canina": "miele"}
+FAGGIO_WALL = {"humus": "corteccia", "prugna_notte": "humus", "corteccia": "ambra", "nocciola": "miele_scuro", "corteccia_chiara": "miele"}
+CONCA_FLOOR = {"muschio_scuro": "lilla_grigio", "muschio_profondo": "topina", "muschio": "avena", "felce": "rugiada",
+               "humus": "topina", "corteccia": "avena", "rosa_canina": "stagno"}
+CONCA_WALL = {"humus": "stagno", "prugna_notte": "stagno_notte", "corteccia": "rugiada", "nocciola": "panna", "corteccia_chiara": "panna"}
+LACCI_FLOOR = {"muschio_scuro": "inchiostro", "muschio_profondo": "prugna_notte", "muschio": "prugna", "felce": "germoglio",
+               "humus": "humus", "corteccia": "corteccia", "rosa_canina": "miele_scuro"}
+LACCI_WALL = {"humus": "inchiostro_profondo", "prugna_notte": "inchiostro", "corteccia": "humus", "nocciola": "stagno", "corteccia_chiara": "germoglio"}
 TORBA_WALL = {"humus": "muschio_profondo", "corteccia": "muschio_scuro", "nocciola": "felce", "corteccia_chiara": "germoglio"}
 
 
@@ -1071,6 +1085,12 @@ def deco_tiles():
     for p, c in acorn_pixels().items():
         px(t, p[0], p[1], c)
     tiles.append(t)
+    from winter_sprites import DECOS
+    for deco in DECOS:  # colonne 8-13: seconda parte
+        t = Image.new("RGBA", (T, T), (0, 0, 0, 0))
+        for (x, y), c in deco().items():
+            px(t, x, y, c)
+        tiles.append(t)
     return tiles
 
 
@@ -1645,7 +1665,9 @@ def main():
              bush_top(7), bush_face(8), meadow_tile(9), meadow_tile(10), meadow_tile(11)]
     for floor_map, wall_map in ((CEPPO_FLOOR, CEPPO_WALL), (TORBA_FLOOR, TORBA_WALL),  # colonne 12-17 e 18-23
                                 (GROTTA_FLOOR, GROTTA_WALL), (RADICI_FLOOR, RADICI_WALL),  # 24-29 e 30-35
-                                (PRATO_FLOOR, PRATO_WALL), (RUSCELLO_FLOOR, RUSCELLO_WALL)):  # 36-41 e 42-47
+                                (PRATO_FLOOR, PRATO_WALL), (RUSCELLO_FLOOR, RUSCELLO_WALL),  # 36-41 e 42-47
+                                (ORTO_FLOOR, ORTO_WALL), (FAGGIO_FLOOR, FAGGIO_WALL),  # 48-53 e 54-59
+                                (CONCA_FLOOR, CONCA_WALL), (LACCI_FLOOR, LACCI_WALL)):  # 60-65 e 66-71
         tiles += [recolor(floor_tile(i), floor_map) for i in (21, 22, 23)]
         tiles += [recolor(floor_tile(24, mushroom=True), floor_map), recolor(wall_top(25), wall_map), recolor(wall_face(26), wall_map)]
     atlas = Image.new("RGBA", (T * len(tiles), T), (0, 0, 0, 0))
@@ -1680,11 +1702,19 @@ def main():
                      ("cavalletta", grasshopper_pixels), ("bombo", bumblebee_pixels), ("mantide", mantis_pixels),
                      ("gerride", strider_pixels), ("girino", tadpole_pixels), ("ditisco", diving_beetle_pixels),
                      ("gambero_grigio", crayfish_pixels),
-                     ("scarabeo_dorato", golden_beetle_pixels), ("lumaca_opalina", opal_snail_pixels)):
+                     ("scarabeo_dorato", golden_beetle_pixels), ("lumaca_opalina", opal_snail_pixels), *WINTER_ENEMIES.items()):
         sheet = Image.new("RGBA", (T * 2, T), (0, 0, 0, 0))
         for frame in range(2):
             sheet.paste(outlined(fn(frame)), (frame * T, 0))
         sheet.save(out / f"{name}.png")
+    # guardiani che dopo la storia vivono al villaggio: lo stesso disegno sul foglio dei personaggi
+    for name in ("grillotalpa", "ghiandaia"):
+        sheet = Image.new("RGBA", (T * 3, T * 4), (0, 0, 0, 0))
+        for row in range(4):
+            for frame in range(3):
+                pose = outlined(WINTER_ENEMIES[name](1 if frame == 2 else 0))
+                sheet.paste(pose.transpose(Image.FLIP_LEFT_RIGHT) if row == 3 else pose, (frame * T, row * T))
+        sheet.save(out / f"{name}_amico.png")
     # icone degli oggetti, ombreggiate con la luce dall'alto a sinistra (tools/item_sprites.py)
     icons = [fn() for fn in ITEM_ICONS]
     sheet = Image.new("RGBA", (T * len(icons), T), (0, 0, 0, 0))

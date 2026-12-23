@@ -1,5 +1,5 @@
 {
-	"_nota": "costo = quanto spinge avanti il prossimo turno di chi agisce (100 = normale). potenza moltiplica la statistica di attacco (0 = nessun danno); scala = quale statistica: forza (di base) o spora. contro_veleno = moltiplicatore del danno su chi è avvelenato. linfa = energia personale; spore = risorsa di gruppo della squadra. bersaglio: nemico, alleato, sé, tutti_nemici, tutti_alleati. effetti: veleno {turni, danno}, ritardo (tick aggiunti all'attesa del bersaglio), difesa {valore, turni}, forza_su {valore, turni}, esca (turni: i nemici colpiscono solo lui), riparo (dimezza il prossimo colpo), cura, linfa_rec, cura_veleno. La Spora di chi agisce rinforza: veleno +spora/4 danni, cura +spora/2, difesa +spora/6, forza_su +spora/5, ritardo +spora×2. colpi = quante volte colpisce (ogni colpo a parte). assorbe = frazione del danno fatto che torna come PV a chi agisce. elemento = fuoco (moltiplicato dalle debolezze del bersaglio). contro = {stato: moltiplicatore del danno su chi ha quello stato}. Altri effetti: brucia {turni, danno} (come il veleno, ma non lo cura il muschio), ifa_su {valore, turni}, anticipo (tick tolti all'attesa del bersaglio: tocca prima a lui). esplorazione = l'abilità si può usare anche sulla mappa del dungeon (tasto F), pagando la sua linfa (o esplorazione.linfa, se c'è): rivela_oggetti, rivela_scala, rivela_pianta (mostrano sulla minimappa oggetti, scala o stanze), luce (niente buio per il piano), intimidire (passi: i nemici scappano invece di inseguire), cura (PV a tutta la squadra, +spora/2). desc_esplorazione = cosa fa sulla mappa. animazione = effetto animato in battaglia (fendente, fuoco, spore, cura, difesa, potenzia, rallenta, terra, acqua); se manca si deduce da cosa fa l'azione. gittata e area (scontro sulla mappa, facoltativi): gittata = caselle fino al bersaglio (0 = su di sé, 1 = mischia), area = {forma: singolo|quadrato|croce|cerchio|linea, raggio}. Senza: colpi di Forza in mischia, di Spora a 4, aree 3x3 a 4, aiuti a tutti in un cerchio di raggio 2 (MapBattle).",
+	"_nota": "costo = quanto spinge avanti il prossimo turno di chi agisce (100 = normale). potenza moltiplica la statistica di attacco (0 = nessun danno); scala = quale statistica: forza (di base) o spora. contro_veleno = moltiplicatore del danno su chi è avvelenato. linfa = energia personale; spore = risorsa di gruppo della squadra. bersaglio: nemico, alleato, sé, tutti_nemici, tutti_alleati. effetti: veleno {turni, danno}, ritardo (tick aggiunti all'attesa del bersaglio), difesa {valore, turni}, forza_su {valore, turni}, esca (turni: i nemici colpiscono solo lui), riparo (dimezza il prossimo colpo), cura, linfa_rec, cura_veleno. La Spora di chi agisce rinforza: veleno +spora/4 danni, cura +spora/2, difesa +spora/6, forza_su +spora/5, ritardo +spora×2. colpi = quante volte colpisce (ogni colpo a parte). assorbe = frazione del danno fatto che torna come PV a chi agisce. elemento = fuoco (moltiplicato dalle debolezze del bersaglio). contro = {stato: moltiplicatore del danno su chi ha quello stato}. Altri effetti: brucia {turni, danno} (come il veleno, ma non lo cura il muschio), ifa_su {valore, turni}, anticipo (tick tolti all'attesa del bersaglio: tocca prima a lui). esplorazione = l'abilità si può usare anche sulla mappa del dungeon (tasto F), pagando la sua linfa (o esplorazione.linfa, se c'è): rivela_oggetti, rivela_scala, rivela_pianta (mostrano sulla minimappa oggetti, scala o stanze), luce (niente buio per il piano), intimidire (passi: i nemici scappano invece di inseguire), cura (PV a tutta la squadra, +spora/2), disfare (trappole e radici secche del piano). desc_esplorazione = cosa fa sulla mappa. animazione = effetto animato in battaglia (fendente, fuoco, spore, cura, difesa, potenzia, rallenta, terra, acqua); se manca si deduce da cosa fa l'azione. gittata e area (scontro sulla mappa, facoltativi): gittata = caselle fino al bersaglio (0 = su di sé, 1 = mischia), area = {forma: singolo|quadrato|croce|cerchio|linea, raggio}. Senza: colpi di Forza in mischia, di Spora a 4, aree 3x3 a 4, aiuti a tutti in un cerchio di raggio 2 (MapBattle).",
 	"attacca": {
 		"name": "Attacca",
 		"desc": "Un colpo semplice. Fa guadagnare 1 spora alla squadra.",
@@ -1542,6 +1542,1146 @@
 			"ritardo": 35
 		},
 		"animazione": "terra",
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
+	},
+	"pinza": {
+		"name": "Pinza",
+		"desc": "Due mezzelune che si chiudono: rompe la difesa.",
+		"costo": 120,
+		"potenza": 1.2,
+		"linfa": 2,
+		"bersaglio": "nemico",
+		"effetti": {
+			"difesa": {
+				"valore": -3,
+				"turni": 3
+			}
+		},
+		"gittata": 1
+	},
+	"melata": {
+		"name": "Melata",
+		"desc": "Zucchero appiccicoso: chi è vicino mangia e si rinforza.",
+		"costo": 100,
+		"potenza": 0,
+		"linfa": 2,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"cura": 8,
+			"linfa_rec": 2
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
+	},
+	"linfa_rubata": {
+		"name": "Linfa rubata",
+		"desc": "Un sorso di linfa con la cannuccia: si riprende la vita che toglie.",
+		"costo": 100,
+		"potenza": 0.8,
+		"linfa": 2,
+		"bersaglio": "nemico",
+		"assorbe": 0.8,
+		"gittata": 1
+	},
+	"succo_acido": {
+		"name": "Succo acido",
+		"desc": "Uno schizzo che brucia le foglie, e anche i cappelli.",
+		"costo": 120,
+		"potenza": 0.9,
+		"linfa": 3,
+		"bersaglio": "nemico",
+		"scala": "spora",
+		"effetti": {
+			"veleno": {
+				"turni": 3,
+				"danno": 3
+			}
+		},
+		"animazione": "acqua",
+		"gittata": 3
+	},
+	"specchio_d_oro": {
+		"name": "Specchio d'oro",
+		"desc": "Il sole sulle elitre: abbaglia tutti quelli intorno.",
+		"costo": 120,
+		"potenza": 0.5,
+		"linfa": 3,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"effetti": {
+			"ritardo": 30
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
+	},
+	"vanto": {
+		"name": "Vanto",
+		"desc": "Si guarda le elitre e si convince di essere invincibile.",
+		"costo": 80,
+		"potenza": 0,
+		"linfa": 2,
+		"bersaglio": "sé",
+		"effetti": {
+			"forza_su": {
+				"valore": 3,
+				"turni": 3
+			},
+			"difesa": {
+				"valore": 2,
+				"turni": 3
+			}
+		},
+		"gittata": 0
+	},
+	"rastrellata": {
+		"name": "Rastrellata",
+		"desc": "Quattro denti di rastrello in fila.",
+		"costo": 130,
+		"potenza": 1.1,
+		"linfa": 3,
+		"bersaglio": "tutti_nemici",
+		"animazione": "terra",
+		"gittata": 1,
+		"area": {
+			"forma": "croce",
+			"raggio": 1
+		}
+	},
+	"zolla": {
+		"name": "Zolla",
+		"desc": "Una zolla di terra lanciata da lontano.",
+		"costo": 120,
+		"potenza": 1.0,
+		"linfa": 3,
+		"bersaglio": "nemico",
+		"effetti": {
+			"ritardo": 30
+		},
+		"animazione": "terra",
+		"gittata": 4
+	},
+	"sradicare": {
+		"name": "Sradicare",
+		"desc": "Chi è fuori posto viene tirato su per il gambo.",
+		"costo": 160,
+		"potenza": 1.7,
+		"linfa": 5,
+		"bersaglio": "nemico",
+		"effetti": {
+			"difesa": {
+				"valore": -3,
+				"turni": 3
+			}
+		},
+		"animazione": "terra",
+		"gittata": 1
+	},
+	"puntura_di_vespa": {
+		"name": "Pungiglione di vespa",
+		"desc": "Brucia a lungo.",
+		"costo": 100,
+		"potenza": 0.9,
+		"linfa": 2,
+		"bersaglio": "nemico",
+		"effetti": {
+			"veleno": {
+				"turni": 3,
+				"danno": 4
+			}
+		},
+		"gittata": 1
+	},
+	"sciame": {
+		"name": "Richiamo dello sciame",
+		"desc": "Un ronzio acuto: le compagne si fanno più veloci.",
+		"costo": 100,
+		"potenza": 0,
+		"linfa": 3,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"ifa_su": {
+				"valore": 3,
+				"turni": 3
+			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
+	},
+	"peli_urticanti": {
+		"name": "Peli urticanti",
+		"desc": "Una nuvola di peli: pizzicano e avvelenano.",
+		"costo": 130,
+		"potenza": 0.4,
+		"linfa": 3,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"effetti": {
+			"veleno": {
+				"turni": 3,
+				"danno": 4
+			}
+		},
+		"gittata": 2,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 1
+		}
+	},
+	"beccata": {
+		"name": "Beccata",
+		"desc": "Svelta e precisa.",
+		"costo": 90,
+		"potenza": 1.15,
+		"linfa": 2,
+		"bersaglio": "nemico",
+		"gittata": 1
+	},
+	"colpo_d_ala": {
+		"name": "Colpo d'ala",
+		"desc": "Un ventaglio di penne che fa perdere l'equilibrio.",
+		"costo": 130,
+		"potenza": 0.8,
+		"linfa": 3,
+		"bersaglio": "tutti_nemici",
+		"effetti": {
+			"ritardo": 25
+		},
+		"gittata": 2,
+		"area": {
+			"forma": "croce",
+			"raggio": 1
+		}
+	},
+	"antenne_a_frusta": {
+		"name": "Antenne a frusta",
+		"desc": "Due fruste lunghe quanto lui, una dopo l'altra.",
+		"costo": 120,
+		"potenza": 0.65,
+		"linfa": 3,
+		"bersaglio": "nemico",
+		"colpi": 2,
+		"gittata": 2
+	},
+	"ghianda_in_testa": {
+		"name": "Ghianda in testa",
+		"desc": "Mira benissimo. Purtroppo.",
+		"costo": 120,
+		"potenza": 1.2,
+		"linfa": 3,
+		"bersaglio": "nemico",
+		"effetti": {
+			"ritardo": 20
+		},
+		"gittata": 4
+	},
+	"giravolta": {
+		"name": "Giravolta",
+		"desc": "Una frustata con la coda, tutto intorno.",
+		"costo": 130,
+		"potenza": 0.9,
+		"linfa": 3,
+		"bersaglio": "tutti_nemici",
+		"effetti": {
+			"ritardo": 20
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 1
+		}
+	},
+	"dispensa_segreta": {
+		"name": "Dispensa segreta",
+		"desc": "Mangia una nocciola nascosta chissà quando.",
+		"costo": 90,
+		"potenza": 0,
+		"linfa": 4,
+		"bersaglio": "sé",
+		"effetti": {
+			"cura": 22,
+			"forza_su": {
+				"valore": 2,
+				"turni": 3
+			}
+		},
+		"gittata": 0
+	},
+	"cra": {
+		"name": "Cra!",
+		"desc": "Un verso che fa tremare i rami: chi lo sente perde il filo.",
+		"costo": 110,
+		"potenza": 0.4,
+		"linfa": 3,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"effetti": {
+			"ritardo": 35,
+			"difesa": {
+				"valore": -2,
+				"turni": 3
+			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
+	},
+	"lampo_blu": {
+		"name": "Lampo blu",
+		"desc": "Attraversa la mischia in un battito d'ali.",
+		"costo": 140,
+		"potenza": 1.1,
+		"linfa": 4,
+		"bersaglio": "tutti_nemici",
+		"gittata": 4,
+		"area": {
+			"forma": "linea",
+			"raggio": 4
+		}
+	},
+	"furto": {
+		"name": "Furto con destrezza",
+		"desc": "Colpisce e porta via un po' di forze.",
+		"costo": 110,
+		"potenza": 1.1,
+		"linfa": 3,
+		"bersaglio": "nemico",
+		"assorbe": 0.6,
+		"gittata": 2
+	},
+	"salto_a_molla": {
+		"name": "Salto a molla",
+		"desc": "Scatta come una molla e ricade addosso.",
+		"costo": 90,
+		"potenza": 1.15,
+		"linfa": 2,
+		"bersaglio": "nemico",
+		"gittata": 3
+	},
+	"fiato_gelido": {
+		"name": "Fiato gelido",
+		"desc": "Il freddo entra nel gambo e rallenta tutto.",
+		"costo": 110,
+		"potenza": 0.7,
+		"linfa": 2,
+		"bersaglio": "nemico",
+		"scala": "spora",
+		"effetti": {
+			"ritardo": 45
+		},
+		"animazione": "acqua",
+		"gittata": 3
+	},
+	"zampe_sottili": {
+		"name": "Zampe sottili",
+		"desc": "Otto zampe, tre affondi.",
+		"costo": 120,
+		"potenza": 0.5,
+		"linfa": 3,
+		"bersaglio": "nemico",
+		"colpi": 3,
+		"gittata": 2
+	},
+	"schegge": {
+		"name": "Schegge di ghiaccio",
+		"desc": "Punte che volano in tutte le direzioni.",
+		"costo": 130,
+		"potenza": 0.75,
+		"linfa": 3,
+		"bersaglio": "tutti_nemici",
+		"effetti": {
+			"difesa": {
+				"valore": -2,
+				"turni": 3
+			}
+		},
+		"animazione": "acqua",
+		"gittata": 3,
+		"area": {
+			"forma": "croce",
+			"raggio": 1
+		}
+	},
+	"guscio_di_ghiaccio": {
+		"name": "Guscio di ghiaccio",
+		"desc": "Il ghiaccio si chiude e protegge.",
+		"costo": 90,
+		"potenza": 0,
+		"linfa": 3,
+		"bersaglio": "sé",
+		"effetti": {
+			"difesa": {
+				"valore": 5,
+				"turni": 3
+			}
+		},
+		"gittata": 0
+	},
+	"balzo_bianco": {
+		"name": "Balzo bianco",
+		"desc": "Non si vede arrivare: è bianco sul bianco.",
+		"costo": 110,
+		"potenza": 1.4,
+		"linfa": 3,
+		"bersaglio": "nemico",
+		"gittata": 3
+	},
+	"danza_d_inverno": {
+		"name": "Danza d'inverno",
+		"desc": "Gira su se stesso finché non si capisce più da che parte guarda.",
+		"costo": 80,
+		"potenza": 0,
+		"linfa": 4,
+		"bersaglio": "sé",
+		"effetti": {
+			"ifa_su": {
+				"valore": 5,
+				"turni": 3
+			},
+			"difesa": {
+				"valore": 2,
+				"turni": 3
+			}
+		},
+		"gittata": 0
+	},
+	"brina": {
+		"name": "Brina",
+		"desc": "Cresce sui cappelli, in silenzio.",
+		"costo": 130,
+		"potenza": 0.7,
+		"linfa": 4,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"effetti": {
+			"ritardo": 35
+		},
+		"animazione": "acqua",
+		"gittata": 4,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 1
+		}
+	},
+	"sonno_bianco": {
+		"name": "Sonno bianco",
+		"desc": "Una voce fredda e gentile che dice di riposare.",
+		"costo": 150,
+		"potenza": 0.8,
+		"linfa": 5,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"effetti": {
+			"ritardo": 50
+		},
+		"animazione": "acqua",
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
+	},
+	"aghi_di_ghiaccio": {
+		"name": "Aghi di ghiaccio",
+		"desc": "Uno dietro l'altro, sempre nello stesso punto.",
+		"costo": 140,
+		"potenza": 0.55,
+		"linfa": 4,
+		"bersaglio": "nemico",
+		"scala": "spora",
+		"colpi": 3,
+		"animazione": "acqua",
+		"gittata": 4
+	},
+	"stringere": {
+		"name": "Stringere",
+		"desc": "Si avvolge piano. È un abbraccio, quasi.",
+		"costo": 120,
+		"potenza": 0.9,
+		"linfa": 3,
+		"bersaglio": "nemico",
+		"effetti": {
+			"ritardo": 35
+		},
+		"assorbe": 0.4,
+		"gittata": 2
+	},
+	"dormiveglia": {
+		"name": "Dormiveglia",
+		"desc": "Un colpo dato a occhi chiusi. Chiede scusa nel sonno.",
+		"costo": 110,
+		"potenza": 1.2,
+		"linfa": 2,
+		"bersaglio": "nemico",
+		"gittata": 1
+	},
+	"russare": {
+		"name": "Russare",
+		"desc": "Contagioso: viene sonno anche a chi ascolta.",
+		"costo": 110,
+		"potenza": 0.2,
+		"linfa": 3,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"effetti": {
+			"ritardo": 35
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 2
+		}
+	},
+	"schiocco": {
+		"name": "Schiocco",
+		"desc": "Si carica e scatta: lo schiocco si sente in tutto il ceppo.",
+		"costo": 110,
+		"potenza": 1.35,
+		"linfa": 3,
+		"bersaglio": "nemico",
+		"gittata": 2
+	},
+	"lumini": {
+		"name": "Lumini",
+		"desc": "Due luci verdi negli occhi, e per un attimo non si vede altro.",
+		"costo": 100,
+		"potenza": 0.4,
+		"linfa": 3,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"effetti": {
+			"ritardo": 25,
+			"difesa": {
+				"valore": -2,
+				"turni": 3
+			}
+		},
+		"gittata": 3,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 1
+		}
+	},
+	"chele_lunghe": {
+		"name": "Chele lunghe",
+		"desc": "Prima una, poi l'altra.",
+		"costo": 110,
+		"potenza": 0.7,
+		"linfa": 3,
+		"bersaglio": "nemico",
+		"colpi": 2,
+		"effetti": {
+			"veleno": {
+				"turni": 2,
+				"danno": 3
+			}
+		},
+		"gittata": 2
+	},
+	"testata_del_maggiore": {
+		"name": "Testata del maggiore",
+		"desc": "Il cappello più duro della famiglia.",
+		"costo": 150,
+		"potenza": 1.7,
+		"linfa": 4,
+		"bersaglio": "nemico",
+		"effetti": {
+			"ritardo": 30
+		},
+		"gittata": 1
+	},
+	"braccia_larghe": {
+		"name": "Braccia larghe",
+		"desc": "Nessuno passa.",
+		"costo": 100,
+		"potenza": 0,
+		"linfa": 4,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"difesa": {
+				"valore": 4,
+				"turni": 3
+			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 2
+		}
+	},
+	"richiamo_del_grappolo": {
+		"name": "Richiamo del grappolo",
+		"desc": "Una nota bassa, e i lacci tirano tutti insieme.",
+		"costo": 140,
+		"potenza": 1.0,
+		"linfa": 4,
+		"bersaglio": "tutti_nemici",
+		"effetti": {
+			"ritardo": 20
+		},
+		"gittata": 4,
+		"area": {
+			"forma": "linea",
+			"raggio": 4
+		}
+	},
+	"ghiande_di_luce": {
+		"name": "Ghiande di luce",
+		"desc": "Cadono dal ramo di un albero che non c'è più.",
+		"costo": 140,
+		"potenza": 0.9,
+		"linfa": 4,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"gittata": 4,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 1
+		}
+	},
+	"cent_anelli": {
+		"name": "Cent'anelli",
+		"desc": "Un anno per ogni anello: pesano tutti insieme.",
+		"costo": 150,
+		"potenza": 0.9,
+		"linfa": 5,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"effetti": {
+			"ritardo": 35
+		},
+		"animazione": "terra",
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
+	},
+	"ombra_della_chioma": {
+		"name": "Ombra della chioma",
+		"desc": "Sotto quell'ombra si è sempre stati bene.",
+		"costo": 100,
+		"potenza": 0,
+		"linfa": 5,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"cura": 20,
+			"difesa": {
+				"valore": 3,
+				"turni": 3
+			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
+	},
+	"abbraccio": {
+		"name": "Abbraccio",
+		"desc": "Non vuole fare male. Non lo ha mai voluto.",
+		"costo": 140,
+		"potenza": 1.3,
+		"linfa": 4,
+		"bersaglio": "nemico",
+		"assorbe": 0.7,
+		"effetti": {
+			"ritardo": 30
+		},
+		"gittata": 2
+	},
+	"ninnananna": {
+		"name": "Ninnananna",
+		"desc": "La cantava a tutti i suoi figli, uno per uno.",
+		"costo": 130,
+		"potenza": 0.4,
+		"linfa": 5,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"effetti": {
+			"ritardo": 45,
+			"difesa": {
+				"valore": -2,
+				"turni": 3
+			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 4
+		}
+	},
+	"lacci_neri": {
+		"name": "Lacci neri",
+		"desc": "Escono da terra tutti insieme.",
+		"costo": 150,
+		"potenza": 1.0,
+		"linfa": 5,
+		"bersaglio": "tutti_nemici",
+		"effetti": {
+			"ritardo": 25
+		},
+		"animazione": "terra",
+		"gittata": 4,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 2
+		}
+	},
+	"tutti_a_casa": {
+		"name": "Tutti a casa",
+		"desc": "«Venite, che fa freddo.» E il grappolo si stringe intorno a lei.",
+		"costo": 120,
+		"potenza": 0,
+		"linfa": 6,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"cura": 25,
+			"forza_su": {
+				"valore": 4,
+				"turni": 3
+			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 4
+		}
+	},
+	"taglio_di_luna": {
+		"name": "Taglio di luna",
+		"desc": "Due colpi larghi e lenti: una parte del danno torna come vita.",
+		"costo": 150,
+		"potenza": 1.15,
+		"linfa": 14,
+		"bersaglio": "nemico",
+		"colpi": 2,
+		"assorbe": 0.25,
+		"gittata": 1
+	},
+	"giardino_velenoso": {
+		"name": "Giardino velenoso",
+		"desc": "Fiori rossi dappertutto: fa il doppio a chi è già avvelenato.",
+		"costo": 150,
+		"potenza": 0.9,
+		"linfa": 16,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"contro": {
+			"veleno": 2.0
+		},
+		"animazione": "spore",
+		"gittata": 4,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 2
+		}
+	},
+	"cuore_aperto": {
+		"name": "Cuore aperto",
+		"desc": "Quello che Amanita ha imparato: cura, dà forza e un po' di linfa a tutti.",
+		"costo": 110,
+		"potenza": 0,
+		"linfa": 16,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"cura": 16,
+			"forza_su": {
+				"valore": 3,
+				"turni": 3
+			},
+			"linfa_rec": 3
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 4
+		}
+	},
+	"montagna": {
+		"name": "Montagna",
+		"desc": "Porcino si siede. Tutto quello che ha intorno lo sente.",
+		"costo": 160,
+		"potenza": 1.4,
+		"linfa": 15,
+		"bersaglio": "tutti_nemici",
+		"effetti": {
+			"ritardo": 40
+		},
+		"animazione": "terra",
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
+	},
+	"pioggia_buona": {
+		"name": "Pioggia buona",
+		"desc": "La pioggia che aspettavano tutti: cura molto e ridà linfa.",
+		"costo": 130,
+		"potenza": 0,
+		"linfa": 16,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"cura": 30,
+			"linfa_rec": 4,
+			"cura_veleno": true
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 4
+		}
+	},
+	"grappolo_al_completo": {
+		"name": "Grappolo al completo",
+		"desc": "Tutti e sette, più uno per buona misura: otto colpi.",
+		"costo": 150,
+		"potenza": 0.42,
+		"linfa": 16,
+		"bersaglio": "nemico",
+		"colpi": 8,
+		"gittata": 1
+	},
+	"aurora": {
+		"name": "Aurora",
+		"desc": "La luce di Chiodino riempie la stanza: rallenta e indebolisce tutti i nemici intorno.",
+		"costo": 120,
+		"potenza": 0.5,
+		"linfa": 15,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"effetti": {
+			"ritardo": 45,
+			"difesa": {
+				"valore": -3,
+				"turni": 3
+			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
+	},
+	"sole_di_legno": {
+		"name": "Sole di legno",
+		"desc": "Un anno di legna in un colpo solo.",
+		"costo": 190,
+		"potenza": 3.0,
+		"linfa": 17,
+		"bersaglio": "nemico",
+		"scala": "spora",
+		"elemento": "fuoco",
+		"gittata": 4
+	},
+	"autunno_di_fuoco": {
+		"name": "Autunno di fuoco",
+		"desc": "Foglie accese che cadono piano, dappertutto.",
+		"costo": 170,
+		"potenza": 1.4,
+		"linfa": 18,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"elemento": "fuoco",
+		"effetti": {
+			"brucia": {
+				"turni": 4,
+				"danno": 7
+			}
+		},
+		"gittata": 4,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 2
+		}
+	},
+	"mezzogiorno": {
+		"name": "Mezzogiorno",
+		"desc": "Il sole a picco sulla lama. Un colpo solo, senza inchino.",
+		"costo": 190,
+		"potenza": 3.2,
+		"linfa": 16,
+		"bersaglio": "nemico",
+		"gittata": 1
+	},
+	"corte_d_oro": {
+		"name": "Corte d'oro",
+		"desc": "Per un momento sono tutti Ovoli: più forza, più difesa, più ifa.",
+		"costo": 120,
+		"potenza": 0,
+		"linfa": 16,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"ifa_su": {
+				"valore": 3,
+				"turni": 3
+			},
+			"difesa": {
+				"valore": 3,
+				"turni": 3
+			},
+			"forza_su": {
+				"valore": 3,
+				"turni": 3
+			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 4
+		}
+	},
+	"tocco_grigio": {
+		"name": "Tocco grigio",
+		"desc": "Un dito di muffa: ammorbidisce la difesa e si riprende un po' di vita.",
+		"costo": 100,
+		"potenza": 0.9,
+		"linfa": 3,
+		"bersaglio": "nemico",
+		"scala": "spora",
+		"spore_gain": 1,
+		"assorbe": 0.3,
+		"effetti": {
+			"difesa": {
+				"valore": -2,
+				"turni": 3
+			}
+		},
+		"esplorazione": {
+			"effetto": "disfare",
+			"linfa": 4
+		},
+		"desc_esplorazione": "Sulla mappa: trappole e radici secche del piano marciscono e non danno più fastidio.",
+		"gittata": 2
+	},
+	"intaccare": {
+		"name": "Intaccare",
+		"desc": "Trova il punto debole di una corazza e lo allarga.",
+		"costo": 110,
+		"potenza": 0.8,
+		"linfa": 5,
+		"bersaglio": "nemico",
+		"scala": "spora",
+		"effetti": {
+			"difesa": {
+				"valore": -5,
+				"turni": 3
+			}
+		},
+		"gittata": 3
+	},
+	"tornare_terra": {
+		"name": "Tornare terra",
+		"desc": "Quello che ha finito torna terra. Una parte torna a Grigino.",
+		"costo": 140,
+		"potenza": 1.9,
+		"linfa": 9,
+		"bersaglio": "nemico",
+		"scala": "spora",
+		"assorbe": 0.4,
+		"gittata": 2
+	},
+	"sfarinare": {
+		"name": "Sfarinare",
+		"desc": "Corazze, gusci e cortecce diventano farina.",
+		"costo": 130,
+		"potenza": 0.8,
+		"linfa": 10,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"effetti": {
+			"difesa": {
+				"valore": -4,
+				"turni": 3
+			}
+		},
+		"gittata": 4,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 1
+		}
+	},
+	"ultima_foglia": {
+		"name": "Ultima foglia",
+		"desc": "Cade piano, e quando tocca terra è finita. Più forte su chi è avvelenato.",
+		"costo": 170,
+		"potenza": 2.4,
+		"linfa": 15,
+		"bersaglio": "nemico",
+		"scala": "spora",
+		"assorbe": 0.4,
+		"contro": {
+			"veleno": 1.4
+		},
+		"gittata": 3
+	},
+	"manciata_di_terra": {
+		"name": "Manciata di terra",
+		"desc": "Terra buona, appena fatta: cura un alleato e gli ridà un po' di linfa.",
+		"costo": 100,
+		"potenza": 0,
+		"linfa": 4,
+		"bersaglio": "alleato",
+		"effetti": {
+			"cura": 12,
+			"linfa_rec": 3
+		},
+		"gittata": 4
+	},
+	"letto_di_foglie": {
+		"name": "Letto di foglie",
+		"desc": "Morbido, umido, silenzioso: difesa e un po' di cura a tutti.",
+		"costo": 110,
+		"potenza": 0,
+		"linfa": 7,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"difesa": {
+				"valore": 3,
+				"turni": 3
+			},
+			"cura": 6
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
+	},
+	"humus_vivo": {
+		"name": "Humus vivo",
+		"desc": "La terra che respira: cura tutti e toglie i veleni.",
+		"costo": 120,
+		"potenza": 0,
+		"linfa": 10,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"cura": 18,
+			"cura_veleno": true
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
+	},
+	"germoglio_nuovo": {
+		"name": "Germoglio nuovo",
+		"desc": "Dalla terra di Grigino spunta sempre qualcosa: cura molto un alleato e lo fa agire prima.",
+		"costo": 100,
+		"potenza": 0,
+		"linfa": 12,
+		"bersaglio": "alleato",
+		"effetti": {
+			"cura": 40,
+			"anticipo": 40
+		},
+		"gittata": 4
+	},
+	"primavera": {
+		"name": "Primavera",
+		"desc": "Dopo ogni autunno. Cura, forza e linfa per tutti.",
+		"costo": 130,
+		"potenza": 0,
+		"linfa": 17,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"cura": 22,
+			"forza_su": {
+				"valore": 2,
+				"turni": 3
+			},
+			"linfa_rec": 4
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 4
+		}
+	},
+	"sonnellino": {
+		"name": "Sonnellino",
+		"desc": "Un batuffolo sugli occhi: il nemico tocca molto più tardi.",
+		"costo": 90,
+		"potenza": 0.3,
+		"linfa": 4,
+		"bersaglio": "nemico",
+		"scala": "spora",
+		"effetti": {
+			"ritardo": 55
+		},
+		"gittata": 3
+	},
+	"nebbiolina": {
+		"name": "Nebbiolina",
+		"desc": "Grigia e leggera: rallenta e fa tossire.",
+		"costo": 120,
+		"potenza": 0.3,
+		"linfa": 7,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"effetti": {
+			"ritardo": 25,
+			"veleno": {
+				"turni": 3,
+				"danno": 3
+			}
+		},
+		"gittata": 3,
+		"area": {
+			"forma": "quadrato",
+			"raggio": 1
+		}
+	},
+	"coperta_grigia": {
+		"name": "Coperta grigia",
+		"desc": "Sotto non si sentono i colpi, né il freddo.",
+		"costo": 110,
+		"potenza": 0,
+		"linfa": 9,
+		"bersaglio": "tutti_alleati",
+		"effetti": {
+			"difesa": {
+				"valore": 4,
+				"turni": 3
+			},
+			"ifa_su": {
+				"valore": 2,
+				"turni": 3
+			}
+		},
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 3
+		}
+	},
+	"grande_quiete": {
+		"name": "Grande quiete",
+		"desc": "Il silenzio buono, quello di quando nevica.",
+		"costo": 120,
+		"potenza": 0.3,
+		"linfa": 12,
+		"bersaglio": "tutti_nemici",
+		"scala": "spora",
+		"effetti": {
+			"ritardo": 50
+		},
 		"gittata": 0,
 		"area": {
 			"forma": "cerchio",

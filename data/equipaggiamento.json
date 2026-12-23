@@ -266,5 +266,163 @@
 		},
 		"guardiano": "radice_madre",
 		"icona": 21
+	},
+	"cappello_di_paglia": {
+		"name": "Cappello di paglia",
+		"desc": "Era dello spaventapasseri dell'Orto. Ripara dal sole, dalla pioggia e dalle zolle.",
+		"posto": "copricapo",
+		"bonus": {
+			"cappello": 3,
+			"vigore": 14
+		},
+		"prezzo": 210,
+		"richiede": "orto",
+		"icona": 22
+	},
+	"ciuffo_di_scoiattolo": {
+		"name": "Ciuffo di scoiattolo",
+		"desc": "Un ciuffo rosso perso nella lotta. Sta dritto anche controvento.",
+		"posto": "copricapo",
+		"bonus": {
+			"ifa": 3,
+			"forza": 3,
+			"vigore": 8
+		},
+		"guardiano": "scoiattolo",
+		"icona": 23
+	},
+	"piuma_azzurra": {
+		"name": "Piuma azzurra",
+		"desc": "Una penna dell'ala della Ghiandaia. Il primo turno di battaglia arriva subito.",
+		"posto": "copricapo",
+		"bonus": {
+			"ifa": 3,
+			"forza": 4,
+			"spora": 3
+		},
+		"tratti": {
+			"rapido_inizio": 1
+		},
+		"guardiano": "ghiandaia",
+		"icona": 24
+	},
+	"corona_di_brina": {
+		"name": "Corona di brina",
+		"desc": "Non si scioglie, nemmeno vicino al Fungo dell'esca. A ogni turno ridà 2 linfa.",
+		"posto": "copricapo",
+		"bonus": {
+			"spora": 7,
+			"cappello": 3
+		},
+		"tratti": {
+			"linfa_turno": 2
+		},
+		"guardiano": "galaverna",
+		"icona": 25
+	},
+	"elitra_dorata": {
+		"name": "Elitra dorata",
+		"desc": "La Cetonia ne aveva due e ne ha regalata una. Chi colpisce con la forza chi la porta perde 4 PV.",
+		"posto": "amuleto",
+		"bonus": {
+			"cappello": 2,
+			"spora": 2
+		},
+		"tratti": {
+			"spine": 4
+		},
+		"guardiano": "cetonia",
+		"icona": 26
+	},
+	"coda_d_ermellino": {
+		"name": "Punta di coda",
+		"desc": "L'unica cosa nera di un inverno tutto bianco. Fa muovere svelti e silenziosi.",
+		"posto": "amuleto",
+		"bonus": {
+			"ifa": 3,
+			"forza": 3
+		},
+		"guardiano": "ermellino",
+		"icona": 27
+	},
+	"sciarpa_di_muschio": {
+		"name": "Sciarpa di muschio",
+		"desc": "Lavorata a mano da Nonna Morchella, durante i consigli. Veleno e bruciature fanno metà danno.",
+		"posto": "amuleto",
+		"bonus": {
+			"vigore": 18,
+			"cappello": 2
+		},
+		"tratti": {
+			"veleno_dimezzato": 1
+		},
+		"prezzo": 290,
+		"richiede": "faggio",
+		"icona": 28
+	},
+	"foglia_di_luce": {
+		"name": "Foglia di luce",
+		"desc": "Un ricordo della Vecchia Quercia che non è svanito. A ogni turno ridà 3 PV.",
+		"posto": "amuleto",
+		"bonus": {
+			"spora": 5,
+			"vigore": 14
+		},
+		"tratti": {
+			"rigenera": 3
+		},
+		"guardiano": "eco_quercia",
+		"icona": 29
+	},
+	"zappette": {
+		"name": "Zappette da giardiniere",
+		"desc": "Quelle vecchie del Grillotalpa. Il manico è consumato proprio dove si tiene.",
+		"posto": "radici",
+		"bonus": {
+			"forza": 4,
+			"vigore": 10
+		},
+		"guardiano": "grillotalpa",
+		"icona": 30
+	},
+	"stivaletti_di_scorza": {
+		"name": "Stivaletti di scorza",
+		"desc": "Scorza di faggio foderata di lanugine. I piedi restano asciutti anche nella neve.",
+		"posto": "radici",
+		"bonus": {
+			"ifa": 2,
+			"cappello": 3,
+			"vigore": 12
+		},
+		"prezzo": 340,
+		"richiede": "conca",
+		"icona": 31
+	},
+	"nodo_del_grappolo": {
+		"name": "Nodo del grappolo",
+		"desc": "Il filo nero con cui Chiodone legava il cancello di casa. Adesso tiene insieme chi lo porta.",
+		"posto": "radici",
+		"bonus": {
+			"vigore": 20,
+			"cappello": 3,
+			"forza": 3
+		},
+		"guardiano": "chiodone",
+		"icona": 32
+	},
+	"anello_di_armilla": {
+		"name": "Anello di Armilla",
+		"desc": "L'anello che i chiodini portano sotto il cappello, il più grande di tutti. È tiepido.",
+		"posto": "radici",
+		"bonus": {
+			"vigore": 22,
+			"forza": 4,
+			"spora": 4
+		},
+		"tratti": {
+			"rigenera": 2
+		},
+		"guardiano": "armilla",
+		"icona": 33
 	}
 }

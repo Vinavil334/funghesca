@@ -46,6 +46,10 @@ var missions: Dictionary = {}
 var villagers: Array = []
 ## Scene prima dei guardiani già viste (id del nemico = true): la seconda volta si accorciano.
 var boss_scenes: Dictionary = {}
+## Guardiani già battuti di cui si è sentita la battuta dopo lo scontro (id del nemico = true).
+var boss_farewells: Dictionary = {}
+## Chiacchiere in cammino già sentite (Chatter): id -> true.
+var chats_heard: Dictionary = {}
 ## Bestiario del diario: id del nemico -> {"visti": battaglie in cui c'era, "sconfitti": quanti battuti}.
 var bestiary: Dictionary = {}
 ## Equipaggiamento posseduto: id -> quanti (anche quelli indossati, vedi Equipment).
@@ -91,6 +95,8 @@ func new_game() -> void:
 	missions.clear()
 	villagers.clear()
 	boss_scenes.clear()
+	boss_farewells.clear()
+	chats_heard.clear()
 	bestiary.clear()
 	gear.clear()
 	day_time = 0.25
@@ -128,7 +134,10 @@ func load_game(from_slot := 0) -> bool:
 		return false
 	if not SaveGame.restore(self, data):
 		return false
+	Missions.prune(missions)
 	slot = from_slot
+	# una versione nuova del gioco può avere momenti della storia che ora toccano a questa partita
+	check_story()
 	return true
 
 
@@ -379,7 +388,8 @@ func current_hint() -> String:
 ## "sempre", "inizio", "completato:<dungeon>", "missione:<id consegnata>", "livello:<N>" (livello di Amanita).
 ## Condizioni di storia, abitanti e missioni. Più condizioni insieme si uniscono con "&".
 ## ramo:<eroe>:<ramo> = il ramo del Micelio su cui l'eroe ha speso di più (vedi Progression.main_branch);
-## unito:<eroe> = l'eroe è nel gruppo (in squadra o al villaggio).
+## unito:<eroe> = l'eroe è nel gruppo (in squadra o al villaggio); visto:<momento> = quel momento
+## della storia è già stato raccontato; non:<condizione> = vera se l'altra è falsa.
 func condition_met(when: String) -> bool:
 	if when.contains("&"):
 		for part in when.split("&"):
@@ -388,6 +398,11 @@ func condition_met(when: String) -> bool:
 		return true
 	if when == "sempre" or when == "inizio":
 		return true
+	if when.begins_with("non:"):
+		return not condition_met(when.substr(4))
+	if when.begins_with("visto:"):
+		var id := when.substr(6)
+		return story_seen.has(id) and not id in story_pending
 	if when.begins_with("unito:"):
 		return when.substr(6) in recruited
 	if when.begins_with("ramo:"):
@@ -405,11 +420,14 @@ func condition_met(when: String) -> bool:
 	return false
 
 
-## Gli abitanti presenti al villaggio: quelli di sempre più quelli arrivati con le missioni.
+## Gli abitanti presenti al villaggio: quelli di sempre più quelli arrivati con le missioni o con
+## la storia, meno chi in questo momento è via (campo "assente").
 func present_villagers() -> Array[String]:
 	var result: Array[String] = []
 	var all := GameData.villagers()
 	for id in all:
+		if all[id].has("assente") and condition_met(String(all[id]["assente"])):
+			continue
 		var need = all[id].get("richiede", false)
 		if need is String:
 			if condition_met(need):
@@ -590,10 +608,39 @@ func boss_scene_lines(guardian: Dictionary) -> Array:
 	return lines
 
 
-## Fonte di rugiada nei dungeon: la squadra recupera parte dei PV e della linfa.
-const SPRING_HP := 0.4
+## Le battute dopo aver battuto un guardiano: solo la prima volta ([] poi, o se non ne ha).
+func boss_farewell(guardian: Dictionary) -> Array:
+	var id := String(guardian.get("nemico", ""))
+	if boss_farewells.has(id) or in_endless():
+		return []
+	var lines: Array = guardian.get("dialogo_dopo", [])
+	if not lines.is_empty():
+		boss_farewells[id] = true
+	return lines
+
+
+## In che stagione è il villaggio: autunno per tutta la prima parte, inverno dopo la Cima del
+## faggio, primavera quando il germoglio è libero dai lacci.
+func season() -> String:
+	if completed.has("lacci"):
+		return "primavera"
+	return "inverno" if completed.has("faggio") else "autunno"
+
+
+## Quanto è cresciuto il germoglio della Quercia al villaggio: 0 = non c'è, 1 = una fogliolina,
+## 2 = stretto dai lacci, 3 = libero.
+func sprout_stage() -> int:
+	if completed.has("lacci"):
+		return 3
+	if not completed.has("conca"):
+		return 0
+	return 2 if condition_met("visto:ninnananna") else 1
+
+
 ## Ambra che lascia un guardiano la prima volta, se non ha un suo valore.
 const GUARDIAN_AMBER := 2
+## Fonte di rugiada nei dungeon: la squadra recupera parte dei PV e della linfa.
+const SPRING_HP := 0.4
 const SPRING_LINFA := 0.5
 
 
@@ -602,8 +649,6 @@ func add_gear(id: String) -> void:
 	gear[id] = int(gear.get(id, 0)) + 1
 
 
-## Il pezzo che un guardiano lascia la prima volta che cade ("" se l'ha già lasciato o non ne ha).
-## Si tiene anche se la spedizione va male: l'equipaggiamento non sta nello zaino.
 ## La prima volta che si batte un guardiano lascia un po' d'ambra (`ambra` del guardiano, di base 2).
 ## Restituisce quanta ne ha lasciata (0 se era già stato battuto, o nel Pozzo).
 func guardian_amber(guardian: Dictionary) -> int:
@@ -627,6 +672,8 @@ func build_upgrade(id: String) -> bool:
 	return true
 
 
+## Il pezzo che un guardiano lascia la prima volta che cade ("" se l'ha già lasciato o non ne ha).
+## Si tiene anche se la spedizione va male: l'equipaggiamento non sta nello zaino.
 func guardian_gear(enemy_id: String) -> String:
 	if in_endless():
 		return ""

@@ -164,25 +164,6 @@
 			}
 		},
 		{
-			"id": "seme_antico",
-			"titolo": "Il seme antico",
-			"mittente": "Nonna Morchella",
-			"testo": "Sotto le Radici profonde, dove il Grigiore ha messo l'ultima radice, c'è l'ultimo seme della Vecchia Quercia. Portamelo.",
-			"tipo": "recupera",
-			"oggetto": "seme_della_quercia",
-			"dungeon": "radici",
-			"piano": 8,
-			"richiede": {
-				"completati": [
-					"torbiera"
-				]
-			},
-			"premio": {
-				"ghiande": 200,
-				"oggetti": {}
-			}
-		},
-		{
 			"id": "sfida_di_russola",
 			"titolo": "La sfida di Russola",
 			"mittente": "Russola",
@@ -401,6 +382,287 @@
 				"oggetti": {
 					"seme_di_ritorno": 1,
 					"linfa_dolce": 2
+				}
+			}
+		},
+		{
+			"id": "penna_di_coprino",
+			"titolo": "La prima penna",
+			"mittente": "Mastro Coprino",
+			"testo": "Nell'Orto dimenticato, al piano 3, sotto il vaso rotto più grande, ci dev'essere la mia prima penna. Non mi serve. La vorrei lo stesso.",
+			"tipo": "recupera",
+			"oggetto": "penna_di_coprino",
+			"dungeon": "orto",
+			"piano": 3,
+			"richiede": {
+				"completati": [
+					"ruscello"
+				]
+			},
+			"premio": {
+				"ghiande": 110,
+				"oggetti": {
+					"linfa_dolce": 3
+				}
+			}
+		},
+		{
+			"id": "afidi_in_fila",
+			"titolo": "Afidi in fila",
+			"mittente": "Prataiolo",
+			"testo": "Volevo farci uno sciroppo, con la melata degli afidi. Ne ho assaggiato troppo e ora sto male. Fatene andare via sei anche per me.",
+			"tipo": "sconfiggi",
+			"bersaglio": "afide",
+			"quantita": 6,
+			"richiede": {
+				"completati": [
+					"ruscello"
+				],
+				"missioni": [
+					"cugino_smarrito"
+				]
+			},
+			"premio": {
+				"ghiande": 100,
+				"oggetti": {
+					"pane_di_ghianda": 2
+				}
+			}
+		},
+		{
+			"id": "rape_in_pace",
+			"titolo": "Le rape vogliono silenzio",
+			"mittente": "Grillotalpa",
+			"testo": "Le dorifore sono tornate nell'Orto e io ho promesso di non strappare più nessuno. Voi non avete promesso niente. Cinque dovrebbero bastare.",
+			"tipo": "sconfiggi",
+			"bersaglio": "dorifora",
+			"quantita": 5,
+			"richiede": {
+				"completati": [
+					"orto"
+				]
+			},
+			"premio": {
+				"ghiande": 130,
+				"oggetti": {
+					"rugiada": 2,
+					"linfa_dolce": 2
+				}
+			}
+		},
+		{
+			"id": "prozio_secco",
+			"titolo": "Un prozio appeso",
+			"mittente": "Porcino",
+			"testo": "Lo Scoiattolo del faggio secca i funghi sui rami. Al piano 3 c'è il mio prozio. Lo zio di mio papà. Non lo vedo da quando ero un bottone.",
+			"tipo": "soccorri",
+			"abitante": "zio_secco",
+			"dungeon": "faggio",
+			"piano": 3,
+			"richiede": {
+				"completati": [
+					"radici"
+				]
+			},
+			"premio": {
+				"ghiande": 200,
+				"oggetti": {
+					"castagna_calda": 2
+				}
+			},
+			"sblocca": {
+				"abitante": "zio_secco"
+			}
+		},
+		{
+			"id": "vespaio",
+			"titolo": "Guardare in su",
+			"mittente": "Mazza di tamburo",
+			"testo": "Da quando guardo in su vedo solo vespe. Scendono dal faggio e girano intorno alla lanterna. Sei di meno, e torno a guardare avanti.",
+			"tipo": "sconfiggi",
+			"bersaglio": "vespa",
+			"quantita": 6,
+			"richiede": {
+				"completati": [
+					"radici"
+				]
+			},
+			"premio": {
+				"ghiande": 180,
+				"oggetti": {
+					"seme_scoppiettante": 3
+				}
+			}
+		},
+		{
+			"id": "piuma_a_righe",
+			"titolo": "Una piuma a righe",
+			"mittente": "Russola",
+			"testo": "Ho scommesso con Ovolo che le piume della Ghiandaia sono più lucide del suo cappello. Me ne serve una. Faggio, piano 5. Lui non deve saperlo.",
+			"tipo": "recupera",
+			"oggetto": "piuma_blu",
+			"dungeon": "faggio",
+			"piano": 5,
+			"richiede": {
+				"completati": [
+					"radici",
+					"ruscello"
+				]
+			},
+			"premio": {
+				"ghiande": 190,
+				"oggetti": {
+					"tisana_di_tiglio": 2
+				}
+			}
+		},
+		{
+			"id": "pigna_per_la_stufa",
+			"titolo": "Una pigna per la stufa",
+			"mittente": "Zia Vescia",
+			"testo": "La stufa della Bottega non parte. Mi serve una pigna secca, e quelle buone sono sotto la neve: Conca di brina, piano 2. Dentro c'è la merce che gela, e anch'io.",
+			"tipo": "recupera",
+			"oggetto": "pigna_secca",
+			"dungeon": "conca",
+			"piano": 2,
+			"richiede": {
+				"completati": [
+					"faggio"
+				]
+			},
+			"premio": {
+				"ghiande": 220,
+				"oggetti": {
+					"castagna_calda": 3
+				}
+			}
+		},
+		{
+			"id": "pulci_di_neve",
+			"titolo": "Pulci di neve",
+			"mittente": "Gelone",
+			"testo": "I collemboli saltano sul ghiaccio del laghetto e me lo riempiono di buchi. Sette di meno, giù nella Conca, e gli altri imparano.",
+			"tipo": "sconfiggi",
+			"bersaglio": "collembolo",
+			"quantita": 7,
+			"richiede": {
+				"completati": [
+					"faggio"
+				],
+				"missioni": [
+					"traghettatore"
+				]
+			},
+			"premio": {
+				"ghiande": 230,
+				"oggetti": {
+					"pane_di_ghianda": 3
+				}
+			}
+		},
+		{
+			"id": "un_bucaneve",
+			"titolo": "Il primo bucaneve",
+			"mittente": "Nonna Morchella",
+			"testo": "Ogni anno ne tenevo uno accanto all'Anello, fino a marzo. Quest'anno non arrivo fin là, con queste ginocchia. Conca di brina, piano 5.",
+			"tipo": "recupera",
+			"oggetto": "bucaneve",
+			"dungeon": "conca",
+			"piano": 5,
+			"richiede": {
+				"completati": [
+					"faggio"
+				]
+			},
+			"premio": {
+				"ghiande": 240,
+				"oggetti": {
+					"tisana_di_tiglio": 2,
+					"castagna_calda": 1
+				}
+			}
+		},
+		{
+			"id": "svegliateli",
+			"titolo": "Svegliateli piano",
+			"mittente": "Chiodino",
+			"testo": "Quelli che camminano con gli occhi chiusi sono i nostri fratelli e i nostri cugini. Svegliatene otto. Un colpetto e via. Un colpetto forte.",
+			"tipo": "sconfiggi",
+			"bersaglio": "sonnambulo",
+			"quantita": 8,
+			"richiede": {
+				"completati": [
+					"conca"
+				]
+			},
+			"premio": {
+				"ghiande": 260,
+				"oggetti": {
+					"castagna_calda": 2,
+					"tisana_di_tiglio": 2
+				}
+			}
+		},
+		{
+			"id": "ultima_nota",
+			"titolo": "L'ultima nota",
+			"mittente": "Trombetta",
+			"testo": "Da qualche parte sotto quel ceppo c'è un carillon che suona la ninnananna. Piano 5 dei Lacci neri. Voglio sentire com'era prima che si rompesse.",
+			"tipo": "recupera",
+			"oggetto": "carillon",
+			"dungeon": "lacci",
+			"piano": 5,
+			"richiede": {
+				"completati": [
+					"conca"
+				]
+			},
+			"premio": {
+				"ghiande": 280,
+				"oggetti": {
+					"linfa_dolce": 4
+				}
+			}
+		},
+		{
+			"id": "luce_fredda",
+			"titolo": "Luce fredda",
+			"mittente": "Fungo dell'esca",
+			"testo": "Hm. Dicono che laggiù il legno fa luce senza bruciare. Non ci credo. Portatemene un pezzo dal piano 7 dei Lacci neri.",
+			"tipo": "recupera",
+			"oggetto": "legno_lucente",
+			"dungeon": "lacci",
+			"piano": 7,
+			"richiede": {
+				"completati": [
+					"conca"
+				]
+			},
+			"premio": {
+				"ghiande": 280,
+				"oggetti": {
+					"seme_scoppiettante": 4
+				}
+			}
+		},
+		{
+			"id": "dove_dorme",
+			"titolo": "Dove dorme Gambasecca",
+			"mittente": "Gallinaccio",
+			"testo": "Da due settimane il Micelio non porta più i passi di Gambasecca. L'ultimo filo che l'ha sentita è nel Prato delle ortiche, piano 3. Andate a vedere, per favore.",
+			"tipo": "recupera",
+			"oggetto": "zaino_di_felce",
+			"dungeon": "prato",
+			"piano": 3,
+			"richiede": {
+				"completati": [
+					"faggio"
+				]
+			},
+			"premio": {
+				"ghiande": 200,
+				"oggetti": {
+					"seme_di_ritorno": 2
 				}
 			}
 		}
