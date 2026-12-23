@@ -12,6 +12,8 @@ const SIZE := 11
 var bubbles: Array[Dictionary] = []
 ## Vero quando non si deve disegnare (dialoghi, pannelli aperti).
 var muted := false
+## Un riquadro dello schermo da non coprire (la targhetta delle azioni): i fumetti si spostano di lato.
+var avoid := Rect2()
 
 
 ## Fa dire `text` a chi sta in `follow` (un nodo nel mondo, ci resta sopra se si muove), o sopra
@@ -19,10 +21,14 @@ var muted := false
 func say(text: String, follow: Node2D = null, at := Vector2.ZERO) -> void:
 	var shown := Lang.t(text)
 	bubbles = bubbles.filter(func(b: Dictionary) -> bool: return b["follow"] == null or b["follow"] != follow)
-	var life := 2.2 + shown.length() * 0.045
-	bubbles.append({"follow": follow, "at": at, "text": shown, "t": 0.0, "life": life})
+	bubbles.append({"follow": follow, "at": at, "text": shown, "t": 0.0, "life": life_of(shown)})
 	if bubbles.size() > 2:
 		bubbles.pop_front()
+
+
+## Per quanti secondi resta un fumetto con questo testo: il tempo di leggerlo.
+static func life_of(text: String) -> float:
+	return 2.2 + text.length() * 0.045
 
 
 func clear() -> void:
@@ -51,6 +57,8 @@ func _draw() -> void:
 			w = maxf(w, UiFont.width(line, SIZE))
 		var h := 8.0 + lines.size() * 13.0
 		var r := Rect2(roundf(head.x - w / 2.0 - 7.0), roundf(head.y - h - 9.0), roundf(w + 14.0), h)
+		if avoid.has_area() and r.intersects(avoid.grow(4)):
+			r.position.x = avoid.position.x - r.size.x - 6.0 if head.x < avoid.get_center().x else avoid.end.x + 6.0
 		# dentro lo schermo
 		r.position.x = clampf(r.position.x, 4.0, 636.0 - r.size.x)
 		r.position.y = maxf(r.position.y, 4.0)

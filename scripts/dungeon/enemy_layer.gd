@@ -161,12 +161,7 @@ static func draw_shadow(canvas: CanvasItem, bottom: Vector2, width: int) -> void
 
 
 func _draw_speaker() -> void:
-	if speaker_at == Vector2.INF:
-		return
-	var tip := (speaker_at + Vector2(0, -4 + roundf(sin(_time * 5.0)))).round()
-	draw_colored_polygon(PackedVector2Array([tip + Vector2(-3, -4), tip + Vector2(3, -4), tip]), Palette.PANNA)
-	if speaker_expr != "normale":
-		UiDraw.expression_mark(self, speaker_at + Vector2(9, -12), speaker_expr, _time, speaker_line_time)
+	UiDraw.speaker_mark(self, speaker_at, speaker_expr, _time, speaker_line_time)
 
 
 ## Lo sprite di una specie (anche per i ritratti piccoli del combattimento sulla mappa).

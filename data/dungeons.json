@@ -1,5 +1,5 @@
 {
-	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano). richiede = dungeon da completare prima (vuoto = aperto dall'inizio). aspetto = colonne dell'atlante dei tile (pavimento, speciale, muro_sopra, muro_fronte) e colore di sfondo (un nome della Palette). richiede_missione = missione da consegnare perché il dungeon compaia. buio = si vede solo vicino a sé, anche nelle stanze. dialogo (nei guardiani) = battute [chi parla, testo] prima della battaglia; la seconda volta si rilegge solo l'ultima battuta del guardiano. forma (facoltativa) = come si generano i piani (DungeonGenerator): larghezza, altezza, stanze, lato_min, lato_max; schemi = {schema: peso} fra classico, anello, crocevia, salone; anelli = probabilità di un collegamento in più tra celle vicine (strade alternative); fusione = probabilità che due stanze vicine diventino una; imperfezioni = probabilità di angoli rosicchiati; strutture = probabilità di colonne o ceppi nelle stanze grandi; corridoi_larghi = probabilità che un tratto di corridoio sia largo due caselle (di base 0.15); slarghi = probabilità di uno slargo di 2-3 caselle in un tratto lungo (di base 0.5); griglia = [colonne, righe] (facoltativa, altrimenti scelta da sola). tana (facoltativa) = {probabilita, nemici, oggetti}: una stanza con nemici nascosti che saltano fuori tutti quando la squadra entra, e oggetti in vista; mai sui piani con un guardiano. speciali (facoltativo) = cose dei dungeon avanzati (FloorFeatures): scrigni nascosti per piano (si vedono con Odore di tartufo o da vicino), stanza_segreta e fonte (probabilità per piano: stanzetta chiusa da radici grigie che si sciolgono con la Brace; fonte di rugiada che rimette in forze). scrigno = contenuto degli scrigni: oggetti possibili e ghiande. raro = {nemico, probabilita}: in ogni piano può comparire un nemico raro che scappa e lascia bottino. piano_speciale = un piano disegnato a mano (SpecialFloor): piano, nome, annuncio, mappa con '#' roccia, '.' pavimento, '@' ingresso, '>' scala, 'e' nemico, 'c' scrigno, 'h' scrigno nascosto, 's' fonte, 'r' radici secche, '*' oggetto. Mai su un piano con un guardiano. eventi (facoltativo) = cose che rendono diversi i piani (FloorEvents, data/eventi.json): atmosfera = probabilità che il piano abbia un'atmosfera (nebbia, rugiada, fioritura, brulichio), trappole = [minimo, massimo] di trappole di spore nascoste, mercante = probabilità che ci sia Gambasecca con la sua bisaccia. Mai sui piani fatti a mano; niente mercante e niente buche sui piani con un guardiano. In speciali, stanza_dorata = probabilità della stanza d'ambra (porta di resina, chiave per terra, scrigno con l'ambra per il villaggio).",
+	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano). richiede = dungeon da completare prima (vuoto = aperto dall'inizio). aspetto = colonne dell'atlante dei tile (pavimento, speciale, muro_sopra, muro_fronte) colore di sfondo (un nome della Palette), decorazioni (colonne di art/dungeon/decorations.png) e densita (quante caselle su 100 ne hanno una), ciglio (tre nomi della Palette: bordo delle pareti in luce, in ombra, ombra sul pavimento). richiede_missione = missione da consegnare perché il dungeon compaia. buio = si vede solo vicino a sé, anche nelle stanze. freddo = camminando non si recuperano PV e ogni tanto si perde linfa, finché non si accende un fuoco (la Brace) o il piano non è tiepido. dialogo (nei guardiani) = battute [chi parla, testo] prima della battaglia; la seconda volta si rilegge solo l'ultima battuta del guardiano; dialogo_dopo = battute dopo averlo battuto, la prima volta. forma (facoltativa) = come si generano i piani (DungeonGenerator): larghezza, altezza, stanze, lato_min, lato_max; schemi = {schema: peso} fra classico, anello, crocevia, salone; anelli = probabilità di un collegamento in più tra celle vicine (strade alternative); fusione = probabilità che due stanze vicine diventino una; imperfezioni = probabilità di angoli rosicchiati; strutture = probabilità di colonne o ceppi nelle stanze grandi; corridoi_larghi = probabilità che un tratto di corridoio sia largo due caselle (di base 0.15); slarghi = probabilità di uno slargo di 2-3 caselle in un tratto lungo (di base 0.5); griglia = [colonne, righe] (facoltativa, altrimenti scelta da sola). tana (facoltativa) = {probabilita, nemici, oggetti}: una stanza con nemici nascosti che saltano fuori tutti quando la squadra entra, e oggetti in vista; mai sui piani con un guardiano. speciali (facoltativo) = cose dei dungeon avanzati (FloorFeatures): scrigni nascosti per piano (si vedono con Odore di tartufo o da vicino), stanza_segreta e fonte (probabilità per piano: stanzetta chiusa da radici grigie che si sciolgono con la Brace; fonte di rugiada che rimette in forze). scrigno = contenuto degli scrigni: oggetti possibili e ghiande. raro = {nemico, probabilita}: in ogni piano può comparire un nemico raro che scappa e lascia bottino. piano_speciale = un piano disegnato a mano (SpecialFloor): piano, nome, annuncio, mappa con '#' roccia, '.' pavimento, '@' ingresso, '>' scala, 'e' nemico, 'c' scrigno, 'h' scrigno nascosto, 's' fonte, 'r' radici secche, '*' oggetto. Mai su un piano con un guardiano. eventi (facoltativo) = cose che rendono diversi i piani (FloorEvents, data/eventi.json): atmosfera = probabilità che il piano abbia un'atmosfera (nebbia, rugiada, fioritura, brulichio), trappole = [minimo, massimo] di trappole di spore nascoste, mercante = probabilità che ci sia Gambasecca con la sua bisaccia, tipi_atmosfere e tipi_trappole (facoltativi) = quali possono capitare in questo dungeon (senza: quelle segnate \"comune\" in eventi.json). Mai sui piani fatti a mano; niente mercante e niente buche sui piani con un guardiano. In speciali, stanza_dorata = probabilità della stanza d'ambra (porta di resina, chiave per terra, scrigno con l'ambra per il villaggio).",
 	"lettiera": {
 		"name": "Lettiera di foglie",
 		"piani": 5,
@@ -50,6 +50,13 @@
 						"Il silenzio non è di nessuno. Fatti da parte!",
 						"arrabbiato"
 					]
+				],
+				"dialogo_dopo": [
+					[
+						"Cervo volante",
+						"Mi avete spuntato un corno. Va bene. Passate, e chiudete la foglia dietro di voi.",
+						"preoccupato"
+					]
 				]
 			},
 			{
@@ -80,6 +87,18 @@
 						"Amanita",
 						"Allora faremo un po' di rumore.",
 						"arrabbiato"
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Madre Muffa",
+						"...rumore... quanto... rumore...",
+						"sorpreso"
+					],
+					[
+						"Amanita",
+						"Si sta ritirando. Ma non sembrava cattiva. Sembrava... sola.",
+						"preoccupato"
 					]
 				]
 			}
@@ -211,6 +230,12 @@
 						"Mai troppo tardi! Tutti pronti!",
 						"arrabbiato"
 					]
+				],
+				"dialogo_dopo": [
+					[
+						"Mantide",
+						"Avevo pregato per un pranzo tranquillo. Le ortiche si apriranno per voi, questa volta."
+					]
 				]
 			},
 			{
@@ -249,6 +274,22 @@
 						"Amanita",
 						"Come vuoi, cugino. Ma non dire che non te l'avevo chiesto con gentilezza.",
 						"arrabbiato"
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Ovolo",
+						"Il terreno era scivoloso. Lo avete visto tutti che era scivoloso.",
+						"arrabbiato"
+					],
+					[
+						"Russola",
+						"Era asciutto.",
+						"felice"
+					],
+					[
+						"Ovolo",
+						"Ce ne andiamo. A testa alta!"
 					]
 				]
 			}
@@ -379,6 +420,12 @@
 						"Gli ordini sono ordini. Chi passa, passa sopra di me.",
 						"arrabbiato"
 					]
+				],
+				"dialogo_dopo": [
+					[
+						"Capitana Formica",
+						"Riposo! Chi resiste a una carica della colonna può usare le nostre gallerie. In fila per uno, però."
+					]
 				]
 			},
 			{
@@ -409,6 +456,18 @@
 						"Amanita",
 						"Il grigio mente. Ti fermiamo noi, prima che non resti niente.",
 						"arrabbiato"
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Tarlo Antico",
+						"Che sonno. Che strano: non ho più fame.",
+						"sorpreso"
+					],
+					[
+						"Amanita",
+						"Dormi. Le radici che restano le guardiamo noi.",
+						"felice"
 					]
 				]
 			}
@@ -541,6 +600,18 @@
 						"Falena Regina",
 						"Al buio sono al sicuro. Al buio nessuno le porta via. Andatevene!",
 						"arrabbiato"
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Falena Regina",
+						"Le lucciole... volevano solo andare a casa, vero? Avevo spento tutto perché il grigio non le vedesse.",
+						"preoccupato"
+					],
+					[
+						"Amanita",
+						"Il grigio non viene più. Puoi riaccendere.",
+						"felice"
 					]
 				]
 			}
@@ -682,6 +753,12 @@
 						"Siamo funghi, non girini! Indietro!",
 						"arrabbiato"
 					]
+				],
+				"dialogo_dopo": [
+					[
+						"Ditisco",
+						"Pfff. Sapete di terra. La pozza è vostra, finché non torna la fame."
+					]
 				]
 			},
 			{
@@ -709,6 +786,18 @@
 						"Gambero grigio",
 						"Il grigio mi ha dato chele nuove. Dure come la pietra. Provate ad aprirle.",
 						"arrabbiato"
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Gambero grigio",
+						"Clac... le chele non tremano più. L'acqua si schiarisce. Era un sogno grigio, lungo lungo.",
+						"sorpreso"
+					],
+					[
+						"Amanita",
+						"Aprila piano, la diga. A valle c'è gente.",
+						"felice"
 					]
 				]
 			}
@@ -794,9 +883,227 @@
 			"mercante": 0.15
 		}
 	},
+	"orto": {
+		"name": "Orto dimenticato",
+		"richiede": "ruscello",
+		"descrizione": "Un orto di Giganti che nessuno zappa più: vasi rotti, filari storti, cartellini scoloriti. Il canale in fondo è l'unica strada asciutta per la Torbiera.",
+		"piani": 5,
+		"nemici": {
+			"forbicina": 1,
+			"afide": 1,
+			"dorifora": 2,
+			"bombo": 1,
+			"lombrico": 2,
+			"coleottero": 3
+		},
+		"nemici_per_piano": 5,
+		"livello_base": 16,
+		"livello_per_piano": 0.5,
+		"oggetti": [
+			"rugiada",
+			"linfa_dolce",
+			"seme_scoppiettante",
+			"muschio_morbido",
+			"pane_di_ghianda"
+		],
+		"oggetti_per_piano": 2,
+		"ghiande_per_piano": 3,
+		"premio": 110,
+		"guardiani": [
+			{
+				"piano": 3,
+				"nemico": "cetonia",
+				"scorta": [
+					"afide",
+					"afide"
+				],
+				"livelli_extra": 1,
+				"sulla_scala": false,
+				"bottino": {
+					"linfa_dolce": 3,
+					"pane_di_ghianda": 1
+				},
+				"annuncio": "Tra i cocci, qualcosa brilla più dell'oro. E lo sa.",
+				"dialogo": [
+					[
+						"Cetonia dorata",
+						"Fermi. Mi state facendo ombra.",
+						"arrabbiato"
+					],
+					[
+						"Amanita",
+						"Dobbiamo solo passare. Che belle ali, però.",
+						"felice"
+					],
+					[
+						"Cetonia dorata",
+						"Elitre. Si dice elitre. E passa solo chi sa guardarle senza strizzare gli occhi.",
+						"felice"
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Cetonia dorata",
+						"Le ho rigate. Tutte e due! ...Però avete buon gusto. Passate, e raccontate in giro com'erano prima.",
+						"preoccupato"
+					]
+				]
+			},
+			{
+				"piano": 5,
+				"nemico": "grillotalpa",
+				"scorta": [
+					"forbicina",
+					"lombrico"
+				],
+				"livelli_extra": 1,
+				"sulla_scala": true,
+				"bottino": {},
+				"annuncio": "Qui i solchi sono dritti, uno per uno. Qualcuno ci lavora ancora.",
+				"dialogo": [
+					[
+						"Grillotalpa",
+						"Secondo filare, terzo filare... e voi? Voi non siete seminati qui."
+					],
+					[
+						"Amanita",
+						"Siamo di passaggio. Andiamo alla Torbiera."
+					],
+					[
+						"Grillotalpa",
+						"Domani torna il Gigante e deve trovare tutto in ordine. Chi spunta fuori posto si strappa. È la regola.",
+						"arrabbiato"
+					],
+					[
+						"Amanita",
+						"E se domani non torna?",
+						"preoccupato"
+					],
+					[
+						"Grillotalpa",
+						"Torna. Torna domani. Lo dico tutti i giorni!",
+						"arrabbiato"
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Grillotalpa",
+						"Guardate che disastro. Un filare intero, tutto storto.",
+						"preoccupato"
+					],
+					[
+						"Grillotalpa",
+						"...Undici inverni che lo raddrizzo. Storto non è poi così brutto."
+					]
+				]
+			}
+		],
+		"aspetto": {
+			"pavimento": [
+				48,
+				49,
+				50
+			],
+			"speciale": 51,
+			"muro_sopra": 52,
+			"muro_fronte": 53,
+			"sfondo": "PRUGNA_NOTTE",
+			"decorazioni": [
+				8,
+				9,
+				0,
+				8,
+				3,
+				4
+			],
+			"densita": 15,
+			"ciglio": [
+				"CORALLO",
+				"AMANITA_SCURA",
+				"CORTECCIA"
+			]
+		},
+		"forma": {
+			"larghezza": 54,
+			"altezza": 32,
+			"stanze": 12,
+			"lato_min": 4,
+			"lato_max": 8,
+			"schemi": {
+				"salone": 2,
+				"classico": 1,
+				"anello": 1
+			},
+			"anelli": 0.3,
+			"fusione": 0.2,
+			"imperfezioni": 0.1,
+			"strutture": 0.45
+		},
+		"speciali": {
+			"scrigni": 1,
+			"stanza_segreta": 0.4,
+			"fonte": 0.35,
+			"stanza_dorata": 0.3
+		},
+		"scrigno": {
+			"oggetti": [
+				"rugiada",
+				"linfa_dolce",
+				"pane_di_ghianda",
+				"seme_scoppiettante"
+			],
+			"ghiande_min": 18,
+			"ghiande_max": 36
+		},
+		"raro": {
+			"nemico": "scarabeo_dorato",
+			"probabilita": 0.15
+		},
+		"piano_speciale": {
+			"piano": 4,
+			"nome": "I filari",
+			"annuncio": "Filari dritti come righe di quaderno, e in mezzo uno spaventapasseri senza cappello.",
+			"mappa": [
+				"######################################",
+				"#.....################################",
+				"#..@..#...............##.......#######",
+				"#.....#.#####.#####.#.##..c....#######",
+				"###.###.......e.....#.##.......#######",
+				"###.....#####.#####.#.####.###########",
+				"#######.............#.####.###########",
+				"#######.#####.#####.#......##.....####",
+				"#######.......*.....#.####.##..*..####",
+				"#######.#####.#####.#.####.##.....####",
+				"#######.....e.......#.####........####",
+				"#######.#####.#####.#.####.##.....####",
+				"#######.............e.####.##..e..####",
+				"#########.####.######.####.####.######",
+				"#########.####r######.####.####.######",
+				"#..........###....###......e........##",
+				"#.....s....###..h.#################.##",
+				"#..........###....#############.....##",
+				"###############################..>..##",
+				"###############################.....##",
+				"######################################"
+			]
+		},
+		"tana": {
+			"probabilita": 0.25,
+			"nemici": 4,
+			"oggetti": 3
+		},
+		"eventi": {
+			"atmosfera": 0.4,
+			"trappole": [
+				1,
+				3
+			],
+			"mercante": 0.2
+		}
+	},
 	"torbiera": {
 		"name": "Torbiera nebbiosa",
-		"richiede": "ruscello",
+		"richiede": "orto",
 		"descrizione": "Acqua scura, muschi e nebbia: qui batte il cuore del Grigiore.",
 		"piani": 7,
 		"nemici": {
@@ -807,7 +1114,7 @@
 			"lombrico": 3
 		},
 		"nemici_per_piano": 5,
-		"livello_base": 19,
+		"livello_base": 22,
 		"livello_per_piano": 0.5,
 		"oggetti": [
 			"rugiada",
@@ -852,6 +1159,13 @@
 						"Allora non lasciamolo saltare!",
 						"arrabbiato"
 					]
+				],
+				"dialogo_dopo": [
+					[
+						"Rospo Grigio",
+						"Buuurp. Pardon. Tutto quel grigio mi stava sullo stomaco.",
+						"sorpreso"
+					]
 				]
 			},
 			{
@@ -882,6 +1196,22 @@
 					[
 						"Amanita",
 						"Anche tu servi al bosco, lo so. Ma adesso stai prendendo troppo. Torna al tuo posto!"
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Il Grigiore",
+						"Piccolo... torno piccolo...",
+						"preoccupato"
+					],
+					[
+						"Amanita",
+						"Piccolo va bene. Le foglie da fare terra ci sono sempre."
+					],
+					[
+						"Il Grigiore",
+						"...non avevo paura del fuoco... avevo paura del silenzio...",
+						"preoccupato"
 					]
 				]
 			}
@@ -982,7 +1312,7 @@
 			"muffina": 4
 		},
 		"nemici_per_piano": 5,
-		"livello_base": 23,
+		"livello_base": 25,
 		"livello_per_piano": 0.5,
 		"oggetti": [
 			"rugiada",
@@ -1025,6 +1355,13 @@
 						"Amici? Il grigio dice che non ci sono amici sotto terra. Solo gallerie e buio!",
 						"arrabbiato"
 					]
+				],
+				"dialogo_dopo": [
+					[
+						"Talpa Anziana",
+						"Aspetta. Aspetta... sento un filo. È il Micelio! Canta! Quanto tempo è che canta?",
+						"sorpreso"
+					]
 				]
 			},
 			{
@@ -1057,6 +1394,17 @@
 						"Amanita",
 						"È l'ultima radice del grigio. Tutti insieme, per Valdombra!",
 						"arrabbiato"
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Radice Madre",
+						"Lo lascio... ma piano... è l'unica cosa tiepida che avevo...",
+						"preoccupato"
+					],
+					[
+						"Amanita",
+						"Ce ne prendiamo cura noi. Promesso."
 					]
 				]
 			}
@@ -1148,6 +1496,816 @@
 			"mercante": 0.2
 		}
 	},
+	"faggio": {
+		"name": "Cima del faggio",
+		"richiede": "radici",
+		"descrizione": "Il faggio più alto di Valdombra. Si sale di ramo in ramo, tra foglie d'oro e vento. La Ghiandaia ha il nido lassù, e lassù ha portato il seme.",
+		"piani": 7,
+		"nemici": {
+			"vespa": 1,
+			"processionaria": 1,
+			"cincia": 2,
+			"cerambice": 1,
+			"falena": 3
+		},
+		"nemici_per_piano": 5,
+		"livello_base": 29,
+		"livello_per_piano": 0.5,
+		"oggetti": [
+			"rugiada",
+			"linfa_dolce",
+			"seme_scoppiettante",
+			"muschio_morbido",
+			"pane_di_ghianda",
+			"tisana_di_tiglio"
+		],
+		"oggetti_per_piano": 3,
+		"ghiande_per_piano": 3,
+		"premio": 240,
+		"guardiani": [
+			{
+				"piano": 4,
+				"nemico": "scoiattolo",
+				"scorta": [
+					"cincia",
+					"cincia"
+				],
+				"livelli_extra": 2,
+				"sulla_scala": false,
+				"bottino": {
+					"castagna_calda": 2,
+					"pane_di_ghianda": 2
+				},
+				"annuncio": "Da un ramo pendono funghi secchi, legati uno per uno con un filo d'erba.",
+				"dialogo": [
+					[
+						"Porcino",
+						"Quello... quello lo conosco. È il mio prozio.",
+						"preoccupato"
+					],
+					[
+						"Scoiattolo",
+						"Oh, che bello! Freschi! Di solito devo scendere io a prendervi.",
+						"felice"
+					],
+					[
+						"Amanita",
+						"Non siamo la tua cena!",
+						"arrabbiato"
+					],
+					[
+						"Scoiattolo",
+						"No, no. La cena di febbraio. Venite, che vi appendo al sole: non si sente niente.",
+						"felice"
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Scoiattolo",
+						"Ahi. Va bene, va bene, siete duri. I funghi duri non si seccano.",
+						"preoccupato"
+					],
+					[
+						"Scoiattolo",
+						"Se cercate quella del nido, è in cima. Ha rubato anche a me: tre nocciole, e una era quella buona.",
+						"arrabbiato"
+					]
+				]
+			},
+			{
+				"piano": 7,
+				"nemico": "ghiandaia",
+				"scorta": [
+					"cincia"
+				],
+				"livelli_extra": 2,
+				"sulla_scala": true,
+				"bottino": {},
+				"annuncio": "Un nido di rametti, bottoni e gusci lucidi. Dentro, il seme non c'è.",
+				"dialogo": [
+					[
+						"Ghiandaia",
+						"Cra! Chi sale senza bussare?",
+						"sorpreso"
+					],
+					[
+						"Amanita",
+						"Hai preso il seme della Quercia. Ridaccelo!",
+						"arrabbiato"
+					],
+					[
+						"Ghiandaia",
+						"Preso, preso... trovato! Stava in un buco. Le cose nei buchi sono mie, le metto in altri buchi. È il mio mestiere."
+					],
+					[
+						"Amanita",
+						"E in quale buco l'hai messo?"
+					],
+					[
+						"Ghiandaia",
+						"...Prima mi battete. Così intanto ci penso.",
+						"preoccupato"
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Ghiandaia",
+						"Cra. Mi avete spettinata. Aspettate, aspettate, che mi torna in mente...",
+						"sorpreso"
+					],
+					[
+						"Ghiandaia",
+						"Era un posto. Con della terra. E faceva... faceva...",
+						"preoccupato"
+					],
+					[
+						"Amanita",
+						"Vieni con noi. Ce lo racconti strada facendo."
+					]
+				]
+			}
+		],
+		"aspetto": {
+			"pavimento": [
+				54,
+				55,
+				56
+			],
+			"speciale": 57,
+			"muro_sopra": 58,
+			"muro_fronte": 59,
+			"sfondo": "STAGNO_NOTTE",
+			"decorazioni": [
+				0,
+				1,
+				2,
+				0,
+				2,
+				1,
+				7
+			],
+			"densita": 20,
+			"ciglio": [
+				"MIELE_SCURO",
+				"CORTECCIA",
+				"PRUGNA"
+			]
+		},
+		"forma": {
+			"larghezza": 56,
+			"altezza": 34,
+			"stanze": 13,
+			"lato_min": 4,
+			"lato_max": 7,
+			"schemi": {
+				"crocevia": 2,
+				"anello": 2,
+				"classico": 1
+			},
+			"anelli": 0.35,
+			"fusione": 0.1,
+			"imperfezioni": 0.55,
+			"strutture": 0.2
+		},
+		"speciali": {
+			"scrigni": 1,
+			"stanza_segreta": 0.4,
+			"fonte": 0.3,
+			"stanza_dorata": 0.35
+		},
+		"scrigno": {
+			"oggetti": [
+				"linfa_dolce",
+				"pane_di_ghianda",
+				"seme_scoppiettante",
+				"castagna_calda",
+				"tisana_di_tiglio"
+			],
+			"ghiande_min": 30,
+			"ghiande_max": 60
+		},
+		"raro": {
+			"nemico": "scarabeo_dorato",
+			"probabilita": 0.15
+		},
+		"piano_speciale": {
+			"piano": 6,
+			"nome": "La biforcazione",
+			"annuncio": "Il tronco si divide in due. Da una parte tira vento, dall'altra ronza qualcosa.",
+			"mappa": [
+				"############################################",
+				"######################.....#################",
+				"###......#############..>..#############...#",
+				"###..c...r............................r..c.#",
+				"###......#############.....#############...#",
+				"######################.....#################",
+				"####################.........###############",
+				"###########.....###...#####...###.....######",
+				"###########..e.......#######.......e..######",
+				"###########.....###.#########.###.....######",
+				"#############.#####.#########.#####.########",
+				"########......####...#######...####......###",
+				"########..*.......e..#######..e.......*..###",
+				"########......####...#######...####......###",
+				"##########.#######.....###.....#######.#####",
+				"##########.########......s...#########.#####",
+				"#######.......######........######.......###",
+				"#######...h...########.##.########...e...###",
+				"#######................##................###",
+				"######################.##.##################",
+				"######################....##################",
+				"######################.@..##################",
+				"############################################"
+			]
+		},
+		"tana": {
+			"probabilita": 0.25,
+			"nemici": 4,
+			"oggetti": 3
+		},
+		"eventi": {
+			"atmosfera": 0.45,
+			"tipi_atmosfere": [
+				"cielo_aperto",
+				"brulichio",
+				"fioritura"
+			],
+			"trappole": [
+				2,
+				3
+			],
+			"tipi_trappole": [
+				"folata",
+				"sbuffo",
+				"urlatore"
+			],
+			"mercante": 0.2
+		}
+	},
+	"conca": {
+		"name": "Conca di brina",
+		"richiede": "faggio",
+		"descrizione": "La conca dove il freddo scende a dormire. L'inverno quest'anno è arrivato presto, e sotto la neve c'è il seme. Senza un fuoco acceso, camminando si perdono le forze.",
+		"piani": 7,
+		"nemici": {
+			"collembolo": 1,
+			"boreo": 1,
+			"opilione": 2,
+			"ghiacciolo": 1
+		},
+		"nemici_per_piano": 5,
+		"livello_base": 33,
+		"livello_per_piano": 0.5,
+		"oggetti": [
+			"rugiada",
+			"linfa_dolce",
+			"seme_scoppiettante",
+			"pane_di_ghianda",
+			"castagna_calda",
+			"tisana_di_tiglio"
+		],
+		"oggetti_per_piano": 3,
+		"ghiande_per_piano": 3,
+		"premio": 280,
+		"freddo": true,
+		"guardiani": [
+			{
+				"piano": 4,
+				"nemico": "ermellino",
+				"scorta": [
+					"collembolo",
+					"collembolo"
+				],
+				"livelli_extra": 2,
+				"sulla_scala": false,
+				"bottino": {
+					"castagna_calda": 3
+				},
+				"annuncio": "Impronte leggere che girano in tondo. Finiscono proprio dietro di voi.",
+				"dialogo": [
+					[
+						"Ermellino",
+						"Tre cappelli colorati in mezzo al bianco. Vi vedo dalla settimana scorsa.",
+						"felice"
+					],
+					[
+						"Amanita",
+						"Cerchiamo un seme. Lo lasciamo dormire, se dorme. Vogliamo solo sapere se sta bene."
+					],
+					[
+						"Ermellino",
+						"Le cose che stanno bene sotto la neve non fanno rumore. Voi ne fate tantissimo.",
+						"arrabbiato"
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Ermellino",
+						"Ho corso. Era da ottobre che non correvo così.",
+						"felice"
+					],
+					[
+						"Ermellino",
+						"Il seme è giù, dalla Signora. Parlatele piano: chi alza la voce lì dentro si addormenta."
+					]
+				]
+			},
+			{
+				"piano": 7,
+				"nemico": "galaverna",
+				"scorta": [
+					"ghiacciolo"
+				],
+				"livelli_extra": 2,
+				"sulla_scala": true,
+				"bottino": {},
+				"annuncio": "Il silenzio qui è bianco. In mezzo, sotto un velo di ghiaccio, una cosa piccola e tiepida.",
+				"dialogo": [
+					[
+						"La Galaverna",
+						"Piano. Dorme."
+					],
+					[
+						"Amanita",
+						"È il seme della Quercia. Deve tornare a casa, qui morirà di freddo!",
+						"preoccupato"
+					],
+					[
+						"La Galaverna",
+						"Qui dorme di freddo. È un'altra cosa. Voi volete svegliarlo in pieno inverno."
+					],
+					[
+						"La Galaverna",
+						"Ne ho visti tanti, di semi portati al caldo. Nessuno ha mai fatto una foglia.",
+						"arrabbiato"
+					],
+					[
+						"Amanita",
+						"Come faccio a sapere che dici la verità?"
+					],
+					[
+						"La Galaverna",
+						"Non lo sai. Allora vediamo chi ha più pazienza."
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"La Galaverna",
+						"Basta così. Avete fatto tanto rumore che ha aperto un occhio."
+					],
+					[
+						"La Galaverna",
+						"Ascoltate: ha dormito abbastanza. Adesso può avere caldo.",
+						"felice"
+					],
+					[
+						"Amanita",
+						"Avevi ragione tu.",
+						"preoccupato"
+					],
+					[
+						"La Galaverna",
+						"Portatelo via presto. Sotto la mia neve cammina qualcosa di nero, e non è mio.",
+						"preoccupato"
+					]
+				]
+			}
+		],
+		"aspetto": {
+			"pavimento": [
+				60,
+				61,
+				62
+			],
+			"speciale": 63,
+			"muro_sopra": 64,
+			"muro_fronte": 65,
+			"sfondo": "STAGNO_NOTTE",
+			"decorazioni": [
+				10,
+				11,
+				10,
+				3,
+				11
+			],
+			"densita": 16,
+			"ciglio": [
+				"PANNA",
+				"RUGIADA",
+				"TOPINA"
+			]
+		},
+		"forma": {
+			"larghezza": 58,
+			"altezza": 34,
+			"stanze": 12,
+			"lato_min": 5,
+			"lato_max": 9,
+			"schemi": {
+				"salone": 2,
+				"classico": 2,
+				"anello": 1
+			},
+			"anelli": 0.3,
+			"fusione": 0.25,
+			"imperfezioni": 0.6,
+			"strutture": 0.3
+		},
+		"speciali": {
+			"scrigni": 1,
+			"stanza_segreta": 0.3,
+			"fonte": 0.3,
+			"stanza_dorata": 0.35
+		},
+		"scrigno": {
+			"oggetti": [
+				"linfa_dolce",
+				"pane_di_ghianda",
+				"castagna_calda",
+				"tisana_di_tiglio",
+				"seme_di_ritorno"
+			],
+			"ghiande_min": 35,
+			"ghiande_max": 70
+		},
+		"raro": {
+			"nemico": "lumaca_opalina",
+			"probabilita": 0.15
+		},
+		"piano_speciale": {
+			"piano": 6,
+			"nome": "Il lago gelato",
+			"annuncio": "Un lago fermo a metà di un'onda. In mezzo, un'isola con tre alberi piccolissimi.",
+			"mappa": [
+				"##############################################",
+				"########.........####################.....####",
+				"###........................e..........c...####",
+				"###.@..............................#......####",
+				"###......######..............#######.....#####",
+				"####...#########.....###################.#####",
+				"#####.#########...*...######......######.#####",
+				"#####.########...........e.........#####.#####",
+				"#####.#######......#...#..............##.#####",
+				"####....####.....##.....##......e......#..####",
+				"###......###....##...s...##.....#..........###",
+				"###..e..........#.........#.....##.........###",
+				"###......###....##.......##.....#......#..####",
+				"####....####.....##.....##.............##.####",
+				"#####.#######......#...#.....*........###.####",
+				"#####.########.....................######.####",
+				"#####.##########..........e......########.####",
+				"#####r####################.##############.####",
+				"###.....#################...#######.......####",
+				"###..h..################..............e...####",
+				"###.....################.>.########.......####",
+				"##############################################"
+			]
+		},
+		"tana": {
+			"probabilita": 0.25,
+			"nemici": 4,
+			"oggetti": 3
+		},
+		"eventi": {
+			"atmosfera": 0.5,
+			"tipi_atmosfere": [
+				"nevicata",
+				"sole_d_inverno",
+				"brulichio"
+			],
+			"trappole": [
+				1,
+				3
+			],
+			"tipi_trappole": [
+				"ghiaccio_sottile",
+				"mucchio_di_neve"
+			],
+			"mercante": 0.2
+		}
+	},
+	"lacci": {
+		"name": "Lacci neri",
+		"richiede": "conca",
+		"descrizione": "Sotto il ceppo più vecchio del bosco, dove il legno fa luce da solo. È la casa del grappolo di Chiodino. Ed è la casa di sua madre.",
+		"piani": 9,
+		"nemici": {
+			"laccio": 1,
+			"sonnambulo": 1,
+			"elaterio": 1,
+			"pseudoscorpione": 2,
+			"tarlo": 4
+		},
+		"nemici_per_piano": 5,
+		"livello_base": 39,
+		"livello_per_piano": 0.5,
+		"oggetti": [
+			"linfa_dolce",
+			"seme_scoppiettante",
+			"pane_di_ghianda",
+			"castagna_calda",
+			"tisana_di_tiglio",
+			"muschio_morbido"
+		],
+		"oggetti_per_piano": 3,
+		"ghiande_per_piano": 3,
+		"premio": 400,
+		"buio": true,
+		"guardiani": [
+			{
+				"piano": 3,
+				"nemico": "chiodone",
+				"scorta": [
+					"sonnambulo",
+					"sonnambulo"
+				],
+				"livelli_extra": 2,
+				"sulla_scala": false,
+				"bottino": {
+					"castagna_calda": 2,
+					"tisana_di_tiglio": 2
+				},
+				"annuncio": "Una porta di legno scuro. Davanti, un cappello largo quanto la porta.",
+				"dialogo": [
+					[
+						"Chiodone",
+						"Il piccolo. Sei tornato, allora.",
+						"sorpreso"
+					],
+					[
+						"Chiodino",
+						"Chiodone! Dove sono gli altri? Svegliali, dobbiamo andare via!",
+						"preoccupato"
+					],
+					[
+						"Chiodone",
+						"Dormono. Qui si dorme tutti insieme, al caldo, e nessuno resta indietro. Lo hai dimenticato, a furia di correre."
+					],
+					[
+						"Chiodino",
+						"Al caldo di che cosa? Di chi?",
+						"arrabbiato"
+					],
+					[
+						"Chiodone",
+						"Non si fanno queste domande in casa.",
+						"arrabbiato"
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Chiodone",
+						"Hai un cappello piccolo e una testa dura. Da chi avrai preso.",
+						"preoccupato"
+					],
+					[
+						"Chiodone",
+						"Va' da lei. Io la domanda non gliel'ho mai fatta. Fagliela tu."
+					]
+				]
+			},
+			{
+				"piano": 6,
+				"nemico": "eco_quercia",
+				"scorta": [
+					"elaterio"
+				],
+				"livelli_extra": 2,
+				"sulla_scala": false,
+				"bottino": {
+					"castagna_calda": 2
+				},
+				"annuncio": "Il legno qui fa più luce. La luce ha la forma di un albero.",
+				"dialogo": [
+					[
+						"Eco della Quercia",
+						"Oh. Funghi della radura. Vi portavo da mangiare, una volta.",
+						"felice"
+					],
+					[
+						"Amanita",
+						"Sei... la Vecchia Quercia?",
+						"sorpreso"
+					],
+					[
+						"Eco della Quercia",
+						"Sono quello che il legno ricorda di lei. Poco, e solo le cose importanti."
+					],
+					[
+						"Amanita",
+						"Armilla ti ha uccisa.",
+						"arrabbiato"
+					],
+					[
+						"Eco della Quercia",
+						"Mi ha abbracciata. Sai quanti abbracciano una quercia? Fate vedere come abbracciate voi, prima di giudicarla."
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Eco della Quercia",
+						"Sì. Così si fa: forte, ma si lascia respirare.",
+						"felice"
+					],
+					[
+						"Eco della Quercia",
+						"Lei aveva freddo e io ero grande. Lo sapevo, sai? Diteglielo, che lo sapevo. Diteglielo per ultimo."
+					]
+				]
+			},
+			{
+				"piano": 9,
+				"nemico": "armilla",
+				"scorta": [
+					"laccio",
+					"laccio"
+				],
+				"livelli_extra": 2,
+				"sulla_scala": true,
+				"bottino": {},
+				"annuncio": "Qui finiscono tutti i lacci. O cominciano.",
+				"dialogo": [
+					[
+						"Armilla",
+						"Chiodino. Il mio piccolo corridore. Sei tutto freddo.",
+						"felice"
+					],
+					[
+						"Chiodino",
+						"Mamma, lascia andare i fratelli. E lascia andare il germoglio.",
+						"preoccupato"
+					],
+					[
+						"Armilla",
+						"È così piccolo. Verrà il vento, verrà il gelo. Se lo tengo stretto non gli succede niente."
+					],
+					[
+						"Amanita",
+						"È quello che hai fatto con la Quercia!",
+						"arrabbiato"
+					],
+					[
+						"Armilla",
+						"La Quercia? La Quercia sta benissimo. L'ho tenuta stretta per cent'anni. Poi si è addormentata.",
+						"sorpreso"
+					],
+					[
+						"Chiodino",
+						"Non si è addormentata, mamma.",
+						"preoccupato"
+					],
+					[
+						"Armilla",
+						"...Fa freddo. Venite qui. Venite tutti qui.",
+						"arrabbiato"
+					]
+				],
+				"dialogo_dopo": [
+					[
+						"Armilla",
+						"Se apro le braccia, che cosa mi resta?",
+						"preoccupato"
+					],
+					[
+						"Chiodino",
+						"Le mani, mamma. Guarda. Una alla radice, piano. Le dai da bere, e lei ti dà un po' di sole."
+					],
+					[
+						"Armilla",
+						"...È tiepida. Non ero mai stata ferma abbastanza da sentirlo.",
+						"sorpreso"
+					],
+					[
+						"Amanita",
+						"La Quercia lo sapeva. Ci ha detto di dirtelo: lo sapeva, e restava."
+					],
+					[
+						"Armilla",
+						"Cent'anni. E non me l'ha mai detto.",
+						"preoccupato"
+					],
+					[
+						"Chiodino",
+						"Vieni piano, mamma. Andiamo a casa.",
+						"felice"
+					]
+				]
+			}
+		],
+		"aspetto": {
+			"pavimento": [
+				66,
+				67,
+				68
+			],
+			"speciale": 69,
+			"muro_sopra": 70,
+			"muro_fronte": 71,
+			"sfondo": "INCHIOSTRO_PROFONDO",
+			"decorazioni": [
+				12,
+				13,
+				12,
+				6,
+				13,
+				12
+			],
+			"densita": 20,
+			"ciglio": [
+				"STAGNO",
+				"PRUGNA",
+				"INCHIOSTRO_PROFONDO"
+			]
+		},
+		"forma": {
+			"larghezza": 58,
+			"altezza": 36,
+			"stanze": 13,
+			"lato_min": 4,
+			"lato_max": 8,
+			"schemi": {
+				"crocevia": 2,
+				"anello": 2,
+				"salone": 1
+			},
+			"anelli": 0.4,
+			"fusione": 0.15,
+			"imperfezioni": 0.55,
+			"strutture": 0.35
+		},
+		"speciali": {
+			"scrigni": 2,
+			"stanza_segreta": 0.5,
+			"fonte": 0.3,
+			"stanza_dorata": 0.4
+		},
+		"scrigno": {
+			"oggetti": [
+				"pane_di_ghianda",
+				"castagna_calda",
+				"tisana_di_tiglio",
+				"seme_scoppiettante",
+				"seme_di_ritorno"
+			],
+			"ghiande_min": 40,
+			"ghiande_max": 80
+		},
+		"raro": {
+			"nemico": "lumaca_opalina",
+			"probabilita": 0.15
+		},
+		"piano_speciale": {
+			"piano": 8,
+			"nome": "La camera dei piccoli",
+			"annuncio": "Tante culle di legno marcio, una accanto all'altra. Su ognuna, un nome inciso piano.",
+			"mappa": [
+				"################################################",
+				"#######################....#####################",
+				"#######......##########..@.##########......#####",
+				"#######..c...r.........................e...#####",
+				"#######......####.#####....#####.####......#####",
+				"#################.##############.###############",
+				"#####......######.######..######.######......###",
+				"#####..........................................#",
+				"#####..e...######.#..............#.####...*..###",
+				"#####......####...#...#.#..#.#...#...##......###",
+				"########.######.*.#.....e........#.e.#####.#####",
+				"########.######...#...#.#..#.#...#...#####.#####",
+				"########.########.#..............#.#######.#####",
+				"########.########.######.s..######.#######.#####",
+				"###.........####....#####..#####....####......##",
+				"###....e...........................e..........##",
+				"###.........####....#####..#####....####...h..##",
+				"########################....####################",
+				"#######################......###################",
+				"#######################..>...###################",
+				"################################################"
+			]
+		},
+		"tana": {
+			"probabilita": 0.25,
+			"nemici": 4,
+			"oggetti": 3
+		},
+		"eventi": {
+			"atmosfera": 0.45,
+			"tipi_atmosfere": [
+				"lumini",
+				"brulichio",
+				"rugiada"
+			],
+			"trappole": [
+				2,
+				4
+			],
+			"tipi_trappole": [
+				"laccio",
+				"urlatore",
+				"sbuffo"
+			],
+			"mercante": 0.25
+		}
+	},
 	"pozzo": {
 		"name": "Pozzo delle ife",
 		"richiede": "radici",
@@ -1160,8 +2318,12 @@
 			"ceppo",
 			"grotta",
 			"ruscello",
+			"orto",
 			"torbiera",
-			"radici"
+			"radici",
+			"faggio",
+			"conca",
+			"lacci"
 		],
 		"nemici": {},
 		"nemici_per_piano": 4,

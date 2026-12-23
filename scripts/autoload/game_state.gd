@@ -33,6 +33,9 @@ var inventory: Dictionary = {}
 var battles_fought: int = 0
 ## Messaggio da mostrare al villaggio al ritorno (esito della spedizione).
 var return_message := ""
+## Ritirate di fila dall'ultimo dungeon completato (non si salva): alla terza si ricorda la modalità facile.
+var retreats := 0
+const RETREATS_FOR_HINT := 3
 ## Eroi che si sono uniti (id), e quelli che partono in spedizione (al massimo max_squadra, il capo sempre).
 var recruited: Array = []
 var party: Array = []
@@ -46,6 +49,10 @@ var missions: Dictionary = {}
 var villagers: Array = []
 ## Scene prima dei guardiani già viste (id del nemico = true): la seconda volta si accorciano.
 var boss_scenes: Dictionary = {}
+## Guardiani già battuti di cui si è sentita la battuta dopo lo scontro (id del nemico = true).
+var boss_farewells: Dictionary = {}
+## Chiacchiere in cammino già sentite (Chatter): id -> true.
+var chats_heard: Dictionary = {}
 ## Bestiario del diario: id del nemico -> {"visti": battaglie in cui c'era, "sconfitti": quanti battuti}.
 var bestiary: Dictionary = {}
 ## Equipaggiamento posseduto: id -> quanti (anche quelli indossati, vedi Equipment).
@@ -91,6 +98,8 @@ func new_game() -> void:
 	missions.clear()
 	villagers.clear()
 	boss_scenes.clear()
+	boss_farewells.clear()
+	chats_heard.clear()
 	bestiary.clear()
 	gear.clear()
 	day_time = 0.25
@@ -128,7 +137,10 @@ func load_game(from_slot := 0) -> bool:
 		return false
 	if not SaveGame.restore(self, data):
 		return false
+	Missions.prune(missions)
 	slot = from_slot
+	# una versione nuova del gioco può avere momenti della storia che ora toccano a questa partita
+	check_story()
 	return true
 
 
@@ -167,6 +179,7 @@ func end_expedition(how: String) -> void:
 			ghiande += prize
 			return_message = Lang.t("%s completata! Premio: %d ghiande.") % [dungeon["name"], prize]
 			completed[dungeon_id] = true
+			retreats = 0
 		"fuga":
 			return_message = "Siete tornati al villaggio con tutto lo zaino."
 		_ when BattleState.easy:
@@ -184,6 +197,9 @@ func end_expedition(how: String) -> void:
 				if inventory[id] <= 0:
 					inventory.erase(id)
 			return_message = Lang.t("La squadra si è ritirata: perse %d ghiande e %d oggetti.") % [lost, lost_items]
+			retreats += 1
+			if retreats % RETREATS_FOR_HINT == 0:
+				return_message += " " + Lang.t("Se il bosco è troppo duro, nelle Opzioni c'è la difficoltà facile.")
 	party_status.clear()
 	day_time = fmod(day_time + DAY_PER_EXPEDITION, 1.0)
 	check_story()
@@ -289,7 +305,9 @@ func available_dungeons() -> Array[String]:
 		var d: Dictionary = GameData.dungeons()[id]
 		var needs := String(d.get("richiede", ""))
 		var mission := String(d.get("richiede_missione", ""))
-		if (needs == "" or completed.has(needs)) and (mission == "" or Missions.delivered(missions, mission)):
+		var open: bool = (needs == "" or completed.has(needs)) and (mission == "" or Missions.delivered(missions, mission))
+		# un dungeon già finito resta aperto, anche se un aggiornamento ne ha messo un altro prima
+		if open or completed.has(id):
 			result.append(id)
 	return result
 
@@ -379,7 +397,8 @@ func current_hint() -> String:
 ## "sempre", "inizio", "completato:<dungeon>", "missione:<id consegnata>", "livello:<N>" (livello di Amanita).
 ## Condizioni di storia, abitanti e missioni. Più condizioni insieme si uniscono con "&".
 ## ramo:<eroe>:<ramo> = il ramo del Micelio su cui l'eroe ha speso di più (vedi Progression.main_branch);
-## unito:<eroe> = l'eroe è nel gruppo (in squadra o al villaggio).
+## unito:<eroe> = l'eroe è nel gruppo (in squadra o al villaggio); visto:<momento> = quel momento
+## della storia è già stato raccontato; non:<condizione> = vera se l'altra è falsa.
 func condition_met(when: String) -> bool:
 	if when.contains("&"):
 		for part in when.split("&"):
@@ -388,6 +407,11 @@ func condition_met(when: String) -> bool:
 		return true
 	if when == "sempre" or when == "inizio":
 		return true
+	if when.begins_with("non:"):
+		return not condition_met(when.substr(4))
+	if when.begins_with("visto:"):
+		var id := when.substr(6)
+		return story_seen.has(id) and not id in story_pending
 	if when.begins_with("unito:"):
 		return when.substr(6) in recruited
 	if when.begins_with("ramo:"):
@@ -405,11 +429,14 @@ func condition_met(when: String) -> bool:
 	return false
 
 
-## Gli abitanti presenti al villaggio: quelli di sempre più quelli arrivati con le missioni.
+## Gli abitanti presenti al villaggio: quelli di sempre più quelli arrivati con le missioni o con
+## la storia, meno chi in questo momento è via (campo "assente").
 func present_villagers() -> Array[String]:
 	var result: Array[String] = []
 	var all := GameData.villagers()
 	for id in all:
+		if all[id].has("assente") and condition_met(String(all[id]["assente"])):
+			continue
 		var need = all[id].get("richiede", false)
 		if need is String:
 			if condition_met(need):
@@ -573,6 +600,12 @@ func add_item(item_id: String, amount: int = 1) -> void:
 	inventory[item_id] = int(inventory.get(item_id, 0)) + amount
 
 
+## Le migliorie che Mastro Coprino sa costruire adesso: alcune gli vengono in mente solo quando
+## serve (campo "quando", come le condizioni della storia).
+func available_upgrades() -> Array:
+	return Upgrades.all().filter(func(u: Dictionary) -> bool: return condition_met(String(u.get("quando", "sempre"))))
+
+
 ## Le battute prima di un guardiano: tutte la prima volta, poi solo l'ultima del guardiano
 ## (per non rileggere tutto a ogni tentativo). Segna la scena come vista.
 func boss_scene_lines(guardian: Dictionary) -> Array:
@@ -590,10 +623,40 @@ func boss_scene_lines(guardian: Dictionary) -> Array:
 	return lines
 
 
-## Fonte di rugiada nei dungeon: la squadra recupera parte dei PV e della linfa.
-const SPRING_HP := 0.4
+## Le battute dopo aver battuto un guardiano: solo la prima volta ([] poi, o se non ne ha).
+func boss_farewell(guardian: Dictionary) -> Array:
+	if not boss_will_speak(guardian):
+		return []
+	boss_farewells[String(guardian["nemico"])] = true
+	return guardian["dialogo_dopo"]
+
+
+func boss_will_speak(guardian: Dictionary) -> bool:
+	return not in_endless() and not boss_farewells.has(String(guardian.get("nemico", ""))) and not (guardian.get("dialogo_dopo", []) as Array).is_empty()
+
+
+## In che stagione è il villaggio: autunno per tutta la prima parte, inverno dopo la Cima del
+## faggio, primavera quando il germoglio è libero dai lacci.
+func season() -> String:
+	if completed.has("lacci"):
+		return "primavera"
+	return "inverno" if completed.has("faggio") else "autunno"
+
+
+## Quanto è cresciuto il germoglio della Quercia al villaggio: 0 = non c'è, 1 = una fogliolina,
+## 2 = stretto dai lacci, 3 = libero.
+func sprout_stage() -> int:
+	if completed.has("lacci"):
+		return 3
+	if not completed.has("conca"):
+		return 0
+	return 2 if condition_met("visto:ninnananna") else 1
+
+
 ## Ambra che lascia un guardiano la prima volta, se non ha un suo valore.
 const GUARDIAN_AMBER := 2
+## Fonte di rugiada nei dungeon: la squadra recupera parte dei PV e della linfa.
+const SPRING_HP := 0.4
 const SPRING_LINFA := 0.5
 
 
@@ -602,8 +665,6 @@ func add_gear(id: String) -> void:
 	gear[id] = int(gear.get(id, 0)) + 1
 
 
-## Il pezzo che un guardiano lascia la prima volta che cade ("" se l'ha già lasciato o non ne ha).
-## Si tiene anche se la spedizione va male: l'equipaggiamento non sta nello zaino.
 ## La prima volta che si batte un guardiano lascia un po' d'ambra (`ambra` del guardiano, di base 2).
 ## Restituisce quanta ne ha lasciata (0 se era già stato battuto, o nel Pozzo).
 func guardian_amber(guardian: Dictionary) -> int:
@@ -618,6 +679,8 @@ func guardian_amber(guardian: Dictionary) -> int:
 
 ## Costruisce una miglioria se si può (ghiande e ambra bastano). Vero se è fatta.
 func build_upgrade(id: String) -> bool:
+	if not available_upgrades().any(func(u: Dictionary) -> bool: return u["id"] == id):
+		return false
 	if Upgrades.blocker(upgrades, id, ghiande, ambra) != "":
 		return false
 	var cost: Dictionary = Upgrades.info(id)["costo"]
@@ -627,6 +690,8 @@ func build_upgrade(id: String) -> bool:
 	return true
 
 
+## Il pezzo che un guardiano lascia la prima volta che cade ("" se l'ha già lasciato o non ne ha).
+## Si tiene anche se la spedizione va male: l'equipaggiamento non sta nello zaino.
 func guardian_gear(enemy_id: String) -> String:
 	if in_endless():
 		return ""

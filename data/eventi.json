@@ -1,7 +1,8 @@
 {
-	"_nota": "Cose che rendono diverso un piano dall'altro (FloorEvents, scripts/dungeon/floor_events.gd). Quante e quali le decide il campo eventi di ogni dungeon in dungeons.json. voci = [eroe, battuta]: dice la battuta il primo eroe dell'elenco che è in squadra (in un fumetto sopra la testa, senza fermare il gioco). atmosfere: una per piano al massimo; effetto buio (si vede a due passi), recupero (fuori dagli scontri si recupera ogni `ogni` passi invece di 4), oggetti (`quanti` oggetti in più sul piano), nemici (`quanti` nemici in più e l'esperienza del piano per `esperienza`). trappole: nascoste sul pavimento; le scopre chi passa accanto (una su due, `nota`), Odore di tartufo le mostra tutte, solo il capo le fa scattare. effetto danno (perde `danno` della vita, mai sotto 1), allarme (tutti i nemici del piano vengono a cercarvi per `passi` passi), buca (si cade al piano dopo perdendo `danno` della vita; mai sui piani con un guardiano o sull'ultimo). mercante: Gambasecca gira per i piani con la sua bisaccia; vende `quanti` cose prese da `merce` e dallo scrigno del dungeon, al prezzo della Bottega per `ricarico`.",
+	"_nota": "Cose che rendono diverso un piano dall'altro (FloorEvents, scripts/dungeon/floor_events.gd). Quante e quali le decide il campo eventi di ogni dungeon in dungeons.json. voci = [eroe, battuta]: dice la battuta il primo eroe dell'elenco che è in squadra (in un fumetto sopra la testa, senza fermare il gioco). atmosfere: una per piano al massimo; effetto buio (si vede a due passi), recupero (fuori dagli scontri si recupera ogni `ogni` passi invece di 4), oggetti (`quanti` oggetti in più sul piano), vista (scala e stanze già sulla minimappa), luce (niente buio), tepore (nel freddo si sta come sempre), nemici (`quanti` nemici in più e l'esperienza del piano per `esperienza`). comune = può capitare in ogni dungeon che non ha il suo elenco (tipi_atmosfere, tipi_trappole). trappole: nascoste sul pavimento; le scopre chi passa accanto (una su due, `nota`), Odore di tartufo le mostra tutte, solo il capo le fa scattare. effetto danno (perde `danno` della vita, mai sotto 1), allarme (tutti i nemici del piano vengono a cercarvi per `passi` passi), linfa (si perde `danno` della linfa), vento (la squadra finisce in un'altra stanza), buca (si cade al piano dopo perdendo `danno` della vita; mai sui piani con un guardiano o sull'ultimo). mercante: Gambasecca gira per i piani con la sua bisaccia; vende `quanti` cose prese da `merce` e dallo scrigno del dungeon, al prezzo della Bottega per `ricarico`. gelo: le battute nei dungeon freddi (campo freddo: camminando non si recupera e si perde linfa, finché non si usa la Brace).",
 	"atmosfere": {
 		"nebbia": {
+			"comune": true,
 			"name": "Nebbia di spore",
 			"effetto": "buio",
 			"voci": [
@@ -12,6 +13,7 @@
 			]
 		},
 		"rugiada": {
+			"comune": true,
 			"name": "Piano di rugiada",
 			"effetto": "recupero",
 			"ogni": 2,
@@ -23,6 +25,7 @@
 			]
 		},
 		"fioritura": {
+			"comune": true,
 			"name": "Fioritura",
 			"effetto": "oggetti",
 			"quanti": 3,
@@ -33,6 +36,7 @@
 			]
 		},
 		"brulichio": {
+			"comune": true,
 			"name": "Brulichio",
 			"effetto": "nemici",
 			"quanti": 2,
@@ -43,10 +47,51 @@
 				["ovolo", "Tanti nemici, tanta gloria. Restate dietro di me."],
 				["amanita", "Qui sotto brulica di nemici. Ma chi resiste impara il doppio!"]
 			]
+		},
+		"cielo_aperto": {
+			"name": "Cielo aperto",
+			"effetto": "vista",
+			"voci": [
+				["ovolo", "Da qui si vede tutto. Finalmente un panorama alla mia altezza."],
+				["chiodino", "Si vede il ramo, e l'altro ramo, e la scala! Noi l'abbiamo già vista."],
+				["porcino", "Io non guardo giù. Ditemi voi dov'è la strada."],
+				["amanita", "Le foglie si aprono... da qui si vede tutta la strada!"]
+			]
+		},
+		"nevicata": {
+			"name": "Nevicata",
+			"effetto": "buio",
+			"voci": [
+				["grigino", "Nevica. Sentite che silenzio? Quello buono."],
+				["chiodino", "Neve negli occhi! Chi ha spento il bosco?"],
+				["esca", "Nevica fitto. State dietro alla brace."],
+				["amanita", "Nevica così tanto che non vedo più i miei piedi."]
+			]
+		},
+		"sole_d_inverno": {
+			"name": "Sole d'inverno",
+			"effetto": "tepore",
+			"voci": [
+				["porcino", "Un raggio di sole! Fermiamoci un attimo. Un attimo lungo."],
+				["ovolo", "Il sole mi ha trovato anche qui. Naturalmente."],
+				["esca", "Hm. Sole. Per una volta la brace può riposare."],
+				["amanita", "Qui c'è il sole! Si sta quasi bene."]
+			]
+		},
+		"lumini": {
+			"name": "Legno che brilla",
+			"effetto": "luce",
+			"voci": [
+				["chiodino", "Il legno fa luce. La mamma diceva: così nessuno ha paura di dormire."],
+				["grigino", "Brilla perché si sta disfacendo. È una cosa bella, no?"],
+				["ovolo", "Una luce verde. Mi sbatte un po', ma si vede tutto."],
+				["amanita", "Il legno fa luce da solo... ci si vede benissimo!"]
+			]
 		}
 	},
 	"trappole": {
 		"sbuffo": {
+			"comune": true,
 			"name": "Vescia scoppiona",
 			"effetto": "danno",
 			"danno": 0.1,
@@ -57,6 +102,7 @@
 			]
 		},
 		"urlatore": {
+			"comune": true,
 			"name": "Fungo urlatore",
 			"effetto": "allarme",
 			"passi": 24,
@@ -67,12 +113,53 @@
 			]
 		},
 		"buca": {
+			"comune": true,
 			"name": "Muschio cedevole",
 			"effetto": "buca",
 			"danno": 0.08,
 			"voci": [
 				["porcino", "Il muschio cede! Tenetevi forte!"],
 				["amanita", "Il pavimento... non c'è più!"]
+			]
+		},
+		"folata": {
+			"name": "Ramo ballerino",
+			"effetto": "vento",
+			"voci": [
+				["chiodino", "Il ramo si muove! Noi voliamo! Noi VOLIAMO!"],
+				["porcino", "Lo sapevo che i funghi stanno per terra per un motivo!"],
+				["ovolo", "Il mio cappello! Tenete il mio cappello!"],
+				["amanita", "Una folata! Aggrappatevi a qualcosa!"]
+			]
+		},
+		"ghiaccio_sottile": {
+			"name": "Ghiaccio sottile",
+			"effetto": "buca",
+			"danno": 0.08,
+			"voci": [
+				["grigino", "Questo ghiaccio ha finito."],
+				["porcino", "Crac? Chi ha detto crac?"],
+				["amanita", "Il ghiaccio si rompe! Giù!"]
+			]
+		},
+		"mucchio_di_neve": {
+			"name": "Neve sul ramo",
+			"effetto": "linfa",
+			"danno": 0.15,
+			"voci": [
+				["chiodino", "Splat. Neve nel cappello. In tutti e sette i cappelli."],
+				["ovolo", "Chi ha osato? ...Ah. Era un ramo."],
+				["amanita", "Brrr! Un mucchio di neve, proprio in testa!"]
+			]
+		},
+		"laccio": {
+			"name": "Laccio teso",
+			"effetto": "linfa",
+			"danno": 0.2,
+			"voci": [
+				["chiodino", "Un laccio! Beve la linfa! Non tirate, stringe di più!"],
+				["porcino", "Mi ha preso un piede. È quasi gentile. Quasi."],
+				["amanita", "Un filo nero... mi sta bevendo le forze!"]
 			]
 		}
 	},
@@ -83,6 +170,18 @@
 		["ovolo", "Un Ovolo non cade nei tranelli. Giratele intorno."],
 		["amanita", "Quel punto per terra è strano. Meglio girarci intorno."]
 	],
+	"gelo": {
+		"arrivo": [
+			["esca", "Freddo cattivo. Qui camminare non rimette in forze: le toglie. Ditemi quando accendo la brace."],
+			["porcino", "Il freddo mi beve la linfa. A ogni passo un sorso."],
+			["ovolo", "Mi si sta gelando l'oro. Sbrighiamoci."],
+			["amanita", "Che gelo... la linfa se ne va un po' alla volta, anche solo camminando."]
+		],
+		"brace": [
+			["esca", "Ecco. Finché siamo su questo piano, il freddo sta alla larga."],
+			["amanita", "Ah, che bel caldo!"]
+		]
+	},
 	"mercante": {
 		"name": "Gambasecca",
 		"ricarico": 1.5,

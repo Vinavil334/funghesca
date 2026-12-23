@@ -13,7 +13,7 @@ RPG pixel art a tema funghi: si vive in un villaggio sicuro nel sottobosco e si 
 | Motore | Godot 4.6, GDScript, renderer Compatibility |
 | Risoluzione | 640×360, tile 24px, telecamera ravvicinata (zoom 2×), scala intera |
 | Struttura | Villaggio sicuro + dungeon a piani generati proceduralmente |
-| Combattimento | A turni con linea di iniziativa, in una schermata di battaglia separata |
+| Combattimento | A turni dentro l'esplorazione, sulla mappa (la schermata di battaglia separata resta come opzione) |
 | Progressione | Livelli con punti Nutrienti + albero del Micelio + equipaggiamento (copricapo, amuleto, radici) |
 | Palette | 32 colori, `art/palette/funghesca.hex` (23 da Libresca · Sottobosco, 9 aggiunti) |
 | Piattaforme | PC (Windows, macOS, Linux), Steam e Steam Deck tramite GodotSteam |
@@ -44,7 +44,7 @@ Valute: **ghiande** per comprare, **Spore rare** per le abilità. Le Spore norma
 
 **Inizio della partita.** Si comincia al laghetto (`I`), con una battuta di Porcino. Passando il cancello (`x`) Mazza di tamburo lascia il suo posto e viene incontro: fa il giro della Bottega, del Nodo, della tana e dell'Anello (campo `giro` di `village.json`: guida, battute, tappe), poi torna alla tana e Nonna Morchella racconta l'inizio. La squadra parte un paio di passi dopo la guida e cammina alla sua stessa velocità (`Village.SCENE_STEP`); nelle scene nessuno calpesta l'Anello delle fate (`Village._path_to` gli gira intorno). `GameState.tour_done` (si salva; i salvataggi vecchi lo hanno già fatto).
 
-**Scene.** Chi parla sta su una fila, girato verso lo schermo; la squadra si mette due file più giù, fianco a fianco e di schiena, come se la scena si guardasse da dietro (`Village._stage_cells`). Nessuno sull'Anello o sotto i cartelli.
+**Scene.** Chi parla sta su una fila, girato verso lo schermo; la squadra si mette due file più giù, fianco a fianco e di schiena, come se la scena si guardasse da dietro (`VillageScenes._stage_cells`). Nessuno sull'Anello o sotto i cartelli. Sale sul palco chiunque abbia una battuta: gli ospiti dalla strada, gli abitanti lasciando il loro posto (e poi ci tornano), gli eroi in panchina (`_scene_cast`). Se non c'è posto per tutti, gli ultimi parlano da dove sono.
 
 Si cammina con la squadra al seguito e si interagisce con **Invio** (o Spazio, o E) guardando una persona o un edificio, o stando su una casella speciale: sopra la testa compare cosa succederà ("parla", "entra in Bottega", "parti"). La Bottega vende gli oggetti per ghiande (prezzi in `data/items.json`; un oggetto con `richiede_missione` compare solo dopo quella missione, come il Pane di ghianda). All'Anello delle fate si spendono i Nutrienti, si scelgono le abilità e la squadra. La tana di partenza porta ai dungeon aperti. Il Nodo del Micelio tiene le missioni. Case-fungo e abitanti danno vita alla radura. Dispensa e Serra non ci sono ancora (la Serra dei Simbionti è stata sostituita dall'equipaggiamento).
 
@@ -52,9 +52,11 @@ Si cammina con la squadra al seguito e si interagisce con **Invio** (o Spazio, o
 
 **Abitanti** (`data/abitanti.json`). Ognuno ha un posto nella mappa (una lettera in `village.json`) e battute legate ai progressi: si usa l'ultima la cui condizione è vera (`sempre`, `completato:<dungeon>`, `missione:<id>`). Si parla guardandoli e premendo Invio. Dall'inizio: Zia Vescia (bottega), Gallinaccio (custode del Nodo), Mazza di tamburo (guardia della tana). Arrivano con le missioni: Prataiolo e Chiodinetto.
 
+**Le stagioni** (`GameState.season()`). Il gioco comincia in autunno; battuta la Cima del faggio arriva l'inverno (prato e cespugli innevati, tetti bianchi, neve che cade, laghetto gelato), dopo i Lacci neri la primavera (petali, fiori). Nella radura cresce il **germoglio** (`sprout_stage()`: la fogliolina dopo la Conca, stretta dai lacci durante la ninnananna, tre foglie dopo Armilla). I fogli della grafica invernale sono i `*_neve.png`, da `tools/season_sprites.py`.
+
 ### Le migliorie di Mastro Coprino
 
-Tra una spedizione e l'altra il villaggio cresce, e si vede. **Mastro Coprino** (un coprino: cappello alto, bianco e sfrangiato, con l'orlo che si scioglie in inchiostro e gocciola) arriva alla radura dopo la Lettiera e si mette accanto alla Bottega. Parlandogli si aprono i suoi progetti (`VillagePanel`, pagina `cantiere`): cinque migliorie da pagare in **ghiande** e **ambra**, una volta sola, ognuna con un effetto per sempre e un pezzo nuovo nella mappa (logica in `Upgrades`, `scripts/village/upgrades.gd`; dati in `data/migliorie.json`; grafica in `art/village/migliorie.png` da `tools/make_art.py`). Appena finita, la miglioria compare con una nuvola di trucioli e Coprino dice due parole.
+Tra una spedizione e l'altra il villaggio cresce, e si vede. **Mastro Coprino** (un coprino: cappello alto, bianco e sfrangiato, con l'orlo che si scioglie in inchiostro e gocciola) arriva alla radura dopo la Lettiera e si mette accanto alla Bottega. Parlandogli si aprono i suoi progetti (`VillagePanel`, pagina `cantiere`): sette migliorie da pagare in **ghiande** e **ambra**, una volta sola, ognuna con un effetto per sempre e un pezzo nuovo nella mappa (logica in `Upgrades`, `scripts/village/upgrades.gd`; dati in `data/migliorie.json`; grafica in `art/village/migliorie.png` da `tools/make_art.py`). Appena finita, la miglioria compare con una nuvola di trucioli e Coprino dice due parole.
 
 | Miglioria | Costo | Effetto | Nella mappa |
 | --- | --- | --- | --- |
@@ -63,6 +65,8 @@ Tra una spedizione e l'altra il villaggio cresce, e si vede. **Mastro Coprino** 
 | Bancone di Zia Vescia | 150 gh., 6 ambra | la Bottega costa il 15% in meno | il bancone con la tettoia di foglie accanto alla Bottega |
 | Ceppo d'allenamento (dopo la Dispensa) | 200 gh., 8 ambra | chi resta al villaggio prende tutta l'esperienza, non metà | ceppo e fantoccio di muschio vicino alla tana |
 | Cantina di radici (dopo le Lanterne) | 160 gh., 7 ambra | se la squadra si ritira lo zaino torna intero | una collinetta con la porta di radici |
+| Focolare di sasso (dalla prima neve) | 260 gh., 9 ambra | nei posti gelati la linfa si perde tre volte più piano | un cerchio di sassi con il paiolo, sulla strada della tana |
+| Posatoio della Ghiandaia (dopo la Cima del faggio) | 320 gh., 12 ambra | oggetti e scrigni nascosti segnati sulla minimappa a ogni piano (non nel Pozzo) | un ramo secco con un nido finto |
 
 **L'ambra** (`GameState.ambra`) non sta nello zaino e non si perde mai. Viene dagli scrigni delle stanze d'ambra (2 o 3) e da ogni guardiano la prima volta che lo si batte (2, o `ambra` nel guardiano; `GameState.guardian_amber`, guardiani battuti in `guardians_beaten`). Nel simulatore (che costruisce appena ha ambra e 40 ghiande d'avanzo, e trova 7 stanze d'ambra su 10) le prime due migliorie arrivano dopo la Lettiera, il bancone dopo il Ceppo, le ultime due verso il Ruscello: si sentono lungo tutta la campagna, non tutte insieme. Gli effetti sono comodità, non potenza: nessuna tocca le statistiche degli eroi.
 
@@ -91,11 +95,11 @@ Le missioni compaiono quando i loro requisiti sono soddisfatti (dungeon completa
 | Acqua di torba | Prataiolo | Torbiera piano 3 | Ceppo | |
 | Un fratellino nel grappolo | Chiodino | Chiodinetto, Torbiera piano 5 | Ceppo | Chiodinetto |
 | Fino in fondo alla grotta | Mazza di tamburo | Grotta piano 5 | Lanterna | |
-| Il seme antico | Nonna Morchella | Radici piano 8 | Torbiera | l'epilogo |
+| Dodici missioni della seconda parte e Dove dorme Gambasecca | | vedi `data/missioni.json` | Orto, Faggio, Conca, Lacci | Prozio Secco |
 
 ## I dungeon
 
-Quelli nel gioco (la storia che li lega è in `docs/storia.md`). La strada principale va dalla Lettiera alle Radici passando per due intermezzi con i rivali di Poggio Dorato (Prato e Ruscello); la Grotta è facoltativa e si apre con una missione:
+Quelli nel gioco (la storia che li lega è in `docs/storia.md`). La strada principale va dalla Lettiera ai Lacci neri: la prima parte fino alle Radici, con tre intermezzi (Prato, Ruscello, Orto), la seconda dalla Cima del faggio in poi. La Grotta è facoltativa e si apre con una missione:
 
 | Dungeon | Piani | Livelli nemici | Nemici | Mini-boss | Boss |
 | --- | --- | --- | --- | --- | --- |
@@ -104,14 +108,22 @@ Quelli nel gioco (la storia che li lega è in `docs/storia.md`). La strada princ
 | Ceppo cavo | 6 | 10-12 | Formica soldato, Tarlo, Ragnetto, Millepiedi, Coleottero | Capitana Formica (piano 3) | Tarlo Antico (piano 6, con due Tarli) |
 | Grotta delle lucciole (facoltativa, dopo la Lanterna perduta) | 5 | 11-13 | Lucciola selvatica, Falena, Ragnetto, Millepiedi, Tritone di grotta | | Falena Regina (piano 5, con due Falene) |
 | Ruscello di muschio (intermezzo) | 6 | 12-14 | Gerride, Girino grigio, Rana, Sanguisuga, Zanzara | Ditisco (piano 3, con un Gerride) | Gambero grigio (piano 6, con due Girini) |
-| Torbiera nebbiosa | 7 | 19-22 | Rana di torba, Zanzara, Muffina grigia, Sanguisuga, Lombrico | Rospo Grigio (piano 4) | Il Grigiore (piano 7, con due Muffine) |
-| Radici profonde (atto 4) | 8 | 23-26 | Talpa, Radice grigia, Millepiedi, Tarlo, Sanguisuga, Muffina grigia | Talpa Anziana (piano 4) | Radice Madre (piano 8, con due Radici grigie) |
+| Orto dimenticato (intermezzo) | 5 | 16-18 | Forbicina, Afide, Dorifora, Bombo, Lombrico, Coleottero | Cetonia (piano 3, con due Afidi) | Grillotalpa (piano 5, con Forbicina e Lombrico) |
+| Torbiera nebbiosa | 7 | 22-25 | Rana di torba, Zanzara, Muffina grigia, Sanguisuga, Lombrico | Rospo Grigio (piano 4) | Il Grigiore (piano 7, con due Muffine) |
+| Radici profonde (atto 4) | 8 | 25-28 | Talpa, Radice grigia, Millepiedi, Tarlo, Sanguisuga, Muffina grigia | Talpa Anziana (piano 4) | Radice Madre (piano 8, con due Radici grigie) |
+| Cima del faggio (atto 5) | 7 | 29-32 | Vespa, Processionaria, Cincia, Cerambice, Falena | Scoiattolo (piano 4, con due Cince) | Ghiandaia (piano 7, con una Cincia) |
+| Conca di brina (atto 6, gelida) | 7 | 33-36 | Collembolo, Boreo, Opilione, Ghiacciolo | Ermellino (piano 4, con due Collemboli) | Galaverna (piano 7, con un Ghiacciolo) |
+| Lacci neri (atto 7, buio) | 9 | 39-43 | Laccio, Sonnambulo, Elaterio, Pseudoscorpione, Tarlo | Chiodone (piano 3) e Eco della Quercia (piano 6) | Armilla (piano 9, con due Lacci) |
 
 La **Grotta** è buia (`"buio": true`): anche nelle stanze si vede solo a due caselle, come nei corridoi. Le lucciole abbagliano (ritardano il turno), le falene spargono polvere che rallenta, il tritone si rigenera. Nelle **Radici** le talpe scavano e tornano più forti, le radici grigie stringono e avvelenano.
 
 Ogni dungeon ha il suo aspetto (colonne dell'atlante dei tile e colore di sfondo in `aspetto`). Le muffe temono il fuoco (×1,5), le rane e le sanguisughe gli resistono.
 
-Idee per dopo: Cima del faggio (verso l'alto, nemici volanti), muffe che si propagano sul piano, lucciole da portare con sé per illuminare la Grotta.
+**Il gelo** (`"freddo": true`, la Conca). Fuori dagli scontri non si recupera vita camminando, e ogni 12 passi ognuno perde un punto di linfa (`FieldCombat.calm_turn`, `COLD_EVERY`). La Brace dell'Esca usata sulla mappa scalda per tutto il piano, l'atmosfera *Sole d'inverno* lo spegne, il Focolare lo rallenta. Non toglie mai vita: è fretta, non punizione. Con la schermata di battaglia classica il gelo non c'è, perché lì camminando non si recupera comunque.
+
+**Battute dei guardiani sconfitti** (`dialogo_dopo`). La prima volta che cade, un guardiano resta in piedi un momento e si parla ancora, poi se ne va (`GuardianScenes`).
+
+Idee per dopo: muffe che si propagano sul piano, lucciole da portare con sé per illuminare la Grotta.
 
 Regole delle spedizioni:
 
@@ -165,13 +177,18 @@ Sono enigmi leggeri che premiano chi usa le abilità di esplorazione e chi porta
 Perché due piani dello stesso dungeon non sembrino uguali, ogni piano generato tira a sorte qualche evento (logica in `FloorEvents`, `scripts/dungeon/floor_events.gd`; dati e battute in `data/eventi.json`; quanto spesso nel campo `eventi` di ogni dungeon). Tutto viene dal seme del piano, mai sui piani fatti a mano. Gli eroi commentano con un **fumetto** sopra la testa (`SpeechBubbles`, `scripts/ui/speech_bubbles.gd`): carta come i biglietti della bacheca, la battuta si scrive lettera per lettera e il gioco non si ferma. Ogni battuta ha la sua versione per eroe (la dice il primo dell'elenco che è in squadra): Chiodino parla al plurale, Ovolo si dà arie, Porcino è asciutto.
 
 - **Atmosfera** (probabilità `atmosfera`, una al massimo, il nome compare accanto al numero del piano): *Nebbia di spore* (si vede a due passi, come la Torbiera), *Piano di rugiada* (fuori dagli scontri si recupera un PV ogni 2 passi invece di 4), *Fioritura* (tre oggetti in più per terra), *Brulichio* (due nemici in più, esperienza del piano ×1,5: un rischio che paga).
+- **Atmosfere e trappole di un posto** (`tipi_atmosfere`, `tipi_trappole` in `eventi`; quelle senza elenco pescano tra le comuni). Faggio: *Cielo aperto* (stanze e scala già sulla minimappa) e la *folata* che posa la squadra in un'altra stanza, sempre raggiungibile. Conca: *Nevicata* (si vede poco), *Sole d'inverno*, il *ghiaccio sottile* che cede e il *mucchio di neve* che beve linfa. Lacci: *Legno che brilla* (niente buio) e il *laccio* che beve linfa. Il **Tocco grigio** di Grigino, sulla mappa, disfa tutte le trappole e le radici secche del piano.
 - **Trappole di spore** (`trappole` = [minimo, massimo] per piano): nascoste sul pavimento, mai nella stanza dell'ingresso né davanti alla scala. Una su due si nota passandoci accanto (l'eroe lo dice), **Odore di tartufo** le mostra tutte; quelle scoperte hanno quattro angoli rosa che pulsano. Le fa scattare solo il capo. *Vescia scoppiona*: ogni eroe perde il 10% della vita. *Fungo urlatore*: per 24 passi tutti i nemici del piano vengono a cercare la squadra. *Muschio cedevole*: si cade al piano di sotto perdendo l'8% della vita (mai sul piano del guardiano o sull'ultimo). Una trappola non mette mai a terra nessuno: lascia sempre almeno un PV.
 - **Gambasecca** (probabilità `mercante`, mai sui piani con un guardiano): una gambasecca viaggiatrice con lo zaino di foglie, ferma in una stanza che non è né quella dell'ingresso né quella della scala. Urtandola saluta e apre la bisaccia: quattro oggetti presi dalla sua merce e dallo scrigno del dungeon, una o tre copie ciascuno, al prezzo della Bottega ×1,5 arrotondato a 5. Durante uno scontro si nasconde e lo dice. Serve a chi è a corto di rugiada a metà spedizione, ma costa: le ghiande spese qui non vanno alla Bottega.
 - **Stanza d'ambra** (`stanza_dorata` in `speciali`, generatore a parte così i piani di prima restano identici): una stanzetta dietro una **porta di resina**, con la **chiave d'ambra** per terra nella stanza più lontana dalla porta a piedi. Dentro lo **scrigno d'ambra**: quanto uno scrigno segreto più 2 o 3 pezzi d'**ambra**, la moneta delle migliorie del villaggio (`GameState.ambra`). Se non c'è una stanza adatta per la chiave la porta resta aperta.
 
-Valori (atmosfera · trappole · mercante · stanza d'ambra): Lettiera 25% · 0-1 · 12% · 15%; Prato 30% · 0-2 · 15% · 20%; Ceppo 30% · 1-2 · 15% · 25%; Grotta 25% · 1-2 · 20% · 25%; Ruscello 30% · 1-3 · 15% · 25%; Torbiera 35% · 1-3 · 15% · 30%; Radici 35% · 2-3 · 20% · 30%. Lettiera, Prato e Ceppo hanno ora anche loro uno `scrigno` (per la stanza d'ambra), ma niente scrigni nascosti.
+Valori (atmosfera · trappole · mercante · stanza d'ambra): Lettiera 25% · 0-1 · 12% · 15%; Prato 30% · 0-2 · 15% · 20%; Ceppo 30% · 1-2 · 15% · 25%; Grotta 25% · 1-2 · 20% · 25%; Ruscello 30% · 1-3 · 15% · 25%; Torbiera 35% · 1-3 · 15% · 30%; Radici 35% · 2-3 · 20% · 30%; Orto 40% · 1-3 · 20%; Faggio 45% · 2-3 · 20%; Conca 50% · 1-3 · 20%; Lacci 45% · 2-4 · 25%. Lettiera, Prato e Ceppo hanno ora anche loro uno `scrigno` (per la stanza d'ambra), ma niente scrigni nascosti.
 
 **Effetto sulla difficoltà** (simulatore `piani`, che fa scattare le trappole che non ha notato, compra una rugiada da Gambasecca quando ha ghiande d'avanzo e subisce le atmosfere; confronto con `senza_eventi`, 80 campagne per parte dagli stessi semi): tentativi medi per dungeon con eventi / senza: Lettiera 1,85 / 1,90, Prato 2,96 / 3,08, Ceppo 1,94 / 2,02, Grotta 1,60 / 1,80, Ruscello 1,48 / 1,49, Torbiera 2,29 / 2,57, Radici 4,68 / 4,59; Radici completate 75 / 74 su 80. Gli eventi non cambiano la difficoltà: quello che tolgono le trappole (circa 25 PV di squadra a trappola, una ogni 7 piani) lo restituiscono mercante, fioritura e rugiada. Cambiano il ritmo e le scelte, che era lo scopo.
+
+### Chiacchiere in cammino
+
+A inizio piano, dopo la battuta sull'atmosfera, a volte la squadra scambia due parole (`Chatter`, logica pura; `data/chiacchiere.json`: `dove`, `quando`, `battute`; le dice `PartyTalk`). Si sceglie col seme del piano tra quelle adatte a dungeon, squadra e progressi, e ognuna si sente una volta (`GameState.chats_heard`). Uno scontro la interrompe, e allora si potrà risentire. Non ci sono nell'ultimo piano, nel Pozzo e finché Porcino sta spiegando.
 
 ### Piani speciali fatti a mano
 
@@ -186,6 +203,10 @@ Ogni dungeon ha un piano disegnato a mano (`piano_speciale` in `dungeons.json`: 
 | Ruscello di muschio | 5 | Il guado dei sassi |
 | Torbiera nebbiosa | 6 | Il santuario nella nebbia |
 | Radici profonde | 7 | Il cuore delle radici (due scrigni dietro le radici) |
+| Orto dimenticato | 4 | I filari |
+| Cima del faggio | 6 | La biforcazione |
+| Conca di brina | 6 | Il lago gelato |
+| Lacci neri | 8 | La camera dei piccoli |
 
 ## Combattimento
 
@@ -301,6 +322,23 @@ Storia: la prima versione (tappa 1 dello studio) apriva uno scontro tattico sul 
   | Radici | 5,2 | 1,8 | 1,8 | 1,2 | 2,0 | 1,9 | 1,6 |
 
   (I rami sono stati provati prima degli ultimi ritocchi a Radici, quindi lì sono un po' pessimisti.) Guardiani al primo incontro, bravo: Cervo volante 82%, Madre Muffa 90%, Mantide 63%, Ovolo rivale 47%, Capitana Formica 55%, Tarlo Antico 95%, Ditisco 62%, Gambero grigio 83%, Rospo Grigio 93%, Il Grigiore 90%, Talpa Anziana 56%, Radice Madre 84%. Il bravo sta tra 1,3 e 2,0 tentativi, il facile sotto 1,6, il min-maxing in Forza resta peggio dei punti divisi (Ruscello 2,5: il Gambero grigio lo ferma). Il goffo, che sceglie quasi a caso, regge fino alla Torbiera (circa 3) ma sbatte contro Radice Madre (Radici 5,2, 45 campagne su 50 la finiscono): resta il limite di sotto, e per chi fatica c'è la modalità facile. `piani bloccati` (2-10 su 300 piani) sono piani che il simulatore non finisce entro 5.000 passi: resta da capire se è il suo esploratore che gira a vuoto o un piano difficile da attraversare.
+
+- **Bilanciamento con la seconda parte** (dicembre 2026, `piani salta=grotta`). Profili con 8 campagne (bravo, goffo, tutto Forza) o 4 (rami e facile): i numeri dicono dove sta un muro, non i decimi. I rami, Forza e facile sono stati provati un attimo prima degli ultimi ritocchi.
+
+  | Dungeon | Goffo | Bravo | Bravo tutto Forza | Ramo 1 | Ramo 2 | Ramo 3 | Facile (goffo) |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Lettiera | 1,8 | 1,8 | 1,8 | 1,5 | 1,5 | 1,5 | 1,0 |
+  | Prato | 3,1 | 1,4 | 1,8 | 2,5 | 1,5 | 1,5 | 1,5 |
+  | Ceppo | 1,8 | 1,9 | 2,1 | 1,3 | 2,3 | 1,5 | 1,0 |
+  | Ruscello | 2,4 | 2,0 | 2,3 | 1,5 | 1,8 | 2,8 | 1,0 |
+  | Orto | 2,0 | 1,6 | 1,3 | 1,0 | 1,8 | 1,3 | 1,8 |
+  | Torbiera | 3,4 | 1,8 | 2,0 | 1,0 | 1,8 | 1,3 | 1,0 |
+  | Radici | 5,1 | 1,1 | 1,3 | 1,0 | 1,0 | 1,0 | 1,8 |
+  | Faggio | 5,1 | 2,0 | 2,1 | 2,0 | 1,3 | 1,5 | 3,0 |
+  | Conca | 3,3 | 2,1 | 3,5 | 1,8 | 2,0 | 2,0 | 1,0 |
+  | Lacci | 4,0 | 1,9 | 2,6 | 1,0 | 1,5 | 1,3 | 3,8 |
+
+  Il bravo finisce la campagna al livello 42-44. Il goffo, che sceglie quasi a caso, a difficoltà normale si ferma tra le Radici e il Faggio (6 campagne su 8 finiscono le Radici, 2 il Faggio, nessuna i Lacci); in facile la finisce sempre. Per questo dopo tre ritirate di fila il messaggio di ritorno ricorda la difficoltà facile (`GameState.retreats`). I Lacci restano dal livello 39: dal 38 Armilla cadeva sempre al primo incontro, dal 39 circa quattro volte su dieci. Grigino da solo nel Pozzo arriva in media al piano 15-18, come Chiodino e l'Esca.
 
 ### Il primo piano guidato
 
@@ -437,6 +475,9 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 - **Lingua** (Opzioni > Lingua): italiano o inglese; la prima volta si sceglie dalla lingua del sistema. L'italiano è anche la chiave: `data/lang/en.json` traduce ogni frase. `Lang.t()` traduce, `UiFont.draw` traduce da solo, `GameData` traduce i dati quando li legge (non le stringhe minuscole senza spazi, che sono id). Le frasi con segnaposto si traducono prima di riempirle: `Lang.t("Hai trovato %d ghiande.") % n`. I nomi propri dei funghi restano in italiano; gli altri hanno un nome inglese (Nonna Morchella è Granny Morchella, la Lettiera è Leaf Litter, il Micelio è Mycelium). `python3 tools/i18n.py en` aggiunge le frasi nuove, `--check` dice cosa manca.
 - **Battaglia**: dopo ogni mossa dei nemici una pausa breve (`BattleScreen.ENEMY_PAUSE`, 0,85 secondi) per vedere cosa è successo, senza premere Invio (lo chiedeva Giulio a dicembre 2026). Le frasi lunghe vanno a capo, nel registro e nel riepilogo. Gli eroi mostrano PV e linfa (numero e barra). A fine battaglia un riepilogo (esperienza, ghiande, livelli e punti Micelio da spendere, missioni, largo 440 e a capo da solo) aspetta Invio. Ogni azione ha un effetto animato (fendente, colpo, fiamma, spore, cura, scudo, frecce di potenziamento, spirale di rallentamento, terra, acqua) da `art/fx/fx.png`; chi attacca si carica schiacciandosi e scatta, chi è colpito arretra; spore, brace e acqua volano come globi verso i bersagli.
 
+- **Finale** (`EndingScreen`): cinque quadri della stessa radura, un secolo che passa, con la Quercia che cresce e le stagioni che cambiano. Si avanza con Invio; dopo si torna al villaggio e si continua a giocare.
+- **Avvisi** (`Toast`): se ne arrivano due insieme il secondo aspetta, e quelli lunghi restano di più.
+
 - **Titolo** (`scenes/title.tscn`, `TitleScreen`): la prima schermata, con la squadra che cammina sul sentiero. Continua (l'ultimo salvataggio), Carica partita e Nuova partita (scelta tra tre slot, con livello, dungeon completati e ghiande; chiede conferma se sovrascrive), Opzioni, Esci.
 - **Pausa** (Esc sulla mappa, `PauseMenu`): Riprendi, Diario, Comandi, Opzioni, Schermo intero, Torna al titolo, Esci.
 - **Controller**: si gioca anche col pad, con comandi fissi (`PadBindings`): croce o levetta sinistra per camminare e scegliere, A conferma, B indietro, Start pausa, X zaino, Y squadra, RB abilità di esplorazione, Select mappa grande e Micelio, RT (tenuto) per correre; nei pannelli LB/RB cambiano eroe, X mette in squadra, Y ridistribuisce. Appena si preme un pulsante del pad, i suggerimenti a schermo e la pagina Comandi mostrano i pulsanti invece dei tasti; un tasto della tastiera li rimette.
@@ -461,6 +502,7 @@ Storia, personaggi e arco dei dungeon: `docs/storia.md` (canovaccio). In breve: 
 | Chiodino | Supporto: linfa, velocità, turni | Filo di linfa, Spinta del micelio (1), Grappolo (2), Corsa svelta (3), Ricucire (5), Assalto del grappolo (7, quattro colpi) |
 | Fungo dell'esca | Fuoco, area | Brace, Vampata (1), Fumo (2), Rogo (4), Brace eterna (6), Incendio (8) |
 | Ovolo | Colpi forti, controllo, guida | Fendente dorato, Portamento (1), Doppio inchino (3), Riflesso dorato (5), Guscio d'uovo (8), Corona d'oro (12), Trionfo (16) |
+| Grigino | Indebolire, rallentare, nutrire | Tocco grigio, Manciata di terra (1), poi tre rami: Disfare, Terriccio, Silenzio |
 
 Abilità dei livelli alti: Amanita Volva vorace (10, risucchio), Nube letale (14), Cuore di spora (18); Porcino Scudo di terra (10, difesa a tutti), Rete della vita (14, cura e pulisce tutti), Frana (18); Chiodino Mille fili (10), Spore lucenti (14, rallenta e abbassa la difesa a tutti), Grappolo infinito (18, sei colpi); Fungo dell'esca Calore del focolare (11), Fuoco fatuo (14), Cuore della quercia (18).
 

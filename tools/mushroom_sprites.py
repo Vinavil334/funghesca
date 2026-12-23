@@ -721,11 +721,76 @@ def coprino(direction, frame):
     return p
 
 
+@mirror
+def grigino(direction, frame):
+    """Il Grigiore tornato piccolo: un batuffolo di muffa con tre capocchie di spilli in testa.
+    Niente cappello e niente gambo: è l'unico della squadra che non è un fungo da cesta."""
+    p = {}
+    bob = 1 if frame else 0
+    side = direction == "left"
+    cx = 11 if side else 11.5
+    # spilli con la capocchia (gli sporangi), che dondolano
+    sway = {0: 0, 1: -1, 2: 1}[frame]
+    for (x, top, base) in ((int(cx) - 5, 4, 9), (int(cx), 1, 7), (int(cx) + 5, 3, 9)):
+        for y in range(top + bob, base + bob + 1):
+            p[(x + (sway if y < top + 3 + bob else 0), y)] = "lilla_grigio"
+        for (dx, dy) in ((0, -1), (-1, 0), (0, 0), (1, 0), (0, 1)):
+            p[(x + sway + dx, top + bob + dy)] = "prugna" if (dx, dy) != (-1, 0) else "topina"
+    def fluff(x, y, dx, dy, d):
+        if d > 0.8 and (x * 3 + y * 5) % 4 == 0:
+            return None  # bordo peloso
+        if dy > 0.5 or (d > 0.7 and dx > 0.2):
+            return "prugna_chiara"
+        if dx < -0.15 and dy < -0.4:
+            return "avena"
+        return "lilla_grigio" if (x + y * 2) % 7 else "topina"
+    ellipse(p, cx, 13.5 + bob, 7.6, 6.6, fluff)
+    if direction != "up":
+        eyes(p, direction, cx, 13 + bob)
+        mouth(p, direction, cx, 17 + bob)
+    arms(p, direction, cx, 15 + bob, frame, 6, color="lilla_grigio", shade="topina")
+    feet(p, direction, cx, frame, width=2, color="topina", dark="prugna_chiara")
+    return p
+
+
+@mirror
+def zio_secco(direction, frame):
+    """Un porcino seccato al sole: una fetta sottile come carta, il cappello arricciato, tutto rughe."""
+    p = {}
+    bob = 1 if frame else 0
+    side = direction == "left"
+    cx = 11 if side else 11.5
+    half = 6 if side else 10
+    for x in range(int(cx - half), int(cx + half) + 1):
+        t = (x - cx) / half
+        top = 7 + round(2.4 * t * t) - (3 if abs(t) > 0.85 else 0) + bob  # orli arricciati in su
+        for y in range(top, top + (4 if abs(t) < 0.6 else 3)):
+            p[(x, y)] = "nocciola" if y == top else ("corteccia" if (x + y) % 5 else "humus")
+        if abs(t) < 0.8:
+            p[(x, top + (4 if abs(t) < 0.6 else 3))] = "biglietto"
+    for y in range(11 + bob, 20):  # gambo sottile e storto
+        lean = 1 if 13 < y < 17 else 0
+        for x in range(9 + lean, 14 + lean):
+            p[(x, y)] = "corteccia_chiara" if x < 12 + lean else "nocciola"
+    for (x, y) in ((10, 13), (12, 19), (11, 18)):
+        p[(x, y + bob if y < 18 else y)] = "nocciola"
+    if direction != "up":
+        eyes(p, direction, cx, 14 + bob, brows="panna")
+        mouth(p, direction, cx, 18, blush=False)
+        for dx in range(-3, 3):  # baffi di filo
+            if dx not in (-1, 0):
+                p[(int(cx) + dx, 17)] = "panna"
+    arms(p, direction, cx, 15 + bob, frame, 3, color="nocciola", shade="corteccia")
+    feet(p, direction, cx, frame, width=2, color="corteccia", dark="humus")
+    return p
+
+
 SPECIES = {
     "funghetto": amanita, "porcino": porcino, "chiodino": chiodino, "esca": esca, "morchella": morchella,
     "vescia": vescia, "gallinaccio": gallinaccio, "prataiolo": prataiolo, "mazza": mazza,
     "ovolo": ovolo, "russola": russola, "lattario": lattario,
     "trombetta": trombetta, "gelone": gelone, "gambasecca": gambasecca, "coprino": coprino,
+    "grigino": grigino, "zio_secco": zio_secco,
 }
 
 

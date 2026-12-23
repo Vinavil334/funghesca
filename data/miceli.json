@@ -1,5 +1,5 @@
 {
-	"_nota": "Il Micelio delle abilità di ogni eroe: tre rami, ognuno una fila di nodi dal basso verso l'alto. Un nodo si sblocca all'Anello delle fate spendendo punti Micelio (uno per livello dopo il primo) se l'eroe ha il livello richiesto e il nodo prima nello stesso ramo è già sbloccato. I nodi 'iniziale' sono già sbloccati e non costano. Un nodo è un'abilità (id di actions.json) o un passivo (nome, desc, bonus = statistiche in più). colore = nome di un colore della Palette. consigliato = l'ordine con cui si sblocca da solo (compagni che arrivano già cresciuti, simulatore). Il totale dei costi supera i punti di fine gioco: non si può avere tutto, si sceglie una strada.",
+	"_nota": "Il Micelio delle abilità di ogni eroe: tre rami, ognuno una fila di sei nodi (l'ultimo si apre nella seconda parte della storia) dal basso verso l'alto. Un nodo si sblocca all'Anello delle fate spendendo punti Micelio (uno per livello dopo il primo) se l'eroe ha il livello richiesto e il nodo prima nello stesso ramo è già sbloccato. I nodi 'iniziale' sono già sbloccati e non costano. Un nodo è un'abilità (id di actions.json) o un passivo (nome, desc, bonus = statistiche in più). colore = nome di un colore della Palette. consigliato = l'ordine con cui si sblocca da solo (compagni che arrivano già cresciuti, simulatore). Il totale dei costi supera i punti di fine gioco: non si può avere tutto, si sceglie una strada.",
 	"amanita": {
 		"rami": [
 			{
@@ -39,6 +39,11 @@
 						"id": "schianto_rosso",
 						"livello": 16,
 						"costo": 5
+					},
+					{
+						"id": "taglio_di_luna",
+						"livello": 30,
+						"costo": 6
 					}
 				]
 			},
@@ -78,6 +83,11 @@
 						"id": "nube_letale",
 						"livello": 15,
 						"costo": 5
+					},
+					{
+						"id": "giardino_velenoso",
+						"livello": 32,
+						"costo": 6
 					}
 				]
 			},
@@ -117,6 +127,11 @@
 						"id": "anello_rosso",
 						"livello": 19,
 						"costo": 5
+					},
+					{
+						"id": "cuore_aperto",
+						"livello": 31,
+						"costo": 6
 					}
 				]
 			}
@@ -134,7 +149,10 @@
 			"cuore_di_spora",
 			"nube_letale",
 			"schianto_rosso",
-			"anello_rosso"
+			"anello_rosso",
+			"taglio_di_luna",
+			"giardino_velenoso",
+			"cuore_aperto"
 		]
 	},
 	"porcino": {
@@ -176,6 +194,11 @@
 						"id": "scossa_del_bosco",
 						"livello": 18,
 						"costo": 5
+					},
+					{
+						"id": "montagna",
+						"livello": 31,
+						"costo": 6
 					}
 				]
 			},
@@ -216,6 +239,17 @@
 						"id": "fortezza",
 						"livello": 16,
 						"costo": 5
+					},
+					{
+						"id": "grande_tetto",
+						"nome": "Grande tetto",
+						"desc": "Cappello +5 e Vigore +20.",
+						"bonus": {
+							"cappello": 5,
+							"vigore": 20
+						},
+						"livello": 30,
+						"costo": 6
 					}
 				]
 			},
@@ -255,6 +289,11 @@
 						"id": "rinascita",
 						"livello": 19,
 						"costo": 5
+					},
+					{
+						"id": "pioggia_buona",
+						"livello": 32,
+						"costo": 6
 					}
 				]
 			}
@@ -272,7 +311,10 @@
 			"frana",
 			"fortezza",
 			"rinascita",
-			"scossa_del_bosco"
+			"scossa_del_bosco",
+			"grande_tetto",
+			"montagna",
+			"pioggia_buona"
 		]
 	},
 	"chiodino": {
@@ -314,6 +356,11 @@
 						"id": "mille_chiodi",
 						"livello": 19,
 						"costo": 5
+					},
+					{
+						"id": "grappolo_al_completo",
+						"livello": 31,
+						"costo": 6
 					}
 				]
 			},
@@ -353,6 +400,17 @@
 						"id": "tempo_del_micelio",
 						"livello": 17,
 						"costo": 5
+					},
+					{
+						"id": "corriere_d_inverno",
+						"nome": "Corriere d'inverno",
+						"desc": "Ifa +4 e Linfa +12.",
+						"bonus": {
+							"ifa": 4,
+							"linfa": 12
+						},
+						"livello": 30,
+						"costo": 6
 					}
 				]
 			},
@@ -392,6 +450,11 @@
 						"id": "accecare",
 						"livello": 18,
 						"costo": 4
+					},
+					{
+						"id": "aurora",
+						"livello": 32,
+						"costo": 6
 					}
 				]
 			}
@@ -409,7 +472,10 @@
 			"riflessi",
 			"tempo_del_micelio",
 			"accecare",
-			"mille_chiodi"
+			"mille_chiodi",
+			"grappolo_al_completo",
+			"corriere_d_inverno",
+			"aurora"
 		]
 	},
 	"esca": {
@@ -450,6 +516,11 @@
 						"id": "fiamma_della_quercia",
 						"livello": 19,
 						"costo": 5
+					},
+					{
+						"id": "sole_di_legno",
+						"livello": 31,
+						"costo": 6
 					}
 				]
 			},
@@ -490,6 +561,11 @@
 						"id": "cuore_della_quercia",
 						"livello": 17,
 						"costo": 5
+					},
+					{
+						"id": "autunno_di_fuoco",
+						"livello": 32,
+						"costo": 6
 					}
 				]
 			},
@@ -529,6 +605,17 @@
 						"id": "fuoco_sacro",
 						"livello": 20,
 						"costo": 5
+					},
+					{
+						"id": "cuore_di_brace",
+						"nome": "Cuore di brace",
+						"desc": "Vigore +24 e Spora +4.",
+						"bonus": {
+							"vigore": 24,
+							"spora": 4
+						},
+						"livello": 30,
+						"costo": 6
 					}
 				]
 			}
@@ -546,7 +633,10 @@
 			"braci_protettive",
 			"cuore_della_quercia",
 			"fiamma_della_quercia",
-			"fuoco_sacro"
+			"fuoco_sacro",
+			"sole_di_legno",
+			"autunno_di_fuoco",
+			"cuore_di_brace"
 		]
 	},
 	"ovolo": {
@@ -587,6 +677,11 @@
 						"id": "lama_del_sole",
 						"livello": 20,
 						"costo": 5
+					},
+					{
+						"id": "mezzogiorno",
+						"livello": 31,
+						"costo": 6
 					}
 				]
 			},
@@ -627,6 +722,17 @@
 						"id": "sfida",
 						"livello": 19,
 						"costo": 4
+					},
+					{
+						"id": "sangue_d_ovolo",
+						"nome": "Sangue d'Ovolo",
+						"desc": "Forza +4 e Cappello +4.",
+						"bonus": {
+							"forza": 4,
+							"cappello": 4
+						},
+						"livello": 30,
+						"costo": 6
 					}
 				]
 			},
@@ -665,6 +771,11 @@
 						"id": "alba_dorata",
 						"livello": 21,
 						"costo": 5
+					},
+					{
+						"id": "corte_d_oro",
+						"livello": 32,
+						"costo": 6
 					}
 				]
 			}
@@ -682,7 +793,171 @@
 			"bagliore",
 			"sfida",
 			"lama_del_sole",
-			"alba_dorata"
+			"alba_dorata",
+			"mezzogiorno",
+			"sangue_d_ovolo",
+			"corte_d_oro"
+		]
+	},
+	"grigino": {
+		"rami": [
+			{
+				"id": "disfare",
+				"nome": "Disfare",
+				"desc": "Rendere molle ciò che è duro: corazze, cortecce, paure.",
+				"colore": "LILLA_GRIGIO",
+				"nodi": [
+					{
+						"id": "tocco_grigio",
+						"livello": 1,
+						"costo": 0,
+						"iniziale": true
+					},
+					{
+						"id": "intaccare",
+						"livello": 8,
+						"costo": 2
+					},
+					{
+						"id": "muffa_fine",
+						"nome": "Muffa fine",
+						"desc": "Spora +4.",
+						"bonus": {
+							"spora": 4
+						},
+						"livello": 12,
+						"costo": 3
+					},
+					{
+						"id": "tornare_terra",
+						"livello": 18,
+						"costo": 4
+					},
+					{
+						"id": "sfarinare",
+						"livello": 24,
+						"costo": 5
+					},
+					{
+						"id": "ultima_foglia",
+						"livello": 32,
+						"costo": 6
+					}
+				]
+			},
+			{
+				"id": "terriccio",
+				"nome": "Terriccio",
+				"desc": "Quello che cade nutre chi resta: cure e linfa.",
+				"colore": "NOCCIOLA",
+				"nodi": [
+					{
+						"id": "manciata_di_terra",
+						"livello": 1,
+						"costo": 0,
+						"iniziale": true
+					},
+					{
+						"id": "letto_di_foglie",
+						"livello": 9,
+						"costo": 2
+					},
+					{
+						"id": "terra_nera",
+						"nome": "Terra nera",
+						"desc": "Vigore +14 e Cappello +2.",
+						"bonus": {
+							"vigore": 14,
+							"cappello": 2
+						},
+						"livello": 13,
+						"costo": 3
+					},
+					{
+						"id": "humus_vivo",
+						"livello": 19,
+						"costo": 4
+					},
+					{
+						"id": "germoglio_nuovo",
+						"livello": 25,
+						"costo": 5
+					},
+					{
+						"id": "primavera",
+						"livello": 33,
+						"costo": 6
+					}
+				]
+			},
+			{
+				"id": "silenzio",
+				"nome": "Silenzio",
+				"desc": "Un silenzio buono: chi lo sente rallenta.",
+				"colore": "RUGIADA",
+				"nodi": [
+					{
+						"id": "sonnellino",
+						"livello": 5,
+						"costo": 1
+					},
+					{
+						"id": "nebbiolina",
+						"livello": 10,
+						"costo": 2
+					},
+					{
+						"id": "passi_di_muffa",
+						"nome": "Passi di muffa",
+						"desc": "Ifa +3 e Linfa +4.",
+						"bonus": {
+							"ifa": 3,
+							"linfa": 4
+						},
+						"livello": 14,
+						"costo": 3
+					},
+					{
+						"id": "coperta_grigia",
+						"livello": 20,
+						"costo": 4
+					},
+					{
+						"id": "grande_quiete",
+						"livello": 26,
+						"costo": 5
+					},
+					{
+						"id": "pace_fatta",
+						"nome": "Pace fatta",
+						"desc": "Spora +5 e Ifa +2.",
+						"bonus": {
+							"spora": 5,
+							"ifa": 2
+						},
+						"livello": 31,
+						"costo": 6
+					}
+				]
+			}
+		],
+		"consigliato": [
+			"sonnellino",
+			"intaccare",
+			"letto_di_foglie",
+			"nebbiolina",
+			"muffa_fine",
+			"tornare_terra",
+			"terra_nera",
+			"humus_vivo",
+			"sfarinare",
+			"passi_di_muffa",
+			"coperta_grigia",
+			"germoglio_nuovo",
+			"grande_quiete",
+			"ultima_foglia",
+			"primavera",
+			"pace_fatta"
 		]
 	}
 }

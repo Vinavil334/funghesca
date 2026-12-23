@@ -1,5 +1,5 @@
 {
-	"_nota": "Abitanti del villaggio. lettera = dove stanno nella mappa (village.json). richiede = abitante sbloccato da una missione (vuoto = c'è dall'inizio). battute = {quando, testo}: testo è una frase o un elenco di frasi. Contano tutte le battute la cui condizione è vera: la prima volta che si parla a un abitante dopo una novità dice la battuta più nuova, poi a ogni chiacchierata passa alla successiva, dalle più nuove alle più vecchie, così non ripete sempre la stessa. quando: sempre, completato:<dungeon>, missione:<id consegnata>, livello:<N di Amanita>. Le condizioni si possono unire con '&'; ramo:<eroe>:<ramo> = il ramo del Micelio su cui l'eroe ha speso di più (battute che reagiscono alla build).",
+	"_nota": "Abitanti del villaggio. lettera = dove stanno nella mappa (village.json). richiede = abitante sbloccato da una missione (vuoto = c'è dall'inizio). battute = {quando, testo}: testo è una frase o un elenco di frasi. Contano tutte le battute la cui condizione è vera: la prima volta che si parla a un abitante dopo una novità dice la battuta più nuova, poi a ogni chiacchierata passa alla successiva, dalle più nuove alle più vecchie, così non ripete sempre la stessa. quando: sempre, completato:<dungeon>, missione:<id consegnata>, livello:<N di Amanita>, visto:<momento della storia>, non:<condizione>. assente (facoltativo) = condizione per cui quell'abitante non c'è. Le condizioni si possono unire con '&'; ramo:<eroe>:<ramo> = il ramo del Micelio su cui l'eroe ha speso di più (battute che reagiscono alla build).",
 	"abitanti": {
 		"vescia": {
 			"name": "Zia Vescia",
@@ -46,6 +46,10 @@
 					"testo": "Con il ruscello pulito torna l'acqua buona: la linfa dolce viene più dolce. Assaggiate, assaggiate."
 				},
 				{
+					"quando": "completato:orto",
+					"testo": "Un Grillotalpa in bottega! Mi ha messo tutti i barattoli in ordine di altezza. Adesso non trovo più niente."
+				},
+				{
 					"quando": "completato:torbiera",
 					"testo": [
 						"Il Micelio canta e io sbuffo spore di gioia. Scusate, sbuffo anche quando sono contenta.",
@@ -63,6 +67,35 @@
 				{
 					"quando": "ramo:esca:incendio",
 					"testo": "Il Fungo dell'esca è passato davanti alla bottega e mi è salita una nuvoletta di fumo. Era sua, non mia. Questa volta."
+				},
+				{
+					"quando": "visto:grigino",
+					"testo": [
+						"Quel Grigino è entrato in bottega. Ho gridato. Lui ha aspettato che finissi e ha chiesto se avevo delle bucce. Gliene ho date un sacchetto.",
+						"Le mie bucce, il mio pane secco, le foglie della vetrina. Grigino passa e porta via tutto. La bottega non è mai stata così pulita."
+					]
+				},
+				{
+					"quando": "completato:faggio",
+					"testo": [
+						"Neve! E io che avevo appena spazzato. Le castagne calde vanno via come il pane, se avete chi le arrostisce.",
+						"Il freddo mi rende tonda. Più tonda. Non ridete."
+					]
+				},
+				{
+					"quando": "visto:ninnananna",
+					"testo": "I chiodini compravano caramelle di linfa tutte le mattine. Sei caramelle. Le ho messe da parte."
+				},
+				{
+					"quando": "completato:lacci",
+					"testo": [
+						"Primavera! Sconto a tutti! ...Era per dire. Lo sconto c'è già, quello del bancone.",
+						"Una signora chiodina ha mandato a comprare sei coperte. «Per fuori», ha detto. «Che adesso escono.»"
+					]
+				},
+				{
+					"quando": "ramo:grigino:terriccio",
+					"testo": "Grigino mi ha riempito i vasi della vetrina di terra. Adesso ci crescono i fiori. A dicembre. Non faccio domande."
 				}
 			]
 		},
@@ -104,6 +137,10 @@
 					"testo": "Poggio Dorato e la Radura sullo stesso filo del Micelio. Mai successo da quando ero una sporetta."
 				},
 				{
+					"quando": "completato:orto",
+					"testo": "Dall'Orto arrivano messaggi scritti in stampatello, dritti dritti. Quel Grillotalpa scrive come zappa."
+				},
+				{
 					"quando": "completato:torbiera",
 					"testo": [
 						"Il Micelio canta! Non lo sentivo così da quando ero una sporetta.",
@@ -121,6 +158,32 @@
 				{
 					"quando": "ramo:ovolo:riflesso",
 					"testo": "Il Riflesso di Ovolo arriva fin qui: ieri il Nodo ha brillato d'oro per un minuto intero. Ovolo era molto soddisfatto."
+				},
+				{
+					"quando": "visto:grigino",
+					"testo": "Quando Grigino passa vicino al Nodo, i fili non hanno paura. Lo salutano. L'avrei giurato impossibile."
+				},
+				{
+					"quando": "completato:faggio",
+					"testo": [
+						"Con la neve i fili si sentono meno. È come parlare sotto una coperta.",
+						"La Ghiandaia lascia messaggi al Nodo. Dicono tutti: «Se trovate qualcosa di lucido, era mio»."
+					]
+				},
+				{
+					"quando": "visto:ninnananna",
+					"testo": "Sento la canzone nei fili. È lenta, è dolce. Ho dovuto smettere di ascoltare: mi si chiudevano gli occhi."
+				},
+				{
+					"quando": "completato:lacci",
+					"testo": [
+						"C'è un filo nuovo nel Nodo. È scuro, grosso, e stringe pianissimo. Dice solo: buongiorno. Ogni mattina.",
+						"Il Micelio non è mai stato così pieno. Ho dovuto comprare un cappello più largo. Scherzo. Questo è il mio."
+					]
+				},
+				{
+					"quando": "ramo:grigino:silenzio",
+					"testo": "Con il Silenzio di Grigino nel Nodo ho dormito otto ore. Ho trentadue messaggi arretrati e non mi importa."
 				}
 			]
 		},
@@ -170,6 +233,10 @@
 					"testo": "Cinque in squadra e tre per volta in spedizione. Scegliete bene all'Anello: io conto chi esce e chi entra."
 				},
 				{
+					"quando": "completato:orto",
+					"testo": "È passato uno con le zampe a rastrello. Gli ho chiesto chi fosse. Ha detto: «Il giardiniere». L'ho segnato così."
+				},
+				{
 					"quando": "completato:torbiera",
 					"testo": [
 						"La nebbia della Torbiera non arriva più fin qui. Vedo tutto. Adesso davvero tutto.",
@@ -191,6 +258,31 @@
 				{
 					"quando": "ramo:esca:focolare",
 					"testo": "Il Fungo dell'esca stanotte ha lasciato una brace accesa davanti alla tana. Per me, ha detto. Hm, ha detto."
+				},
+				{
+					"quando": "visto:grigino",
+					"testo": [
+						"Un seme rubato durante il MIO turno. Una ghiandaia! Dall'alto! Io guardo avanti, mica in su.",
+						"Nuova regola della tana: si guarda anche in su."
+					]
+				},
+				{
+					"quando": "completato:faggio",
+					"testo": [
+						"Fare la guardia nella neve è facile: si vedono le impronte. È difficile solo sentirsi i piedi.",
+						"La mia lanterna sotto i fiocchi. Se non fossi di guardia, direi che è bello."
+					]
+				},
+				{
+					"quando": "visto:ninnananna",
+					"testo": "Mi sono passati davanti in fila e io non li ho fermati. Riportatemeli. Il registro è aperto a quella pagina."
+				},
+				{
+					"quando": "completato:lacci",
+					"testo": [
+						"Ho chiuso quella pagina del registro. Ci ho disegnato una fogliolina. Non è da regolamento.",
+						"Adesso guardo avanti, indietro, in su e in giù. Mi gira la testa, ma non mi scappa niente."
+					]
 				}
 			]
 		},
@@ -227,6 +319,18 @@
 				{
 					"quando": "ramo:ovolo:lama_d_oro",
 					"testo": "Ovolo mi ha insegnato il Fendente dorato. Con un cucchiaio. Ho tagliato il pane in perfette fette dorate."
+				},
+				{
+					"quando": "visto:grigino",
+					"testo": "Ho chiesto a Grigino di stare vicino all'impasto. Il pane è cresciuto il doppio! Ora è il mio assistente. Lui non lo sa ancora."
+				},
+				{
+					"quando": "completato:faggio",
+					"testo": "Con il freddo il pane non cresce. Lo tengo sotto il cappello. Funziona, ma mi cola un po' addosso."
+				},
+				{
+					"quando": "completato:lacci",
+					"testo": "Pane di ghianda, formaggio blu, miele. La festa è pronta. Mancano solo tutti gli altri."
 				}
 			]
 		},
@@ -247,8 +351,17 @@
 				{
 					"quando": "completato:radici",
 					"testo": "Da grande voglio fare la guardia come Mazza di tamburo. Mi manca solo il cappello piatto. E l'altezza."
+				},
+				{
+					"quando": "completato:faggio",
+					"testo": "Abbiamo fatto un chiodino di neve! Poi altri sei, sennò si sentiva solo."
+				},
+				{
+					"quando": "completato:lacci",
+					"testo": "La mamma ci ha lasciati uscire! Ha detto: tornate per cena. Non ha detto quale cena."
 				}
-			]
+			],
+			"assente": "completato:conca&non:completato:lacci"
 		},
 		"lattario": {
 			"name": "Lattario",
@@ -272,8 +385,24 @@
 					]
 				},
 				{
+					"quando": "completato:orto",
+					"testo": "Ho assaggiato la melata degli afidi. Dolce. Troppo. Mi si sono incollate le lamelle."
+				},
+				{
 					"quando": "completato:torbiera",
 					"testo": "Russola vuole fare una gara anche alla festa. Le ho detto che le feste non si vincono. Non mi ha ascoltato."
+				},
+				{
+					"quando": "visto:grigino",
+					"testo": "Il mio latte su Grigino diventa formaggio. Porcino mi ha già chiesto di riprovare."
+				},
+				{
+					"quando": "completato:faggio",
+					"testo": "Russola ha vinto la battaglia a palle di neve, dice lei. Dice così anche Ovolo. Io ho contato i colpi: ha vinto Grigino."
+				},
+				{
+					"quando": "completato:lacci",
+					"testo": "Russola ha portato un metro per misurare il germoglio. Io ho portato una sedia. Vediamo chi ha capito meglio."
 				}
 			]
 		},
@@ -317,6 +446,22 @@
 				{
 					"quando": "completato:radici",
 					"testo": "Ho scritto una canzone per voi. Dura quanto una spedizione. Non preoccupatevi, la suono a pezzi."
+				},
+				{
+					"quando": "visto:grigino",
+					"testo": "Grigino è l'unico che ascolta fino all'ultima nota. E poi ascolta anche il silenzio dopo. Un intenditore."
+				},
+				{
+					"quando": "completato:faggio",
+					"testo": "D'inverno il suono va più lontano. Ieri ho fatto un sol ed è tornato indietro due ore dopo. Era diventato un fa."
+				},
+				{
+					"quando": "visto:ninnananna",
+					"testo": "È una ninnananna senza l'ultima nota. Per questo non finisce mai. Una nota manca, e chi la canta non lo sa."
+				},
+				{
+					"quando": "completato:lacci",
+					"testo": "Ho trovato l'ultima nota della ninnananna. Era un do. Acuto, squillante. Un po' fastidioso, in senso buono."
 				}
 			]
 		},
@@ -354,8 +499,24 @@
 					"testo": "Ovolo si mette sempre davanti. Anche sulla zattera. Soprattutto sulla zattera. Si bagna sempre per primo."
 				},
 				{
+					"quando": "completato:orto",
+					"testo": "L'acqua del canale passa per l'Orto e poi fa il giro dalla torbiera. Tutto finisce in un ruscello, se ha pazienza."
+				},
+				{
 					"quando": "completato:torbiera",
 					"testo": "La nebbia se n'è andata dalla torbiera. L'acqua è scura, ma è la sua: non è più grigia."
+				},
+				{
+					"quando": "visto:grigino",
+					"testo": "Grigino voleva un giro in zattera. La zattera è di foglia. L'ho dovuto deludere."
+				},
+				{
+					"quando": "completato:faggio",
+					"testo": "Il laghetto ha una crosta di ghiaccio. Ci ho appoggiato la zattera sopra. Non è la stessa cosa."
+				},
+				{
+					"quando": "completato:lacci",
+					"testo": "Il ghiaccio si è rotto stanotte. La zattera balla. Finalmente si ragiona."
 				}
 			]
 		},
@@ -387,9 +548,130 @@
 					]
 				},
 				{
+					"quando": "completato:orto",
+					"testo": [
+						"Il Grillotalpa mi ha chiesto scusa. Tre volte. Alla quarta gli ho dato un progetto da tenere fermo, così almeno serve a qualcosa.",
+						"Sono tornato a vedere il terzo filare. C'è un altro coprino, piccolo. Nessuno l'ha strappato."
+					]
+				},
+				{
 					"quando": "completato:torbiera",
 					"testo": [
 						"Nella torbiera l'acqua tiene tutto com'era. Mi piacerebbe un'acqua così per i miei disegni."
+					]
+				},
+				{
+					"quando": "visto:grigino",
+					"testo": "Io mi sciolgo in inchiostro, lui disfa le foglie. Ci siamo guardati e ci siamo capiti. Non è servito dire niente."
+				},
+				{
+					"quando": "completato:faggio",
+					"testo": "Il peso della neve sui tetti l'avevo calcolato. Quello dei chiodini che ci scivolano sopra, no."
+				},
+				{
+					"quando": "visto:ninnananna",
+					"testo": "Ho provato a tagliare i lacci attorno al germoglio. Ricrescono in un'ora. Non è con le forbici che si fa."
+				},
+				{
+					"quando": "completato:lacci",
+					"testo": "Tra cent'anni quella Quercia farà ombra a tutto il villaggio. I miei tetti non ci saranno più. Le misure le ho lasciate a lei."
+				}
+			]
+		},
+		"grillotalpa": {
+			"name": "Grillotalpa",
+			"sprite": "res://art/characters/grillotalpa_amico.png",
+			"lettera": "X",
+			"richiede": "completato:orto",
+			"battute": [
+				{
+					"quando": "sempre",
+					"testo": [
+						"Questo orto è storto di almeno tre dita. ...Mi piace.",
+						"Le zucche vogliono sole, le rape vogliono silenzio e le erbacce vogliono solo che le si lasci in pace. Ne ho lasciate due.",
+						"Se un giorno passa un Gigante, ditegli che i solchi li ho tenuti dritti. Quasi tutti.",
+						"Coprino dice che i miei rastrelli fanno buchi perfetti per i pali. È un complimento, da lui."
+					]
+				},
+				{
+					"quando": "completato:torbiera",
+					"testo": "La torba della Torbiera è ottima per i semi. Bastava che smettesse di mordere."
+				},
+				{
+					"quando": "visto:grigino",
+					"testo": [
+						"Quel Grigino ha dormito una notte nelle rape. La mattina dopo erano grandi così. Può dormirci quando vuole.",
+						"Mi dicevano: la muffa si strappa. Undici inverni di terra dura, perché strappavo la muffa."
+					]
+				},
+				{
+					"quando": "completato:faggio",
+					"testo": "Sotto la neve l'orto riposa. È la prima volta che lo guardo senza fare niente. È difficilissimo."
+				},
+				{
+					"quando": "visto:ninnananna",
+					"testo": "I fili neri dell'Orto. Li avevo visti e li avevo lasciati lì, perché erano dritti. Che stupido."
+				},
+				{
+					"quando": "completato:lacci",
+					"testo": "Il germoglio cresce storto. Gli ho messo un paletto. Poi gliel'ho tolto."
+				}
+			]
+		},
+		"ghiandaia": {
+			"name": "Ghiandaia",
+			"sprite": "res://art/characters/ghiandaia_amico.png",
+			"lettera": "J",
+			"richiede": "visto:dopo_faggio",
+			"battute": [
+				{
+					"quando": "sempre",
+					"testo": [
+						"Cra! Questa radura è piena di cose lasciate in giro. Bottoni, cucchiai. Un Ovolo.",
+						"Ne nascondo cinquemila all'anno, di ghiande. Ne ritrovo... meno. Molte meno. Prego.",
+						"Non sono una ladra. Sono una che semina con la memoria corta."
+					]
+				},
+				{
+					"quando": "completato:conca",
+					"testo": "Una fogliolina! L'ho fatta io! Cioè, la trisavola. Cioè, l'ho dimenticata benissimo."
+				},
+				{
+					"quando": "visto:ninnananna",
+					"testo": "Dall'alto li ho visti, i lacci. Vanno tutti sotto lo stesso ceppo, come le strade di un paese."
+				},
+				{
+					"quando": "completato:lacci",
+					"testo": [
+						"Ho promesso di non rubare più dal villaggio. Dal lunedì al mercoledì.",
+						"Vicino al germoglio ho nascosto altre tre ghiande. Non ditemi dove, che voglio dimenticarlo bene."
+					]
+				}
+			]
+		},
+		"zio_secco": {
+			"name": "Prozio Secco",
+			"sprite": "res://art/characters/zio_secco.png",
+			"lettera": "Y",
+			"richiede": true,
+			"battute": [
+				{
+					"quando": "sempre",
+					"testo": [
+						"Ai miei tempi si pioveva di più. Cioè: pioveva. Sono un po' arrugginito con le parole.",
+						"Porcino somiglia a sua nonna. Stesso cappello, stessa paura di restare senza miele.",
+						"Il segreto per durare quarant'anni? Un posto al sole, un po' d'aria, e stare lontani dai risotti."
+					]
+				},
+				{
+					"quando": "completato:conca",
+					"testo": "Un germoglio di quercia. Quando sono nato io ce n'era una così grande che la chiamavamo tetto."
+				},
+				{
+					"quando": "completato:lacci",
+					"testo": [
+						"Oggi mi sono messo un'ora sotto la pioggia. Ho ripreso un'unghia di morbidezza. Domani altre due.",
+						"Fra cent'anni sarò ancora qui, secco uguale. Al germoglio racconto io com'eravate."
 					]
 				}
 			]

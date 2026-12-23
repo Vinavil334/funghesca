@@ -11,6 +11,13 @@ const BOTTEGA := preload("res://art/village/bottega.png")
 const INGRESSO := preload("res://art/village/ingresso.png")
 const NODO := preload("res://art/village/nodo.png")
 const CASA := preload("res://art/village/casa.png")
+## Gli stessi con la neve sul tetto.
+const BOTTEGA_NEVE := preload("res://art/village/bottega_neve.png")
+const INGRESSO_NEVE := preload("res://art/village/ingresso_neve.png")
+const NODO_NEVE := preload("res://art/village/nodo_neve.png")
+const CASA_NEVE := preload("res://art/village/casa_neve.png")
+## Il germoglio della Quercia nei suoi tre momenti (GameState.sprout_stage).
+const GERMOGLIO := preload("res://art/village/germoglio.png")
 const ANELLO := preload("res://art/village/anello.png")
 ## Sentiero (colonne 0-2) e piazza (3-4), generati da tools/make_art.py.
 const TERRENO := preload("res://art/village/terreno.png")
@@ -25,6 +32,11 @@ var npcs := {}
 var ground := {}
 ## Staccionate, orti e acqua: casella -> "f", "g" o "w".
 var decor := {}
+## "autunno", "inverno" o "primavera" (GameState.season): cambia prato, tetti e quello che cade.
+var season := "autunno"
+var sprout_stage := 0
+## Prato libero, dove in primavera spuntano i fiori.
+var meadow: Array[Vector2i] = []
 ## Cosa succede premendo Invio adesso ("" se niente) e dove scriverlo.
 var prompt := ""
 var prompt_at := Vector2.ZERO
@@ -105,6 +117,26 @@ func _draw_ground() -> void:
 	for c: Vector2i in decor:
 		if decor[c] == "g":
 			_draw_garden(c)
+	if season == "primavera":
+		_draw_flowers()
+
+
+## Primavera: ciuffi di fiori sul prato, più fitti vicino all'Anello e al germoglio.
+func _draw_flowers() -> void:
+	var petals := [Palette.PANNA, Palette.ROSA_PALLIDO, Palette.LUCCIOLA, Palette.RUGIADA]
+	var heart: Vector2i = buildings.get("germoglio", buildings.get("anello", Vector2i.ZERO))
+	for c in meadow:
+		var h := absi(hash([c, "fiori"]))
+		var near := maxi(absi(c.x - heart.x), absi(c.y - heart.y)) <= 5
+		if h % 100 >= (70 if near else 28):
+			continue
+		for i in 1 + h % 3:
+			var k := absi(hash([c, i]))
+			var p := Vector2(c * TILE) + Vector2(3 + k % 17, 4 + (k / 17) % 15)
+			_ground_node.draw_rect(Rect2(p + Vector2(0, 2), Vector2(1, 2)), Palette.FELCE)
+			_ground_node.draw_rect(Rect2(p + Vector2(-1, 0), Vector2(3, 1)), petals[k % petals.size()])
+			_ground_node.draw_rect(Rect2(p + Vector2(0, -1), Vector2(1, 3)), petals[k % petals.size()])
+			_ground_node.draw_rect(Rect2(p, Vector2.ONE), Palette.MIELE)
 
 
 func _is_water(c: Vector2i) -> bool:
@@ -119,19 +151,33 @@ func _draw_pond() -> void:
 		if decor[c] == "w":
 			water.append(c)
 	var mid := func(c: Vector2i) -> Vector2: return Vector2(c * TILE) + Vector2(TILE, TILE) / 2.0
+	var frozen := season == "inverno"
+	var shore := Palette.LILLA_GRIGIO if frozen else Palette.CORTECCIA
+	var shallow := Palette.PANNA if frozen else Palette.RUGIADA
+	var surface := Palette.RUGIADA if frozen else Palette.STAGNO
 	for c in water:
-		_ground_node.draw_circle(mid.call(c), 17.0, Palette.CORTECCIA)
+		_ground_node.draw_circle(mid.call(c), 17.0, shore)
 	for c in water:
-		_ground_node.draw_circle(mid.call(c), 15.0, Palette.RUGIADA)
+		_ground_node.draw_circle(mid.call(c), 15.0, shallow)
 	for c in water:
-		_ground_node.draw_circle(mid.call(c), 12.5, Palette.STAGNO)
+		_ground_node.draw_circle(mid.call(c), 12.5, surface)
 	# tra due caselle d'acqua vicine niente spazi: un rettangolo le unisce (e un quadrato in mezzo a quattro)
 	for c in water:
 		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
 			if _is_water(c + d):
 				var a: Vector2 = mid.call(c)
 				var r := Rect2(a - Vector2(12, 12), Vector2(24, 24) + Vector2(d) * TILE)
-				_ground_node.draw_rect(r, Palette.STAGNO)
+				_ground_node.draw_rect(r, surface)
+	if frozen:
+		# ghiaccio: niente fondo scuro né ninfee, solo riflessi e qualche crepa
+		for c in water:
+			var k := absi(hash(c))
+			var at: Vector2 = mid.call(c)
+			_ground_node.draw_rect(Rect2(at + Vector2(-6 + k % 8, -4 + (k / 7) % 8), Vector2(5, 1)), Palette.PANNA)
+			if k % 3 == 0:
+				_ground_node.draw_line(at + Vector2(-4, 3), at + Vector2(1, 0), Palette.STAGNO)
+				_ground_node.draw_line(at + Vector2(1, 0), at + Vector2(6, 2), Palette.STAGNO)
+		return
 	var deep_cells: Array[Vector2i] = []
 	for c in water:
 		var deep := DungeonFloor.DIRECTIONS.all(func(d: Vector2i) -> bool: return _is_water(c + d))
@@ -168,6 +214,12 @@ func _draw_garden(c: Vector2i) -> void:
 	for row in 3:
 		var y := top_left.y + 4 + row * 8
 		_ground_node.draw_rect(Rect2(top_left.x + 1, y + 3, TILE - 2, 2), Palette.CORTECCIA)
+		if season == "inverno":  # solchi pieni di neve, spuntano solo i cavoli
+			_ground_node.draw_rect(Rect2(top_left.x + 1, y + 1, TILE - 2, 3), Palette.AVENA)
+			_ground_node.draw_rect(Rect2(top_left.x + 1, y, TILE - 2, 1), Palette.PANNA)
+			if absi(hash([c, row])) % 3 == 0:
+				_ground_node.draw_circle(Vector2(top_left.x + 6 + row * 5, y + 1), 2.0, Palette.MUSCHIO)
+			continue
 		for i in 3:
 			var x := top_left.x + 4 + i * 8
 			var k := absi(hash([c, row, i]))
@@ -190,6 +242,8 @@ func _grass_edge(c: Vector2i, d: Vector2i) -> void:
 		origin += Vector2(0, TILE - 2)
 	var inward := -Vector2(d)
 	var seed_value := absi(hash([c, d]))
+	var tuft := Palette.AVENA if season == "inverno" else Palette.MUSCHIO
+	var tip := Palette.PANNA if season == "inverno" else Palette.FELCE
 	for k in TILE / 3:
 		var depth := 2 + ((seed_value >> k) & 1) + (1 if (seed_value >> (k + 5)) % 5 == 0 else 0)
 		var p := origin + along * (k * 3)
@@ -197,9 +251,9 @@ func _grass_edge(c: Vector2i, d: Vector2i) -> void:
 		var r := Rect2(p, size)
 		if d == Vector2i.RIGHT or d == Vector2i.DOWN:
 			r.position += inward * (depth - 2)
-		_ground_node.draw_rect(r, Palette.MUSCHIO)
+		_ground_node.draw_rect(r, tuft)
 		if (seed_value >> (k + 2)) % 3 == 0:
-			_ground_node.draw_rect(Rect2(r.position + inward.max(Vector2.ZERO) * (depth - 1), Vector2.ONE), Palette.FELCE)
+			_ground_node.draw_rect(Rect2(r.position + inward.max(Vector2.ZERO) * (depth - 1), Vector2.ONE), tip)
 
 
 func _process(delta: float) -> void:
@@ -216,6 +270,7 @@ func _draw() -> void:
 	var font := UiFont.text()
 	var shadow := Palette.PRUGNA_NOTTE
 	shadow.a = 0.4
+	var snowy := season == "inverno"
 	if buildings.has("anello"):
 		var center := Vector2(buildings["anello"] * TILE) + Vector2(TILE, TILE) / 2.0
 		draw_texture(ANELLO, center - Vector2(60, 62))
@@ -235,17 +290,17 @@ func _draw() -> void:
 	if buildings.has("bottega"):
 		var top_left := Vector2(buildings["bottega"] * TILE)
 		draw_rect(Rect2(top_left + Vector2(4, 66), Vector2(64, 6)), shadow)
-		draw_texture(BOTTEGA, top_left)
+		draw_texture(BOTTEGA_NEVE if snowy else BOTTEGA, top_left)
 		_sign(font, top_left + Vector2(36, -4), "Bottega")
 	if buildings.has("ingresso"):
 		var top_left := Vector2(buildings["ingresso"] * TILE)
-		draw_texture(INGRESSO, top_left)
+		draw_texture(INGRESSO_NEVE if snowy else INGRESSO, top_left)
 		_sign(font, top_left + Vector2(24, -2), "Spedizioni")
 	var smoke_from: Array[Vector2] = []
 	for top_left_cell in buildings.get("case", []):
 		var top_left := Vector2(top_left_cell * TILE)
 		draw_rect(Rect2(top_left + Vector2(4, 42), Vector2(40, 5)), shadow)
-		draw_texture(CASA, top_left)
+		draw_texture(CASA_NEVE if snowy else CASA, top_left)
 		# il comignolo: un rametto cavo sul cappello
 		draw_rect(Rect2(top_left + Vector2(32, 2), Vector2(5, 7)), Palette.PRUGNA_NOTTE)
 		draw_rect(Rect2(top_left + Vector2(33, 3), Vector2(3, 5)), Palette.CORTECCIA)
@@ -260,10 +315,11 @@ func _draw() -> void:
 		var pulse := Palette.LICHENE
 		pulse.a = 0.15 + 0.12 * sin(_time * 2.5)
 		draw_circle(top_left + Vector2(24, 30), 26.0, pulse)
-		draw_texture(NODO, top_left)
+		draw_texture(NODO_NEVE if snowy else NODO, top_left)
 		_sign(font, top_left + Vector2(24, -2), "Nodo del Micelio")
 	_draw_fences()
 	_draw_upgrades(shadow)
+	_draw_sprout()
 	for c in npcs:
 		var id: String = npcs[c]
 		var path := "res://art/characters/morchella.png" if id == "morchella" else String(GameData.villagers()[id]["sprite"])
@@ -279,7 +335,13 @@ func _draw() -> void:
 		# nelle scene il nome sta già nel dialogo: il cartello lascerebbe la freccina di chi parla sopra il testo
 		if id == "morchella" and not in_scene:
 			_sign(font, center + Vector2(0, -16), "Nonna Morchella")
-	_draw_leaves()
+	match season:
+		"inverno":
+			_draw_snow()
+		"primavera":
+			_draw_falling([Palette.ROSA_PALLIDO, Palette.PANNA, Palette.ROSA_PALLIDO, Palette.GERMOGLIO])
+		_:
+			_draw_falling([Palette.MIELE, Palette.NOCCIOLA, Palette.RUGGINE, Palette.AMBRA])
 	# lucciole sopra la radura (di giorno poche e pallide; di notte le disegna il cielo)
 	for i in 4:
 		var p := Vector2(80 + (i * 137) % 480, 70 + (i * 71) % 220) + Vector2(sin(_time * 0.8 + i) * 10, cos(_time * 0.6 + i * 2) * 6)
@@ -287,6 +349,34 @@ func _draw() -> void:
 		g.a = 0.2 + 0.15 * sin(_time * 3.0 + i)
 		draw_rect(Rect2(p.round() - Vector2(2, 2), Vector2(5, 5)), g)
 		draw_rect(Rect2(p.round(), Vector2(1, 1)), Palette.LUCCIOLA)
+
+
+## Il germoglio della Quercia accanto all'Anello: quando è libero dai lacci, qualche spora gli
+## sale intorno.
+func _draw_sprout() -> void:
+	if not buildings.has("germoglio") or sprout_stage < 1:
+		return
+	var at := Vector2(buildings["germoglio"] * TILE) + Vector2(TILE / 2.0, TILE)
+	draw_texture_rect_region(GERMOGLIO, Rect2(at - Vector2(24, 44), Vector2(48, 48)), Rect2((sprout_stage - 1) * 48, 0, 48, 48))
+	if sprout_stage == 2:
+		return
+	for k in 5:
+		var phase := fmod(_time * 0.3 + k * 0.21, 1.0)
+		var spore := Palette.LUCCIOLA if k % 2 else Palette.GERMOGLIO
+		spore.a = 0.8 * sin(phase * PI)
+		draw_rect(Rect2((at + Vector2(-10 + k * 5 + sin(_time + k) * 2.0, -8 - phase * 24.0)).round(), Vector2.ONE), spore)
+
+
+## Neve che scende piano, a fiocchi di due grandezze.
+func _draw_snow() -> void:
+	for i in 70:
+		var speed := 12.0 + (i * 7) % 11
+		var y := fposmod(_time * speed + i * 61.0, map_size.y + 20.0) - 10.0
+		var x := fposmod(i * 89.0 + sin(_time * 0.6 + i) * 16.0 + _time * 4.0, map_size.x)
+		var flake := Palette.PANNA
+		flake.a = 0.9 if i % 3 else 0.6
+		var size := 2.0 if i % 3 == 0 else 1.0
+		draw_rect(Rect2(Vector2(x, y).round(), Vector2(size, size)), flake)
 
 
 ## Le migliorie costruite: ogni pezzo poggia sul fondo delle sue caselle (una lanterna per casella).
@@ -392,7 +482,7 @@ func _draw_fences() -> void:
 		draw_rect(post.grow(1), Palette.PRUGNA_NOTTE)
 		draw_rect(post, Palette.CORTECCIA)
 		draw_rect(Rect2(post.position, Vector2(2, post.size.y)), Palette.NOCCIOLA)
-		draw_rect(Rect2(post.position, Vector2(post.size.x, 2)), Palette.CORTECCIA_CHIARA)
+		draw_rect(Rect2(post.position, Vector2(post.size.x, 2)), Palette.PANNA if season == "inverno" else Palette.CORTECCIA_CHIARA)
 
 
 ## Fumo dal comignolo: sbuffi che salgono, si allargano e si spengono, piegati dal vento.
@@ -405,9 +495,8 @@ func _draw_smoke(from: Vector2, k: int) -> void:
 		draw_circle(p.round(), 1.5 + phase * 3.0, puff)
 
 
-## Foglie che cadono sul villaggio, girando su sé stesse.
-func _draw_leaves() -> void:
-	var colors := [Palette.MIELE, Palette.NOCCIOLA, Palette.RUGGINE, Palette.AMBRA]
+## Foglie d'autunno o petali di primavera che cadono sul villaggio, girando su sé stessi.
+func _draw_falling(colors: Array[Color]) -> void:
 	for i in 9:
 		var speed := 14.0 + (i * 7) % 9
 		var y := fposmod(_time * speed + i * 97.0, map_size.y + 40.0) - 20.0
@@ -460,13 +549,7 @@ const GLOW_STEPS := 10
 
 ## La freccina sopra chi parla in una scena, con il segno dell'espressione.
 func _draw_speaker_mark() -> void:
-	if speaker_at == Vector2.INF:
-		return
-	var bob := roundf(sin(_time * 5.0))
-	var tip := (speaker_at + Vector2(0, -4 + bob)).round()
-	_mark_node.draw_colored_polygon(PackedVector2Array([tip + Vector2(-3, -4), tip + Vector2(3, -4), tip]), Palette.PANNA)
-	if speaker_expr != "normale":
-		UiDraw.expression_mark(_mark_node, speaker_at + Vector2(9, -12), speaker_expr, _time, speaker_line_time)
+	UiDraw.speaker_mark(_mark_node, speaker_at, speaker_expr, _time, speaker_line_time)
 
 
 ## Una pozza di luce morbida (cerchi sovrapposti, più forte al centro). Disegnata in modo additivo.
@@ -503,8 +586,11 @@ func _draw_lights() -> void:
 	if buildings.has("anello"):
 		var center := Vector2(buildings["anello"] * TILE) + Vector2(TILE, TILE) / 2.0
 		_glow(center, 50.0, Palette.LUCCIOLA, (0.1 + 0.05 * sin(_time * 2.0)) * night)
-	# le Lanterne di lucciole lungo i sentieri
+	# le Lanterne di lucciole lungo i sentieri e il Focolare
 	var spots: Dictionary = buildings.get("migliorie", {})
+	if spots.has("focolare"):
+		var hearth := Vector2(spots["focolare"][1] * TILE) + Vector2(0, 14)
+		_glow(hearth, 44.0, Palette.MIELE, 0.22 * lit * (0.85 + 0.15 * sin(_time * 7.0)))
 	for c in spots.get("lanterne", []):
 		var lamp := Vector2(c * TILE) + Vector2(18, -4)
 		var flicker := 0.85 + 0.15 * sin(_time * 4.0 + c.x * 1.3)

@@ -18,7 +18,6 @@ var _textures := {}
 var _micelio: MicelioPanel
 ## Nel pozzo: vero quando a destra ci sono i Nutrienti da spendere invece delle abilità.
 var _nutrients := false
-const STAT_NAMES := {"vigore": "Vigore (PV)", "linfa": "Linfa", "forza": "Forza", "cappello": "Cappello (difesa)", "spora": "Spora (stati, cure)", "ifa": "Ifa (velocità)"}
 
 
 func _ready() -> void:
@@ -81,7 +80,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _nutrients and event.is_action_pressed("ui_accept"):
 		var stat := String(Progression.STATS[_index])
 		if Progression.spend_point(_progress(), stat):
-			_note = Lang.t("+%d %s.") % [int(Progression.POINT_VALUE[stat]), Lang.t(STAT_NAMES[stat])]
+			_note = Lang.t("+%d %s.") % [int(Progression.POINT_VALUE[stat]), Lang.t(Progression.STAT_NAMES[stat])]
 		else:
 			_note = "Non ci sono punti Nutrienti da spendere."
 		_party = GameState.build_party()
@@ -199,7 +198,7 @@ func _draw_nutrients(c: Combatant, progress: Dictionary) -> void:
 		var y := 82 + i * 22
 		if i == _index:
 			UiDraw.selection(self, Rect2(300, y, 296, 20), _time)
-		UiFont.draw(self, Vector2(310, y + 15), STAT_NAMES[stat], 13, Palette.AVENA)
+		UiFont.draw(self, Vector2(310, y + 15), Progression.STAT_NAMES[stat], 13, Palette.AVENA)
 		UiFont.draw(self, Vector2(470, y + 15), str(values[stat]), 13, Palette.AVENA, HORIZONTAL_ALIGNMENT_RIGHT, 40)
 		UiFont.draw(self, Vector2(520, y + 15), Lang.t("+%d a punto") % int(Progression.POINT_VALUE[stat]), 11, Palette.RUGIADA, HORIZONTAL_ALIGNMENT_RIGHT, 70)
 	draw_rect(Rect2(300, 286, 296, 1), Palette.PRUGNA_CHIARA)

@@ -99,6 +99,26 @@
 			},
 			"livello_iniziale": 14,
 			"passo": 3
+		},
+		"grigino": {
+			"name": "Grigino",
+			"sprite": "res://art/characters/grigino.png",
+			"vigore": 32,
+			"linfa": 13,
+			"forza": 5,
+			"cappello": 2,
+			"spora": 8,
+			"ifa": 8,
+			"crescita": {
+				"vigore": 3.3,
+				"linfa": 1.3,
+				"forza": 0.6,
+				"cappello": 0.5,
+				"spora": 1.2,
+				"ifa": 0.25
+			},
+			"livello_iniziale": 28,
+			"passo": 3
 		}
 	},
 	"enemies": {
@@ -621,11 +641,11 @@
 			"spora": 10,
 			"ifa": 8,
 			"crescita": {
-				"vigore": 10,
+				"vigore": 11,
 				"linfa": 2,
 				"forza": 1.2,
 				"cappello": 0.6,
-				"spora": 1.4,
+				"spora": 1.5,
 				"ifa": 0.2
 			},
 			"actions": [
@@ -1320,6 +1340,840 @@
 				"pane_di_ghianda": 1
 			},
 			"bestiario": "Rara. Il guscio di madreperla brilla nell'umido; scappa lenta, ma sparisce in fretta."
+		},
+		"forbicina": {
+			"name": "Forbicina",
+			"sprite": "res://art/characters/forbicina.png",
+			"vigore": 20,
+			"linfa": 8,
+			"forza": 7,
+			"cappello": 3,
+			"spora": 2,
+			"ifa": 11,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"pinza"
+			],
+			"xp": 8,
+			"ghiande": 5,
+			"mappa": "agguato",
+			"bestiario": "Le pinze stanno dietro, quindi attacca voltandosi. È più educata di quanto sembri.",
+			"passo": 4
+		},
+		"afide": {
+			"name": "Afide",
+			"sprite": "res://art/characters/afide.png",
+			"vigore": 13,
+			"linfa": 10,
+			"forza": 4,
+			"cappello": 1,
+			"spora": 5,
+			"ifa": 9,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"linfa_rubata",
+				"melata"
+			],
+			"xp": 6,
+			"ghiande": 4,
+			"bestiario": "Beve linfa dal mattino alla sera. Le compagne, vicino a lei, si rimettono in forze.",
+			"passo": 3
+		},
+		"dorifora": {
+			"name": "Dorifora",
+			"sprite": "res://art/characters/dorifora.png",
+			"vigore": 24,
+			"linfa": 8,
+			"forza": 6,
+			"cappello": 6,
+			"spora": 6,
+			"ifa": 7,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"succo_acido"
+			],
+			"xp": 8,
+			"ghiande": 6,
+			"mappa": "pattuglia",
+			"bestiario": "Righe gialle e nere, appetito enorme. Il suo succo brucia anche a distanza.",
+			"passo": 2
+		},
+		"cetonia": {
+			"name": "Cetonia dorata",
+			"sprite": "res://art/characters/cetonia.png",
+			"vigore": 92,
+			"linfa": 18,
+			"forza": 11,
+			"cappello": 6,
+			"spora": 8,
+			"ifa": 11,
+			"crescita": {
+				"vigore": 7,
+				"linfa": 1,
+				"forza": 1.2,
+				"cappello": 0.6,
+				"spora": 0.8,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"specchio_d_oro",
+				"vanto"
+			],
+			"xp": 36,
+			"ghiande": 48,
+			"rango": "mini",
+			"aggressivita": 0.55,
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"ifa_su": {
+						"valore": 4,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"volo_in_picchiata"
+				],
+				"messaggio": "La Cetonia dorata apre le elitre: «Guardatemi bene, che non lo rifaccio!»"
+			},
+			"bestiario": "Si crede la regina dei vasi. Se le fate un complimento combatte lo stesso, ma volentieri.",
+			"passo": 3
+		},
+		"grillotalpa": {
+			"name": "Grillotalpa",
+			"sprite": "res://art/characters/grillotalpa.png",
+			"vigore": 98,
+			"linfa": 22,
+			"forza": 12,
+			"cappello": 7,
+			"spora": 6,
+			"ifa": 8,
+			"crescita": {
+				"vigore": 8.5,
+				"linfa": 1,
+				"forza": 1.2,
+				"cappello": 0.6,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"rastrellata",
+				"zolla",
+				"galleria"
+			],
+			"xp": 62,
+			"ghiande": 95,
+			"rango": "boss",
+			"aggressivita": 0.6,
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"forza_su": {
+						"valore": 4,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"sradicare"
+				],
+				"messaggio": "Il Grillotalpa pianta il rastrello: «Fuori posto! Siete tutti fuori posto!»"
+			},
+			"bestiario": "Il giardiniere dell'Orto dimenticato. Tiene tutto in riga per quando torna il Gigante.",
+			"passo": 2
+		},
+		"vespa": {
+			"name": "Vespa",
+			"sprite": "res://art/characters/vespa.png",
+			"vigore": 18,
+			"linfa": 8,
+			"forza": 8,
+			"cappello": 3,
+			"spora": 3,
+			"ifa": 15,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"puntura_di_vespa",
+				"sciame"
+			],
+			"xp": 7,
+			"ghiande": 6,
+			"mappa": "pattuglia",
+			"bestiario": "Il nido è appeso al ramo più storto. Quando una chiama, le altre arrivano più in fretta.",
+			"passo": 4
+		},
+		"processionaria": {
+			"name": "Processionaria",
+			"sprite": "res://art/characters/processionaria.png",
+			"vigore": 26,
+			"linfa": 10,
+			"forza": 5,
+			"cappello": 4,
+			"spora": 8,
+			"ifa": 7,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"peli_urticanti"
+			],
+			"xp": 7,
+			"ghiande": 6,
+			"debolezze": {
+				"fuoco": 1.3
+			},
+			"bestiario": "Cammina in fila indiana e non sa dove va: segue quella davanti. Non toccatela.",
+			"passo": 2
+		},
+		"cincia": {
+			"name": "Cinciallegra",
+			"sprite": "res://art/characters/cincia.png",
+			"vigore": 22,
+			"linfa": 8,
+			"forza": 8,
+			"cappello": 3,
+			"spora": 3,
+			"ifa": 14,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"beccata",
+				"colpo_d_ala"
+			],
+			"xp": 7,
+			"ghiande": 6,
+			"bestiario": "Allegra lei. Per una cinciallegra un fungo è un trampolino, un bruco è la colazione.",
+			"passo": 4
+		},
+		"cerambice": {
+			"name": "Cerambice",
+			"sprite": "res://art/characters/cerambice.png",
+			"vigore": 28,
+			"linfa": 8,
+			"forza": 8,
+			"cappello": 7,
+			"spora": 2,
+			"ifa": 8,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"antenne_a_frusta"
+			],
+			"xp": 8,
+			"ghiande": 7,
+			"debolezze": {
+				"fuoco": 1.2
+			},
+			"mappa": "agguato",
+			"bestiario": "Le antenne sono più lunghe di lui e le usa come fruste. Vive nella corteccia del faggio.",
+			"passo": 2
+		},
+		"scoiattolo": {
+			"name": "Scoiattolo",
+			"sprite": "res://art/characters/scoiattolo.png",
+			"vigore": 118,
+			"linfa": 20,
+			"forza": 12,
+			"cappello": 5,
+			"spora": 4,
+			"ifa": 13,
+			"crescita": {
+				"vigore": 6.8,
+				"linfa": 1,
+				"forza": 1.05,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.25
+			},
+			"actions": [
+				"attacca",
+				"ghianda_in_testa",
+				"giravolta"
+			],
+			"xp": 32,
+			"ghiande": 60,
+			"rango": "mini",
+			"aggressivita": 0.6,
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"ifa_su": {
+						"valore": 4,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"dispensa_segreta"
+				],
+				"messaggio": "Lo Scoiattolo gonfia la coda: «Giù le zampe dalla mia dispensa!»"
+			},
+			"bestiario": "Mette i funghi a seccare sui rami, uno per uno, in bell'ordine. Non ci vede niente di male.",
+			"passo": 4
+		},
+		"ghiandaia": {
+			"name": "Ghiandaia",
+			"sprite": "res://art/characters/ghiandaia.png",
+			"vigore": 114,
+			"linfa": 26,
+			"forza": 12,
+			"cappello": 6,
+			"spora": 8,
+			"ifa": 13,
+			"crescita": {
+				"vigore": 8.4,
+				"linfa": 1,
+				"forza": 1.2,
+				"cappello": 0.5,
+				"spora": 0.8,
+				"ifa": 0.25
+			},
+			"actions": [
+				"attacca",
+				"cra",
+				"furto",
+				"colpo_d_ala"
+			],
+			"xp": 60,
+			"ghiande": 150,
+			"rango": "boss",
+			"aggressivita": 0.6,
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"ifa_su": {
+						"valore": 5,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"lampo_blu"
+				],
+				"messaggio": "La Ghiandaia alza il ciuffo: «Cra! Quello che nascondo io, lo nascondo io!»"
+			},
+			"bestiario": "Ruba ghiande, le nasconde e poi si scorda dove. Metà delle querce del bosco le ha piantate la sua famiglia.",
+			"passo": 4
+		},
+		"collembolo": {
+			"name": "Collembolo",
+			"sprite": "res://art/characters/collembolo.png",
+			"vigore": 17,
+			"linfa": 8,
+			"forza": 8,
+			"cappello": 2,
+			"spora": 3,
+			"ifa": 16,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"salto_a_molla"
+			],
+			"xp": 7,
+			"ghiande": 6,
+			"debolezze": {
+				"fuoco": 1.3
+			},
+			"mappa": "pattuglia",
+			"bestiario": "La pulce delle nevi. Sotto la coda ha una molla: non salta, si lancia.",
+			"passo": 4
+		},
+		"boreo": {
+			"name": "Boreo",
+			"sprite": "res://art/characters/boreo.png",
+			"vigore": 26,
+			"linfa": 10,
+			"forza": 8,
+			"cappello": 5,
+			"spora": 4,
+			"ifa": 11,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"morso_velenoso",
+				"fiato_gelido"
+			],
+			"xp": 8,
+			"ghiande": 7,
+			"debolezze": {
+				"fuoco": 1.4
+			},
+			"bestiario": "L'unico insetto che si sveglia quando gli altri vanno a dormire. Cammina sulla neve senza lasciare impronte.",
+			"passo": 3
+		},
+		"opilione": {
+			"name": "Opilione di brina",
+			"sprite": "res://art/characters/opilione.png",
+			"vigore": 24,
+			"linfa": 10,
+			"forza": 7,
+			"cappello": 3,
+			"spora": 6,
+			"ifa": 12,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"zampe_sottili"
+			],
+			"xp": 8,
+			"ghiande": 7,
+			"debolezze": {
+				"fuoco": 1.3
+			},
+			"mappa": "agguato",
+			"bestiario": "Un bottone su otto zampe. Non tesse e non è un ragno: ci tiene che si sappia.",
+			"passo": 4
+		},
+		"ghiacciolo": {
+			"name": "Ghiacciolo",
+			"sprite": "res://art/characters/ghiacciolo.png",
+			"vigore": 24,
+			"linfa": 10,
+			"forza": 6,
+			"cappello": 9,
+			"spora": 8,
+			"ifa": 5,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"schegge",
+				"guscio_di_ghiaccio"
+			],
+			"xp": 8,
+			"ghiande": 7,
+			"debolezze": {
+				"fuoco": 1.6
+			},
+			"mappa": "agguato",
+			"bestiario": "Cammina, però piano. Chi lo prende alla leggera si ritrova le punte nel cappello.",
+			"passo": 2
+		},
+		"ermellino": {
+			"name": "Ermellino",
+			"sprite": "res://art/characters/ermellino.png",
+			"vigore": 120,
+			"linfa": 20,
+			"forza": 13,
+			"cappello": 5,
+			"spora": 4,
+			"ifa": 15,
+			"crescita": {
+				"vigore": 7,
+				"linfa": 1,
+				"forza": 1.15,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.28
+			},
+			"actions": [
+				"attacca",
+				"balzo_bianco",
+				"danza_d_inverno"
+			],
+			"xp": 37,
+			"ghiande": 70,
+			"rango": "mini",
+			"aggressivita": 0.6,
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"forza_su": {
+						"valore": 5,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"giravolta"
+				],
+				"messaggio": "L'Ermellino smette di giocare: «Vi avevo quasi preso per neve!»"
+			},
+			"debolezze": {
+				"fuoco": 1.2
+			},
+			"bestiario": "Bianco sul bianco: di lui si vede solo la punta della coda, e quando la si vede è tardi.",
+			"passo": 5
+		},
+		"galaverna": {
+			"name": "La Galaverna",
+			"sprite": "res://art/characters/galaverna.png",
+			"vigore": 126,
+			"linfa": 34,
+			"forza": 9,
+			"cappello": 7,
+			"spora": 13,
+			"ifa": 9,
+			"crescita": {
+				"vigore": 8.8,
+				"linfa": 2,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 1.35,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"brina",
+				"fiato_gelido",
+				"guscio_di_ghiaccio"
+			],
+			"xp": 72,
+			"ghiande": 170,
+			"rango": "boss",
+			"aggressivita": 0.65,
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"difesa": {
+						"valore": 4,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"sonno_bianco",
+					"aghi_di_ghiaccio"
+				],
+				"messaggio": "La Galaverna alza le braccia e la neve smette di cadere: resta sospesa."
+			},
+			"debolezze": {
+				"fuoco": 1.5
+			},
+			"bestiario": "La brina che d'inverno veste i rami. Non è cattiva: mette a letto il bosco, e non le piace che ci si alzi.",
+			"passo": 2
+		},
+		"laccio": {
+			"name": "Laccio nero",
+			"sprite": "res://art/characters/laccio.png",
+			"vigore": 26,
+			"linfa": 10,
+			"forza": 8,
+			"cappello": 5,
+			"spora": 4,
+			"ifa": 8,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"stringere"
+			],
+			"xp": 9,
+			"ghiande": 7,
+			"debolezze": {
+				"fuoco": 1.3
+			},
+			"mappa": "agguato",
+			"bestiario": "Un filo di Armilla, grosso come una radice. Cerca legno da abbracciare. Voi gli sembrate legno.",
+			"passo": 3
+		},
+		"sonnambulo": {
+			"name": "Chiodino assonnato",
+			"sprite": "res://art/characters/sonnambulo.png",
+			"vigore": 24,
+			"linfa": 10,
+			"forza": 8,
+			"cappello": 4,
+			"spora": 5,
+			"ifa": 9,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"dormiveglia",
+				"russare"
+			],
+			"xp": 9,
+			"ghiande": 7,
+			"debolezze": {
+				"fuoco": 1.2
+			},
+			"mappa": "pattuglia",
+			"bestiario": "Uno del grappolo, con gli occhi chiusi. Battuto, si sveglia, si guarda intorno e corre a casa.",
+			"passo": 3
+		},
+		"elaterio": {
+			"name": "Elaterio",
+			"sprite": "res://art/characters/elaterio.png",
+			"vigore": 24,
+			"linfa": 8,
+			"forza": 9,
+			"cappello": 6,
+			"spora": 5,
+			"ifa": 12,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"schiocco",
+				"lumini"
+			],
+			"xp": 9,
+			"ghiande": 8,
+			"bestiario": "Due lumini verdi al buio. Se cade sulla schiena scatta, schiocca e ricomincia.",
+			"passo": 3
+		},
+		"pseudoscorpione": {
+			"name": "Pseudoscorpione",
+			"sprite": "res://art/characters/pseudoscorpione.png",
+			"vigore": 28,
+			"linfa": 10,
+			"forza": 9,
+			"cappello": 6,
+			"spora": 3,
+			"ifa": 9,
+			"crescita": {
+				"vigore": 3,
+				"linfa": 1,
+				"forza": 1,
+				"cappello": 0.5,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"chele_lunghe"
+			],
+			"xp": 9,
+			"ghiande": 8,
+			"mappa": "agguato",
+			"bestiario": "Piccolo, però nessuno gliel'ha mai detto. Le chele sono più lunghe di lui.",
+			"passo": 2
+		},
+		"chiodone": {
+			"name": "Chiodone",
+			"sprite": "res://art/characters/chiodone.png",
+			"vigore": 140,
+			"linfa": 20,
+			"forza": 14,
+			"cappello": 8,
+			"spora": 4,
+			"ifa": 8,
+			"crescita": {
+				"vigore": 9,
+				"linfa": 1,
+				"forza": 1.3,
+				"cappello": 0.65,
+				"spora": 0.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"testata_del_maggiore",
+				"braccia_larghe"
+			],
+			"xp": 42,
+			"ghiande": 80,
+			"rango": "mini",
+			"aggressivita": 0.6,
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"forza_su": {
+						"valore": 5,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"richiamo_del_grappolo"
+				],
+				"messaggio": "Chiodone pianta il gambo: «La mamma dorme. Piano. Ho detto PIANO!»"
+			},
+			"debolezze": {
+				"fuoco": 1.2
+			},
+			"bestiario": "Il fratello maggiore di Chiodino. Fa la guardia alla porta di casa da prima che Chiodino nascesse.",
+			"passo": 2
+		},
+		"eco_quercia": {
+			"name": "Eco della Quercia",
+			"sprite": "res://art/characters/eco_quercia.png",
+			"vigore": 128,
+			"linfa": 36,
+			"forza": 9,
+			"cappello": 8,
+			"spora": 14,
+			"ifa": 8,
+			"crescita": {
+				"vigore": 8.8,
+				"linfa": 2,
+				"forza": 1,
+				"cappello": 0.6,
+				"spora": 1.5,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"ghiande_di_luce",
+				"cent_anelli",
+				"ombra_della_chioma"
+			],
+			"xp": 50,
+			"ghiande": 90,
+			"rango": "mini",
+			"aggressivita": 0.65,
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"difesa": {
+						"valore": 4,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"radici_di_muffa"
+				],
+				"messaggio": "L'Eco della Quercia ricorda la tempesta."
+			},
+			"debolezze": {
+				"fuoco": 1.3
+			},
+			"bestiario": "Il legno ricorda. Questo ricorda la Vecchia Quercia, con la voce, le foglie e tutto.",
+			"passo": 1
+		},
+		"armilla": {
+			"name": "Armilla",
+			"sprite": "res://art/characters/armilla.png",
+			"vigore": 150,
+			"linfa": 40,
+			"forza": 12,
+			"cappello": 8,
+			"spora": 12,
+			"ifa": 9,
+			"crescita": {
+				"vigore": 9.6,
+				"linfa": 2,
+				"forza": 1.2,
+				"cappello": 0.6,
+				"spora": 1.3,
+				"ifa": 0.2
+			},
+			"actions": [
+				"attacca",
+				"abbraccio",
+				"lacci_neri",
+				"ninnananna"
+			],
+			"xp": 115,
+			"ghiande": 300,
+			"rango": "boss",
+			"aggressivita": 0.65,
+			"fase2": {
+				"soglia": 0.5,
+				"effetti": {
+					"forza_su": {
+						"valore": 5,
+						"turni": 99
+					},
+					"difesa": {
+						"valore": 3,
+						"turni": 99
+					}
+				},
+				"mosse": [
+					"tutti_a_casa"
+				],
+				"messaggio": "Armilla stringe più forte: «Fa freddo, là fuori. Restate. Restate qui.»"
+			},
+			"debolezze": {
+				"fuoco": 1.3
+			},
+			"bestiario": "La Madre del Grappolo. Ha abbracciato la Quercia per cent'anni, e per cent'anni non si è accorta di niente.",
+			"passo": 1
 		}
 	},
 	"party": [

@@ -4,7 +4,7 @@ extends RefCounted
 ## Un'abilità ha il campo "esplorazione" in actions.json: {effetto, passi}. Si usa se l'eroe
 ## è in squadra e l'ha imparata (anche se non è tra le 4 portate in battaglia), pagando la sua linfa
 ## (o esplorazione.linfa, per le abilità che in battaglia costano spore).
-## Effetti: rivela_oggetti, rivela_scala, rivela_pianta, luce, intimidire, cura.
+## Effetti: rivela_oggetti, rivela_scala, rivela_pianta, luce, intimidire, disfare, cura.
 
 
 ## Le abilità di esplorazione della squadra: [{hero, id, name, linfa, effect, steps, desc}].
@@ -51,8 +51,10 @@ static func use(option: Dictionary, party: Array[Combatant]) -> String:
 			return Lang.t("%s: la scala è segnata sulla mappa.") % option["name"]
 		"rivela_pianta":
 			return Lang.t("%s: le stanze del piano sono segnate sulla mappa.") % option["name"]
+		"disfare":
+			return Lang.t("%s: trappole e radici secche del piano marciscono.") % option["name"]
 		"luce":
-			return Lang.t("%s: il buio si dirada per tutto il piano.") % option["name"]
+			return Lang.t("%s: luce e tepore per tutto il piano.") % option["name"]
 		"intimidire":
 			return Lang.t("%s: per %d passi i nemici vi stanno alla larga.") % [option["name"], int(option["steps"])]
 	return String(option["name"])

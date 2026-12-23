@@ -7,6 +7,8 @@ extends RefCounted
 
 const NUTRIENTI_PER_LEVEL := 3
 const STATS := ["vigore", "linfa", "forza", "cappello", "spora", "ifa"]
+const STAT_NAMES := {"vigore": "Vigore (PV)", "linfa": "Linfa", "forza": "Forza", "cappello": "Cappello (difesa)",
+		"spora": "Spora (stati, cure)", "ifa": "Ifa (velocità)"}
 ## Quanto vale un punto Nutrienti in ogni statistica.
 const POINT_VALUE := {"vigore": 3, "linfa": 2, "forza": 1, "cappello": 1, "spora": 1, "ifa": 1}
 ## Abilità che un eroe può portare in battaglia (oltre ad Attacca e Riparo).

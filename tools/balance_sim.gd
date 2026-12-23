@@ -499,6 +499,8 @@ func _specials(gs: Node, dungeon: Dictionary, fl: int) -> void:
 
 
 func prepare(gs: Node) -> void:
+	# la storia in attesa si considera raccontata (apre migliorie e abitanti)
+	gs.story_pending.clear()
 	for hid in gs.recruited:
 		var pr: Dictionary = gs.hero_progress(hid)
 		while int(pr["nutrienti"]) > 0:
@@ -507,7 +509,7 @@ func prepare(gs: Node) -> void:
 		unlock_micelio(GameData.combatants()["heroes"][hid], pr)
 	if use_upgrades:
 		# da Mastro Coprino appena ci sono ambra e ghiande (tenendone un po' per le gocce)
-		for u in Upgrades.all():
+		for u in gs.available_upgrades():
 			var id := String(u["id"])
 			if Upgrades.blocker(gs.upgrades, id, gs.ghiande - 40, gs.ambra) == "":
 				gs.build_upgrade(id)
@@ -842,65 +844,22 @@ func floor_expedition(gs: Node, id: String, guardians: Dictionary) -> String:
 
 ## Un piano intero: "scala" se la squadra scende, "sconfitta" se cade.
 func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -> String:
-	generator.configure(dungeon.get("forma", {}))
 	var seed_value: int = gs.floor_seed()
-	var info: Dictionary = dungeon.get("piano_speciale", {})
-	var special: SpecialFloor = null
-	var level: DungeonFloor
-	if not info.is_empty() and int(info["piano"]) == fl:
-		special = SpecialFloor.new(info["mappa"])
-		level = special.level
-	else:
-		level = generator.generate(seed_value)
+	var plan := dungeon
+	if no_events:
+		plan = dungeon.duplicate()
+		plan.erase("eventi")
+	var setup := FloorSetup.new(generator, plan, fl, seed_value, _avg_level(gs))
+	var level := setup.level
 	level.dark_radius = Upgrades.dark_radius(gs.upgrades)
-	var kinds := Progression.enemy_kinds(dungeon, fl)
-	var behaviors := {}
-	for kind in kinds:
-		behaviors[kind] = String(GameData.combatants()["enemies"][kind].get("mappa", "insegue"))
-	var foes := FloorEnemies.new(level, hash([seed_value, "nemici"]), kinds, 0 if special != null else int(dungeon["nemici_per_piano"]), behaviors)
-	if special != null:
-		var pick := RandomNumberGenerator.new()
-		pick.seed = hash([seed_value, "nemici_speciali"])
-		for c in special.enemy_cells:
-			var e := FloorEnemies.MapEnemy.new(kinds[pick.randi_range(0, kinds.size() - 1)], c)
-			foes.enemies.append(e)
-			foes.set_behavior(e, String(behaviors[e.kind]), pick)
-	var enemy_level := Progression.enemy_level(dungeon, fl)
-	foes.outclassed = _avg_level(gs) >= enemy_level + 6
-	var g := Progression.guardian(dungeon, fl)
-	var boss: FloorEnemies.MapEnemy = null
-	if not g.is_empty():
-		boss = foes.place_guardian(g)
-	var lair_info: Dictionary = dungeon.get("tana", {})
-	if special == null and fl < int(dungeon["piani"]) and g.is_empty() and not lair_info.is_empty():
-		foes.add_lair(kinds, int(lair_info.get("nemici", 0)), float(lair_info.get("probabilita", 0.0)), hash([seed_value, "tana"]))
-	var item_ids: Array[String] = []
-	item_ids.assign(dungeon["oggetti"])
-	var loot := FloorItems.new(level, hash([seed_value, "oggetti"]), item_ids, 0 if special != null else int(dungeon["oggetti_per_piano"]))
-	var acorns := FloorItems.new(level, hash([seed_value, "ghiande"]), ["ghiande"] as Array[String], int(dungeon["ghiande_per_piano"]))
-	for c in acorns.items:
-		if not loot.items.has(c):
-			loot.items[c] = "ghiande"
-	var busy := {level.stairs: true}
-	for c in loot.items:
-		busy[c] = true
-	var events := FloorEvents.new(level, hash([seed_value, "eventi"]), {} if special != null or no_events else dungeon.get("eventi", {}),
-			dungeon, not g.is_empty(), fl == int(dungeon["piani"]), busy)
+	var foes := setup.foes
+	var loot := setup.loot
+	var events := setup.events
+	var boss := setup.boss
 	var mood := events.mood_info()
-	xp_bonus = 1.0
-	match String(mood.get("effetto", "")):
-		"buio":
-			level.dark = true
-		"nemici":
-			foes.add_more(kinds, int(mood.get("quanti", 2)), hash([seed_value, "brulichio"]), behaviors, busy)
-			xp_bonus = float(mood.get("esperienza", 1.0))
-		"oggetti":
-			# la fioritura: qualche oggetto in più, il simulatore li raccoglie di sicuro
-			for i in int(mood.get("quanti", 3)):
-				gs.add_item(item_ids[rng.randi_range(0, item_ids.size() - 1)])
+	xp_bonus = setup.xp_bonus
 	_count("atmosfera_" + (events.mood if events.mood != "" else "nessuna"))
 	if events.has_merchant():
-		level.set_tile(events.merchant, DungeonFloor.PROP)
 		_count("mercanti")
 		# chi incontra Gambasecca compra una rugiada se le ghiande bastano con larghezza
 		if events.stock.has("rugiada"):
@@ -910,9 +869,13 @@ func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -
 				gs.add_item("rugiada")
 	var party: Array[Combatant] = []
 	party.assign(gs.build_party())
-	var fc := FieldCombat.new(party, level, hash([seed_value, "scontri"]), enemy_level, dungeon.get("nemici_ridotti", {}))
+	var fc := FieldCombat.new(party, level, hash([seed_value, "scontri"]), setup.enemy_level, dungeon.get("nemici_ridotti", {}))
 	if String(mood.get("effetto", "")) == "recupero":
 		fc.regen_every = int(mood.get("ogni", 2))
+	if setup.cold:
+		fc.cold = true
+		fc.cold_every = Upgrades.cold_every(gs.upgrades, FieldCombat.COLD_EVERY)
+		_light_ember(gs, fc)
 	fc.tactic = tactic
 	fc.guardian_soften = dungeon.get("guardiani_ridotti", dungeon.get("nemici_ridotti", {}))
 	fc.state.inventory = gs.inventory
@@ -993,6 +956,18 @@ func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -
 	return result
 
 
+## Al freddo chi ha imparato la Brace la accende appena arriva, se gli resta linfa per combattere.
+func _light_ember(gs: Node, fc: FieldCombat) -> void:
+	var cost := int(GameData.actions()["brace"].get("linfa", 0))
+	for h in fc.heroes:
+		var learned := Progression.learned(GameData.combatants()["heroes"][h.id], gs.hero_progress(h.id))
+		if h.is_alive() and "brace" in learned and h.linfa >= cost * 3:
+			h.linfa -= cost
+			fc.cold = false
+			_count("bracieri")
+			return
+
+
 ## Il capo cammina su `cell`: le trappole che si notano le gira intorno (qui: non scattano), le
 ## altre scattano come nel gioco. Vero se la squadra cade al piano di sotto (buca).
 func _sim_trap(fc: FieldCombat, events: FloorEvents, foes: FloorEnemies, cell: Vector2i) -> bool:
@@ -1012,6 +987,10 @@ func _sim_trap(fc: FieldCombat, events: FloorEvents, foes: FloorEnemies, cell: V
 					_count("danno_trappole", lost)
 		"allarme":
 			foes.alarm = events.alarm
+		"linfa":
+			for h in fc.heroes:
+				if h.is_alive():
+					h.linfa = maxi(0, h.linfa - ceili(h.max_linfa * float(trap.get("danno", 0.15))))
 	return String(trap.get("effetto", "")) == "buca"
 
 

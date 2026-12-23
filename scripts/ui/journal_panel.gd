@@ -79,7 +79,7 @@ func _draw() -> void:
 	if _dialogue.visible:
 		return
 	UiDraw.veil(self)
-	var r := Rect2(24, 22, 592, 300)
+	var r := Rect2(24, 22, 592, 324)
 	UiDraw.panel(self, r, "Diario")
 	# linguette delle pagine
 	var x := 44.0
@@ -116,7 +116,7 @@ func _draw() -> void:
 	if _page == 1 and _index > 0:
 		hints.append(["Invio", "rileggi"])
 	hints.append([Options.key("diario"), "chiudi"])
-	UiDraw.hints(self, Vector2(44, 340), hints, 10)
+	UiDraw.hints(self, Vector2(44, 334), hints, 10)
 
 
 func _draw_entry_row(entry: Dictionary, at: Vector2, selected: bool) -> void:

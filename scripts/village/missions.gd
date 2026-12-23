@@ -29,6 +29,13 @@ static func status(state: Dictionary, id: String) -> String:
 	return String(state.get(id, {}).get("stato", ""))
 
 
+## Toglie le missioni che non esistono più (salvataggi di versioni vecchie): occuperebbero un posto.
+static func prune(state: Dictionary) -> void:
+	for id in state.keys():
+		if by_id(String(id)).is_empty():
+			state.erase(id)
+
+
 static func delivered(state: Dictionary, id: String) -> bool:
 	return status(state, id) == DELIVERED
 

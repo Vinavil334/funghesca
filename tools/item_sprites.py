@@ -371,6 +371,156 @@ def shell_pixels():
     return p
 
 
+# ---------------------------------------------------------------- seconda parte
+
+def _ball(p, cx, cy, rx, ry, ramp, bias=0.0):
+    for y in range(int(cy - ry) - 1, int(cy + ry) + 2):
+        for x in range(int(cx - rx) - 1, int(cx + rx) + 2):
+            nx, ny = (x - cx) / rx, (y - cy) / ry
+            if nx * nx + ny * ny <= 1:
+                p[(x, y)] = "panna" if is_specular(nx, ny, 0.18) else shade(nx, ny, ramp, bias)
+
+
+def _stroke(p, a, b, color, width=1):
+    steps = int(max(abs(b[0] - a[0]), abs(b[1] - a[1]))) + 1
+    for k in range(steps + 1):
+        x = round(a[0] + (b[0] - a[0]) * k / steps)
+        y = round(a[1] + (b[1] - a[1]) * k / steps)
+        for w in range(width):
+            p[(x + w, y)] = color
+
+
+def chestnut_pixels():
+    """Castagna calda: lucida, con il taglio aperto e un filo di vapore."""
+    p = {}
+    _ball(p, 11.5, 14.5, 6.6, 5.6, ["ruggine", "ruggine", "amanita_scura", "corteccia", "nocciola"], 0.05)
+    for x in range(7, 17):
+        if (x, 19) in p:
+            p[(x, 19)] = "corteccia_chiara"
+    _stroke(p, (9, 12), (14, 15), "lucciola"); _stroke(p, (14, 12), (9, 15), "miele")
+    p[(11, 8)] = "corteccia"; p[(12, 7)] = "corteccia"
+    for (x, y) in ((7, 5), (8, 4), (7, 3), (15, 6), (16, 5), (15, 4)):
+        p[(x, y)] = "avena"
+    return p
+
+
+def tea_pixels():
+    """Tisana di tiglio: un guscio di noce pieno, con la fogliolina."""
+    p = {}
+    _ball(p, 11.5, 13.5, 7, 6.4, WOOD, 0.0)
+    for (x, y) in list(p):
+        if y < 11:
+            del p[(x, y)]
+    for x in range(5, 19):
+        p[(x, 11)] = "biglietto"
+        if 6 < x < 17:
+            p[(x, 12)] = "lucciola" if x < 11 else "miele"
+    _stroke(p, (13, 11), (16, 5), "muschio")
+    for (x, y) in ((15, 6), (16, 6), (17, 5), (17, 6), (15, 5), (16, 4), (18, 5)):
+        p[(x, y)] = "germoglio" if x < 17 else "felce"
+    for (x, y) in ((8, 8), (9, 7), (8, 6), (9, 5)):
+        p[(x, y)] = "avena"
+    return p
+
+
+def ink_pen_pixels():
+    """La penna di Coprino: una scheggia di canna con la punta nera d'inchiostro."""
+    p = {}
+    _stroke(p, (17, 4), (9, 15), "nocciola", 3); _stroke(p, (17, 4), (9, 15), "biglietto", 1)
+    _stroke(p, (8, 16), (6, 19), "inchiostro", 2)
+    for (x, y) in ((11, 11), (12, 11), (13, 11), (12, 12)):
+        p[(x, y)] = "rosa_canina"
+    for (x, y) in ((5, 20), (4, 20), (10, 20), (11, 20), (10, 19)):
+        p[(x, y)] = "inchiostro"
+    return p
+
+
+def blue_feather_pixels():
+    """La piuma a righe della Ghiandaia."""
+    p = {}
+    for i in range(15):
+        x, y = 6 + i * 0.75, 19 - i
+        w = [0, 1, 2, 3, 3, 3, 3, 3, 3, 3, 2, 2, 2, 1, 0][i]
+        for d in range(-w, w + 1):
+            c = ("rugiada", "stagno")[(i // 2) % 2] if d < 0 else ("panna", "topina")[(i // 3) % 2]
+            p[(round(x) + d, y)] = c
+        p[(round(x), y)] = "inchiostro"
+    p[(5, 20)] = "corteccia_chiara"; p[(5, 21)] = "corteccia_chiara"
+    return p
+
+
+def pine_cone_pixels():
+    """Una pigna secca, ottima per il fuoco."""
+    p = {}
+    _ball(p, 11.5, 12.5, 5.6, 7.6, WOOD, 0.0)
+    for (x, y) in list(p):
+        if (x + y) % 4 == 0 or (x - y) % 4 == 0:
+            p[(x, y)] = "humus"
+    _stroke(p, (11, 4), (12, 3), "corteccia", 2)
+    return p
+
+
+def snowdrop_pixels():
+    """Un bucaneve con la testa china e un po' di neve al piede."""
+    p = {}
+    _stroke(p, (11, 18), (11, 7), "felce"); _stroke(p, (11, 7), (14, 5), "felce")
+    _stroke(p, (9, 18), (6, 10), "muschio", 2); _stroke(p, (13, 18), (15, 13), "felce", 2)
+    for y in range(6, 12):
+        w = [0, 1, 2, 2, 2, 1][y - 6]
+        for d in range(-w, w + 1):
+            p[(15 + d, y)] = "panna" if d < 1 else "lilla_grigio"
+    p[(14, 11)] = "germoglio"; p[(16, 11)] = "germoglio"
+    for x in range(5, 18):
+        p[(x, 19)] = "panna" if x % 3 else "rugiada"
+        if 6 < x < 16:
+            p[(x, 18)] = "avena"
+    return p
+
+
+def music_box_pixels():
+    """Un carillon di legno scavato in una noce, con la manovella."""
+    p = {}
+    for y in range(9, 19):
+        for x in range(4, 17):
+            p[(x, y)] = shade((x - 10) / 9, (y - 14) / 7, WOOD, 0.05)
+    for x in range(4, 17):
+        p[(x, 9)] = "biglietto"; p[(x, 13)] = "humus"
+    for x in (6, 9, 12, 14):
+        p[(x, 11)] = "lucciola"; p[(x, 16)] = "miele_scuro"
+    _stroke(p, (17, 13), (19, 13), "topina"); _stroke(p, (19, 13), (19, 9), "topina"); p[(19, 8)] = "rosa_canina"; p[(20, 8)] = "rosa_canina"
+    for (x, y) in ((8, 6), (9, 6), (9, 5), (9, 4), (10, 4), (14, 7), (14, 6), (14, 5)):
+        p[(x, y)] = "panna"
+    return p
+
+
+def glowing_wood_pixels():
+    """Legno luminoso: una scheggia marcia che fa luce fredda."""
+    p = {}
+    _stroke(p, (5, 17), (16, 6), "corteccia", 4); _stroke(p, (5, 18), (17, 7), "humus", 3)
+    for (x, y) in ((8, 14), (9, 13), (11, 12), (12, 10), (13, 10), (15, 8), (10, 15), (14, 11), (7, 16)):
+        p[(x, y)] = "germoglio"
+    for (x, y) in ((9, 14), (12, 11), (15, 7)):
+        p[(x, y)] = "lichene"
+    sparkle(p, 7, 7); sparkle(p, 17, 14)
+    return p
+
+
+def fern_pack_pixels():
+    """Lo zaino di felce di Gambasecca, secco e leggero."""
+    p = {}
+    _ball(p, 11.5, 13.5, 6.4, 6.4, MOSS, 0.1)
+    for y in range(8, 20, 3):
+        for x in range(5, 19):
+            if (x, y) in p and x % 2:
+                p[(x, y)] = "muschio_scuro"
+    _stroke(p, (8, 7), (11, 4), "corteccia"); _stroke(p, (15, 7), (12, 4), "corteccia")
+    p[(11, 12)] = "miele"; p[(12, 12)] = "miele"; p[(11, 13)] = "miele_scuro"; p[(12, 13)] = "miele_scuro"
+    return p
+
+
 ICONS = [dew_pixels, sap_pixels, popping_seed_pixels, moss_pixels, return_seed_pixels, acorn_pixels,
          bread_pixels, lantern_pixels, vial_pixels, oak_seed_pixels, honey_jar_pixels, branch_pixels,
-         shell_pixels]
+         shell_pixels,
+         # 13-14 da mangiare e da bere, 15-21 oggetti delle missioni della seconda parte
+         chestnut_pixels, tea_pixels, ink_pen_pixels, blue_feather_pixels, pine_cone_pixels, snowdrop_pixels,
+         music_box_pixels, glowing_wood_pixels, fern_pack_pixels]

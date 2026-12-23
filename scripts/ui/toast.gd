@@ -1,8 +1,14 @@
 class_name Toast
 extends Label
-## Messaggio breve in basso al centro che svanisce da solo ("Hai raccolto: ...").
+## Messaggio breve in basso al centro che svanisce da solo ("Hai raccolto: ..."). Se ne arriva un
+## altro prima che si sia potuto leggere, aspetta il suo turno.
+
+## Per quanto un messaggio non si può sostituire (secondi).
+const HOLD := 0.9
 
 var _tween: Tween
+var _waiting: Array[String] = []
+var _shown_at := -1000.0
 
 
 func _ready() -> void:
@@ -18,10 +24,29 @@ func _ready() -> void:
 
 
 func show_message(text_to_show: String) -> void:
+	if modulate.a > 0.0 and _now() - _shown_at < HOLD:
+		if text_to_show != text and text_to_show not in _waiting:
+			_waiting.append(text_to_show)
+		return
+	_waiting.erase(text_to_show)
+	_show(text_to_show)
+
+
+func _process(_delta: float) -> void:
+	if not _waiting.is_empty() and _now() - _shown_at >= HOLD + text.length() * 0.01:
+		_show(_waiting.pop_front())
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+func _show(text_to_show: String) -> void:
 	text = text_to_show
+	_shown_at = _now()
 	if _tween:
 		_tween.kill()
 	modulate.a = 1.0
 	_tween = create_tween()
-	_tween.tween_interval(1.6)
+	_tween.tween_interval(maxf(1.6, text.length() * 0.045))
 	_tween.tween_property(self, "modulate:a", 0.0, 0.5)

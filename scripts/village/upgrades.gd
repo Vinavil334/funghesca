@@ -64,6 +64,11 @@ static func gifts(built: Dictionary) -> Dictionary:
 	return result
 
 
+## Ogni quanti turni il freddo toglie linfa (il Focolare lo rallenta).
+static func cold_every(built: Dictionary, base: int) -> int:
+	return base * int(effect(built, "focolare").get("volte", 1))
+
+
 ## Le lettere della mappa del villaggio delle migliorie costruite e non: lettera -> id.
 static func letters() -> Dictionary:
 	var result := {}

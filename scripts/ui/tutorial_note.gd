@@ -28,10 +28,6 @@ func show_keys(keys: Array) -> void:
 	_life = LIFE if not pairs.is_empty() else 0.0
 
 
-func hide_note() -> void:
-	_life = minf(_life, _t + 0.3)
-
-
 func _process(delta: float) -> void:
 	if _t < _life:
 		_t += delta
@@ -49,7 +45,7 @@ func _draw() -> void:
 	var slide := roundf((1.0 - appear * leave) * 12.0)
 	modulate.a = appear * leave
 	# tra il riquadro della squadra (a sinistra) e il menu delle mosse (a destra), sopra gli avvisi
-	var r := Rect2(roundf(clampf(283 - w / 2.0, 164, 404 - w)), 300 + slide, roundf(w), 24)
+	var r := Rect2(roundf(clampf(283 - w / 2.0, 164, 404 - w)), 290 + slide, roundf(w), 24)
 	UiDraw.paper(self, r)
 	# la spina che tiene il foglietto
 	draw_rect(Rect2(r.position.x + 5, r.position.y - 2, 3, 3), Palette.CORTECCIA)

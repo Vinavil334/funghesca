@@ -52,10 +52,10 @@ theme_override_font_sizes/font_size = 16
 text = "P1"
 
 [node name="Toast" type="Label" parent="Hud"]
-offset_left = 40.0
-offset_top = 320.0
-offset_right = 600.0
-offset_bottom = 344.0
+offset_left = 164.0
+offset_top = 332.0
+offset_right = 476.0
+offset_bottom = 356.0
 script = ExtResource("6_toast")
 
 [node name="InventoryPanel" type="Control" parent="Hud"]

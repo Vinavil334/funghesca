@@ -1,0 +1,1493 @@
+{
+	"_nota": "Le chiacchiere in cammino (Chatter, scripts/dungeon/chatter.gd): arrivando su un piano, a volte la squadra parla nei fumetti senza fermare il gioco. dove = dungeon in cui può capitare; battute = [eroe, testo] in ordine: vale solo se chi parla è tutto in squadra; ognuna si sente una volta sola (GameState.chats_heard). quando (facoltativo) = condizione come in storia.json: queste passano davanti alle altre. Battute corte: devono stare in un fumetto e leggersi camminando.",
+	"chiacchiere": [
+		{
+			"id": "prima_foglia",
+			"dove": [
+				"lettiera"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Hai portato qualcosa da mangiare?"
+				],
+				[
+					"porcino",
+					"Una ghianda."
+				],
+				[
+					"amanita",
+					"Una sola?"
+				],
+				[
+					"porcino",
+					"Una sola che ti dico."
+				]
+			]
+		},
+		{
+			"id": "rumore_foglie",
+			"dove": [
+				"lettiera"
+			],
+			"battute": [
+				[
+					"porcino",
+					"Perché cammini in punta di gambo?"
+				],
+				[
+					"amanita",
+					"Per non fare rumore."
+				],
+				[
+					"porcino",
+					"Sono foglie secche. Fanno rumore anche se le guardi."
+				]
+			]
+		},
+		{
+			"id": "lettiera_paura",
+			"dove": [
+				"lettiera"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Hai paura?"
+				],
+				[
+					"porcino",
+					"Io? No. È il cappello che trema. Fa sempre così, d'autunno."
+				]
+			]
+		},
+		{
+			"id": "lettiera_grigio",
+			"dove": [
+				"lettiera"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Questa foglia è grigia. Ieri era rossa."
+				],
+				[
+					"porcino",
+					"Non toccarla. Le cose grigie si toccano dopo, con calma. O mai."
+				]
+			]
+		},
+		{
+			"id": "prato_ortiche",
+			"dove": [
+				"prato"
+			],
+			"battute": [
+				[
+					"porcino",
+					"Le ortiche sono buone, bollite."
+				],
+				[
+					"amanita",
+					"Queste non sono bollite."
+				],
+				[
+					"porcino",
+					"Infatti dico: peccato."
+				]
+			]
+		},
+		{
+			"id": "prato_vento",
+			"dove": [
+				"prato"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Senti che vento! Qui si vede il cielo tutto intero."
+				],
+				[
+					"porcino",
+					"Appunto. Io il cielo lo preferisco a pezzetti, tra le foglie."
+				]
+			]
+		},
+		{
+			"id": "prato_conta",
+			"dove": [
+				"prato"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Uno, due, tre, quattro, cinque, sei..."
+				],
+				[
+					"amanita",
+					"Che cosa conti?"
+				],
+				[
+					"chiodino",
+					"Noi. Per sicurezza. Uno, due..."
+				]
+			]
+		},
+		{
+			"id": "prato_dietro",
+			"dove": [
+				"prato",
+				"lettiera"
+			],
+			"battute": [
+				[
+					"porcino",
+					"Chiodino, non correre avanti."
+				],
+				[
+					"chiodino",
+					"Non siamo avanti. Siete voi che siete indietro."
+				],
+				[
+					"porcino",
+					"...Ha una sua logica."
+				]
+			]
+		},
+		{
+			"id": "prato_oro",
+			"dove": [
+				"prato"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Quelli di Poggio Dorato hanno il cappello d'oro. Anche noi abbiamo un colore bello."
+				],
+				[
+					"amanita",
+					"Marroncino?"
+				],
+				[
+					"chiodino",
+					"Miele. Color miele."
+				]
+			]
+		},
+		{
+			"id": "ceppo_silenzio",
+			"dove": [
+				"ceppo"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Qui dentro saliva la linfa della Quercia. Fino all'ultima foglia."
+				],
+				[
+					"porcino",
+					"Adesso sale solo l'eco. Parla piano, che mi risponde."
+				]
+			]
+		},
+		{
+			"id": "ceppo_anelli",
+			"dove": [
+				"ceppo"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Ogni cerchio nel legno è un anno. Noi ne abbiamo contati ottanta e poi ci siamo persi."
+				],
+				[
+					"amanita",
+					"Ricominci da capo?"
+				],
+				[
+					"chiodino",
+					"Dal centro. Dove era piccola come noi."
+				]
+			]
+		},
+		{
+			"id": "ceppo_formiche",
+			"dove": [
+				"ceppo"
+			],
+			"battute": [
+				[
+					"porcino",
+					"Le formiche portano via le briciole di legno. Tutte in fila, zitte."
+				],
+				[
+					"chiodino",
+					"Magari sono tristi anche loro."
+				],
+				[
+					"porcino",
+					"Magari. Però mi hanno pestato un piede."
+				]
+			]
+		},
+		{
+			"id": "ceppo_buio_chiodino",
+			"dove": [
+				"ceppo"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Ti sei zittito, Chiodino."
+				],
+				[
+					"chiodino",
+					"Il legno vecchio ci fa venire sonno. Non è niente."
+				],
+				[
+					"amanita",
+					"Sicuro?"
+				],
+				[
+					"chiodino",
+					"Non è niente!"
+				]
+			]
+		},
+		{
+			"id": "ceppo_ritorno",
+			"dove": [
+				"ceppo",
+				"grotta"
+			],
+			"battute": [
+				[
+					"esca",
+					"Qui sotto c'era il mio ramo."
+				],
+				[
+					"amanita",
+					"Ti manca?"
+				],
+				[
+					"esca",
+					"Hm."
+				],
+				[
+					"amanita",
+					"Hm vuol dire sì?"
+				],
+				[
+					"esca",
+					"Hm."
+				]
+			]
+		},
+		{
+			"id": "grotta_passi",
+			"dove": [
+				"grotta"
+			],
+			"battute": [
+				[
+					"porcino",
+					"Se cado, da che parte è il basso?"
+				],
+				[
+					"amanita",
+					"Quella dove finisci."
+				]
+			]
+		},
+		{
+			"id": "grotta_lucciole",
+			"dove": [
+				"grotta"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Le lucciole quando si perdono si accendono. Noi quando ci perdiamo gridiamo."
+				],
+				[
+					"porcino",
+					"Me ne sono accorto."
+				]
+			]
+		},
+		{
+			"id": "grotta_brace",
+			"dove": [
+				"grotta"
+			],
+			"battute": [
+				[
+					"esca",
+					"Non guardate la brace. Guardate dove arriva la luce."
+				],
+				[
+					"amanita",
+					"Perché?"
+				],
+				[
+					"esca",
+					"Perché dove finisce, comincia qualcun altro."
+				]
+			]
+		},
+		{
+			"id": "grotta_ovolo",
+			"dove": [
+				"grotta"
+			],
+			"battute": [
+				[
+					"ovolo",
+					"Al buio nessuno vede il mio cappello. Che spreco."
+				],
+				[
+					"esca",
+					"Hm. Riposati."
+				]
+			]
+		},
+		{
+			"id": "grotta_goccia",
+			"dove": [
+				"grotta"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Plic. Plic. Plic."
+				],
+				[
+					"porcino",
+					"Smettila."
+				],
+				[
+					"amanita",
+					"Non sono io, è l'acqua."
+				],
+				[
+					"porcino",
+					"Lo so. Dicevo a lei."
+				]
+			]
+		},
+		{
+			"id": "ruscello_porcino",
+			"dove": [
+				"ruscello"
+			],
+			"battute": [
+				[
+					"amanita",
+					"L'acqua ti arriva appena alla caviglia."
+				],
+				[
+					"porcino",
+					"I funghi non hanno le caviglie. È questo che mi preoccupa."
+				]
+			]
+		},
+		{
+			"id": "ruscello_sassi",
+			"dove": [
+				"ruscello"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Sasso, sasso, sasso, acqua. Sasso, sasso, sasso, acqua."
+				],
+				[
+					"porcino",
+					"Potresti dirmi solo i sassi, per piacere."
+				]
+			]
+		},
+		{
+			"id": "ruscello_esca",
+			"dove": [
+				"ruscello"
+			],
+			"battute": [
+				[
+					"porcino",
+					"Se ti bagni ti spegni?"
+				],
+				[
+					"esca",
+					"No."
+				],
+				[
+					"porcino",
+					"Allora perché cammini in mezzo a noi?"
+				],
+				[
+					"esca",
+					"...Per compagnia."
+				]
+			]
+		},
+		{
+			"id": "ruscello_lattario",
+			"dove": [
+				"ruscello"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Lattario ha camminato due giorni per chiederci aiuto."
+				],
+				[
+					"esca",
+					"Ci vuole più coraggio che a fare il guardiano."
+				]
+			]
+		},
+		{
+			"id": "orto_gigante",
+			"dove": [
+				"orto"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Come sarà stato, il Gigante?"
+				],
+				[
+					"porcino",
+					"Grande."
+				],
+				[
+					"amanita",
+					"E poi?"
+				],
+				[
+					"porcino",
+					"Uno che innaffia tutti i giorni non può essere cattivo. Magari sbadato."
+				]
+			]
+		},
+		{
+			"id": "orto_cartellini",
+			"dove": [
+				"orto"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Qui c'è scritto CAROTA. Ma non c'è nessuna carota."
+				],
+				[
+					"amanita",
+					"Sarà cresciuta e se ne sarà andata."
+				],
+				[
+					"chiodino",
+					"Come noi!"
+				]
+			]
+		},
+		{
+			"id": "orto_righe",
+			"dove": [
+				"orto"
+			],
+			"battute": [
+				[
+					"ovolo",
+					"Finalmente un posto in ordine. File dritte, misure giuste."
+				],
+				[
+					"amanita",
+					"Il Grillotalpa ti strapperebbe per primo."
+				],
+				[
+					"ovolo",
+					"Me? Io starei benissimo in un filare. Davanti."
+				]
+			]
+		},
+		{
+			"id": "orto_vaso",
+			"dove": [
+				"orto"
+			],
+			"battute": [
+				[
+					"porcino",
+					"Un vaso rotto. Dentro ci starebbe una dispensa intera."
+				],
+				[
+					"esca",
+					"O un letto."
+				],
+				[
+					"porcino",
+					"Una dispensa con un letto. Esca, tu mi capisci."
+				]
+			]
+		},
+		{
+			"id": "orto_fili_neri",
+			"dove": [
+				"orto"
+			],
+			"battute": [
+				[
+					"esca",
+					"Fili neri, sotto la terra. Lucidi."
+				],
+				[
+					"chiodino",
+					"Radici! Sono radici. Andiamo avanti?"
+				],
+				[
+					"esca",
+					"Non ho mai visto radici così."
+				],
+				[
+					"chiodino",
+					"Noi sì. Andiamo avanti?"
+				]
+			]
+		},
+		{
+			"id": "orto_rape",
+			"dove": [
+				"orto"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Perché nessuno raccoglie le rape?"
+				],
+				[
+					"porcino",
+					"Me lo sto chiedendo da due piani. Con grande dolore."
+				]
+			]
+		},
+		{
+			"id": "torbiera_zanzare",
+			"dove": [
+				"torbiera"
+			],
+			"battute": [
+				[
+					"porcino",
+					"Le zanzare pungono i funghi?"
+				],
+				[
+					"amanita",
+					"Pungono te."
+				],
+				[
+					"porcino",
+					"È perché sono succoso. Non è una colpa."
+				]
+			]
+		},
+		{
+			"id": "torbiera_acqua",
+			"dove": [
+				"torbiera"
+			],
+			"battute": [
+				[
+					"esca",
+					"Quest'acqua tiene tutto quello che ci cade. Foglie di mille anni fa."
+				],
+				[
+					"amanita",
+					"Anche le voci?"
+				],
+				[
+					"esca",
+					"Ascolta."
+				],
+				[
+					"amanita",
+					"...Non sento niente."
+				],
+				[
+					"esca",
+					"Appunto. Le tiene."
+				]
+			]
+		},
+		{
+			"id": "torbiera_ovolo",
+			"dove": [
+				"torbiera"
+			],
+			"battute": [
+				[
+					"ovolo",
+					"Ho del fango sull'orlo del cappello. Non lo dite a nessuno."
+				],
+				[
+					"chiodino",
+					"OVOLO HA IL FANGO SULL'ORLO DEL CAPPELLO!"
+				],
+				[
+					"ovolo",
+					"Grazie."
+				]
+			]
+		},
+		{
+			"id": "torbiera_cuore",
+			"dove": [
+				"torbiera"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Se il Grigiore ha un cuore, vuol dire che è vivo."
+				],
+				[
+					"porcino",
+					"Anche le zecche sono vive. Non per questo le invito a cena."
+				],
+				[
+					"amanita",
+					"Tu inviti tutti a cena."
+				],
+				[
+					"porcino",
+					"...Le zecche no."
+				]
+			]
+		},
+		{
+			"id": "torbiera_affondo",
+			"dove": [
+				"torbiera"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Se restiamo fermi affondiamo. Se corriamo no."
+				],
+				[
+					"ovolo",
+					"Finalmente una regola che ti si addice."
+				]
+			]
+		},
+		{
+			"id": "radici_calore",
+			"dove": [
+				"radici"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Qui sotto fa caldo."
+				],
+				[
+					"esca",
+					"Le radici si tengono strette. È così che passano l'inverno."
+				]
+			]
+		},
+		{
+			"id": "radici_peso",
+			"dove": [
+				"radici"
+			],
+			"battute": [
+				[
+					"porcino",
+					"Pensa a quanto bosco abbiamo sopra la testa."
+				],
+				[
+					"amanita",
+					"Preferisco di no."
+				],
+				[
+					"porcino",
+					"Ecco. Adesso ci pensiamo in due."
+				]
+			]
+		},
+		{
+			"id": "radici_talpe",
+			"dove": [
+				"radici"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Le talpe non ci vedono, però sanno sempre dove sono."
+				],
+				[
+					"ovolo",
+					"Io ci vedo benissimo e non so mai dove siamo."
+				],
+				[
+					"chiodino",
+					"Lo sappiamo noi. Stai dietro."
+				]
+			]
+		},
+		{
+			"id": "radici_seme",
+			"dove": [
+				"radici"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Quando troviamo il seme, dove lo piantiamo?"
+				],
+				[
+					"esca",
+					"Dove c'è luce."
+				],
+				[
+					"porcino",
+					"Dove c'è spazio."
+				],
+				[
+					"amanita",
+					"E ce la farà?"
+				],
+				[
+					"esca",
+					"Le querce hanno pazienza."
+				]
+			]
+		},
+		{
+			"id": "radici_quasi",
+			"dove": [
+				"radici"
+			],
+			"battute": [
+				[
+					"ovolo",
+					"Dopo questa torno a Poggio Dorato e dormo tre giorni."
+				],
+				[
+					"amanita",
+					"Davvero te ne vai?"
+				],
+				[
+					"ovolo",
+					"...Due giorni. Poi vediamo."
+				]
+			]
+		},
+		{
+			"id": "faggio_giu",
+			"dove": [
+				"faggio"
+			],
+			"battute": [
+				[
+					"porcino",
+					"Quanto manca per scendere?"
+				],
+				[
+					"amanita",
+					"Stiamo salendo."
+				],
+				[
+					"porcino",
+					"Lo so. Io mi porto avanti."
+				]
+			]
+		},
+		{
+			"id": "faggio_foglie",
+			"dove": [
+				"faggio"
+			],
+			"battute": [
+				[
+					"grigino",
+					"Le foglie d'oro sono le mie preferite. Tra poco cadono."
+				],
+				[
+					"ovolo",
+					"Le trovi belle perché sono d'oro."
+				],
+				[
+					"grigino",
+					"Perché tra poco cadono."
+				]
+			]
+		},
+		{
+			"id": "faggio_vespe",
+			"dove": [
+				"faggio"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Le vespe hanno la casa di carta. Se piove?"
+				],
+				[
+					"esca",
+					"Se piove la rifanno."
+				],
+				[
+					"chiodino",
+					"E se piove tutti i giorni?"
+				],
+				[
+					"esca",
+					"Allora imparano a farla meglio."
+				]
+			]
+		},
+		{
+			"id": "faggio_grigino_vento",
+			"dove": [
+				"faggio"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Grigino, tieniti forte."
+				],
+				[
+					"grigino",
+					"Se volo via cado leggero. Sono quasi tutto polvere."
+				],
+				[
+					"amanita",
+					"Tieniti forte lo stesso."
+				],
+				[
+					"grigino",
+					"...Va bene. Grazie."
+				]
+			]
+		},
+		{
+			"id": "faggio_ladra",
+			"dove": [
+				"faggio"
+			],
+			"battute": [
+				[
+					"ovolo",
+					"Una ladra col nido in cima a un albero. Che banalità."
+				],
+				[
+					"porcino",
+					"Tu dove lo metteresti, un nido?"
+				],
+				[
+					"ovolo",
+					"In cima a un albero più alto."
+				]
+			]
+		},
+		{
+			"id": "faggio_prozio",
+			"dove": [
+				"faggio"
+			],
+			"battute": [
+				[
+					"porcino",
+					"Quel fungo appeso al ramo somiglia a mio prozio."
+				],
+				[
+					"amanita",
+					"Sarà un altro."
+				],
+				[
+					"porcino",
+					"Ha salutato."
+				]
+			]
+		},
+		{
+			"id": "faggio_esca_fidarsi",
+			"dove": [
+				"faggio"
+			],
+			"battute": [
+				[
+					"esca",
+					"Tu. Grigino. Hai le mani fredde."
+				],
+				[
+					"grigino",
+					"Le ho sempre avute."
+				],
+				[
+					"esca",
+					"Cammina vicino alla brace, allora. Non per me. Perché rallenti la fila."
+				]
+			]
+		},
+		{
+			"id": "faggio_panorama",
+			"dove": [
+				"faggio"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Da qui si vede la Radura. Quella luce piccola è l'Anello!"
+				],
+				[
+					"chiodino",
+					"E quella che si muove è Mazza che fa la ronda."
+				],
+				[
+					"amanita",
+					"Lo saluti?"
+				],
+				[
+					"chiodino",
+					"Abbiamo già cominciato."
+				]
+			]
+		},
+		{
+			"id": "conca_impronte",
+			"dove": [
+				"conca"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Uno, due, tre... Ci sono più impronte che piedi."
+				],
+				[
+					"grigino",
+					"Quelle senza dita sono mie."
+				]
+			]
+		},
+		{
+			"id": "conca_neve_porcino",
+			"dove": [
+				"conca"
+			],
+			"battute": [
+				[
+					"porcino",
+					"La neve non sa di niente."
+				],
+				[
+					"amanita",
+					"L'hai assaggiata?"
+				],
+				[
+					"porcino",
+					"Tre posti diversi. Niente in tutti e tre."
+				]
+			]
+		},
+		{
+			"id": "conca_silenzio",
+			"dove": [
+				"conca"
+			],
+			"battute": [
+				[
+					"grigino",
+					"Sotto la neve si disfa tutto più piano. È come dormire con le coperte."
+				],
+				[
+					"amanita",
+					"Ti piace?"
+				],
+				[
+					"grigino",
+					"È il mio mese preferito."
+				]
+			]
+		},
+		{
+			"id": "conca_esca",
+			"dove": [
+				"conca"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Hai freddo?"
+				],
+				[
+					"esca",
+					"No."
+				],
+				[
+					"amanita",
+					"La brace trema."
+				],
+				[
+					"esca",
+					"È il vento."
+				],
+				[
+					"amanita",
+					"Non c'è vento, Esca."
+				],
+				[
+					"esca",
+					"...Un po'."
+				]
+			]
+		},
+		{
+			"id": "conca_ovolo_strati",
+			"dove": [
+				"conca"
+			],
+			"battute": [
+				[
+					"ovolo",
+					"Il freddo conserva la bellezza. Lo sanno tutti."
+				],
+				[
+					"porcino",
+					"Conserva anche i cavoli."
+				],
+				[
+					"ovolo",
+					"Ti ho sentito."
+				]
+			]
+		},
+		{
+			"id": "conca_sonno",
+			"dove": [
+				"conca"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Avete visto come dormono, i ghiaccioli? Tutti in fila, appesi."
+				],
+				[
+					"porcino",
+					"Quelli non dormono, piccolo. Cadono."
+				]
+			]
+		},
+		{
+			"id": "conca_seme",
+			"dove": [
+				"conca"
+			],
+			"battute": [
+				[
+					"amanita",
+					"E se il seme si è congelato?"
+				],
+				[
+					"grigino",
+					"I semi non si congelano. Aspettano. È diverso."
+				]
+			]
+		},
+		{
+			"id": "conca_mani",
+			"dove": [
+				"conca"
+			],
+			"battute": [
+				[
+					"esca",
+					"Dammi la mano."
+				],
+				[
+					"grigino",
+					"Ti sporco di grigio."
+				],
+				[
+					"esca",
+					"Sono un fungo che brucia. Un po' di grigio non si nota."
+				]
+			]
+		},
+		{
+			"id": "lacci_casa",
+			"dove": [
+				"lacci"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Ecco. Qui si gira a sinistra, poi c'è la stanza dove contavamo."
+				],
+				[
+					"amanita",
+					"Te la ricordi bene."
+				],
+				[
+					"chiodino",
+					"Vorremmo ricordarcela meno."
+				]
+			]
+		},
+		{
+			"id": "lacci_luce",
+			"dove": [
+				"lacci"
+			],
+			"battute": [
+				[
+					"grigino",
+					"Il legno brilla. Qualcuno lo sta disfacendo con molta cura."
+				],
+				[
+					"chiodino",
+					"È mamma. Lo faceva per noi, così non avevamo paura del buio."
+				]
+			]
+		},
+		{
+			"id": "lacci_ninnananna",
+			"dove": [
+				"lacci"
+			],
+			"battute": [
+				[
+					"porcino",
+					"Che bella canzone."
+				],
+				[
+					"chiodino",
+					"Non ascoltarla! Parla di qualcos'altro. Di formaggio."
+				],
+				[
+					"porcino",
+					"Quello di capra, stagionato, con la crosta..."
+				],
+				[
+					"chiodino",
+					"Continua. Continua così."
+				]
+			]
+		},
+		{
+			"id": "lacci_ovolo",
+			"dove": [
+				"lacci"
+			],
+			"battute": [
+				[
+					"ovolo",
+					"A Poggio Dorato ci insegnano a stare soli. È più elegante."
+				],
+				[
+					"amanita",
+					"E ti piaceva?"
+				],
+				[
+					"ovolo",
+					"Era elegante."
+				]
+			]
+		},
+		{
+			"id": "lacci_esca",
+			"dove": [
+				"lacci"
+			],
+			"battute": [
+				[
+					"esca",
+					"Pensavo che trovarla mi avrebbe fatto arrabbiare."
+				],
+				[
+					"amanita",
+					"E invece?"
+				],
+				[
+					"esca",
+					"C'è una coperta in ogni angolo. Non so cosa pensare."
+				]
+			]
+		},
+		{
+			"id": "lacci_nomi",
+			"dove": [
+				"lacci"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Mamma sa trecento nomi. Nessuno ha mai saputo il suo."
+				],
+				[
+					"grigino",
+					"Adesso lo sai tu. Diglielo, quando la vedi. Fa effetto."
+				]
+			]
+		},
+		{
+			"id": "lacci_porcino",
+			"dove": [
+				"lacci"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Se ci addormentiamo ci porti in spalla?"
+				],
+				[
+					"porcino",
+					"Tutti e sette?"
+				],
+				[
+					"chiodino",
+					"Uno pesa poco."
+				],
+				[
+					"porcino",
+					"In spalla no. Sotto il cappello. C'è posto."
+				]
+			]
+		},
+		{
+			"id": "lacci_abbraccio",
+			"dove": [
+				"lacci"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Come si fa a combattere una che ti vuole abbracciare?"
+				],
+				[
+					"esca",
+					"Piano."
+				],
+				[
+					"grigino",
+					"E tenendo le mani libere."
+				]
+			]
+		},
+		{
+			"id": "dopo_seme_rubato",
+			"dove": [
+				"faggio"
+			],
+			"quando": "non:completato:faggio",
+			"battute": [
+				[
+					"amanita",
+					"Sei sicuro che faceva cra?"
+				],
+				[
+					"grigino",
+					"Due volte. Cra, e poi cra."
+				]
+			]
+		},
+		{
+			"id": "dopo_grigino_fuoco",
+			"dove": [
+				"faggio",
+				"conca"
+			],
+			"battute": [
+				[
+					"porcino",
+					"Grigino, raccontami una cosa. Che sapore ha il Grigiore?"
+				],
+				[
+					"grigino",
+					"Di cantina."
+				],
+				[
+					"porcino",
+					"Lo sapevo. Lo sapevo!"
+				]
+			]
+		},
+		{
+			"id": "chiodino_segreto",
+			"dove": [
+				"conca"
+			],
+			"quando": "visto:prima_neve",
+			"battute": [
+				[
+					"amanita",
+					"Chiodino, da ieri non conti più."
+				],
+				[
+					"chiodino",
+					"Siamo stanchi. Contiamo domani."
+				]
+			]
+		},
+		{
+			"id": "capita_cappelli",
+			"dove": [
+				"prato",
+				"ceppo",
+				"ruscello",
+				"torbiera",
+				"faggio"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Se piove ci mettiamo tutti sotto il cappello di Porcino!"
+				],
+				[
+					"porcino",
+					"È già prenotato. Dal formaggio."
+				]
+			]
+		},
+		{
+			"id": "capita_nonna",
+			"dove": [
+				"lettiera",
+				"prato",
+				"ceppo",
+				"ruscello",
+				"orto"
+			],
+			"battute": [
+				[
+					"amanita",
+					"Secondo te quanti anni ha Nonna Morchella?"
+				],
+				[
+					"porcino",
+					"Una volta gliel'ho chiesto. Mi ha mandato a prendere l'acqua per tre giorni."
+				]
+			]
+		},
+		{
+			"id": "capita_eroe",
+			"dove": [
+				"ruscello",
+				"orto",
+				"torbiera",
+				"radici"
+			],
+			"battute": [
+				[
+					"ovolo",
+					"Quando racconteranno questa storia, io dov'ero?"
+				],
+				[
+					"amanita",
+					"Accanto a noi."
+				],
+				[
+					"ovolo",
+					"Hm. Un po' davanti, magari."
+				]
+			]
+		},
+		{
+			"id": "capita_esca_ridere",
+			"dove": [
+				"ruscello",
+				"orto",
+				"torbiera",
+				"radici",
+				"faggio"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Esca, tu sai ridere?"
+				],
+				[
+					"esca",
+					"Sì."
+				],
+				[
+					"chiodino",
+					"Facci vedere."
+				],
+				[
+					"esca",
+					"Fatto."
+				]
+			]
+		},
+		{
+			"id": "capita_grigino_sorriso",
+			"dove": [
+				"faggio",
+				"conca",
+				"lacci"
+			],
+			"battute": [
+				[
+					"grigino",
+					"Posso chiedere una cosa? Perché quando arriviamo gridano tutti?"
+				],
+				[
+					"porcino",
+					"Non per te. Per Ovolo."
+				],
+				[
+					"grigino",
+					"Ah, bene."
+				]
+			]
+		},
+		{
+			"id": "capita_ovolo_grigino",
+			"dove": [
+				"conca",
+				"lacci"
+			],
+			"battute": [
+				[
+					"ovolo",
+					"Non starmi così vicino. L'oro si ossida."
+				],
+				[
+					"grigino",
+					"L'oro non si ossida mai."
+				],
+				[
+					"ovolo",
+					"...Davvero?"
+				],
+				[
+					"grigino",
+					"Me ne intendo."
+				],
+				[
+					"ovolo",
+					"Resta pure."
+				]
+			]
+		},
+		{
+			"id": "capita_nome",
+			"dove": [
+				"faggio",
+				"conca"
+			],
+			"battute": [
+				[
+					"chiodino",
+					"Il nome te lo abbiamo dato noi, ti ricordi?"
+				],
+				[
+					"grigino",
+					"Me lo ripeto tutte le sere. Per non consumarlo lo dico piano."
+				]
+			]
+		}
+	]
+}

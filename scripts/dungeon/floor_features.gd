@@ -199,6 +199,15 @@ func burn_near(cell: Vector2i) -> int:
 	return burned
 
 
+## Il Tocco grigio fa marcire tutte le radici secche del piano. Restituisce quante.
+func rot_roots() -> int:
+	var count := roots.size()
+	for r in roots:
+		_level.set_tile(r, DungeonFloor.FLOOR)
+	roots.clear()
+	return count
+
+
 func is_roots(cell: Vector2i) -> bool:
 	return cell in roots
 
