@@ -35,7 +35,3 @@ func advance(previous: Vector2i, leader: Vector2i) -> void:
 		var target: Vector2i = previous if i == 0 else old[i - 1]
 		if target != leader:
 			cells[i] = target
-
-
-func is_occupied(c: Vector2i) -> bool:
-	return c in cells

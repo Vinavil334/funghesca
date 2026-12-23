@@ -28,10 +28,6 @@ func show_keys(keys: Array) -> void:
 	_life = LIFE if not pairs.is_empty() else 0.0
 
 
-func hide_note() -> void:
-	_life = minf(_life, _t + 0.3)
-
-
 func _process(delta: float) -> void:
 	if _t < _life:
 		_t += delta

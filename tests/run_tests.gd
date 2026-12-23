@@ -2054,6 +2054,9 @@ func test_second_part_story() -> void:
 	Missions.prune(gs.missions)
 	check(not gs.missions.has("seme_antico"), "le missioni che non esistono più spariscono")
 	gs.new_game()
+	gs.completed["torbiera"] = true
+	check("torbiera" in gs.available_dungeons(), "un salvataggio di prima dell'Orto tiene aperta la Torbiera già finita")
+	gs.new_game()
 
 
 func test_guardians_say_goodbye() -> void:

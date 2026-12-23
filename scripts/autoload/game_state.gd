@@ -298,7 +298,9 @@ func available_dungeons() -> Array[String]:
 		var d: Dictionary = GameData.dungeons()[id]
 		var needs := String(d.get("richiede", ""))
 		var mission := String(d.get("richiede_missione", ""))
-		if (needs == "" or completed.has(needs)) and (mission == "" or Missions.delivered(missions, mission)):
+		var open: bool = (needs == "" or completed.has(needs)) and (mission == "" or Missions.delivered(missions, mission))
+		# un dungeon già finito resta aperto, anche se un aggiornamento ne ha messo un altro prima
+		if open or completed.has(id):
 			result.append(id)
 	return result
 
