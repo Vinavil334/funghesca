@@ -2054,6 +2054,13 @@ func test_second_part_story() -> void:
 	Missions.prune(gs.missions)
 	check(not gs.missions.has("seme_antico"), "le missioni che non esistono più spariscono")
 	gs.new_game()
+	for i in 3:
+		check(not gs.return_message.contains("facile"), "il consiglio non arriva prima della terza ritirata")
+		gs.start_expedition(1, "lettiera")
+		gs.end_expedition("sconfitta")
+	check(gs.return_message.contains("facile"), "dopo tre ritirate di fila si ricorda la modalità facile")
+	gs.return_message = ""
+	gs.new_game()
 	gs.completed["torbiera"] = true
 	check("torbiera" in gs.available_dungeons(), "un salvataggio di prima dell'Orto tiene aperta la Torbiera già finita")
 	gs.new_game()

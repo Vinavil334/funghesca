@@ -93,7 +93,7 @@ La trama principale (il Micelio strappato, il Grigiore) resta la spina dorsale. 
 | Atto 4 | Radici profonde | 25-28 | Grigino |
 | Seconda parte · Atto 5 | Cima del faggio | 29-32 | (Ghiandaia al villaggio) |
 | Seconda parte · Atto 6 | Conca di brina | 33-36 | |
-| Seconda parte · Atto 7 | Lacci neri | 38-42 | |
+| Seconda parte · Atto 7 | Lacci neri | 39-43 | |
 
 ### Atto 1 · La Lettiera di foglie
 

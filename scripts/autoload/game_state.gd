@@ -33,6 +33,9 @@ var inventory: Dictionary = {}
 var battles_fought: int = 0
 ## Messaggio da mostrare al villaggio al ritorno (esito della spedizione).
 var return_message := ""
+## Ritirate di fila dall'ultimo dungeon completato (non si salva): alla terza si ricorda la modalità facile.
+var retreats := 0
+const RETREATS_FOR_HINT := 3
 ## Eroi che si sono uniti (id), e quelli che partono in spedizione (al massimo max_squadra, il capo sempre).
 var recruited: Array = []
 var party: Array = []
@@ -176,6 +179,7 @@ func end_expedition(how: String) -> void:
 			ghiande += prize
 			return_message = Lang.t("%s completata! Premio: %d ghiande.") % [dungeon["name"], prize]
 			completed[dungeon_id] = true
+			retreats = 0
 		"fuga":
 			return_message = "Siete tornati al villaggio con tutto lo zaino."
 		_ when BattleState.easy:
@@ -193,6 +197,9 @@ func end_expedition(how: String) -> void:
 				if inventory[id] <= 0:
 					inventory.erase(id)
 			return_message = Lang.t("La squadra si è ritirata: perse %d ghiande e %d oggetti.") % [lost, lost_items]
+			retreats += 1
+			if retreats % RETREATS_FOR_HINT == 0:
+				return_message += " " + Lang.t("Se il bosco è troppo duro, nelle Opzioni c'è la difficoltà facile.")
 	party_status.clear()
 	day_time = fmod(day_time + DAY_PER_EXPEDITION, 1.0)
 	check_story()

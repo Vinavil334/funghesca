@@ -113,7 +113,7 @@ Quelli nel gioco (la storia che li lega è in `docs/storia.md`). La strada princ
 | Radici profonde (atto 4) | 8 | 25-28 | Talpa, Radice grigia, Millepiedi, Tarlo, Sanguisuga, Muffina grigia | Talpa Anziana (piano 4) | Radice Madre (piano 8, con due Radici grigie) |
 | Cima del faggio (atto 5) | 7 | 29-32 | Vespa, Processionaria, Cincia, Cerambice, Falena | Scoiattolo (piano 4, con due Cince) | Ghiandaia (piano 7, con una Cincia) |
 | Conca di brina (atto 6, gelida) | 7 | 33-36 | Collembolo, Boreo, Opilione, Ghiacciolo | Ermellino (piano 4, con due Collemboli) | Galaverna (piano 7, con un Ghiacciolo) |
-| Lacci neri (atto 7, buio) | 9 | 38-42 | Laccio, Sonnambulo, Elaterio, Pseudoscorpione, Tarlo | Chiodone (piano 3) e Eco della Quercia (piano 6) | Armilla (piano 9, con due Lacci) |
+| Lacci neri (atto 7, buio) | 9 | 39-43 | Laccio, Sonnambulo, Elaterio, Pseudoscorpione, Tarlo | Chiodone (piano 3) e Eco della Quercia (piano 6) | Armilla (piano 9, con due Lacci) |
 
 La **Grotta** è buia (`"buio": true`): anche nelle stanze si vede solo a due caselle, come nei corridoi. Le lucciole abbagliano (ritardano il turno), le falene spargono polvere che rallenta, il tritone si rigenera. Nelle **Radici** le talpe scavano e tornano più forti, le radici grigie stringono e avvelenano.
 
@@ -322,6 +322,23 @@ Storia: la prima versione (tappa 1 dello studio) apriva uno scontro tattico sul 
   | Radici | 5,2 | 1,8 | 1,8 | 1,2 | 2,0 | 1,9 | 1,6 |
 
   (I rami sono stati provati prima degli ultimi ritocchi a Radici, quindi lì sono un po' pessimisti.) Guardiani al primo incontro, bravo: Cervo volante 82%, Madre Muffa 90%, Mantide 63%, Ovolo rivale 47%, Capitana Formica 55%, Tarlo Antico 95%, Ditisco 62%, Gambero grigio 83%, Rospo Grigio 93%, Il Grigiore 90%, Talpa Anziana 56%, Radice Madre 84%. Il bravo sta tra 1,3 e 2,0 tentativi, il facile sotto 1,6, il min-maxing in Forza resta peggio dei punti divisi (Ruscello 2,5: il Gambero grigio lo ferma). Il goffo, che sceglie quasi a caso, regge fino alla Torbiera (circa 3) ma sbatte contro Radice Madre (Radici 5,2, 45 campagne su 50 la finiscono): resta il limite di sotto, e per chi fatica c'è la modalità facile. `piani bloccati` (2-10 su 300 piani) sono piani che il simulatore non finisce entro 5.000 passi: resta da capire se è il suo esploratore che gira a vuoto o un piano difficile da attraversare.
+
+- **Bilanciamento con la seconda parte** (dicembre 2026, `piani salta=grotta`). Profili con 8 campagne (bravo, goffo, tutto Forza) o 4 (rami e facile): i numeri dicono dove sta un muro, non i decimi. I rami, Forza e facile sono stati provati un attimo prima degli ultimi ritocchi.
+
+  | Dungeon | Goffo | Bravo | Bravo tutto Forza | Ramo 1 | Ramo 2 | Ramo 3 | Facile (goffo) |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Lettiera | 1,8 | 1,8 | 1,8 | 1,5 | 1,5 | 1,5 | 1,0 |
+  | Prato | 3,1 | 1,4 | 1,8 | 2,5 | 1,5 | 1,5 | 1,5 |
+  | Ceppo | 1,8 | 1,9 | 2,1 | 1,3 | 2,3 | 1,5 | 1,0 |
+  | Ruscello | 2,4 | 2,0 | 2,3 | 1,5 | 1,8 | 2,8 | 1,0 |
+  | Orto | 2,0 | 1,6 | 1,3 | 1,0 | 1,8 | 1,3 | 1,8 |
+  | Torbiera | 3,4 | 1,8 | 2,0 | 1,0 | 1,8 | 1,3 | 1,0 |
+  | Radici | 5,1 | 1,1 | 1,3 | 1,0 | 1,0 | 1,0 | 1,8 |
+  | Faggio | 5,1 | 2,0 | 2,1 | 2,0 | 1,3 | 1,5 | 3,0 |
+  | Conca | 3,3 | 2,1 | 3,5 | 1,8 | 2,0 | 2,0 | 1,0 |
+  | Lacci | 4,0 | 1,9 | 2,6 | 1,0 | 1,5 | 1,3 | 3,8 |
+
+  Il bravo finisce la campagna al livello 42-44. Il goffo, che sceglie quasi a caso, a difficoltà normale si ferma tra le Radici e il Faggio (6 campagne su 8 finiscono le Radici, 2 il Faggio, nessuna i Lacci); in facile la finisce sempre. Per questo dopo tre ritirate di fila il messaggio di ritorno ricorda la difficoltà facile (`GameState.retreats`). I Lacci restano dal livello 39: dal 38 Armilla cadeva sempre al primo incontro, dal 39 circa quattro volte su dieci. Grigino da solo nel Pozzo arriva in media al piano 15-18, come Chiodino e l'Esca.
 
 ### Il primo piano guidato
 
