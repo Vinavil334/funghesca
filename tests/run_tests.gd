@@ -82,6 +82,12 @@ func _initialize() -> void:
 	test_points_have_diminishing_returns()
 	test_new_skill_can_replace_old()
 	test_enemies_spread_their_attacks()
+	test_cold_floors()
+	test_winter_traps_and_moods()
+	test_chatter()
+	test_seasons_and_sprout()
+	test_second_part_story()
+	test_guardians_say_goodbye()
 	print("OK" if failures == 0 else "FALLITI: %d" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -1916,3 +1922,148 @@ func test_equipment_traits() -> void:
 	var before := calm.hp
 	state.start_turn(calm)
 	check(calm.hp == before - 3, "il Cuore di muschio dimezza il veleno")
+
+
+## Il gelo della Conca: camminando si perde linfa invece di recuperare, la Brace lo spegne.
+func test_cold_floors() -> void:
+	check(bool(GameData.dungeons()["conca"].get("freddo", false)), "la Conca è gelida")
+	var level := DungeonGenerator.new().generate(3)
+	var hero := Combatant.from_data("amanita", GameData.combatants()["heroes"]["amanita"], Combatant.Side.HEROES)
+	var party: Array[Combatant] = [hero]
+	var fc := FieldCombat.new(party, level, 1, 1)
+	fc.place(hero, level.start)
+	fc.cold = true
+	hero.hp = 5
+	var linfa := hero.linfa
+	for i in FieldCombat.COLD_EVERY:
+		fc.calm_turn()
+	check(hero.hp == 5 and hero.linfa == linfa - 1, "al gelo niente vita e un po' di linfa in meno")
+	hero.linfa = 0
+	for i in FieldCombat.COLD_EVERY:
+		fc.calm_turn()
+	check(hero.linfa == 0, "la linfa non scende sotto zero")
+	fc.cold = false
+	for i in FieldCombat.REGEN_EVERY:
+		fc.calm_turn()
+	check(hero.hp == 6, "col fuoco acceso si torna a recuperare")
+	check(Upgrades.cold_every({"focolare": true}, 12) > Upgrades.cold_every({}, 12), "il Focolare rallenta il gelo")
+
+
+func test_winter_traps_and_moods() -> void:
+	var data := GameData.events()
+	# (FloorView usa la Palette: da qui se ne può leggere solo il testo)
+	var drawn := FileAccess.get_file_as_string("res://scripts/dungeon/floor_view.gd")
+	for id in GameData.dungeon_ids():
+		var config: Dictionary = GameData.dungeons()[id].get("eventi", {})
+		for kind in config.get("tipi_trappole", []):
+			check(data["trappole"].has(kind) and drawn.contains('"%s": [' % kind), "%s: la trappola %s esiste e si disegna" % [id, kind])
+		for kind in config.get("tipi_atmosfere", []):
+			check(data["atmosfere"].has(kind), "%s: l'atmosfera %s esiste" % [id, kind])
+	var gen := DungeonGenerator.new()
+	var seen := {}
+	for seed_value in 40:
+		var level := gen.generate(seed_value)
+		var config := {"atmosfera": 1.0, "trappole": [3, 3], "tipi_trappole": ["ghiaccio_sottile", "folata"], "tipi_atmosfere": ["nevicata"]}
+		var open := FloorEvents.new(level, seed_value, config, {}, false, false)
+		check(open.mood == "nevicata", "solo le atmosfere del dungeon")
+		var guarded := FloorEvents.new(level, seed_value, config, {}, true, false)
+		for c in guarded.traps:
+			check(guarded.traps[c]["tipo"] == "folata", "col guardiano niente ghiaccio che cede")
+		for c in open.traps:
+			seen[open.traps[c]["tipo"]] = true
+		# la folata posa la squadra in un'altra stanza, raggiungibile
+		var foes := FloorEnemies.new(level, seed_value, ["lumachino"] as Array[String], 4)
+		var target := open.wind_target(level.start, foes, FloorFeatures.new(level, 0, {}, {}))
+		check(level.is_walkable(target) and level.room_at(target) != level.room_at(level.start), "seme %d: la folata porta altrove" % seed_value)
+		check(open.clear_traps() == 3 or open.traps.is_empty(), "il Tocco grigio disfa le trappole")
+		var common := FloorEvents.new(level, seed_value, {"atmosfera": 1.0, "trappole": [3, 3]}, {}, false, false)
+		check(bool(data["atmosfere"][common.mood].get("comune", false)), "senza elenco solo atmosfere comuni")
+	check(seen.size() == 2, "capitano tutte e due le trappole")
+
+
+func test_chatter() -> void:
+	var ids := {}
+	var heroes: Dictionary = GameData.combatants()["heroes"]
+	for c in GameData.chatter():
+		check(not ids.has(c["id"]), "chiacchierata %s ripetuta" % c["id"])
+		ids[c["id"]] = true
+		var speakers := {}
+		for line in c["battute"]:
+			check(heroes.has(line[0]) and String(line[1]).length() <= 110, "%s: battuta troppo lunga o eroe sconosciuto" % c["id"])
+			speakers[line[0]] = true
+		check(speakers.size() >= 2 and speakers.size() <= 3, "%s: si parla in due o tre" % c["id"])
+		for d in c["dove"]:
+			check(GameData.dungeons().has(d), "%s: dungeon %s sconosciuto" % [c["id"], d])
+	var always := func(_when: String) -> bool: return true
+	var pair := Chatter.available("lettiera", ["amanita", "porcino"], {}, always)
+	check(pair.size() >= 4, "nella Lettiera la coppia iniziale ha di che parlare")
+	check(Chatter.available("lettiera", ["amanita"], {}, always).is_empty(), "da soli non si chiacchiera")
+	var first := Chatter.pick(pair, 5)
+	check(Chatter.pick(pair, 5)["id"] == first["id"], "stesso seme, stessa chiacchierata")
+	check(not Chatter.available("lettiera", ["amanita", "porcino"], {first["id"]: true}, always).has(first), "una volta sola")
+	check(Chatter.pick([] as Array[Dictionary], 1).is_empty(), "niente da dire")
+
+
+func test_seasons_and_sprout() -> void:
+	var gs = _game_state()
+	gs.autosave = false
+	gs.new_game()
+	check(gs.season() == "autunno" and gs.sprout_stage() == 0, "si comincia d'autunno, senza germoglio")
+	gs.completed["faggio"] = true
+	check(gs.season() == "inverno", "dopo il faggio nevica")
+	gs.completed["conca"] = true
+	check(gs.sprout_stage() == 1, "dopo la Conca spunta il germoglio")
+	gs.story_seen["ninnananna"] = true
+	check(gs.sprout_stage() == 2, "poi arrivano i lacci")
+	gs.completed["lacci"] = true
+	check(gs.season() == "primavera" and gs.sprout_stage() == 3, "alla fine è primavera e il germoglio è libero")
+	check(gs.condition_met("non:completato:pozzo") and not gs.condition_met("non:completato:lacci"), "condizioni al contrario")
+	gs.new_game()
+	check(gs.available_upgrades().size() < Upgrades.all().size(), "le migliorie dell'inverno non si vedono subito")
+	gs.ghiande = 9999
+	gs.ambra = 99
+	check(not gs.build_upgrade("focolare"), "e non si possono costruire prima")
+	gs.new_game()
+
+
+## Tutta la campagna, un dungeon dopo l'altro: si aprono in ordine, Grigino si unisce, il finale arriva
+## per ultimo e ogni parte ha un consiglio.
+func test_second_part_story() -> void:
+	var gs = _game_state()
+	gs.autosave = false
+	gs.new_game()
+	var told: Array[String] = []
+	for id in ["lettiera", "prato", "ceppo", "ruscello", "orto", "torbiera", "radici", "faggio", "conca", "lacci"]:
+		check(id in gs.available_dungeons(), "%s si apre al momento giusto" % id)
+		check(gs.current_hint() == GameData.story()["consigli"].get(id, ""), "Nonna Morchella parla di %s" % id)
+		gs.dungeon_id = id
+		gs.end_expedition("completata")
+		while true:
+			var m: Dictionary = gs.next_story()
+			if m.is_empty():
+				break
+			told.append(m["id"])
+			if m.get("finale", false):
+				check(id == "lacci", "il finale solo dopo i Lacci neri")
+	check("grigino" in gs.recruited, "Grigino si unisce")
+	check(told.has("primavera") and told.find("dopo_lacci") < told.find("primavera"), "prima la mano, poi la festa")
+	check(told.find("dopo_conca") < told.find("ninnananna"), "prima la fogliolina, poi la ninnananna")
+	for page in GameData.story()["finale"]:
+		check(page["stagione"] in ["primavera", "estate", "autunno", "inverno"] and int(page["eta"]) <= 3, "quadri del finale")
+	gs.missions["seme_antico"] = {"stato": Missions.ACTIVE}
+	Missions.prune(gs.missions)
+	check(not gs.missions.has("seme_antico"), "le missioni che non esistono più spariscono")
+	gs.new_game()
+
+
+func test_guardians_say_goodbye() -> void:
+	var gs = _game_state()
+	gs.autosave = false
+	gs.new_game()
+	for id in GameData.dungeon_ids():
+		for g in GameData.dungeons()[id].get("guardiani", []):
+			check(not (g.get("dialogo_dopo", []) as Array).is_empty(), "%s ha qualcosa da dire quando perde" % g["nemico"])
+	var guardian: Dictionary = GameData.dungeons()["lettiera"]["guardiani"][0]
+	check(not gs.boss_farewell(guardian).is_empty() and gs.boss_farewell(guardian).is_empty(), "solo la prima volta")
+	check(SaveGame.snapshot(gs).has("boss_farewells") and SaveGame.snapshot(gs).has("chats_heard"), "si salvano")
+	gs.new_game()

@@ -616,13 +616,14 @@ func boss_scene_lines(guardian: Dictionary) -> Array:
 
 ## Le battute dopo aver battuto un guardiano: solo la prima volta ([] poi, o se non ne ha).
 func boss_farewell(guardian: Dictionary) -> Array:
-	var id := String(guardian.get("nemico", ""))
-	if boss_farewells.has(id) or in_endless():
+	if not boss_will_speak(guardian):
 		return []
-	var lines: Array = guardian.get("dialogo_dopo", [])
-	if not lines.is_empty():
-		boss_farewells[id] = true
-	return lines
+	boss_farewells[String(guardian["nemico"])] = true
+	return guardian["dialogo_dopo"]
+
+
+func boss_will_speak(guardian: Dictionary) -> bool:
+	return not in_endless() and not boss_farewells.has(String(guardian.get("nemico", ""))) and not (guardian.get("dialogo_dopo", []) as Array).is_empty()
 
 
 ## In che stagione è il villaggio: autunno per tutta la prima parte, inverno dopo la Cima del
