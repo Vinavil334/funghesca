@@ -20,8 +20,6 @@ const STEP_TIME := 0.24
 const RUN_STEP_TIME := 0.12
 const BATTLE_SCENE := preload("res://scenes/battle.tscn")
 const VILLAGE_SCENE := "res://scenes/village.tscn"
-## Pausa tra la battuta sull'atmosfera del piano e l'inizio di una chiacchierata.
-const CHAT_AFTER_NOTICE := 6.0
 
 @onready var floor_view: FloorView = $FloorView
 @onready var player: PlayerAvatar = $Player
@@ -46,16 +44,13 @@ var loot: FloorItems
 var features: FloorFeatures
 ## Atmosfera, trappole e Gambasecca (FloorEvents).
 var events: FloorEvents
-## Fumetti sopra la testa (battute brevi dei personaggi) e la bisaccia di Gambasecca.
-var bubbles := SpeechBubbles.new()
+## Fumetti, chiacchierate e primo piano guidato.
+var talk := PartyTalk.new(self)
+var traps := TrapEffects.new(self)
+## La bisaccia di Gambasecca.
 var merchant_panel := MerchantPanel.new()
-## Il primo piano guidato: Porcino spiega il combattimento con i fumetti, i tasti sul bigliettino.
-var tutorial: Tutorial
-var note := TutorialNote.new()
 ## Esperienza del piano (il brulichio la aumenta).
 var xp_bonus := 1.0
-## Una buca ha ceduto: finito il passo si cade al piano dopo.
-var _falling := false
 ## Il piano disegnato a mano, se questo lo è.
 var special: SpecialFloor
 var battle: BattleScreen
@@ -85,9 +80,10 @@ func _ready() -> void:
 	$Hud.add_child(field_panel)
 	pause_menu.in_village = false
 	$Hud.add_child(party_panel)
-	$Hud.add_child(bubbles)
-	$Hud.add_child(note)
-	tutorial = Tutorial.new(GameData.tutorial(), GameState.tutorial_seen)
+	add_child(talk)
+	add_child(traps)
+	$Hud.add_child(talk.bubbles)
+	$Hud.add_child(talk.note)
 	$Hud.add_child(merchant_panel)
 	merchant_panel.closed.connect(_on_merchant_closed)
 	$Hud.add_child(dialogue)
@@ -114,10 +110,10 @@ func new_floor() -> void:
 	xp_bonus = setup.xp_bonus
 	level.dark_radius = Upgrades.dark_radius(GameState.upgrades)
 	cell = level.start
-	player.position = _cell_center(cell)
+	player.position = cell_center(cell)
 	trail.place(level, cell, followers.size())
 	for i in followers.size():
-		followers[i].position = _cell_center(trail.cells[i])
+		followers[i].position = cell_center(trail.cells[i])
 	_show_floor(dungeon)
 	_setup_field()
 	if field != null:
@@ -127,8 +123,8 @@ func new_floor() -> void:
 			field.regen_every = int(events.mood_info().get("ogni", FieldCombat.REGEN_EVERY))
 	look_around()
 	floor_label.text = _floor_title(dungeon)
-	bubbles.clear()
-	_talk_on_arrival(_teach_arrival())
+	talk.bubbles.clear()
+	talk.arrive(talk.teach_arrival())
 	floor_changed.emit(number)
 	if special != null:
 		toast.show_message(String(dungeon["piano_speciale"]["annuncio"]))
@@ -182,86 +178,6 @@ func _floor_title(dungeon: Dictionary) -> String:
 	return " · ".join(parts)
 
 
-## Appena arrivati: qualcuno nota l'atmosfera del piano (o il gelo, la prima volta), poi a volte la
-## squadra scambia due chiacchiere camminando.
-func _talk_on_arrival(teaching: bool) -> void:
-	var here := level
-	await get_tree().create_timer(5.0 if teaching else 1.2).timeout
-	if level != here:
-		return
-	var notice: Array = events.mood_info().get("voci", [])
-	if notice.is_empty() and field != null and field.cold and GameState.floor_number == 1:
-		notice = GameData.events()["gelo"]["arrivo"]
-	if not notice.is_empty():
-		say(notice)
-	if teaching or GameState.in_endless() or GameState.is_last_floor():
-		return
-	if not notice.is_empty():
-		await get_tree().create_timer(CHAT_AFTER_NOTICE).timeout
-	_chat(here)
-
-
-## Una chiacchierata, una battuta alla volta nei fumetti. Se comincia uno scontro o si cambia piano
-## si interrompe; vale come sentita solo se è arrivata in fondo.
-func _chat(here: DungeonFloor) -> void:
-	var talk := Chatter.pick(Chatter.available(GameState.dungeon_id, GameState.party_ids(), GameState.chats_heard, GameState.condition_met),
-			hash([GameState.floor_seed(), "chiacchiere"]))
-	if talk.is_empty():
-		return
-	for line in talk["battute"]:
-		while bubbles.muted and level == here:
-			await get_tree().create_timer(0.5).timeout
-		if level != here or (field != null and field.hot()):
-			return
-		var who := _avatar_of(String(line[0]))
-		bubbles.say(String(line[1]), who if who != null else player)
-		await get_tree().create_timer(SpeechBubbles.life_of(Lang.t(String(line[1]))) - 0.4).timeout
-	GameState.chats_heard[talk["id"]] = true
-
-
-## Il primo piano guidato è acceso? Solo negli scontri sulla mappa, finché ci sono passi da vedere,
-## e solo per chi ha cominciato a giocare con lui (un salvataggio vecchio, già avanti, non lo vede).
-func _teaching() -> bool:
-	if Options.battle_mode != Options.FIELD or GameState.in_endless() or tutorial.finished():
-		return false
-	return not GameState.tutorial_seen.is_empty() or GameState.completed.is_empty()
-
-
-## Succede qualcosa che il primo piano guidato spiega: se tocca a un passo, Porcino lo dice e il
-## bigliettino mostra i tasti. Vero se è partito un passo.
-func teach(trigger: String, flags := {}) -> bool:
-	if not _teaching():
-		return false
-	var step := tutorial.fire(trigger, flags)
-	if step.is_empty():
-		return false
-	say(step.get("voci", []))
-	note.show_keys(step.get("tasti", []))
-	return true
-
-
-func _teach_arrival() -> bool:
-	if not _teaching() or GameState.tutorial_seen.has("arrivo"):
-		return false
-	_teach_later("arrivo", 0.8)
-	return true
-
-
-func _teach_later(trigger: String, delay: float) -> void:
-	await get_tree().create_timer(delay).timeout
-	teach(trigger)
-
-
-## Una battuta da un elenco di [eroe, testo]: la dice in un fumetto il primo eroe dell'elenco che
-## è in squadra.
-func say(lines: Array) -> void:
-	var line := FloorEvents.voice(lines, GameState.party_ids())
-	if line.is_empty():
-		return
-	var who := _avatar_of(String(line[0]))
-	bubbles.say(String(line[1]), who if who != null else player)
-
-
 ## Il capo e i compagni, nell'ordine della fila.
 func party_avatars() -> Array[PlayerAvatar]:
 	var all: Array[PlayerAvatar] = [player]
@@ -269,19 +185,9 @@ func party_avatars() -> Array[PlayerAvatar]:
 	return all
 
 
-## Il nodo sulla mappa di un eroe della squadra (dallo sprite), o null.
-func _avatar_of(hero_id: String) -> PlayerAvatar:
-	var sprite := String(GameData.combatants()["heroes"][hero_id]["sprite"])
-	for a in party_avatars():
-		if a.visible and a.sheet != null and a.sheet.resource_path == sprite:
-			return a
-	return null
-
-
 func _process(_delta: float) -> void:
-	bubbles.muted = talking or inventory_panel.visible or pause_menu.visible or party_panel.visible or merchant_panel.visible or battle != null
-	bubbles.avoid = field_view.banner_rect() if field_view != null else Rect2()
-	note.muted = bubbles.muted
+	talk.update(talking or inventory_panel.visible or pause_menu.visible or party_panel.visible or merchant_panel.visible or battle != null,
+			field_view.banner_rect() if field_view != null else Rect2())
 	if moving or Transition.busy or talking or in_battle() or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible or merchant_panel.visible:
 		return
 	var dir := _held_direction()
@@ -331,7 +237,7 @@ func _on_field_skill(option: Dictionary) -> void:
 			if features != null and features.reveal_hidden() > 0:
 				_extra_message("Il fiuto trova anche qualcosa di nascosto: uno scrigno!")
 			if events != null and events.reveal_traps() > 0:
-				say(GameData.events()["scoperta"])
+				talk.say(GameData.events()["scoperta"])
 		"rivela_scala":
 			minimap.show_stairs = true
 		"rivela_pianta":
@@ -344,7 +250,7 @@ func _on_field_skill(option: Dictionary) -> void:
 				_extra_message("La brace scioglie le radici grigie: il passaggio è libero!")
 			if field != null and field.cold:
 				field.cold = false
-				say(GameData.events()["gelo"]["brace"])
+				talk.say(GameData.events()["gelo"]["brace"])
 			look_around()
 		"disfare":
 			events.clear_traps()
@@ -380,10 +286,10 @@ func try_step(dir: Vector2i) -> bool:
 	if features != null and features.is_resin(target):
 		var info: Dictionary = GameData.events()["stanza_dorata"]
 		if features.open_vault(target):
-			say(info["aperta"])
+			talk.say(info["aperta"])
 			look_around()
 		elif not moving:
-			say(info["chiusa"])
+			talk.say(info["chiusa"])
 		return false
 	if features != null and features.is_roots(target):
 		toast.show_message("Radici grigie sbarrano il passaggio. Solo il fuoco le scioglie.")
@@ -398,12 +304,12 @@ func try_step(dir: Vector2i) -> bool:
 	player.set_walking(true)
 	var touching: FloorEnemies.MapEnemy = null
 	var tween := create_tween().set_parallel()
-	tween.tween_property(player, "position", _cell_center(cell), step_time())
+	tween.tween_property(player, "position", cell_center(cell), step_time())
 	if field == null:
 		trail.advance(previous, cell)
 		touching = foes.take_turn(cell, trail.cells)
 		_enemy_events()
-		walk_followers(followers, before, trail.cells, cell, tween, _cell_center)
+		walk_followers(followers, before, trail.cells, cell, tween, cell_center)
 	else:
 		_refresh_field_heroes()
 		_field_follow(previous, before, tween)
@@ -413,7 +319,7 @@ func try_step(dir: Vector2i) -> bool:
 		f.set_walking(false)
 	look_around()
 	_check_feature()
-	await _check_trap()
+	await traps.step()
 	var found := loot.pick_up(cell)
 	if found.begins_with("missione:"):
 		var m := Missions.by_id(found.substr(9))
@@ -440,8 +346,8 @@ func try_step(dir: Vector2i) -> bool:
 	moving = false
 	if field != null and not _field_leader().is_alive():
 		return true
-	if _falling:
-		_falling = false
+	if traps.falling:
+		traps.falling = false
 		_descend(false)
 	elif level.get_tile(cell) == DungeonFloor.STAIRS:
 		if GameState.is_last_floor():
@@ -471,103 +377,15 @@ func _descend(rest: bool) -> void:
 		new_floor()
 
 
-## Le trappole: sotto i piedi del capo scattano; accanto, a volte, qualcuno se ne accorge.
-func _check_trap() -> void:
-	if events == null:
-		return
-	var trap := events.step_on(cell)
-	if trap.is_empty():
-		if not events.notice_near(cell).is_empty():
-			say(GameData.events()["scoperta"])
-		return
-	say(trap.get("voci", []))
-	match String(trap.get("effetto", "")):
-		"danno":
-			await _trap_damage(float(trap.get("danno", 0.1)))
-		"allarme":
-			foes.alarm = events.alarm
-			if field_view != null:
-				field_view.shake(3.0)
-		"buca":
-			await _trap_damage(float(trap.get("danno", 0.08)))
-			_falling = true
-		"linfa":
-			_trap_drain(float(trap.get("danno", 0.15)))
-		"vento":
-			await _trap_wind()
-
-
-## Una trappola toglie a ogni eroe in piedi una parte della vita (mai l'ultimo punto).
-func _trap_damage(share: float) -> void:
-	if field != null:
-		var shown: Array[Dictionary] = []
-		for h in field.heroes:
-			var lost := FloorEvents.trap_damage(h.hp, h.max_hp, share) if h.is_alive() else 0
-			if lost > 0:
-				h.hp -= lost
-				shown.append({"type": "damage", "target": h, "amount": lost, "source": "veleno"})
-		await field_view.show_events(shown)
-		_store_field_heroes()
-		return
-	for c in GameState.build_party():
-		var lost := FloorEvents.trap_damage(c.hp, c.max_hp, share)
-		GameState.party_status[c.id] = {"hp": c.hp - lost, "linfa": c.linfa}
-
-
-## Una trappola che beve la linfa: ogni eroe in piedi ne perde una parte del suo massimo.
-func _trap_drain(share: float) -> void:
-	if field != null:
-		field_view.shake(2.0)
-		for h in field.heroes:
-			if h.is_alive():
-				h.linfa = maxi(0, h.linfa - ceili(h.max_linfa * share))
-		_store_field_heroes()
-		return
-	for c in GameState.build_party():
-		GameState.party_status[c.id] = {"hp": c.hp, "linfa": maxi(0, c.linfa - ceili(c.max_linfa * share))}
-
-
-## Una folata solleva la squadra e la posa in un'altra stanza. In mezzo a uno scontro scuote soltanto.
-func _trap_wind() -> void:
-	if field != null and field.hot():
-		field_view.shake(3.0)
-		return
-	var target := events.wind_target(cell, foes, features)
-	if target == cell:
-		return
-	var party := party_avatars()
-	var up := create_tween().set_parallel()
-	for a in party:
-		up.tween_property(a, "position:y", a.position.y - 60.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		up.tween_property(a, "modulate:a", 0.0, 0.35)
-	await up.finished
-	cell = target
-	trail.place(level, cell, followers.size())
-	var spots: Array[Vector2i] = [cell]
-	spots.append_array(trail.cells)
-	for i in party.size():
-		party[i].position = _cell_center(spots[i]) + Vector2(0, -60)
-	if field != null:
-		for c in field_view.avatars:
-			field.place(c, spots[party.find(field_view.avatars[c])])
-	camera.reset_smoothing()
-	look_around()
-	var down := create_tween().set_parallel()
-	for i in party.size():
-		down.tween_property(party[i], "position", _cell_center(spots[i]), 0.35).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		down.tween_property(party[i], "modulate:a", 1.0, 0.2)
-	await down.finished
-
-
 ## Si va addosso a Gambasecca: due parole, poi la bisaccia. Durante uno scontro si nasconde.
 func _meet_merchant() -> void:
 	var info: Dictionary = GameData.events()["mercante"]
-	var at := _cell_center(events.merchant)
+	var at := cell_center(events.merchant)
 	if field != null and field.hot():
-		bubbles.say(String(info["scontro"][1]), null, at)
+		talk.bubbles.say(String(info["scontro"][1]), null, at)
 		return
 	if events.stock.is_empty():
-		bubbles.say(String(info["vuota"][1]), null, at)
+		talk.bubbles.say(String(info["vuota"][1]), null, at)
 		return
 	talking = true
 	var greetings: Array = info["saluti"]
@@ -579,7 +397,7 @@ func _meet_merchant() -> void:
 
 func _on_merchant_closed() -> void:
 	var info: Dictionary = GameData.events()["mercante"]
-	bubbles.say(String(info["congedo"][1]), null, _cell_center(events.merchant))
+	talk.bubbles.say(String(info["congedo"][1]), null, cell_center(events.merchant))
 
 
 func in_battle() -> bool:
@@ -745,7 +563,7 @@ func _refresh_field_heroes() -> void:
 
 
 ## Scrive PV e linfa degli eroi nello stato della partita (senza rialzare chi è a terra).
-func _store_field_heroes() -> void:
+func store_field_heroes() -> void:
 	for c in field.heroes:
 		GameState.party_status[c.id] = {"hp": c.hp, "linfa": c.linfa}
 
@@ -763,7 +581,7 @@ func _field_follow(previous: Vector2i, before: Array, tween: Tween) -> void:
 				var i := followers.find(field_view.avatars[c])
 				if i >= 0:
 					trail.cells[i] = previous
-				tween.tween_property(field_view.avatars[c], "position", _cell_center(previous), step_time())
+				tween.tween_property(field_view.avatars[c], "position", cell_center(previous), step_time())
 		return
 	trail.advance(previous, cell)
 	for i in followers.size():
@@ -782,7 +600,7 @@ func _field_follow(previous: Vector2i, before: Array, tween: Tween) -> void:
 		# occupata resta dov'è
 		if trail.cells[i] == cell or trail.cells.slice(0, i).has(trail.cells[i]):
 			trail.cells[i] = was
-	walk_followers(followers, before, trail.cells, cell, tween, _cell_center)
+	walk_followers(followers, before, trail.cells, cell, tween, cell_center)
 	for c in field_view.avatars:
 		var i := followers.find(field_view.avatars[c])
 		if i >= 0:
@@ -817,7 +635,7 @@ func _field_act(action_id: String, center: Vector2i) -> void:
 	await _guardian_farewell()
 	# il capo ha abbattuto l'ultimo nemico: lo scontro è finito con la sua azione
 	if fighting and not field.hot() and _field_party_standing():
-		teach("vittoria")
+		talk.teach("vittoria")
 	moving = false
 
 
@@ -837,7 +655,7 @@ func _field_round() -> void:
 	field.update_engagement(_field_engageable())
 	if not was_hot and field.hot():
 		field_view.flash_banner("In guardia!")
-		teach("nemico")
+		talk.teach("nemico")
 	# i compagni
 	if field.hot():
 		for c in _field_companions():
@@ -905,7 +723,7 @@ func _field_round() -> void:
 		await field_view.show_events(field.start(leader))
 	_field_collect()
 	field.calm_turn()
-	_store_field_heroes()
+	store_field_heroes()
 	look_around()
 	if not leader.is_alive() and _field_party_standing():
 		_field_swap_leader()
@@ -914,9 +732,9 @@ func _field_round() -> void:
 		_field_defeat()
 	elif was_hot and not field.hot():
 		field_view.flash_banner("Via libera!")
-		teach("vittoria")
+		talk.teach("vittoria")
 	elif field.hot() and leader.is_alive():
-		teach("turno", {"vita_bassa": leader.hp * 5 < leader.max_hp * 2, "compagni": not _field_companions().is_empty()})
+		talk.teach("turno", {"vita_bassa": leader.hp * 5 < leader.max_hp * 2, "compagni": not _field_companions().is_empty()})
 
 
 func _field_party_standing() -> bool:
@@ -939,10 +757,10 @@ func _field_swap_leader() -> void:
 	mate.sheet = old_sheet
 	var old_cell := cell
 	cell = field.cells[next]
-	player.position = _cell_center(cell)
+	player.position = cell_center(cell)
 	player.visible = true
 	player.modulate = Color.WHITE
-	mate.position = _cell_center(old_cell)
+	mate.position = cell_center(old_cell)
 	mate.visible = false
 	player.queue_redraw()
 	mate.queue_redraw()
@@ -986,7 +804,7 @@ func _field_wake_guardian(e: FloorEnemies.MapEnemy) -> void:
 		foes.enemies.append(guard)
 		field.level_bonus[guard] = 0
 		field.state.combatants.append(field.combatant_for(guard))
-		field_view.poof(_cell_center(guard.cell))
+		field_view.poof(cell_center(guard.cell))
 		kinds.append(kind)
 	GameState.note_seen(kinds)
 	field_view.flash_banner(String(GameData.combatants()["enemies"][e.kind]["name"]))
@@ -1100,7 +918,7 @@ func _check_feature() -> void:
 	var found := features.step_on(cell)
 	match String(found.get("tipo", "")):
 		"chiave":
-			say(GameData.events()["stanza_dorata"]["chiave"])
+			talk.say(GameData.events()["stanza_dorata"]["chiave"])
 		"scrigno":
 			var amber := bool(found.get("ambra", false))
 			var loot_given := FloorFeatures.chest_loot(GameState.current_dungeon(), bool(found["segreto"]), hash([GameState.floor_seed(), cell]), amber)
@@ -1218,7 +1036,7 @@ func look_around(also := Vector2i(-1, -1)) -> void:
 	minimap.player = cell
 
 
-func _cell_center(c: Vector2i) -> Vector2:
+func cell_center(c: Vector2i) -> Vector2:
 	return Vector2(c * TILE) + Vector2(TILE, TILE) / 2.0
 
 
