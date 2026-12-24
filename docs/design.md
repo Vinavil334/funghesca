@@ -223,6 +223,22 @@ Un piano proprio ha un nome (accanto al numero e sul cartello delle scale), un a
 - **Il ghiaccio** (Conca): sulla pozza si scivola fino in fondo. Durante uno scontro no.
 - **I dormienti** (Lacci, si urta): slegarne uno costa il 15% della linfa di tutti; lui lascia quello che ha e va a casa.
 
+**Effetto sulla difficoltà** (simulatore `piani bravo`, 27 campagne per parte dagli stessi semi, tentativi medi per dungeon). Tutte le campagne finiscono, i livelli sono gli stessi e le differenze vanno nei due sensi: la difficoltà resta quella di prima. Il simulatore non usa la barchetta, e gli altri profili non sono stati riprovati.
+
+| Dungeon | Tentativi prima | Tentativi dopo |
+| --- | --- | --- |
+| Lettiera | 1,26 | 1,22 |
+| Prato | 1,82 | 1,63 |
+| Ceppo | 1,22 | 1,41 |
+| Grotta | 1,00 | 1,00 |
+| Ruscello | 1,00 | 1,00 |
+| Orto | 1,00 | 1,15 |
+| Torbiera | 1,22 | 1,30 |
+| Radici | 1,44 | 1,22 |
+| Faggio | 1,33 | 1,33 |
+| Conca | 1,30 | 1,22 |
+| Lacci | 1,33 | 1,56 |
+
 ### Eventi dei piani (atmosfere, trappole, Gambasecca, stanza d'ambra)
 
 Perché due piani dello stesso dungeon non sembrino uguali, ogni piano generato tira a sorte qualche evento (logica in `FloorEvents`, `scripts/dungeon/floor_events.gd`; dati e battute in `data/eventi.json`; quanto spesso nel campo `eventi` di ogni dungeon). Tutto viene dal seme del piano, mai sui piani fatti a mano. Gli eroi commentano con un **fumetto** sopra la testa (`SpeechBubbles`, `scripts/ui/speech_bubbles.gd`): carta come i biglietti della bacheca, la battuta si scrive lettera per lettera e il gioco non si ferma. Ogni battuta ha la sua versione per eroe (la dice il primo dell'elenco che è in squadra): Chiodino parla al plurale, Ovolo si dà arie, Porcino è asciutto.
