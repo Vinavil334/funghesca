@@ -16,6 +16,7 @@ func _initialize() -> void:
 	test_lair()
 	test_map_battle()
 	test_field_combat()
+	test_stairs_guardian_steps_out()
 	test_mold_guardian()
 	test_rooted_guardian()
 	test_diving_guardian()
@@ -362,6 +363,26 @@ func _guardian_fight(kind: String, escort: Array, heroes: Array = ["amanita", "p
 	for e in list.duplicate():
 		fc.enter(fc.combatant_for(e))
 	return fc
+
+
+func test_stairs_guardian_steps_out() -> void:
+	var fc := _guardian_fight("tarlo_antico", [])
+	var boss := fc.engaged()[0]
+	fc.level.stairs = fc.cells[boss]
+	fc.level.set_tile(fc.level.stairs, DungeonFloor.STAIRS)
+	fc.map_enemy(boss).guardian["sulla_scala"] = true
+	var hero := fc.heroes[0]
+	fc.place(hero, Vector2i(3, 5))
+	fc.place(fc.heroes[1], Vector2i(3, 6))
+	fc.auto_turn(boss)
+	check(fc.cells[boss] != fc.level.stairs, "chi custodisce la scala va incontro a chi lo colpisce da lontano")
+	for i in 12:
+		fc.auto_turn(boss)
+	check(fc.distance(fc.cells[boss], fc.level.stairs) <= FieldCombat.GUARD_LEASH, "ma non si allontana dalla scala")
+	fc.place(hero, fc.level.stairs + Vector2i.DOWN)
+	check(fc.stairs_closed() and not fc.reachable(hero, 1).has(fc.level.stairs), "finché è in piedi nessuno gli passa alle spalle")
+	fc.state._raw_damage(boss, 99999)
+	check(not fc.stairs_closed() and fc.reachable(hero, 1).has(fc.level.stairs), "caduto lui, la scala è libera")
 
 
 func test_mold_guardian() -> void:
@@ -2187,6 +2208,11 @@ func test_easy_mode() -> void:
 	BattleState.easy = true
 	var easy := BattleState.with_party([] as Array[Combatant], ["lombrico"], 1, 10)
 	BattleState.easy = false
+	BattleState.easy = true
+	var easy_late := BattleState.with_party([] as Array[Combatant], ["lombrico"], 1, 40)
+	BattleState.easy = false
+	var late := BattleState.with_party([] as Array[Combatant], ["lombrico"], 1, 40)
+	check(float(easy_late.combatants[0].max_hp) / late.combatants[0].max_hp < float(easy.combatants[0].max_hp) / normal.combatants[0].max_hp, "più avanti la modalità facile aiuta di più")
 	check(easy.combatants[0].max_hp < normal.combatants[0].max_hp and easy.combatants[0].forza < normal.combatants[0].forza, "in modalità facile i nemici sono più deboli")
 
 

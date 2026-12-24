@@ -334,6 +334,9 @@ func try_step(dir: Vector2i) -> bool:
 		return false
 	if not level.is_walkable(target):
 		return false
+	if field != null and target == level.stairs and field.stairs_closed():
+		toast.show_message("Finché il guardiano è in piedi, da qui non si scende.")
+		return false
 	moving = true
 	var previous := cell
 	cell = target

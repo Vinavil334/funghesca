@@ -68,6 +68,9 @@ var round_ticks := 100.0
 ## caselle dal capo e colpiscono chi arriva (GameState.companion_tactic).
 var tactic := "liberi"
 const LEASH := 2
+## Chi fa la guardia alla scala se ne allontana al massimo di tante caselle, per arrivare a chi lo
+## colpisce da lontano.
+const GUARD_LEASH := 3
 ## La regola propria del guardiano in campo (muffa, radici, immersione).
 var rules := GuardianRules.new()
 ## I nemici del piano (sync_enemies): ci finiscono anche quelli che nascono durante lo scontro.
@@ -222,6 +225,31 @@ func update_engagement(candidates: Array[FloorEnemies.MapEnemy]) -> Array[Combat
 				joined.append(c)
 				break
 	return joined
+
+
+## Vero se `c` è il guardiano che custodisce la scala.
+func guards_stairs(c: Combatant) -> bool:
+	var e := map_enemy(c) if c.side == Combatant.Side.ENEMIES else null
+	return e != null and e.is_guardian() and bool(e.guardian.get("sulla_scala", false))
+
+
+## Vero se il guardiano della scala combatte ancora: finché è in piedi nessun eroe ci sale sopra,
+## nemmeno quando lui si è spostato.
+func stairs_closed() -> bool:
+	return engaged().any(guards_stairs)
+
+
+## Come MapBattle.reachable, ma il guardiano della scala resta nei paraggi e gli eroi non gli
+## passano alle spalle.
+func reachable(c: Combatant, steps: int) -> Dictionary:
+	var result := super(c, steps)
+	if guards_stairs(c):
+		for cell in result.keys():
+			if cell != cells[c] and distance(cell, level.stairs) > GUARD_LEASH:
+				result.erase(cell)
+	elif c.side == Combatant.Side.HEROES and result.has(level.stairs) and cells[c] != level.stairs and stairs_closed():
+		result.erase(level.stairs)
+	return result
 
 
 ## Nemici nello scontro ancora in piedi.
@@ -414,11 +442,10 @@ func auto_turn(actor: Combatant, step_only: bool = false) -> Dictionary:
 		center = move["center"]
 		events = act(actor, String(move["action"]), center)
 	else:
-		# niente a tiro: un passo verso il bersaglio (i guardiani della scala restano lì)
-		var me := map_enemy(actor)
-		steps_left = 0 if me != null and me.is_guardian() and me.guardian.get("sulla_scala", false) else 1
+		# niente a tiro: un passo verso il bersaglio (chi custodisce la scala non se ne allontana)
+		steps_left = 1
 		var target: Combatant = move["target"]
-		if target != null and steps_left > 0:
+		if target != null:
 			var plan := auto_plan(actor, {"action": String(move.get("action", "attacca")), "target": target})
 			plan["action"] = ""
 			path = plan.get("path", [])
