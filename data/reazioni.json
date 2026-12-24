@@ -1,0 +1,825 @@
+{
+	"_nota": "Come il villaggio reagisce a quello che è appena successo (VillageNews, scripts/village/village_news.gd). Per ogni abitante: saluti = fumetti brevi quando la squadra gli passa vicino, uno a testa per spedizione e pochi in tutto, con una risposta facoltativa [eroe, testo] che vale solo se quell'eroe è in squadra; ritorno = la prima cosa che dice parlandogli dopo una spedizione, una volta sola; commenti = su chi è in squadra e sulla stagione, si mescolano alle battute di abitanti.json. Tra saluti e battute di ritorno vince chi ha una condizione ritorno:<dungeon>, poi sceglie il seme della spedizione. quando: tutte le condizioni di GameState.condition_met, e in più ritorno:<dungeon> (l'ultima spedizione), esito:<completata|fuga|sconfitta>, prima_volta (dungeon completato adesso per la prima volta), piano:<N> (arrivati almeno fin lì), squadra:<eroe> (è in squadra adesso), stagione:<autunno|inverno|primavera>. La prima volta che si completa un dungeon ne parlano già le battute completato: di abitanti.json, quindi ritorno serve per le volte dopo, le fughe e le sconfitte. Saluti: al massimo 90 caratteri.",
+	"abitanti": {
+		"vescia": {
+			"saluti": [
+				{
+					"quando": "ritorno:lettiera&prima_volta",
+					"testo": "Eccovi! Profumate di foglie marce. È un complimento."
+				},
+				{
+					"quando": "ritorno:ceppo&prima_volta",
+					"testo": "Scrollatevi la segatura là fuori, che ho appena spazzato!"
+				},
+				{
+					"quando": "ritorno:ruscello&prima_volta",
+					"testo": "Asciugatevi i piedi! Anzi no, entrate. Anzi no: i piedi!"
+				},
+				{
+					"quando": "ritorno:faggio&prima_volta",
+					"testo": "Vi mando a prendere un seme e mi portate la neve?"
+				},
+				{
+					"quando": "esito:completata&non:prima_volta",
+					"testo": "Zaino pieno o zaino vuoto? In tutti e due i casi, sono aperta."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Già qui? Meglio. La minestra è ancora calda."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Che facce! Sedetevi. Le ghiande dopo."
+				},
+				{
+					"quando": "ritorno:pozzo",
+					"testo": "Da soli là sotto! Sbuffo solo a pensarci. Ecco, ho sbuffato."
+				},
+				{
+					"quando": "squadra:esca&non:esito:sconfitta&non:ritorno:pozzo",
+					"testo": "La brace resta fuori dalla bottega, vero?",
+					"risposta": [
+						"esca",
+						"Hm."
+					]
+				},
+				{
+					"quando": "squadra:chiodino&non:esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Chiodino! Le Gocce si bevono dopo averle pagate.",
+					"risposta": [
+						"chiodino",
+						"Era una sola! Cioè, una a testa!"
+					]
+				}
+			],
+			"ritorno": [
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Siete tornati con lo zaino ancora chiuso bene. Chi torna così ha capito qualcosa prima degli altri. Io, per esempio, alla mia prima spedizione sono arrivata fino alla porta."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Avete perso qualche ghianda per strada? Le ghiande rotolano, poi si fermano. Voi pensate a stare in piedi, a rotolare ci penso io."
+				},
+				{
+					"quando": "ritorno:pozzo",
+					"testo": "Dal pozzo sale un'aria che sa di cantina. Ci ho calato un barattolo con lo spago. È tornato su pulito. Qualcuno, laggiù, l'ha lavato."
+				}
+			],
+			"commenti": [
+				{
+					"quando": "squadra:porcino",
+					"testo": "Parte anche Porcino? Allora la dispensa resta a me. Non ditegli che ho già assaggiato il miele."
+				},
+				{
+					"quando": "squadra:ovolo",
+					"testo": "Se viene anche Ovolo partite un'ora prima. Deve ancora specchiarsi nella pozzanghera che gli ho venduto."
+				},
+				{
+					"quando": "unito:porcino&non:squadra:porcino",
+					"testo": "Porcino è rimasto qui e viene a chiedermi se siete tornati. L'ha chiesto tre volte. Non eravate ancora partiti."
+				},
+				{
+					"quando": "stagione:autunno&completato:torbiera",
+					"testo": "Ho tirato fuori le coperte di lana di pioppo. Per la vetrina, dicevo. Poi ne ho messa una addosso."
+				}
+			]
+		},
+		"gallinaccio": {
+			"saluti": [
+				{
+					"quando": "ritorno:torbiera&prima_volta",
+					"testo": "Lo sentite? Fermi un momento. Canta!"
+				},
+				{
+					"quando": "ritorno:radici&prima_volta",
+					"testo": "La nota bassa è sparita! Stanotte dormo."
+				},
+				{
+					"quando": "ritorno:lacci&prima_volta",
+					"testo": "I fili sono morbidi. Qualcuno ha smesso di stringere."
+				},
+				{
+					"quando": "esito:completata&non:prima_volta",
+					"testo": "Sapevo che arrivavate. I fili vi sentono camminare da ieri."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Il Nodo mi ha detto: tornano prima. Non mi ha detto perché. È educato."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Ho sentito un tonfo nei fili. Eravate voi? Venite, qui è tiepido."
+				},
+				{
+					"quando": "ritorno:pozzo",
+					"testo": "Laggiù i fili non hanno nome. Che cosa dicevano?"
+				},
+				{
+					"quando": "squadra:chiodino&non:esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Chiodino, c'è posta per te. Da te.",
+					"risposta": [
+						"chiodino",
+						"Allora è arrivata!"
+					]
+				}
+			],
+			"ritorno": [
+				{
+					"quando": "ritorno:radici&esito:completata&non:prima_volta",
+					"testo": "Dalle radici i fili portano su il rumore dei passi. Ho chiuso gli occhi e vi ho seguiti fino al cancello."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo&piano:4",
+					"testo": "Vi ho seguiti nei fili per tutti quei piani, e poi più niente. È stato un silenzio molto lungo. Avvisate, la prossima volta. Basta un colpetto."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Nel Nodo c'era un messaggio per voi: «Come stanno?». Non è firmato. Li conosco tutti, i fili, e non so di chi sia. Rispondo che state bene?"
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Un messaggio lasciato a metà si può sempre finire. Vale anche per le spedizioni. Il filo resta lì."
+				},
+				{
+					"quando": "ritorno:pozzo",
+					"testo": "Il pozzo manda su un messaggio ogni volta che qualcuno risale. È sempre lo stesso: «Ancora». Non so se è un invito o un conto."
+				}
+			],
+			"commenti": [
+				{
+					"quando": "squadra:esca",
+					"testo": "Quando passa il Fungo dell'esca i fili si tirano indietro. Poi tornano a vedere. Sono curiosi. Anche lui, ma non glielo dite."
+				},
+				{
+					"quando": "squadra:grigino&visto:grigino",
+					"testo": "Portate Grigino con voi? Bene. Quando resta indietro i fili chiedono dov'è."
+				},
+				{
+					"quando": "unito:ovolo&non:squadra:ovolo",
+					"testo": "Ovolo oggi resta a tenere d'occhio il Nodo, dice. Il Nodo dice che è il contrario."
+				},
+				{
+					"quando": "stagione:autunno&completato:radici",
+					"testo": "La sera i fili si stringono uno all'altro. Come i passeri. Non lo facevano da un bel po'."
+				}
+			]
+		},
+		"mazza": {
+			"saluti": [
+				{
+					"quando": "ritorno:lettiera&prima_volta",
+					"testo": "Tutti usciti, tutti rientrati. Lo scrivo subito."
+				},
+				{
+					"quando": "ritorno:prato&prima_volta",
+					"testo": "Avete battuto Poggio Dorato! Ovolo è passato di qui senza salutare."
+				},
+				{
+					"quando": "ritorno:ceppo&prima_volta",
+					"testo": "Avete segatura fin sopra il cappello. Non sul registro, per favore."
+				},
+				{
+					"quando": "ritorno:grotta&prima_volta",
+					"testo": "Le lucciole vi hanno seguito fino al cancello! Le ho contate. Due volte."
+				},
+				{
+					"quando": "ritorno:ruscello&prima_volta",
+					"testo": "State sgocciolando sul registro. Restate pure. Però più in là."
+				},
+				{
+					"quando": "ritorno:orto&prima_volta",
+					"testo": "Terra sui piedi, terra sul cappello. Orto. Lo segno."
+				},
+				{
+					"quando": "ritorno:torbiera&prima_volta",
+					"testo": "Siete usciti dalla nebbia! Vi avevo visti. Quasi subito."
+				},
+				{
+					"quando": "ritorno:radici&prima_volta",
+					"testo": "Così in fondo non era mai sceso nessuno. Ho aggiunto una riga."
+				},
+				{
+					"quando": "ritorno:faggio&prima_volta",
+					"testo": "Vi ho guardati salire finché mi ha fatto male il collo."
+				},
+				{
+					"quando": "ritorno:conca&prima_volta",
+					"testo": "Di qua, di qua. Stasera voglio contarvi due volte."
+				},
+				{
+					"quando": "ritorno:lacci&prima_volta",
+					"testo": "Tutti tornati. Tutti. Adesso mi siedo un momento."
+				},
+				{
+					"quando": "esito:completata&non:prima_volta",
+					"testo": "Di nuovo a casa, di nuovo interi. Vi tengo una pagina apposta.",
+					"risposta": [
+						"amanita",
+						"Scrivi che abbiamo corso!"
+					]
+				},
+				{
+					"quando": "esito:completata&non:prima_volta",
+					"testo": "Ormai quella strada la sapete a memoria. Io la guardo lo stesso."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Tornati prima del previsto. Sul registro conta come tornati."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Avete dimenticato qualcosa?",
+					"risposta": [
+						"amanita",
+						"Di vincere."
+					]
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Siete a casa. Il resto lo scrivo domani."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Appoggiatevi pure. Sono alto apposta."
+				},
+				{
+					"quando": "ritorno:pozzo",
+					"testo": "Uno sceso, uno risalito. Il mio conto preferito."
+				},
+				{
+					"quando": "squadra:porcino&non:esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Ora di rientro prevista?",
+					"risposta": [
+						"porcino",
+						"Cena."
+					]
+				}
+			],
+			"ritorno": [
+				{
+					"quando": "ritorno:grotta&esito:completata&non:prima_volta",
+					"testo": "Dalla Grotta tornate sempre con gli occhi larghi. Anch'io li ho avuti così, la notte che si è riaccesa la lanterna."
+				},
+				{
+					"quando": "esito:completata&non:prima_volta",
+					"testo": "Stesso posto, stessa squadra in piedi. Sapete cosa scrivo? «Come sopra». È la riga che mi piace di più."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Siete usciti, siete rientrati e in mezzo avete cambiato idea. Nel registro c'è una colonna anche per questo. È la più lunga. È quella di chi torna."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Vi ho visti arrivare piano. Non ho scritto l'ora. Ogni tanto il registro può guardare da un'altra parte."
+				},
+				{
+					"quando": "ritorno:pozzo",
+					"testo": "Il pozzo è l'unico posto che non vedo, da quassù. Allora ci sto accanto e ascolto. Quando sento i passi che salgono, ricomincio a respirare."
+				}
+			],
+			"commenti": [
+				{
+					"quando": "squadra:ovolo",
+					"testo": "Ovolo voleva il suo nome scritto più grande degli altri. L'ho scritto uguale, ma con più calma. Gli è bastato."
+				},
+				{
+					"quando": "squadra:grigino&visto:grigino",
+					"testo": "Nella colonna di chi parte ho scritto: Grigino. Qualche settimana fa, nella stessa riga, avrei scritto: allarme."
+				},
+				{
+					"quando": "unito:chiodino&non:squadra:chiodino",
+					"testo": "Chiodino è rimasto a casa e ha fatto undici giri della tana. Portatelo fuori, vi prego. Mi sta scavando un solco."
+				},
+				{
+					"quando": "stagione:autunno&completato:torbiera",
+					"testo": "Stamattina sono passate le gru, basse e di fretta. Di solito salutano."
+				},
+				{
+					"quando": "stagione:inverno&completato:conca",
+					"testo": "Di notte sposto la lanterna, così il germoglio non sta al buio. Non è sul registro."
+				}
+			]
+		},
+		"prataiolo": {
+			"saluti": [
+				{
+					"quando": "esito:completata&non:prima_volta",
+					"testo": "Vi siete persi? No? Peccato, potevo darvi qualche consiglio."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Siete tornati indietro? Io lo chiamo esplorare al contrario."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Pane caldo per tutti. Quello bruciato è per me."
+				},
+				{
+					"quando": "ritorno:pozzo",
+					"testo": "In fondo al pozzo c'è un soffitto? Chiedo per me."
+				},
+				{
+					"quando": "squadra:porcino&non:esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Porcino! Assaggia. Dimmi la verità.",
+					"risposta": [
+						"porcino",
+						"Manca il sale. E un'altra pagnotta."
+					]
+				}
+			],
+			"ritorno": [
+				{
+					"quando": "ritorno:lettiera&esito:completata&non:prima_volta",
+					"testo": "Siete passati dalla Lettiera? C'è una foglia larga, un po' arricciata. È la mia. Cioè, l'ho esplorata io."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Anch'io una volta non sono tornato da solo. Mi hanno riportato. Il pane, dopo, era più buono del solito. Non so perché. Prendetene."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Il trucco per tornare indietro è fare finta che fosse la direzione giusta. Io lo faccio sempre. Funziona anche con le scale."
+				}
+			],
+			"commenti": [
+				{
+					"quando": "squadra:porcino",
+					"testo": "Ho chiesto a Porcino come si fa a non perdersi. Dice: stai vicino a chi ha la merenda. Ci sto ancora pensando."
+				},
+				{
+					"quando": "stagione:autunno&completato:radici",
+					"testo": "Stamattina l'impasto non voleva alzarsi. Neanch'io, a dire il vero."
+				}
+			]
+		},
+		"chiodinetto": {
+			"saluti": [
+				{
+					"quando": "ritorno:lacci&prima_volta",
+					"testo": "Siamo svegli! Tutti! Ci siamo contati tra di noi!"
+				},
+				{
+					"quando": "esito:completata&non:prima_volta",
+					"testo": "Vi abbiamo visti prima noi! Prima di Mazza di tamburo!"
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Avete corso? Anche noi corriamo sempre. Vinciamo contro nessuno."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Vi fa male? Noi ci soffiamo sopra. In tanti fa più fresco."
+				},
+				{
+					"quando": "squadra:chiodino&non:esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Chiodino! Che cosa ci hai portato?",
+					"risposta": [
+						"chiodino",
+						"Tre sassi e una storia!"
+					]
+				}
+			],
+			"ritorno": [
+				{
+					"quando": "ritorno:torbiera&esito:completata&non:prima_volta",
+					"testo": "Siete tornati nella Torbiera! Avete visto i miei passi? Dovrebbero essercene ancora novecentoquattro."
+				},
+				{
+					"quando": "ritorno:lacci&esito:completata&non:prima_volta",
+					"testo": "Siete passati dalla mamma? Vi ha detto di mettervi la coperta? Lo dice a tutti. Anche ai sassi."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Quando uno di noi cade, gli altri si siedono per terra. Così non è più caduto, è solo il primo che si è seduto. Volete che ci sediamo?"
+				}
+			],
+			"commenti": [
+				{
+					"quando": "squadra:chiodino",
+					"testo": "Chiodino parte anche oggi! Gli abbiamo dato un sasso portafortuna. Se lo perde, ne abbiamo altri sei."
+				},
+				{
+					"quando": "squadra:esca",
+					"testo": "Il Fungo dell'esca ci ha fatto scaldare le mani alla brace. Ha detto: una volta sola. Siamo passati tutti, poi siamo passati di nuovo."
+				},
+				{
+					"quando": "stagione:autunno&completato:radici",
+					"testo": "Stamattina ci usciva la nuvoletta dalla bocca! Abbiamo fatto a gara a chi la faceva più grossa. Abbiamo vinto noi."
+				}
+			]
+		},
+		"lattario": {
+			"saluti": [
+				{
+					"quando": "ritorno:orto&prima_volta",
+					"testo": "Vi hanno rastrellati? Fermi, che vi tolgo la terra dai graffi."
+				},
+				{
+					"quando": "esito:completata&non:prima_volta",
+					"testo": "Fatemi vedere i graffi. Tutti. Anche quelli che dite di non avere."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Tornare indietro è una cura anche quella."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Piano, piano. Prima il latte sui graffi, poi mi raccontate."
+				},
+				{
+					"quando": "ritorno:pozzo",
+					"testo": "Laggiù senza nessuno che ti medica? Siediti subito."
+				},
+				{
+					"quando": "squadra:ovolo&non:esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Ovolo, hai il cappello storto.",
+					"risposta": [
+						"ovolo",
+						"Non è storto. È inclinato."
+					]
+				}
+			],
+			"ritorno": [
+				{
+					"quando": "ritorno:prato&esito:completata&non:prima_volta",
+					"testo": "Siete tornati al Prato? Russola dice che lì si allena. Io dico che vi aspetta. Lei nega, ma ha il fiatone."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "I graffi si chiudono in due giorni. Quell'altra cosa, quella di aver perso, ce ne mette tre. Il quarto giorno di solito Ovolo ricomincia a vantarsi."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Nessuno mi ringrazia mai per i graffi che non ho dovuto curare. Quindi vi ringrazio io: grazie."
+				}
+			],
+			"commenti": [
+				{
+					"quando": "squadra:ovolo",
+					"testo": "Ovolo vi ha detto che la spedizione la guida lui? Lasciateglielo dire. Poi andate dove volete."
+				},
+				{
+					"quando": "squadra:porcino",
+					"testo": "Porcino si mette davanti a tutti e poi dice che non è niente. Guardategli sotto il cappello. È lì che nasconde i lividi."
+				},
+				{
+					"quando": "unito:ovolo&non:squadra:ovolo",
+					"testo": "Ovolo a casa è peggio di Ovolo ferito. Stamattina ha messo in fila le mie ciotole e poi le ha passate in rassegna."
+				},
+				{
+					"quando": "stagione:autunno&completato:torbiera",
+					"testo": "Da ieri tutti vogliono il latte caldo. Nessuno sa dirmi perché."
+				}
+			]
+		},
+		"trombetta": {
+			"saluti": [
+				{
+					"quando": "ritorno:ceppo&prima_volta",
+					"testo": "Un tarlo che russa fa un mi bemolle. Grazie, mi serviva."
+				},
+				{
+					"quando": "ritorno:grotta&prima_volta",
+					"testo": "Le lucciole vanno a tempo! Finalmente qualcuno."
+				},
+				{
+					"quando": "ritorno:lacci&prima_volta",
+					"testo": "Sentite? Nessuno canta la ninnananna. Che bel silenzio."
+				},
+				{
+					"quando": "esito:completata&non:prima_volta",
+					"testo": "Una marcia di ritorno! Pa-pa-paa. Era per voi."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Anche le canzoni si interrompono. Poi si riprende dal punto giusto."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Per voi, una cosa lenta. Senza applausi."
+				},
+				{
+					"quando": "ritorno:pozzo",
+					"testo": "Un pozzo ha un'eco bellissima. Ci hai cantato dentro?"
+				},
+				{
+					"quando": "squadra:ovolo&non:esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Ovolo, la tua marcia è pronta.",
+					"risposta": [
+						"ovolo",
+						"Dura troppo poco."
+					]
+				}
+			],
+			"ritorno": [
+				{
+					"quando": "ritorno:conca&esito:completata&non:prima_volta",
+					"testo": "Nella Conca i suoni gelano prima di cadere. Se ne trovate uno per terra portatemelo: è mio di sicuro."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "In musica una nota sbagliata si ripete, così sembra voluta. In spedizione non ve lo consiglio."
+				},
+				{
+					"quando": "ritorno:pozzo",
+					"testo": "Dal pozzo sale una nota sola, lunghissima. Ho provato a suonarci sopra. Ha cambiato nota. Educata."
+				}
+			],
+			"commenti": [
+				{
+					"quando": "squadra:chiodino",
+					"testo": "Quando parte Chiodino la vostra marcia va in sette ottavi: uno per fratello e nessuno per respirare."
+				},
+				{
+					"quando": "squadra:esca",
+					"testo": "Il Fungo dell'esca cammina lento, ma a tempo. È l'unico di voi. Mettetelo davanti."
+				},
+				{
+					"quando": "unito:esca&non:squadra:esca",
+					"testo": "Quando resta a casa, il Fungo dell'esca si siede qui vicino. Un'ora senza dire niente. Poi dice: hm. È la recensione più lunga che ho avuto."
+				},
+				{
+					"quando": "stagione:autunno&completato:torbiera",
+					"testo": "L'aria si è fatta sottile. Le note escono dritte e non tornano a casa."
+				}
+			]
+		},
+		"gelone": {
+			"saluti": [
+				{
+					"quando": "ritorno:conca&prima_volta",
+					"testo": "Ghiaccio vero, laggiù? Com'era? Scricchiolava bene?"
+				},
+				{
+					"quando": "esito:completata&non:prima_volta",
+					"testo": "Camminate come chi scende da una zattera. Bel passo."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "L'acqua, quando trova un sasso, gira. Avete girato."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Quando la zattera si ribalta, la si rigira. Con calma."
+				},
+				{
+					"quando": "squadra:porcino&non:esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Porcino, oggi l'acqua è bassa. Arriva alla caviglia.",
+					"risposta": [
+						"porcino",
+						"Quale caviglia?"
+					]
+				}
+			],
+			"ritorno": [
+				{
+					"quando": "ritorno:ruscello&esito:completata&non:prima_volta",
+					"testo": "Avete addosso l'odore del ruscello. State lì un momento. Ancora uno. Grazie."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Sono rimasto su un sasso per giorni, in mezzo alla piena. Il segreto è che a un certo punto qualcuno arriva. Voi, per esempio."
+				},
+				{
+					"quando": "ritorno:pozzo",
+					"testo": "Un buco senza fondo e senza acqua. Che spreco."
+				}
+			],
+			"commenti": [
+				{
+					"quando": "squadra:esca",
+					"testo": "Il Fungo dell'esca guarda il laghetto da lontano. Io guardo la sua brace da lontano. Andiamo d'accordo."
+				},
+				{
+					"quando": "squadra:chiodino",
+					"testo": "Chiodino mi ha chiesto quanto ci mette la zattera ad attraversare. Gli ho detto: quello che ci vuole. Ci è rimasto male."
+				},
+				{
+					"quando": "stagione:autunno&completato:torbiera",
+					"testo": "L'acqua stamattina pizzicava. Non morde ancora, pizzica. La zattera si è girata verso riva da sola."
+				}
+			]
+		},
+		"coprino": {
+			"saluti": [
+				{
+					"quando": "ritorno:ceppo&prima_volta",
+					"testo": "Le avete viste, le travi là dentro? Cent'anni e tengono ancora."
+				},
+				{
+					"quando": "esito:completata&non:prima_volta",
+					"testo": "Avete portato ambra o solo polvere? Uso anche la polvere."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Un muro storto si butta giù e si rifà. Si chiama mestiere."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Niente di rotto? Allora si aggiusta."
+				},
+				{
+					"quando": "ritorno:pozzo",
+					"testo": "Chi scava un pozzo senza fondo non ha fatto il preventivo."
+				},
+				{
+					"quando": "squadra:grigino&non:esito:sconfitta&non:ritorno:pozzo&visto:grigino",
+					"testo": "Grigino, quella trave no. È nuova.",
+					"risposta": [
+						"grigino",
+						"Aspetto."
+					]
+				}
+			],
+			"ritorno": [
+				{
+					"quando": "ritorno:ceppo&esito:completata&non:prima_volta",
+					"testo": "Siete tornati nel Ceppo. Il legno scricchiola ancora? Bene. Finché scricchiola, regge."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "La mia prima casa è crollata prima del tetto. Ho tenuto la porta. Quella che vedete al cantiere è la stessa porta."
+				}
+			],
+			"commenti": [
+				{
+					"quando": "squadra:porcino",
+					"testo": "Porcino lo userei come pilastro. Gliel'ho detto. È arrossito."
+				},
+				{
+					"quando": "squadra:ovolo",
+					"testo": "Ovolo mi ha chiesto una statua. Gli ho chiesto di che materiale. Ha detto: grande."
+				},
+				{
+					"quando": "unito:grigino&non:squadra:grigino&visto:grigino",
+					"testo": "Oggi Grigino resta al cantiere con me. Lui disfa, io costruisco. È la prima volta che finisco in orario."
+				},
+				{
+					"quando": "stagione:autunno&completato:radici",
+					"testo": "Ho contato i comignoli e ho contato la legna. I comignoli sono di più."
+				}
+			]
+		},
+		"grillotalpa": {
+			"saluti": [
+				{
+					"quando": "ritorno:torbiera&prima_volta",
+					"testo": "Avete torba sotto i piedi! Non buttatela. Datela a me."
+				},
+				{
+					"quando": "esito:completata&non:prima_volta",
+					"testo": "Attenti alle rape! ...Scusate. Bentornati."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Se il terreno è duro si torna dopo la pioggia."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Sdraiatevi nel solco. È dritto, si sta bene."
+				},
+				{
+					"quando": "squadra:grigino&non:esito:sconfitta&non:ritorno:pozzo&visto:grigino",
+					"testo": "Buongiorno, Grigino. Le rape chiedono di te.",
+					"risposta": [
+						"grigino",
+						"Passo stasera. Piano."
+					]
+				}
+			],
+			"ritorno": [
+				{
+					"quando": "ritorno:orto&esito:completata&non:prima_volta",
+					"testo": "Siete passati dall'Orto? I filari sono ancora dritti? ...Un po' meno? Bene. Sto imparando a dire bene."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Undici inverni ho aspettato uno che non tornava. Voi siete tornati, e pure in un giorno solo. Per me avete vinto."
+				}
+			],
+			"commenti": [
+				{
+					"quando": "squadra:porcino",
+					"testo": "Porcino ha chiesto alle zucche se avevano sete. Prima di bagnarle. Così si fa."
+				},
+				{
+					"quando": "squadra:chiodino",
+					"testo": "I chiodini crescono fitti, tutti in un punto. Chiodino è l'unico che va in giro. Una pianta così non sai mai dove metterla."
+				},
+				{
+					"quando": "stagione:autunno",
+					"testo": "La terra è fredda due dita più giù di ieri. Le rape si sono tirate su la coperta."
+				}
+			]
+		},
+		"ghiandaia": {
+			"saluti": [
+				{
+					"quando": "ritorno:conca&prima_volta",
+					"testo": "Cra! L'avete trovato! Dov'era? No, non ditemelo."
+				},
+				{
+					"quando": "esito:completata&non:prima_volta",
+					"testo": "Cra! Qualcosa che luccica? No? E quello? E quello?"
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Cra! Si scappa bene, vero? È la parte che mi riesce meglio."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Cra. Volevo dirvi una cosa gentile. Me la sono dimenticata."
+				},
+				{
+					"quando": "squadra:ovolo&non:esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Ovolo! Come luccichi, oggi.",
+					"risposta": [
+						"ovolo",
+						"Giù le zampe."
+					]
+				}
+			],
+			"ritorno": [
+				{
+					"quando": "ritorno:faggio&esito:completata&non:prima_volta",
+					"testo": "Siete stati a casa mia! Avete trovato qualcosa? Se avete trovato qualcosa, era lì apposta."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Io perdo due cose su tre e guardate che bel bosco. Voi ne avete persa una. Siete in vantaggio."
+				}
+			],
+			"commenti": [
+				{
+					"quando": "squadra:grigino",
+					"testo": "Quel piccolo grigio mi ha detto: tu semini, io faccio la terra. Siamo in affari da sempre e non lo sapevo!"
+				},
+				{
+					"quando": "squadra:esca",
+					"testo": "Cra! La brace del vecchio luccica. Luccica tanto. Ma scotta. Non chiedete come lo so."
+				}
+			]
+		},
+		"zio_secco": {
+			"saluti": [
+				{
+					"quando": "esito:completata&non:prima_volta",
+					"testo": "Già di ritorno? Ai miei tempi una passeggiata durava un autunno."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Bravi. Si torna a casa prima che si secchi il gambo."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Io sono stato appeso quarant'anni. Vi rialzate, vi rialzate."
+				},
+				{
+					"quando": "squadra:porcino&non:esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Porcino, hai mangiato?",
+					"risposta": [
+						"porcino",
+						"Due volte, prozio."
+					]
+				}
+			],
+			"ritorno": [
+				{
+					"quando": "ritorno:faggio&esito:completata&non:prima_volta",
+					"testo": "Siete saliti sul faggio. Il mio ramo c'è ancora? Quello con la vista. Salutatemelo, la prossima volta."
+				},
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Il coraggio l'ho visto cadere da molti rami. La prudenza è ancora lassù che si gode il sole."
+				}
+			],
+			"commenti": [
+				{
+					"quando": "squadra:porcino",
+					"testo": "Porcino in spedizione! Sua nonna non usciva senza ombrello. E l'ombrello ce l'aveva in testa."
+				},
+				{
+					"quando": "squadra:esca",
+					"testo": "Il Fungo dell'esca e io abbiamo la stessa età, credo. Lui si è fatto legno, io mi sono fatto biscotto."
+				}
+			]
+		},
+		"morchella": {
+			"ritorno": [
+				{
+					"quando": "esito:fuga&non:ritorno:pozzo",
+					"testo": "Tornare è metà del viaggio, cappellini. L'altra metà vi aspetta dove l'avete lasciata."
+				},
+				{
+					"quando": "esito:sconfitta&non:ritorno:pozzo",
+					"testo": "Venite qui. Fatevi vedere. Tutti interi. Il bosco è caduto tante volte, e ogni volta si è rialzato un po' più storto e un po' più forte."
+				},
+				{
+					"quando": "ritorno:pozzo",
+					"testo": "Sei sceso più giù di quanto arrivi la mia memoria. Che cosa c'era? ...No, tienilo per te. Certe cose stanno bene dove sono."
+				}
+			]
+		}
+	}
+}

@@ -97,6 +97,8 @@ func _initialize() -> void:
 	test_cold_floors()
 	test_winter_traps_and_moods()
 	test_chatter()
+	test_village_reacts()
+	test_reactions_data()
 	test_seasons_and_sprout()
 	test_second_part_story()
 	test_guardians_say_goodbye()
@@ -2453,6 +2455,97 @@ func test_chatter() -> void:
 	check(Chatter.pick(pair, 5)["id"] == first["id"], "stesso seme, stessa chiacchierata")
 	check(not Chatter.available("lettiera", ["amanita", "porcino"], {first["id"]: true}, always).has(first), "una volta sola")
 	check(Chatter.pick([] as Array[Dictionary], 1).is_empty(), "niente da dire")
+
+
+## Il villaggio parla dell'ultima spedizione (una volta), di chi è in squadra e della stagione.
+func test_village_reacts() -> void:
+	var gs = _game_state()
+	gs.autosave = false
+	gs.new_game()
+	check(VillageNews.greeting(gs.last_trip, "mazza", gs.condition_met).is_empty(), "prima di partire nessuno saluta")
+	gs.start_expedition(7, "lettiera")
+	gs.end_expedition("completata")
+	check(gs.condition_met("ritorno:lettiera&prima_volta") and not gs.condition_met("esito:fuga"), "la prima volta che si finisce la Lettiera")
+	var hello := VillageNews.greeting(gs.last_trip, "mazza", gs.condition_met)
+	check(String(hello.get("testo", "")).contains("Tutti usciti"), "Mazza di tamburo saluta chi torna dalla Lettiera")
+	check(VillageNews.greeting(gs.last_trip, "mazza", gs.condition_met).is_empty(), "e saluta una volta sola")
+	check(gs.villager_line("vescia").contains("lettiera"), "la prima volta parlano le battute sui progressi")
+	gs.start_expedition(8, "lettiera")
+	gs.floor_number = 4
+	gs.end_expedition("sconfitta")
+	check(not gs.condition_met("prima_volta") and gs.condition_met("piano:4") and not gs.condition_met("piano:5"), "si ricorda fin dove si è arrivati")
+	var lines: Array = []
+	for e in GameData.reactions()["vescia"]["ritorno"]:
+		lines.append(e["testo"])
+	check(gs.villager_line("vescia") in lines, "dopo una sconfitta Zia Vescia ne parla")
+	check(not gs.villager_line("vescia") in lines, "ma non lo ripete")
+	var greeted := 0
+	for id in GameData.villagers():
+		greeted += 0 if VillageNews.greeting(gs.last_trip, id, gs.condition_met).is_empty() else 1
+	check(greeted == VillageNews.GREETINGS_PER_TRIP, "salutano in pochi (%d)" % greeted)
+	# il salvataggio se lo ricorda, quelli vecchi non lo hanno
+	var data := SaveGame.snapshot(gs)
+	gs.last_trip = {}
+	check(SaveGame.restore(gs, data) and gs.last_trip["dungeon"] == "lettiera" and gs.last_trip["raccontati"].has("vescia"), "l'ultima spedizione si salva")
+	# la squadra: un eroe che entra fa dire qualcosa di nuovo
+	gs.party.assign(["amanita"])
+	gs.villager_line("coprino")
+	gs.villager_line("coprino")
+	gs.villager_line("coprino")
+	gs.party.assign(["amanita", "porcino"])
+	check(gs.villager_line("coprino").contains("pilastro"), "Mastro Coprino nota che c'è Porcino")
+	check(gs.condition_met("stagione:autunno") and not gs.condition_met("stagione:inverno"), "la stagione è una condizione")
+	gs.party.assign(["amanita"])
+	check(VillageNews.comments("vescia", gs.condition_met).any(func(t: String) -> bool: return t.contains("Porcino è rimasto qui")), "e nota chi resta a casa")
+	# il freddo si sente prima della neve, e poi non più
+	gs.completed["torbiera"] = true
+	check(VillageNews.comments("gelone", gs.condition_met).any(func(t: String) -> bool: return t.contains("pizzicava")), "l'inverno si avvicina")
+	gs.completed["faggio"] = true
+	check(not VillageNews.comments("gelone", gs.condition_met).any(func(t: String) -> bool: return t.contains("pizzicava")), "arrivata la neve non si avvicina più")
+	gs.new_game()
+	check(gs.last_trip.is_empty(), "una partita nuova comincia senza racconti")
+
+
+## Ogni condizione di reazioni.json si legge, i saluti stanno in un fumetto e c'è sempre chi reagisce.
+func test_reactions_data() -> void:
+	var gs = _game_state()
+	gs.autosave = false
+	gs.new_game()
+	var heroes: Dictionary = GameData.combatants()["heroes"]
+	var all := GameData.reactions()
+	var kinds := ["ritorno", "esito", "piano", "prima_volta", "squadra", "unito", "stagione", "completato", "visto"]
+	for who in all:
+		check(who == "morchella" or GameData.villagers().has(who), "reazioni: %s non abita qui" % who)
+		for kind in all[who]:
+			for e in all[who][kind]:
+				for part in String(e["quando"]).split("&"):
+					var bare := part.trim_prefix("non:")
+					var value := bare.get_slice(":", 1)
+					var ok: bool = bare.get_slice(":", 0) in kinds
+					match bare.get_slice(":", 0):
+						"ritorno", "completato":
+							ok = GameData.dungeons().has(value)
+						"squadra", "unito":
+							ok = heroes.has(value)
+						"esito":
+							ok = value in ["completata", "fuga", "sconfitta"]
+						"stagione":
+							ok = value in ["autunno", "inverno", "primavera"]
+					check(ok, "reazioni di %s: condizione sconosciuta %s" % [who, part])
+				if kind == "saluti":
+					check(String(e["testo"]).length() <= 90, "saluto troppo lungo: %s" % e["testo"])
+				if e.has("risposta"):
+					check(heroes.has(e["risposta"][0]), "risponde un eroe che non c'è")
+					check(e["risposta"][0] == "amanita" or String(e["quando"]).contains("squadra:" + String(e["risposta"][0])), "risponde solo chi è in squadra")
+	# Mazza di tamburo sta accanto all'arrivo: deve avere un saluto per ogni ritorno possibile
+	for dungeon in GameData.dungeon_ids():
+		for outcome in ["completata", "fuga", "sconfitta"]:
+			for first in [true, false]:
+				var trip := VillageNews.new_trip(dungeon, outcome, 2, first and outcome == "completata", 3)
+				gs.last_trip = trip
+				var line := VillageNews.greeting(trip, "mazza", gs.condition_met)
+				check(not line.is_empty(), "Mazza di tamburo tace: %s %s" % [dungeon, outcome])
+	gs.new_game()
 
 
 func test_seasons_and_sprout() -> void:

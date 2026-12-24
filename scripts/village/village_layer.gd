@@ -41,6 +41,8 @@ var meadow: Array[Vector2i] = []
 var prompt := ""
 var prompt_name := ""
 var prompt_at := Vector2.ZERO
+## Chi si è girato a salutare la squadra: casella -> {"row": verso dove guarda, "until": fino a quando}.
+var _greeting := {}
 var _textures := {}
 var _time := 0.0
 ## Polvere della miglioria appena costruita: {"id", "t"}.
@@ -356,6 +358,8 @@ func _draw() -> void:
 		var center := Vector2(c * TILE) + Vector2(TILE, TILE) / 2.0
 		draw_rect(Rect2(center + Vector2(-9, 9), Vector2(18, 2)), shadow)
 		var pose := idle_pose(id, c, _time, night_amount())
+		if _greeting.has(c) and _time < float(_greeting[c]["until"]):
+			pose = {"row": _greeting[c]["row"], "frame": 0, "offset": Vector2.ZERO, "sleep": false}
 		draw_texture_rect_region(_textures[path], Rect2(center + Vector2(-12, -14) + pose["offset"], Vector2(TILE, TILE)),
 				Rect2(int(pose["frame"]) * TILE, int(pose["row"]) * TILE, TILE, TILE))
 		if pose["sleep"]:
@@ -468,6 +472,22 @@ static func dusk_of(t: float) -> float:
 	if t >= 0.88:
 		return 0.6 * sin((t - 0.88) / 0.12 * PI)
 	return 0.0
+
+
+## Chi sta in `c` si gira verso `toward` per `seconds` secondi, mentre saluta.
+func turn_to(c: Vector2i, toward: Vector2i, seconds: float) -> void:
+	var d := toward - c
+	var row := 0
+	if absi(d.x) > absi(d.y):
+		row = 3 if d.x > 0 else 2
+	elif d.y < 0:
+		row = 1
+	_greeting[c] = {"row": row, "until": _time + seconds}
+
+
+## Vero se l'abitante in `c` sta dormendo.
+func is_asleep(c: Vector2i) -> bool:
+	return npcs.has(c) and bool(idle_pose(npcs[c], c, _time, night_amount())["sleep"])
 
 
 ## Cosa fa un abitante adesso: {"row", "frame", "offset", "sleep"}. Stanno al loro posto ma si
