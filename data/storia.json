@@ -1,5 +1,5 @@
 {
-	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters; per i guardiani si usa <nome>_amico.png) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice dopo quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano. Più condizioni si uniscono con '&'. Altre condizioni: visto:<momento> (quel momento è già stato raccontato: serve a far passare almeno una spedizione), non:<condizione> (vera se l'altra è falsa), unito:<eroe> (l'eroe è nel gruppo), ramo:<eroe>:<ramo> (il ramo del Micelio su cui l'eroe ha speso di più, almeno 4 punti: le battute che reagiscono alla build). legame:<eroe>:<eroe>:<grado> (il filo tra due eroi, da 1 a 3, cresce combattendo insieme). titolo = nome del momento nel diario (pagina Storia, dove si può rileggere). Una battuta è [chi parla, testo] o [chi parla, testo, espressione]: felice, arrabbiato, preoccupato o sorpreso (ritratto e segno sopra la testa; senza = normale). finale = true: finito il momento comincia la schermata del finale (EndingScreen). finale (in fondo) = i quadri di quella schermata: stagione, eta della Quercia (-1 = germoglio, poi 0-3), quanti funghi si vedono.",
+	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters; per i guardiani si usa <nome>_amico.png) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice dopo quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano. Più condizioni si uniscono con '&'. Altre condizioni: visto:<momento> (quel momento è già stato raccontato: serve a far passare almeno una spedizione), non:<condizione> (vera se l'altra è falsa), unito:<eroe> (l'eroe è nel gruppo), ramo:<eroe>:<ramo> (il ramo del Micelio su cui l'eroe ha speso di più, almeno 4 punti: le battute che reagiscono alla build). legame:<eroe>:<eroe>:<grado> (il filo tra due eroi, da 1 a 3, cresce combattendo insieme). titolo = nome del momento nel diario (pagina Storia, dove si può rileggere). Una battuta è [chi parla, testo] o [chi parla, testo, espressione]: felice, arrabbiato, preoccupato o sorpreso (ritratto e segno sopra la testa; senza = normale). finale = true: finito il momento comincia la schermata del finale (EndingScreen). finale (in fondo) = i quadri di quella schermata: stagione, eta della Quercia (-1 = germoglio, poi 0-3), quanti funghi si vedono. Nei consigli {squadra}, {micelio}, {abilita_mappa}... = il tasto scelto dal giocatore per quell'azione (Options.fill_keys): mai tasti scritti nel testo.",
 	"momenti": [
 		{
 			"id": "inizio",
@@ -99,8 +99,12 @@
 				],
 				[
 					"Amanita",
-					"Ambra. Va bene, la cerchiamo!",
+					"E una torre? Ce la fai, una torre?",
 					"felice"
+				],
+				[
+					"Mastro Coprino",
+					"Una dispensa."
 				]
 			],
 			"scena": {
@@ -174,7 +178,7 @@
 			"battute": [
 				[
 					"Porcino",
-					"Amanita, hai un minuto? Sono in dispensa. Conto le ghiande.",
+					"Amanita, hai un minuto? Sto contando le ghiande.",
 					"preoccupato"
 				],
 				[
@@ -189,16 +193,16 @@
 				],
 				[
 					"Amanita",
-					"Ma siamo tornati. Tu c'eri, davanti a tutti, come sempre.",
+					"Ma siamo tornati. Ti sei messo in mezzo tu, come sempre.",
 					"felice"
 				],
 				[
 					"Porcino",
-					"Io sto davanti perché tu corri. Se ti fermassi un attimo prima di saltare, io avrei un po' meno da contare."
+					"Io mi metto in mezzo perché tu corri avanti. Se ti fermassi un attimo prima di saltare, avrei un po' meno da contare."
 				],
 				[
 					"Amanita",
-					"...Ci provo. Promesso. Però tu continua a stare davanti.",
+					"...Ci provo. Promesso. Però tu continua a metterti in mezzo.",
 					"preoccupato"
 				],
 				[
@@ -239,7 +243,7 @@
 				],
 				[
 					"Nonna Morchella",
-					"Prima riposate e crescete. Il Nodo del Micelio ha sempre qualcuno che chiede aiuto."
+					"Per stanotte dormite. Un ruscello inquieto non scappa. Al massimo, arriva."
 				]
 			],
 			"scena": {
@@ -325,7 +329,7 @@
 				],
 				[
 					"Amanita",
-					"Tu stai davanti, io mi fermo un attimo prima di saltare. Ricordi?",
+					"Tu ti metti in mezzo, io mi fermo un attimo prima di saltare. Ricordi?",
 					"felice"
 				],
 				[
@@ -611,7 +615,7 @@
 				],
 				[
 					"Nonna Morchella",
-					"Ma il Grigiore ha messo radici profonde, sotto il bosco. Laggiù, dicono le mie radici, c'è ancora una cosa della Vecchia Quercia.",
+					"Quasi. Il Grigiore ha messo radici profonde, sotto il bosco. E laggiù, stretta in mezzo, c'è ancora una cosa della Vecchia Quercia.",
 					"preoccupato"
 				],
 				[
@@ -655,7 +659,7 @@
 			"battute": [
 				[
 					"Nonna Morchella",
-					"Le lucciole sono tornate a casa. La Falena Regina voleva solo tenerle tutte per sé, al buio, lontano dal grigio."
+					"Le lucciole sono tornate a casa. La Falena Regina non le aveva rubate: le nascondeva, perché il grigio non le vedesse."
 				],
 				[
 					"Amanita",
@@ -664,7 +668,7 @@
 				],
 				[
 					"Nonna Morchella",
-					"Tutti hanno paura del silenzio, piccola. Per questo il Micelio è prezioso."
+					"Tutti ne hanno, piccola, al buio e in silenzio. Io al buio ci parlo. Risponde poco."
 				]
 			]
 		},
@@ -808,7 +812,7 @@
 			"battute": [
 				[
 					"Nonna Morchella",
-					"C'è un'ultima cosa. Dove stava la Radice Madre si è aperto un pozzo: le ife scendono giù, giù, e nessuno ne ha mai visto il fondo.",
+					"C'è un'altra cosa. Dove stava la Radice Madre si è aperto un pozzo: le ife scendono giù, giù, e nessuno ne ha mai visto il fondo.",
 					"preoccupato"
 				],
 				[
@@ -1346,11 +1350,11 @@
 				],
 				[
 					"Fungo dell'esca",
-					"Perché tu temi il fuoco. E io brucio."
+					"Perché la muffa teme il fuoco. E io brucio."
 				],
 				[
 					"Grigino",
-					"Quello grande lo temeva. Io ho solo freddo."
+					"Quello grande aveva paura del silenzio. Io ho solo freddo."
 				],
 				[
 					"Fungo dell'esca",
@@ -1546,7 +1550,7 @@
 				],
 				[
 					"Grigino",
-					"È il Terriccio. Prendo quello che cade e lo rimetto a posto. Sotto."
+					"Prendo quello che cade e lo rimetto a posto. Sotto."
 				],
 				[
 					"Porcino",
@@ -1573,7 +1577,7 @@
 				],
 				[
 					"Grigino",
-					"Scusa. È il mio Silenzio. Ogni tanto scappa.",
+					"Scusa, ero io. Ogni tanto il silenzio mi scappa.",
 					"preoccupato"
 				],
 				[
@@ -1601,7 +1605,7 @@
 				],
 				[
 					"Lattario",
-					"C'è il pane di Prataiolo, la musica dei grilli e una gara di salto delle cavallette.",
+					"C'è la musica e c'è una gara di salto. Russola ha già scommesso su chi cade.",
 					"felice"
 				],
 				[
@@ -1645,7 +1649,7 @@
 				],
 				[
 					"Chiodino",
-					"Gli altri sono rimasti nel Micelio ad ascoltare. Noi siamo quello che corre. Il più piccolo, quello svelto."
+					"Gli altri restano ad ascoltare il Micelio. Noi siamo quello che corre. Quello svelto."
 				],
 				[
 					"Chiodino",
@@ -1686,7 +1690,7 @@
 				],
 				[
 					"Fungo dell'esca",
-					"Sessant'anni che tengo una brace accesa su un tronco. Mai bruciato niente che non volessi.",
+					"Cent'anni che tengo una brace accesa su un tronco. Mai bruciato niente che non volessi.",
 					"arrabbiato"
 				],
 				[
@@ -1714,7 +1718,7 @@
 				],
 				[
 					"Chiodino",
-					"Perché siamo più veloci. È scritto nelle nostre gambe. Sono sottili, vedi?",
+					"Perché siamo più svelti. Abbiamo il gambo sottile, vedi? L'aria ci passa di fianco.",
 					"felice"
 				],
 				[
@@ -1761,7 +1765,7 @@
 				],
 				[
 					"Fungo dell'esca",
-					"Questi ragazzi... corrono troppo. Ma tengono acceso quello che conta."
+					"Questi ragazzi corrono troppo. E lasciano sempre la porta aperta."
 				],
 				[
 					"Nonna Morchella",
@@ -1779,7 +1783,7 @@
 			"id": "notte_prima",
 			"titolo": "La notte prima delle Radici",
 			"quando": "livello:26",
-			"richiede": "completato:torbiera&unito:esca&unito:ovolo",
+			"richiede": "completato:torbiera&unito:esca&unito:ovolo&non:completato:radici",
 			"battute": [
 				[
 					"Amanita",
@@ -1807,12 +1811,12 @@
 				],
 				[
 					"Amanita",
-					"Allora restiamo svegli tutti insieme. Un'ultima notte così, prima che finisca.",
+					"Allora restiamo svegli tutti insieme. Porcino, le castagne ci sono?",
 					"felice"
 				],
 				[
 					"Nonna Morchella",
-					"Che bella squadra. La Quercia sarebbe contenta. Lo è, credo: sento il Micelio che vi ascolta.",
+					"Vi sente tutto il Micelio, sapete? No, no, andate avanti. Era un pezzo che nessuno rideva a quest'ora.",
 					"felice"
 				]
 			]
@@ -1922,12 +1926,12 @@
 				],
 				[
 					"Amanita",
-					"Il Cappello rosso! Sento la forza che sale dal gambo. Basta mirare e... bum.",
+					"L'ho visto! Ha fatto pure il rumore. Pof.",
 					"felice"
 				],
 				[
 					"Porcino",
-					"Io sto davanti per pararti i colpi. Tu prova almeno a non correre più veloce di me.",
+					"È atterrato vicino a me. Mi ha chiesto scusa lui.",
 					"preoccupato"
 				]
 			]
@@ -1945,12 +1949,12 @@
 				],
 				[
 					"Amanita",
-					"Veleno, Nonna. Lento, ma non perdona. Il Grigiore secca tutto: io gli restituisco il favore.",
+					"È veleno, Nonna. Va piano, ma arriva.",
 					"arrabbiato"
 				],
 				[
 					"Nonna Morchella",
-					"Il veleno è una medicina che ha sbagliato strada. Usalo per riportare il bosco sulla sua, mi raccomando."
+					"Piano va benissimo. Però prima di cena ti lavi le mani. Tutte e due."
 				]
 			]
 		},
@@ -1967,7 +1971,7 @@
 				],
 				[
 					"Amanita",
-					"È il Cuore di spora! Le mie spore aiutano anche voi, non solo fanno male agli altri.",
+					"Normalissimo. Credo. È la prima volta che le faccio buone.",
 					"felice"
 				],
 				[
@@ -2007,7 +2011,7 @@
 			"battute": [
 				[
 					"Amanita",
-					"Porcino, il tuo cappello è diventato enorme. O sei tu che ti metti sempre davanti?",
+					"Porcino, il tuo cappello è diventato enorme. O sei tu che ti metti sempre in mezzo?",
 					"sorpreso"
 				],
 				[
@@ -2044,7 +2048,7 @@
 				],
 				[
 					"Nonna Morchella",
-					"È la cosa più rara del bosco. Tienila stretta.",
+					"Lo diceva anche lei. E poi si dimenticava di mangiare. Siediti, che c'è la zuppa.",
 					"felice"
 				]
 			]
@@ -2062,7 +2066,7 @@
 				],
 				[
 					"Chiodino",
-					"Undici. Uno è il fratello che non si vede mai. Il Grappolo colpisce insieme, sempre.",
+					"Undici. Uno l'ha dato il fratello timido. Non vuole che si sappia.",
 					"felice"
 				],
 				[
@@ -2085,7 +2089,7 @@
 				],
 				[
 					"Chiodino",
-					"I Fili! Tiriamo il tempo come un filo d'erba: per voi si accorcia, per i nemici si allunga.",
+					"Tiriamo il tempo come un filo d'erba. Dalla vostra parte si accorcia, da quella dei nemici si allunga.",
 					"felice"
 				],
 				[
@@ -2108,12 +2112,12 @@
 				],
 				[
 					"Chiodino",
-					"La Luce, Nonna! I nemici non vedono più niente e noi ricuciamo i veleni. Le lucciole ci hanno insegnato.",
+					"Non lo facciamo apposta! I nemici strizzano gli occhi, e noi intanto siamo già passati.",
 					"felice"
 				],
 				[
 					"Nonna Morchella",
-					"Allora la notte nella Radura farà un po' meno paura.",
+					"Allora stasera ti siedi vicino a me, che devo rammendare.",
 					"felice"
 				]
 			]
@@ -2131,16 +2135,16 @@
 				],
 				[
 					"Fungo dell'esca",
-					"Hm. Un solo colpo, ma che resti. La Brace non spreca legna su chi non conta."
+					"Hm. Un colpo solo. La legna costa."
 				],
 				[
 					"Amanita",
-					"E come sai chi conta?",
+					"E se sbagli mira?",
 					"sorpreso"
 				],
 				[
 					"Fungo dell'esca",
-					"Chi brucia di più, ragazza. Sempre quello."
+					"Non sbaglio. La legna costa."
 				]
 			]
 		},
@@ -2157,12 +2161,12 @@
 				],
 				[
 					"Fungo dell'esca",
-					"L'Incendio. Il Grigiore odia il fuoco, e io odio il Grigiore. Brucio tutto quello che ha toccato.",
+					"Hm. Ci era passato il grigio. Ho pulito.",
 					"arrabbiato"
 				],
 				[
 					"Porcino",
-					"Basta che non tocchi la dispensa.",
+					"Basta che non pulisci anche la dispensa.",
 					"preoccupato"
 				],
 				[
@@ -2184,7 +2188,7 @@
 				],
 				[
 					"Fungo dell'esca",
-					"Il Focolare. Una brace serve anche a scaldare, non solo a bruciare. L'avevo dimenticato.",
+					"Hm. Una brace serve anche a scaldare. L'avevo dimenticato.",
 					"felice"
 				],
 				[
@@ -2211,7 +2215,7 @@
 				],
 				[
 					"Ovolo",
-					"La Lama d'oro è un'arte di Poggio Dorato. Eleganza, precisione, e un inchino prima del colpo.",
+					"A Poggio Dorato si impara da piccoli. Eleganza, precisione, e un inchino prima del colpo.",
 					"felice"
 				],
 				[
@@ -2234,12 +2238,12 @@
 			"battute": [
 				[
 					"Porcino",
-					"Ovolo, oggi ti sei messo davanti a me. Era il mio posto.",
+					"Ovolo, oggi quel colpo toccava a me. L'hai preso tu.",
 					"arrabbiato"
 				],
 				[
 					"Ovolo",
-					"Il Portamento, Porcino. Un cappello d'oro attira tutti gli sguardi. Anche quelli dei nemici.",
+					"Un cappello d'oro attira tutti gli sguardi, Porcino. Anche quelli dei nemici. È una croce.",
 					"felice"
 				],
 				[
@@ -2249,7 +2253,7 @@
 				],
 				[
 					"Ovolo",
-					"Faremo a turno. Come due cappelli sotto la stessa pioggia.",
+					"A turno, allora. Ma i giorni di sole sono miei.",
 					"felice"
 				]
 			]
@@ -2267,7 +2271,7 @@
 				],
 				[
 					"Ovolo",
-					"Il Riflesso dorato. Un tempo lo usavo per farmi notare. Ora serve a voi."
+					"Un tempo lo lucidavo per farmi notare. Adesso lo lucido per voi."
 				],
 				[
 					"Chiodino",
@@ -2308,30 +2312,30 @@
 				],
 				[
 					"Trombetta",
-					"E il bosco risponde. Sentite? Le rane della Torbiera, lontano. Sono intonate.",
+					"E il bosco risponde. Sentite le rane, laggiù? Sono intonate. Quasi.",
 					"sorpreso"
 				],
 				[
 					"Nonna Morchella",
-					"Il Micelio canta di nuovo. Non lo sentivo così da quando c'era la Quercia.",
+					"Fermi un attimo. Sentite sotto i piedi? Tiene il tempo anche il Micelio.",
 					"felice"
 				]
 			]
 		}
 	],
 	"consigli": {
-		"lettiera": "Il grigio arriva dalla Lettiera di foglie. Quando crescete, nutritevi: con Tab vedete cappello, gambo e radici. E con M si scende sotto l'erba, dove i vostri fili cercano la strada.",
-		"ceppo": "Al Ceppo cavo le formiche viaggiano in gruppo. Un attacco su tutti aiuta, e la Spinta di Chiodino vi dà tempo. Sulla mappa, il Filo di linfa di Chiodino trova la scala.",
-		"torbiera": "Nella Torbiera le muffe temono il fuoco, ma le rane no. Ricucire toglie il veleno a tutti. Sulla mappa, Ardore di Amanita fa scappare i nemici.",
+		"lettiera": "Il grigio arriva dalla Lettiera di foglie. Quando crescete, nutritevi: con {squadra} vedete cappello, gambo e radici. E da lì, con {micelio}, si scende sotto l'erba, dove i vostri fili cercano la strada.",
+		"ceppo": "Al Ceppo cavo le formiche viaggiano in gruppo: aspettate che siano vicine tra loro, e un colpo largo le prende tutte. Se vi perdete, il Filo di linfa di Chiodino trova la scala (tasto {abilita_mappa}).",
+		"torbiera": "Nella Torbiera la muffa teme il fuoco, le rane no. E in fondo, attorno al Grigiore, la muffa cresce anche per terra: più ce n'è, più lui picchia forte. Bruciatela, o combattete dove non è ancora arrivata.",
 		"fine": "Il germoglio cresce e il bosco sta bene. Se avete voglia di camminare le strade sono tutte aperte. Se avete voglia di sedervi, c'è posto qui.",
-		"grotta": "Nella Grotta delle lucciole si vede solo a due passi: la Brace del Fungo dell'esca fa luce anche sulla mappa (tasto F).",
-		"radici": "Le Radici profonde sono la prova più dura. Le radici grigie temono il fuoco del Fungo dell'esca.",
-		"prato": "Nel Prato delle ortiche la Mantide sta ferma finché non sei vicino. Russola è svelta e Lattario cura gli altri: colpite prima lui.",
-		"ruscello": "Nel Ruscello i girini resistono al fuoco. Il Gambero grigio rompe i cappelli: lo Scudo di terra di Porcino aiuta.",
-		"pozzo": "Nel Pozzo delle ife si cresce in fretta: ricordati di nutrirti, con Tab. Ogni cinque piani un guardiano lascia un pezzo da indossare.",
+		"grotta": "Nella Grotta delle lucciole si vede solo a due passi. La Brace del Fungo dell'esca fa luce per tutto il piano (tasto {abilita_mappa}).",
+		"radici": "Nelle Radici profonde le radici grigie temono il fuoco. In fondo ce ne sono alcune che tengono stretta la Radice Madre: finché ci sono, lei non sente i colpi. Prima quelle, poi lei.",
+		"prato": "Nel Prato delle ortiche la Mantide sta ferma finché non siete vicini: prima di farvi avanti, riprendete fiato. E se in fondo trovate Ovolo coi suoi, cominciate da Lattario: è lui che cura gli altri.",
+		"ruscello": "Nel Ruscello c'è un Ditisco che sparisce sott'acqua: dove salgono le bolle esce lui, quindi spostatevi. Il Gambero grigio invece rompe i cappelli: lo Scudo di terra di Porcino aiuta.",
+		"pozzo": "Nel Pozzo delle ife si cresce in fretta: ricordati di nutrirti, con {squadra}. Ogni cinque piani un guardiano lascia un pezzo da indossare.",
 		"orto": "Nell'Orto dimenticato gli afidi rimettono in forze chi sta loro vicino: fermateli per primi. Le forbicine aspettano tra i vasi. E il Grillotalpa rompe le difese, quindi non state fermi ad aspettarlo.",
 		"faggio": "In cima al faggio tutto vola, e tutto corre più di voi. Chi rallenta i nemici vale doppio. Attenti ai rami ballerini: una folata e vi ritrovate dall'altra parte.",
-		"conca": "Nella Conca di brina, camminando, il freddo mangia le forze. La Brace del Fungo dell'esca (tasto F) scalda tutto il piano, e il ghiaccio la teme.",
+		"conca": "Nella Conca di brina, camminando, il freddo si beve la linfa. La Brace del Fungo dell'esca (tasto {abilita_mappa}) scalda tutto il piano, e il ghiaccio la teme.",
 		"lacci": "Nei Lacci neri è buio, e i fili stringono chi sta fermo. Gli assonnati sono i fratelli di Chiodino: battuti si svegliano, state tranquilli. Portate castagne calde."
 	},
 	"finale": [

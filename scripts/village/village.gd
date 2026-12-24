@@ -387,7 +387,7 @@ func talk(who: String = "morchella") -> void:
 	elif not GameState.story_pending.is_empty():
 		scenes.tell_pending()
 	else:
-		dialogue.play([["Nonna Morchella", GameState.current_hint()]])
+		dialogue.play([["Nonna Morchella", Options.fill_keys(GameState.current_hint())]])
 
 
 ## Percorso a piedi per le scene: gira intorno all'Anello delle fate (non lo si calpesta), a meno

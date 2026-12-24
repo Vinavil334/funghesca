@@ -1,5 +1,5 @@
 {
-	"_nota": "Le chiacchiere in cammino (Chatter, scripts/dungeon/chatter.gd): arrivando su un piano, a volte la squadra parla nei fumetti senza fermare il gioco. dove = dungeon in cui può capitare; battute = [eroe, testo] in ordine: vale solo se chi parla è tutto in squadra; ognuna si sente una volta sola (GameState.chats_heard). quando (facoltativo) = condizione come in storia.json: queste passano davanti alle altre. Battute corte: devono stare in un fumetto e leggersi camminando.",
+	"_nota": "Le chiacchiere in cammino (Chatter, scripts/dungeon/chatter.gd): arrivando su un piano, a volte la squadra parla nei fumetti senza fermare il gioco. dove = dungeon in cui può capitare; battute = [eroe, testo] in ordine: vale solo se chi parla è tutto in squadra; ognuna si sente una volta sola (GameState.chats_heard). quando (facoltativo) = condizione come in storia.json: queste passano davanti alle altre; fino_a (facoltativo) = condizione che la spegne: quando diventa vera la chiacchierata non ha più senso e non parte più. Battute corte: devono stare in un fumetto e leggersi camminando.",
 	"chiacchiere": [
 		{
 			"id": "prima_foglia",
@@ -66,6 +66,7 @@
 			"dove": [
 				"lettiera"
 			],
+			"fino_a": "completato:lettiera",
 			"battute": [
 				[
 					"amanita",
@@ -159,6 +160,7 @@
 			"dove": [
 				"prato"
 			],
+			"fino_a": "completato:prato",
 			"battute": [
 				[
 					"chiodino",
@@ -235,6 +237,7 @@
 			"dove": [
 				"ceppo"
 			],
+			"fino_a": "visto:ninnananna",
 			"battute": [
 				[
 					"amanita",
@@ -496,6 +499,7 @@
 			"dove": [
 				"orto"
 			],
+			"fino_a": "completato:orto",
 			"battute": [
 				[
 					"ovolo",
@@ -536,6 +540,7 @@
 			"dove": [
 				"orto"
 			],
+			"fino_a": "visto:ninnananna",
 			"battute": [
 				[
 					"esca",
@@ -644,6 +649,7 @@
 			"dove": [
 				"torbiera"
 			],
+			"fino_a": "completato:torbiera",
 			"battute": [
 				[
 					"amanita",
@@ -740,6 +746,7 @@
 			"dove": [
 				"radici"
 			],
+			"fino_a": "completato:radici",
 			"battute": [
 				[
 					"amanita",
@@ -768,6 +775,7 @@
 			"dove": [
 				"radici"
 			],
+			"fino_a": "completato:radici",
 			"battute": [
 				[
 					"ovolo",
@@ -876,6 +884,7 @@
 			"dove": [
 				"faggio"
 			],
+			"fino_a": "completato:faggio",
 			"battute": [
 				[
 					"ovolo",
@@ -896,6 +905,7 @@
 			"dove": [
 				"faggio"
 			],
+			"fino_a": "missione:prozio_secco",
 			"battute": [
 				[
 					"porcino",
@@ -943,7 +953,7 @@
 				],
 				[
 					"chiodino",
-					"E quella che si muove è Mazza che fa la ronda."
+					"E quel cappello piatto è Mazza che fa la guardia."
 				],
 				[
 					"amanita",
@@ -1084,6 +1094,7 @@
 			"dove": [
 				"conca"
 			],
+			"fino_a": "completato:conca",
 			"battute": [
 				[
 					"amanita",
@@ -1156,6 +1167,7 @@
 			"dove": [
 				"lacci"
 			],
+			"fino_a": "completato:lacci",
 			"battute": [
 				[
 					"porcino",
@@ -1200,6 +1212,7 @@
 			"dove": [
 				"lacci"
 			],
+			"fino_a": "completato:lacci",
 			"battute": [
 				[
 					"esca",
@@ -1220,6 +1233,7 @@
 			"dove": [
 				"lacci"
 			],
+			"fino_a": "completato:lacci",
 			"battute": [
 				[
 					"chiodino",
@@ -1236,6 +1250,7 @@
 			"dove": [
 				"lacci"
 			],
+			"fino_a": "completato:lacci",
 			"battute": [
 				[
 					"chiodino",
@@ -1260,6 +1275,7 @@
 			"dove": [
 				"lacci"
 			],
+			"fino_a": "completato:lacci",
 			"battute": [
 				[
 					"amanita",
@@ -1319,10 +1335,11 @@
 				"conca"
 			],
 			"quando": "visto:prima_neve",
+			"fino_a": "visto:ninnananna",
 			"battute": [
 				[
 					"amanita",
-					"Chiodino, da ieri non conti più."
+					"Chiodino, oggi vi siete contati una volta sola."
 				],
 				[
 					"chiodino",

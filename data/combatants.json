@@ -144,7 +144,7 @@
 			],
 			"xp": 4,
 			"ghiande": 3,
-			"bestiario": "Lenta ma testarda: lascia una bava che appiccica i piedi. Il primo nemico di ogni fungo.",
+			"bestiario": "Lento ma testardo: lascia una bava che appiccica i piedi. Il primo nemico di ogni fungo.",
 			"passo": 2
 		},
 		"coleottero": {
@@ -676,9 +676,9 @@
 				"mosse": [
 					"pioggia_grigia"
 				],
-				"messaggio": "Il Grigiore si spaventa del fuoco e diventa una tempesta grigia!"
+				"messaggio": "Il Grigiore si spaventa e diventa una tempesta grigia!"
 			},
-			"bestiario": "Il cuore della muffa grigia, nella Torbiera. Più muffa c'è per terra, più è forte. Ha paura del fuoco, ma non lo dice.",
+			"bestiario": "Il cuore della muffa grigia, nella Torbiera. Più muffa c'è per terra, più è forte. Il fuoco gli fa male. Il silenzio, paura.",
 			"regola": {
 				"tipo": "muffa",
 				"per_giro": 1,
@@ -813,7 +813,7 @@
 				],
 				"messaggio": "La Falena Regina spalanca le ali: la grotta si riempie di polvere luccicante!"
 			},
-			"bestiario": "Voleva tutte le lucciole per sé, al buio. Abbaglia e rallenta."
+			"bestiario": "Ha spento la grotta perché il grigio non trovasse le lucciole. Abbaglia e rallenta."
 		},
 		"talpa": {
 			"name": "Talpa",
