@@ -177,6 +177,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if dir == Vector2i.ZERO and not accept and not back:
 		return
 	get_viewport().set_input_as_handled()
+	Sound.menu(event)
 	var actor := leader()
 	match mode:
 		"menu":
@@ -315,6 +316,7 @@ func show_events(events: Array[Dictionary], anim := "") -> void:
 			banner_t = 1.2
 		if not e.has("target"):
 			continue
+		Sound.play(SoundBank.event_sound(e, anim))
 		var t: Combatant = e["target"]
 		var body := pos_of(t) + Vector2(0, -2)
 		match String(e["type"]):

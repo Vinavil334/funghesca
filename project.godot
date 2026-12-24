@@ -26,6 +26,7 @@ boot_splash/use_filter=false
 Palette="*res://scripts/autoload/palette.gd"
 GameState="*res://scripts/autoload/game_state.gd"
 WindowKeys="*res://scripts/autoload/window_keys.gd"
+Sound="*res://scripts/autoload/sound.gd"
 Options="*res://scripts/autoload/options.gd"
 Transition="*res://scripts/autoload/transition.gd"
 

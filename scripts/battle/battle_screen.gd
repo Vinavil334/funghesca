@@ -309,6 +309,7 @@ func _show_events(events: Array[Dictionary], anim := "", actor: Combatant = null
 	for e in events:
 		if not e.has("target"):
 			continue
+		Sound.play(SoundBank.event_sound(e, anim))
 		var t: Combatant = e["target"]
 		var head: Vector2 = positions[t] + Vector2(0, -SPRITE * _scale_of(t) - 12)
 		var body: Vector2 = positions[t] + Vector2(0, -SPRITE * _scale_of(t) / 2.0 - 4)
@@ -468,6 +469,7 @@ func _spore_cloud(actor: Combatant, events: Array[Dictionary]) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if mode == "wait":
 		return
+	Sound.menu(event)
 	var up := event.is_action_pressed("ui_up")
 	var down := event.is_action_pressed("ui_down")
 	var accept := event.is_action_pressed("ui_accept")

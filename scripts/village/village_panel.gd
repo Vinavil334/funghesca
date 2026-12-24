@@ -87,6 +87,7 @@ func _shop_entry(entry: Dictionary) -> Dictionary:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or _micelio.visible:
 		return
+	Sound.menu(event)
 	var up := event.is_action_pressed("ui_up")
 	var down := event.is_action_pressed("ui_down")
 	var accept := event.is_action_pressed("ui_accept")
@@ -217,6 +218,7 @@ func _buy(entry: Dictionary) -> void:
 		_note = "Non hai abbastanza ghiande."
 		return
 	GameState.ghiande -= price
+	Sound.play("ghiande")
 	if entry["gear"]:
 		GameState.add_gear(entry["id"])
 		_index = clampi(_index, 0, _shop_ids().size() - 1)

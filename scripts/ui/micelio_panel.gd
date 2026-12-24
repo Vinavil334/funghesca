@@ -149,6 +149,7 @@ func _open(id: String) -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
+	Sound.menu(event)
 	var key := event as InputEventKey
 	var pressed := key != null and key.pressed and not key.echo
 	if _swap_new != "":

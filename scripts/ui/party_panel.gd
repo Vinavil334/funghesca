@@ -70,6 +70,7 @@ func _skills() -> Array[String]:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or _micelio.visible:
 		return
+	Sound.menu(event)
 	var close_key: bool = event.is_action_pressed("squadra")
 	var skills := _skills()
 	if event.is_action_pressed("ui_cancel") or close_key:

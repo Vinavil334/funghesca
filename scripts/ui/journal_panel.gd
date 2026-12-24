@@ -62,6 +62,7 @@ func _entries() -> Array[Dictionary]:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or _dialogue.visible:
 		return
+	Sound.menu(event)
 	var count := _entries().size()
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("diario"):
 		visible = false

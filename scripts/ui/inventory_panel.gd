@@ -45,6 +45,7 @@ func _refresh() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
+	Sound.menu(event)
 	var close_key: bool = event.is_action_pressed("zaino")
 	if event.is_action_pressed("ui_cancel") or close_key:
 		if _choosing_target:

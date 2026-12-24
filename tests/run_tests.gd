@@ -95,6 +95,7 @@ func _initialize() -> void:
 	test_seasons_and_sprout()
 	test_second_part_story()
 	test_guardians_say_goodbye()
+	test_sound_bank()
 	print("OK" if failures == 0 else "FALLITI: %d" % failures)
 	quit(1 if failures > 0 else 0)
 
@@ -2226,6 +2227,53 @@ func test_guardians_say_goodbye() -> void:
 	check(not gs.boss_farewell(guardian).is_empty() and gs.boss_farewell(guardian).is_empty(), "solo la prima volta")
 	check(SaveGame.snapshot(gs).has("boss_farewells") and SaveGame.snapshot(gs).has("chats_heard"), "si salvano")
 	gs.new_game()
+
+
+## Ogni suono chiesto dal codice c'è, ogni file esiste, e le licenze sono solo quelle permesse.
+func test_sound_bank() -> void:
+	var bank := SoundBank.data()
+	for kind in ["musica", "ambienti"]:
+		for id in bank[kind]:
+			check(ResourceLoader.exists(String(bank[kind][id]["file"])), "file di %s" % id)
+	for id in bank["suoni"]:
+		for path in bank["suoni"][id]["file"]:
+			check(ResourceLoader.exists(String(path)), "file del suono %s" % id)
+	for id in bank["luoghi"]:
+		var place := SoundBank.place(id)
+		check(bank["musica"].has(place["musica"]) and bank["ambienti"].has(place["ambiente"]), "musica e ambiente di %s" % id)
+	check(SoundBank.place("posto_che_non_esiste")["musica"] == "", "un posto senza musica resta in silenzio")
+	check(bank["musica"].has("guardiano"), "i guardiani hanno la loro musica")
+	for source in SoundBank.credits():
+		check(source["licenza"] in ["CC0", "CC BY 3.0", "CC BY 4.0", "SIL OFL 1.1"], "licenza di %s" % source["titolo"])
+		check(String(source["autore"]) != "" and String(source["pagina"]) != "", "autore e pagina di %s" % source["titolo"])
+	# i suoni chiesti nel codice con Sound.play("...")
+	var asked := RegEx.create_from_string("play\\(\"([a-z_]+)\"(?: if [^\\n]* else \"([a-z_]+)\")?\\)")
+	for path in _scripts_in("res://scripts"):
+		for line in FileAccess.get_file_as_string(path).split("\n"):
+			if not line.contains("Sound.play(") and not path.ends_with("sound.gd"):
+				continue
+			for m in asked.search_all(line):
+				for group in [1, 2]:
+					check(m.get_string(group) == "" or bank["suoni"].has(m.get_string(group)), "manca il suono %s (%s)" % [m.get_string(group), path])
+	# e quelli degli eventi di battaglia
+	var events: Array[Dictionary] = [{"type": "heal"}, {"type": "linfa"}, {"type": "guard"}, {"type": "defeated"}, {"type": "phase"},
+			{"type": "status", "status": "difesa"}, {"type": "status", "status": "ifa_su"}, {"type": "damage", "source": "veleno"},
+			{"type": "damage", "source": "brucia"}]
+	for e in events:
+		check(bank["suoni"].has(SoundBank.event_sound(e, "")), "suono dell'evento %s" % str(e))
+	for anim in SoundBank.HIT_KINDS + ["cura"]:
+		check(bank["suoni"].has(SoundBank.event_sound({"type": "damage"}, anim)), "suono del colpo %s" % anim)
+	check(SoundBank.event_sound({"type": "expired"}, "") == "", "gli altri eventi non suonano")
+
+
+func _scripts_in(folder: String) -> Array[String]:
+	var result: Array[String] = []
+	for file in DirAccess.get_files_at(folder):
+		if file.ends_with(".gd"):
+			result.append(folder + "/" + file)
+	for sub in DirAccess.get_directories_at(folder):
+		result.append_array(_scripts_in(folder + "/" + sub))
+	return result
 
 
 ## Il font del gioco ha tutte le lettere che servono, e ogni frase sta nel foglio dei dialoghi

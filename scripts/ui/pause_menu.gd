@@ -98,6 +98,7 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or _options.visible or _journal.visible:
 		return
+	Sound.menu(event)
 	var count := _items().size()
 	if _commands:
 		if event.is_action_pressed("ui_cancel") or event.is_action_pressed("ui_accept"):

@@ -22,6 +22,7 @@ var _slot_index := 0
 var _confirm := false
 var _sheets: Array[Texture2D] = []
 var _options := OptionsPanel.new()
+var _credits := CreditsPanel.new()
 
 
 func _ready() -> void:
@@ -31,6 +32,8 @@ func _ready() -> void:
 	for path in WALKERS:
 		_sheets.append(load(path))
 	add_child(_options)
+	add_child(_credits)
+	Sound.enter("titolo")
 
 
 func _items() -> Array[String]:
@@ -40,6 +43,7 @@ func _items() -> Array[String]:
 		items.append("Carica partita")
 	items.append("Nuova partita")
 	items.append("Opzioni")
+	items.append("Crediti")
 	items.append("Esci")
 	return items
 
@@ -50,8 +54,9 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _options.visible:
+	if _options.visible or _credits.visible:
 		return
+	Sound.menu(event)
 	if _slots_mode != "":
 		_slots_input(event)
 		get_viewport().set_input_as_handled()
@@ -113,6 +118,8 @@ func choose(item: String) -> void:
 				break
 	elif item == "Opzioni":
 		_options.open()
+	elif item == "Crediti":
+		_credits.open()
 	elif item == "Esci":
 		get_tree().quit()
 
@@ -196,7 +203,7 @@ func _draw_logo() -> void:
 
 
 func _draw_menu() -> void:
-	if _options.visible:
+	if _options.visible or _credits.visible:
 		return
 	if _slots_mode != "":
 		_draw_slots()
