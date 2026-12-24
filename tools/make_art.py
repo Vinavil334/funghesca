@@ -15,6 +15,7 @@ from winter_sprites import ENEMIES as WINTER_ENEMIES
 from season_sprites import (AGES, OAK_H, OAK_W, TRAPS as WINTER_TRAPS, UPGRADES as WINTER_UPGRADES,
                             WINTER_BUSH, WINTER_GRASS, oak, snow_cap, sprout)
 import ui_sprites
+import micelio_sprites
 from fx_sprites import FX_ROWS, S as FX_SIZE, FRAMES as FX_FRAMES
 import random
 
@@ -1674,6 +1675,7 @@ def save_portraits(out):
 
 def main():
     ui_sprites.main()  # cornici, carta e segni dell'interfaccia (art/ui)
+    micelio_sprites.main()  # la terra, i nodi e i segni del Micelio (art/ui)
     tiles = [floor_tile(1), floor_tile(2), floor_tile(3), floor_tile(4, mushroom=True),
              wall_top(5), wall_face(6), stairs_tile(),
              bush_top(7), bush_face(8), meadow_tile(9), meadow_tile(10), meadow_tile(11)]
