@@ -18,8 +18,8 @@ const SCALE := 3
 const TIMELINE_SLOTS := 9
 const HERO_X := [150, 245]
 ## Con tre eroi la squadra si stringe.
-const HERO_X_3 := [88, 172, 256]
-const ENEMY_X := [415, 500, 585]
+const HERO_X_3 := [82, 174, 266]
+const ENEMY_X := [410, 497, 584]
 const GROUND_Y := 226
 const PANEL_Y := 282
 const ROOT_COMMANDS := ["Attacca", "Abilità", "Oggetti", "Riparo"]
@@ -706,10 +706,19 @@ func _draw_combatant(c: Combatant, font: Font) -> void:
 	# gli eroi hanno anche la linfa: riga un po' più larga
 	var bar_w := 80.0 if c.side == Combatant.Side.HEROES else 68.0
 	var bx: float = positions[c].x - bar_w / 2.0
-	# nomi lunghi più piccoli, per non invadere il vicino; il livello va sulla riga dei PV
+	# nomi lunghi più piccoli, per non invadere il vicino
 	var name_size := 12 if UiFont.width(c.name, 12) <= 56 else 10
-	_text(font, Vector2(bx, positions[c].y + 28), c.name, name_size, Palette.MIELE if c.rank != "" else Palette.AVENA)
-	_text(font, Vector2(bx + UiFont.width(c.name, name_size) + 4, positions[c].y + 28), Lang.t("Lv%d") % c.level, 10, Palette.MIELE)
+	var name_w := UiFont.width(c.name, name_size)
+	var name_color := Palette.MIELE if c.rank != "" else Palette.AVENA
+	var level_text := Lang.t("Lv%d") % c.level
+	if c.side == Combatant.Side.HEROES:
+		_text(font, Vector2(bx, positions[c].y + 28), c.name, name_size, name_color)
+		_text(font, Vector2(bx + name_w + 4, positions[c].y + 28), level_text, 10, Palette.MIELE)
+	else:
+		# il nome ha la riga tutta per sé (se è più largo della barra si centra), il livello sta accanto ai PV
+		var name_x := bx - maxf(0.0, roundf((name_w - bar_w) / 2.0))
+		_text(font, Vector2(name_x, positions[c].y + 28), c.name, name_size, name_color)
+		_text(font, Vector2(bx, positions[c].y + 50), level_text, 10, Palette.MIELE, HORIZONTAL_ALIGNMENT_RIGHT, bar_w)
 	var ratio := float(c.hp) / c.max_hp
 	var shown_ratio: float = hp_shown[c] / c.max_hp
 	_draw_bar(Rect2(bx, positions[c].y + 31, bar_w, 4), ratio, shown_ratio, Palette.GERMOGLIO if c.hp * 3 > c.max_hp else Palette.CORALLO)
