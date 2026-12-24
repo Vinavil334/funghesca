@@ -1,10 +1,11 @@
 class_name DialoguePanel
 extends Control
-## Riquadro dei dialoghi in basso: ritratto di chi parla, nome e battuta.
+## I dialoghi in basso: un foglio cucito a un ramo con la battuta scritta a inchiostro, il ritratto di
+## chi parla in una fetta di ceppo e il suo nome su una tavoletta inchiodata al ramo.
 ## Il testo si scrive lettera per lettera (veloce); Invio, Spazio o Esc lo mostrano tutto,
 ## poi passano alla battuta dopo. Le battute sono [chi parla, testo] o [chi parla, testo, espressione]:
 ## l'espressione (felice, arrabbiato, preoccupato, sorpreso) sceglie il ritratto in <sprite>_volti.png
-## (tools/mushroom_sprites.py) e un segno disegnato sopra la testa, per chi non ha i volti.
+## (tools/mushroom_sprites.py) e il segno nel fumettino accanto al ritratto.
 
 signal finished
 ## Una battuta nuova comincia (serve alle scene: chi deve camminare, cammina).
@@ -13,6 +14,14 @@ signal line_started(index: int)
 ## I caratteri al secondo vengono dalle opzioni (Options.characters_per_second).
 
 const SIZE := 24
+const SHEET := preload("res://art/ui/dialogo.png")
+const FRAME := preload("res://art/ui/ceppo.png")
+## Dove stanno sullo schermo il foglio, la fetta di ceppo e l'inizio del testo.
+const SHEET_AT := Vector2(8, 232)
+const FRAME_AT := Vector2(12, 240)
+const TEXT_AT := Vector2(118, 279)
+const TEXT_WIDTH := 484.0
+const LINE_HEIGHT := 20.0
 ## Ritratti di chi non è un eroe della squadra.
 const PORTRAITS := {"Nonna Morchella": "res://art/characters/morchella.png", "Gambasecca": "res://art/characters/gambasecca.png"}
 
@@ -24,6 +33,8 @@ var _time := 0.0
 var _typed := 0.0
 ## Secondi dall'inizio della battuta corrente (per i segni delle espressioni).
 var _line_time := 0.0
+## Secondi da quando il dialogo è cominciato.
+var _open_time := 0.0
 ## Colonne di <sprite>_volti.png.
 const EXPRESSIONS := ["normale", "felice", "arrabbiato", "preoccupato", "sorpreso"]
 
@@ -42,6 +53,7 @@ func play(new_lines: Array) -> void:
 	index = 0
 	_typed = 0.0
 	_line_time = 0.0
+	_open_time = 0.0
 	visible = true
 	line_started.emit(0)
 	queue_redraw()
@@ -56,6 +68,7 @@ func _process(delta: float) -> void:
 	if visible:
 		_time += delta
 		_line_time += delta
+		_open_time += delta
 		_typed += delta * Options.characters_per_second()
 		queue_redraw()
 
@@ -129,46 +142,42 @@ func _portrait(speaker: String) -> Texture2D:
 func _draw() -> void:
 	if not visible or index >= lines.size():
 		return
-	var font := UiFont.text()
 	var speaker: String = lines[index][0]
 	var text: String = lines[index][1]
-	var box := Rect2(16, 250, 608, 98)
-	UiDraw.panel(self, box, "", false)
-	var frame := Rect2(28, 262, 74, 74)
-	draw_rect(frame, Palette.MUSCHIO_SCURO)
-	for k in 6:  # erba dietro il ritratto
-		draw_rect(Rect2(frame.position.x + 4 + k * 12, frame.end.y - 6 - (k % 3) * 2, 2, 6 + (k % 3) * 2), Palette.MUSCHIO)
-	draw_rect(frame, Palette.CORTECCIA, false, 2.0)
-	draw_rect(frame.grow(-2), Palette.PRUGNA_NOTTE, false, 1.0)
-	var tex := _portrait(speaker)
+	# il foglio sale di qualche pixel quando il dialogo comincia
+	var rise := Vector2(0, roundf(pow(1.0 - clampf(_open_time / 0.18, 0.0, 1.0), 2.0) * 28.0))
+	draw_texture_rect(SHEET, Rect2(SHEET_AT + rise, SHEET.get_size() * 2), false)
+	draw_texture_rect(FRAME, Rect2(FRAME_AT + rise, FRAME.get_size() * 2), false)
 	var expr := expression()
-	if tex != null:
-		var offset := Vector2(1, 1 + roundf(sin(_time * 4.0)))
-		match expr:
-			"felice":  # saltella
-				offset.y = 1 - roundf(absf(sin(_time * 7.0)) * 3.0)
-			"arrabbiato":  # trema
-				offset.x = 1 + (1 if int(_time * 30.0) % 2 == 0 else -1)
-			"sorpreso":  # un balzo all'inizio della battuta
-				offset.y = 1 - roundf(maxf(0.0, 1.0 - _line_time * 4.0) * 6.0)
-		var faces := _faces(speaker)
-		if faces != null:
-			draw_texture_rect_region(faces, Rect2(frame.position + offset, Vector2(SIZE, SIZE) * 3), Rect2(EXPRESSIONS.find(expr) * SIZE, 0, SIZE, SIZE))
-		else:
-			draw_texture_rect_region(tex, Rect2(frame.position + offset, Vector2(SIZE, SIZE) * 3), Rect2(0, 0, SIZE, SIZE))
-	_draw_mark(expr, frame)
-	UiDraw.title_tab(self, Vector2(108, 240), speaker)
-	UiFont.draw_typed(self, Vector2(116, 286), text, 494, 17, Palette.AVENA, int(_typed))
+	_draw_portrait(speaker, expr, FRAME_AT + rise)
+	UiDraw.emote(self, FRAME_AT + rise + Vector2(74, -10), expr, _time, _line_time)
+	var plank := Rect2(Vector2(118, SHEET_AT.y + 2) + rise, Vector2(UiFont.width(speaker, 20) + 34, 30))
+	UiDraw.patch(self, "tavoletta", plank)
+	UiFont.draw(self, plank.position + Vector2(17, 20), speaker, 20, Palette.PRUGNA_NOTTE)
+	UiFont.draw(self, plank.position + Vector2(17, 19), speaker, 20, Palette.BIGLIETTO)
+	UiFont.draw_typed(self, TEXT_AT + rise, text, TEXT_WIDTH, 17, Palette.HUMUS, int(_typed), LINE_HEIGHT)
 	if not line_complete():
 		return
-	var blink := Palette.LILLA_GRIGIO
-	blink.a = 0.5 + 0.5 * sin(_time * 6.0)
+	# finita la battuta: una foglia che dondola se ce n'è un'altra, un puntino d'inchiostro se è l'ultima
 	if index < lines.size() - 1:
-		UiDraw.arrow(self, Vector2(603, 336), Vector2i.DOWN, blink)
+		UiDraw.symbol(self, 0, Vector2(530 + roundf(sin(_time * 5.0) * 2.0), 322), Color.WHITE, 2)
 	else:
-		draw_rect(Rect2(600, 333, 6, 6), blink)
+		draw_rect(Rect2(536, 328 + roundf(sin(_time * 5.0)), 4, 4), Palette.CORTECCIA)
 
 
-## Il segno dell'espressione nell'angolo in alto a destra del ritratto.
-func _draw_mark(expr: String, frame: Rect2) -> void:
-	UiDraw.expression_mark(self, frame.position + Vector2(frame.size.x - 12, 11), expr, _time, _line_time)
+## Il ritratto dentro la fetta di ceppo, col gesto dell'espressione.
+func _draw_portrait(speaker: String, expr: String, frame: Vector2) -> void:
+	var tex := _portrait(speaker)
+	if tex == null:
+		return
+	var offset := Vector2(12, 12 + roundf(sin(_time * 4.0)))
+	match expr:
+		"felice":  # saltella
+			offset.y = 12 - roundf(absf(sin(_time * 7.0)) * 3.0)
+		"arrabbiato":  # trema
+			offset.x = 12 + (1 if int(_time * 30.0) % 2 == 0 else -1)
+		"sorpreso":  # un balzo all'inizio della battuta
+			offset.y = 12 - roundf(maxf(0.0, 1.0 - _line_time * 4.0) * 6.0)
+	var faces := _faces(speaker)
+	var column := EXPRESSIONS.find(expr) if faces != null else 0
+	draw_texture_rect_region(faces if faces != null else tex, Rect2(frame + offset, Vector2(SIZE, SIZE) * 3), Rect2(column * SIZE, 0, SIZE, SIZE))

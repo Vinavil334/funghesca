@@ -15,7 +15,7 @@ const DUNGEON_SCENE := "res://scenes/dungeon_run.tscn"
 @onready var player: PlayerAvatar = $Player
 @onready var partner: PlayerAvatar = $Partner
 @onready var camera: Camera2D = $Player/Camera2D
-@onready var title_label: Label = $Hud/Title
+@onready var title_label: PlaceSign = $Hud/Title
 @onready var toast: Toast = $Hud/Toast
 @onready var inventory_panel: InventoryPanel = $Hud/InventoryPanel
 @onready var panel: VillagePanel = $Hud/VillagePanel
@@ -99,9 +99,6 @@ func _ready() -> void:
 	$Hud.add_child(party_panel)
 	pause_menu = PauseMenu.new()
 	$Hud.add_child(pause_menu)
-	for l in [title_label]:
-		l.add_theme_color_override("font_color", Palette.AVENA)
-		l.add_theme_color_override("font_outline_color", Palette.PRUGNA_NOTTE)
 	_update_title()
 	if GameState.return_message != "":
 		toast.show_message(GameState.return_message)
@@ -261,7 +258,6 @@ func _process(delta: float) -> void:
 	village_layer.day_time = GameState.day_time
 	var speaker := dialogue.speaker()
 	village_layer.speaker_at = scenes.speaker_position(speaker) if speaker != "" else Vector2.INF
-	village_layer.in_scene = dialogue.visible
 	var lights: Array[Vector2] = [player.position]
 	for f in followers:
 		if f.visible:
@@ -284,7 +280,10 @@ func _process(delta: float) -> void:
 		_step(dir)
 	_update_title()
 	village_layer.prompt = prompt_text()
-	village_layer.prompt_at = player.position + Vector2(0, -14)
+	var target := interaction_target()
+	var ahead: bool = not target.is_empty() and target[0] == "npc"
+	village_layer.prompt_name = _npc_name(target[1]) if ahead else ""
+	village_layer.prompt_at = (cell_center(cell + player.facing) if ahead else player.position) + Vector2(0, -15)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -336,14 +335,18 @@ func interact() -> bool:
 	return true
 
 
+func _npc_name(id: String) -> String:
+	return "Nonna Morchella" if id == "morchella" else String(GameData.villagers()[id]["name"])
+
+
 ## Il suggerimento sopra la testa: cosa farebbe Invio adesso.
 func prompt_text() -> String:
 	var target := interaction_target()
 	if target.is_empty():
 		return ""
 	if target[0] == "npc":
-		return "parla"
-	return {"bottega": "entra in Bottega", "anello": "Anello delle fate", "partenza": "parti", "micelio": "leggi le missioni"}.get(target[1], "guarda")
+		return "Parla"
+	return {"bottega": "Entra in Bottega", "anello": "Anello delle fate", "partenza": "Parti", "micelio": "Leggi le missioni"}.get(target[1], "Guarda")
 
 
 func _step(dir: Vector2i) -> void:
@@ -463,7 +466,8 @@ func _depart(dungeon_id: String) -> void:
 
 
 func _update_title() -> void:
-	title_label.text = Lang.t("%s   ·   %d ghiande") % [GameData.village()["name"], GameState.ghiande]
+	title_label.text = String(GameData.village()["name"])
+	title_label.acorns = GameState.ghiande
 
 
 func cell_center(c: Vector2i) -> Vector2:
