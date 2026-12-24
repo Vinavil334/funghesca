@@ -46,6 +46,11 @@ func _speaker_position() -> Vector2:
 		for a in _run.party_avatars() + _extras:
 			if a.visible and a.sheet != null and a.sheet.resource_path == heroes[id]["sprite"]:
 				return a.position + head
+	for kind in _guardian.guardian.get("scorta", []):
+		var guard: Dictionary = GameData.combatants()["enemies"][kind]
+		for a in _extras:
+			if String(guard["name"]) == speaker and a.sheet.resource_path == guard["sprite"]:
+				return a.position + head
 	return Vector2.INF
 
 
@@ -109,6 +114,7 @@ func _play(lines: Array) -> void:
 
 ## Gli eroi del gruppo che parlano in `lines` ma sono rimasti al villaggio: hanno seguito la squadra
 ## di nascosto, certe cose vogliono dirle di persona. Compaiono sulle caselle libere vicine.
+## La scorta del guardiano, se ha qualcosa da dire (la squadra di Ovolo), sta accanto a lui, dove poi combatte.
 func _call_extras(lines: Array) -> void:
 	var heroes: Dictionary = GameData.combatants()["heroes"]
 	var spots := _run.free_cells_around(_run.cell)
@@ -117,14 +123,25 @@ func _call_extras(lines: Array) -> void:
 			continue
 		if not lines.any(func(line: Array) -> bool: return line[0] == heroes[id]["name"]):
 			continue
-		var a := PlayerAvatar.new()
-		a.sheet = load(heroes[id]["sprite"])
-		a.position = _center(spots.pop_front())
-		a.modulate.a = 0.0
-		a.face(_run.player.facing)
-		add_child(a)
-		create_tween().tween_property(a, "modulate:a", 1.0, 0.3)
-		_extras.append(a)
+		_add_extra(String(heroes[id]["sprite"]), spots.pop_front(), _run.player.facing)
+	var guards: Array = _guardian.guardian.get("scorta", []).map(func(kind: String) -> Dictionary: return GameData.combatants()["enemies"][kind])
+	if not guards.any(func(guard: Dictionary) -> bool: return lines.any(func(line: Array) -> bool: return Lang.t(line[0]) == guard["name"])):
+		return
+	var beside := _run.free_cells_around(_guardian.cell)
+	for guard in guards:
+		if not beside.is_empty():
+			_add_extra(String(guard["sprite"]), beside.pop_front(), -_run.player.facing)
+
+
+func _add_extra(sheet: String, at: Vector2i, facing: Vector2i) -> void:
+	var a := PlayerAvatar.new()
+	a.sheet = load(sheet)
+	a.position = _center(at)
+	a.modulate.a = 0.0
+	a.face(facing)
+	add_child(a)
+	create_tween().tween_property(a, "modulate:a", 1.0, 0.3)
+	_extras.append(a)
 
 
 ## La telecamera a metà strada tra la squadra e il guardiano, che si vede anche se è al buio.

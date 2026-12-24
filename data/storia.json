@@ -1,5 +1,5 @@
 {
-	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters; per i guardiani si usa <nome>_amico.png) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice dopo quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano. Più condizioni si uniscono con '&'. Altre condizioni: scelta:<id>:<opzione> (come si è risposto in una scelta di data/scelte.json), visto:<momento> (quel momento è già stato raccontato: serve a far passare almeno una spedizione), non:<condizione> (vera se l'altra è falsa), unito:<eroe> (l'eroe è nel gruppo), ramo:<eroe>:<ramo> (il ramo del Micelio su cui l'eroe ha speso di più, almeno 4 punti: le battute che reagiscono alla build). legame:<eroe>:<eroe>:<grado> (il filo tra due eroi, da 1 a 3, cresce combattendo insieme). titolo = nome del momento nel diario (pagina Storia, dove si può rileggere). Una battuta è [chi parla, testo] o [chi parla, testo, espressione]: felice, arrabbiato, preoccupato o sorpreso (ritratto e segno sopra la testa; senza = normale). Un quarto elemento è la condizione della battuta: se è falsa si salta (gli indici di escono contano tutte le battute, anche quelle saltate). Una scelta è [chi risponde, {scelta: id}] (data/scelte.json). finale = true: finito il momento comincia la schermata del finale (EndingScreen). finale (in fondo) = i quadri di quella schermata: stagione, eta della Quercia (-1 = germoglio, poi 0-3), quanti funghi si vedono, varianti (facoltative) = {quando, testo}: vale la prima con la condizione vera, altrimenti il testo di sempre. Nei consigli {squadra}, {micelio}, {abilita_mappa}... = il tasto scelto dal giocatore per quell'azione (Options.fill_keys): mai tasti scritti nel testo.",
+	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters; per i guardiani si usa <nome>_amico.png) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice da quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano. \"stacco\" = {testo, ora}: prima della scena lo schermo si fa buio, dice quanto tempo è passato e al villaggio è quell'ora (da 0 a 1); \"guarda\" = {luogo, da, a}: in quelle battute la telecamera va sul luogo (germoglio). abitante = chi da quel momento vive al villaggio, se non c'era già. Più condizioni si uniscono con '&'. Altre condizioni: scelta:<id>:<opzione> (come si è risposto in una scelta di data/scelte.json), visto:<momento> (quel momento è già stato raccontato: serve a far passare almeno una spedizione), non:<condizione> (vera se l'altra è falsa), unito:<eroe> (l'eroe è nel gruppo), ramo:<eroe>:<ramo> (il ramo del Micelio su cui l'eroe ha speso di più, almeno 4 punti: le battute che reagiscono alla build). legame:<eroe>:<eroe>:<grado> (il filo tra due eroi, da 1 a 3, cresce combattendo insieme). titolo = nome del momento nel diario (pagina Storia, dove si può rileggere). Una battuta è [chi parla, testo] o [chi parla, testo, espressione]: felice, arrabbiato, preoccupato o sorpreso (ritratto e segno sopra la testa; senza = normale). Un quarto elemento è la condizione della battuta: se è falsa si salta (gli indici di escono contano tutte le battute, anche quelle saltate). Una scelta è [chi risponde, {scelta: id}] (data/scelte.json). finale = true: finito il momento comincia la schermata del finale (EndingScreen). finale (in fondo) = i quadri di quella schermata: stagione, eta della Quercia (-1 = germoglio, poi 0-3), quanti funghi si vedono, varianti (facoltative) = {quando, testo}: vale la prima con la condizione vera, altrimenti il testo di sempre. Nei consigli {squadra}, {micelio}, {abilita_mappa}... = il tasto scelto dal giocatore per quell'azione (Options.fill_keys): mai tasti scritti nel testo.",
 	"momenti": [
 		{
 			"id": "inizio",
@@ -386,6 +386,10 @@
 				]
 			],
 			"scena": {
+				"stacco": {
+					"testo": "La mattina dopo",
+					"ora": 0.25
+				},
 				"ospiti": [
 					"lattario"
 				]
@@ -579,7 +583,7 @@
 					"grillotalpa"
 				],
 				"escono": {
-					"grillotalpa": 9
+					"grillotalpa": 10
 				}
 			},
 			"battute": [
@@ -786,6 +790,10 @@
 			"quando": "completato:radici",
 			"unisce": "grigino",
 			"scena": {
+				"stacco": {
+					"testo": "La mattina dopo",
+					"ora": 0.2
+				},
 				"arrivano": [
 					"grigino"
 				]
@@ -904,38 +912,6 @@
 			]
 		},
 		{
-			"id": "pozzo_delle_ife",
-			"titolo": "Il pozzo sotto la Quercia",
-			"quando": "completato:radici",
-			"battute": [
-				[
-					"Nonna Morchella",
-					"C'è un'altra cosa. Dove stava la Radice Madre si è aperto un pozzo: le ife scendono giù, giù, e nessuno ne ha mai visto il fondo.",
-					"preoccupato"
-				],
-				[
-					"Amanita",
-					"Un pozzo senza fondo? Ci andiamo tutti insieme!",
-					"felice"
-				],
-				[
-					"Nonna Morchella",
-					"Il pozzo fa passare uno alla volta, e chi scende lascia sopra tutto: livelli, amici, cappelli. Si riparte come il primo giorno nel bosco."
-				],
-				[
-					"Porcino",
-					"E perché qualcuno dovrebbe scenderci?",
-					"sorpreso"
-				],
-				[
-					"Nonna Morchella",
-					"Per vedere quanto giù arriva. Le ghiande che trovi te le tieni, e il bosco si ricorda del più coraggioso.",
-					"felice"
-				]
-			],
-			"richiede": "visto:grigino"
-		},
-		{
 			"id": "dopo_faggio",
 			"titolo": "Un posto con della terra",
 			"quando": "completato:faggio",
@@ -1010,6 +986,38 @@
 			]
 		},
 		{
+			"id": "pozzo_delle_ife",
+			"titolo": "Il pozzo sotto la Quercia",
+			"quando": "completato:radici",
+			"battute": [
+				[
+					"Nonna Morchella",
+					"C'è un'altra cosa. Dove stava la Radice Madre si è aperto un pozzo: le ife scendono giù, giù, e nessuno ne ha mai visto il fondo.",
+					"preoccupato"
+				],
+				[
+					"Amanita",
+					"Un pozzo senza fondo? Ci andiamo tutti insieme!",
+					"felice"
+				],
+				[
+					"Nonna Morchella",
+					"Il pozzo fa passare uno alla volta, e chi scende lascia sopra tutto: livelli, amici, cappelli. Si riparte come il primo giorno nel bosco."
+				],
+				[
+					"Porcino",
+					"E perché qualcuno dovrebbe scenderci?",
+					"sorpreso"
+				],
+				[
+					"Nonna Morchella",
+					"Per vedere quanto giù arriva. Le ghiande che trovi te le tieni, e il bosco si ricorda del più coraggioso.",
+					"felice"
+				]
+			],
+			"richiede": "visto:grigino"
+		},
+		{
 			"id": "prima_neve",
 			"titolo": "A palle di neve",
 			"quando": "completato:faggio",
@@ -1071,6 +1079,13 @@
 			"id": "dopo_conca",
 			"titolo": "Una fogliolina",
 			"quando": "completato:conca",
+			"scena": {
+				"guarda": {
+					"luogo": "germoglio",
+					"da": 5,
+					"a": 7
+				}
+			},
 			"battute": [
 				[
 					"Amanita",
@@ -1130,6 +1145,17 @@
 			"id": "ninnananna",
 			"titolo": "Usciti in sei",
 			"quando": "completato:conca",
+			"scena": {
+				"guarda": {
+					"luogo": "germoglio",
+					"da": 5,
+					"a": 5
+				},
+				"stacco": {
+					"testo": "La mattina dopo",
+					"ora": 0.2
+				}
+			},
 			"battute": [
 				[
 					"Mazza di tamburo",
@@ -1236,7 +1262,14 @@
 				[
 					"Porcino",
 					"Magari una fine gliela troviamo noi.",
-					"felice"
+					"felice",
+					"non:completato:lacci"
+				],
+				[
+					"Porcino",
+					"Ce l'ha, adesso. Finisce quando vi svegliate.",
+					"felice",
+					"completato:lacci"
 				]
 			]
 		},
@@ -1244,6 +1277,7 @@
 			"id": "dopo_lacci",
 			"titolo": "Una mano",
 			"quando": "completato:lacci",
+			"abitante": "chiodinetto",
 			"scena": {
 				"ospiti": [
 					"ghiandaia"
@@ -1319,6 +1353,13 @@
 			"id": "accanto_al_germoglio",
 			"titolo": "Accanto al germoglio",
 			"quando": "completato:lacci",
+			"scena": {
+				"guarda": {
+					"luogo": "germoglio",
+					"da": 4,
+					"a": 7
+				}
+			},
 			"battute": [
 				[
 					"Mastro Coprino",
@@ -1368,6 +1409,15 @@
 			"titolo": "La festa del germoglio",
 			"quando": "completato:lacci",
 			"scena": {
+				"guarda": {
+					"luogo": "germoglio",
+					"da": 0,
+					"a": 5
+				},
+				"stacco": {
+					"testo": "Il giorno dopo",
+					"ora": 0.25
+				},
 				"ospiti": [
 					"russola",
 					"lattario"
@@ -1954,6 +2004,12 @@
 			"titolo": "La notte prima delle Radici",
 			"quando": "livello:26",
 			"richiede": "completato:torbiera&unito:esca&unito:ovolo&non:completato:radici",
+			"scena": {
+				"stacco": {
+					"testo": "Quella notte",
+					"ora": 0.75
+				}
+			},
 			"battute": [
 				[
 					"Amanita",

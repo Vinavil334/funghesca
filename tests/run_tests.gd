@@ -50,6 +50,7 @@ func _initialize() -> void:
 	test_save_slots()
 	test_conditions_and_build_scenes()
 	test_new_villagers_and_missions()
+	test_scene_staging()
 	test_equip_limit()
 	test_spora_strengthens_effects()
 	test_enemy_level_scaling()
@@ -1375,6 +1376,41 @@ func test_conditions_and_build_scenes() -> void:
 	check("build_amanita_spore_velenose" in gs.story_pending, "la scena sulla build arriva al villaggio")
 	check(not "build_amanita_cappello_rosso" in gs.story_pending, "solo quella del ramo scelto")
 	gs.new_game()
+
+
+## Come si mettono in scena i momenti: stacchi, sguardi, chi se ne va, il finale per ultimo.
+func test_scene_staging() -> void:
+	for m in GameData.story()["momenti"]:
+		var scene: Dictionary = m.get("scena", {})
+		var last: int = m["battute"].size() - 1
+		if scene.has("stacco"):
+			var hour := float(scene["stacco"]["ora"])
+			check(String(scene["stacco"]["testo"]) != "" and hour >= 0.0 and hour < 1.0, "%s: lo stacco ha testo e ora" % m["id"])
+		if scene.has("guarda"):
+			var look: Dictionary = scene["guarda"]
+			check(look["luogo"] == "germoglio" and int(look["da"]) <= int(look["a"]) and int(look["a"]) <= last, "%s: lo sguardo sta dentro la scena" % m["id"])
+		# chi esce non ha più niente da dire
+		for id in scene.get("escono", {}):
+			var data: Dictionary = GameData.villagers().get(id, GameData.combatants()["heroes"].get(id, GameData.combatants()["enemies"].get(id, {})))
+			for i in range(int(scene["escono"][id]), last + 1):
+				check(m["battute"][i][0] != data.get("name", ""), "%s: %s parla mentre se ne va" % [m["id"], id])
+	var gs := root.get_node("GameState")
+	var snap := SaveGame.snapshot(gs)
+	gs.story_pending.assign(["primavera", "un_filo_fino_a_te"])
+	check(gs.next_story()["id"] == "un_filo_fino_a_te" and gs.next_story()["id"] == "primavera", "il finale si racconta per ultimo")
+	# il fratellino: dopo la Conca non si cerca più, e coi Lacci finiti torna con gli altri
+	var state := {"fratellino": {"stato": Missions.ACTIVE, "conta": 0}}
+	Missions.expire(state, {"torbiera": true})
+	check(state.has("fratellino"), "prima della Conca la missione resta")
+	Missions.expire(state, {"conca": true})
+	check(state.is_empty(), "dopo la Conca la missione scade")
+	check(not Missions.is_available(Missions.by_id("fratellino"), {}, {"ruscello": true, "conca": true}), "e non si trova più")
+	gs.villagers.clear()
+	gs.story_seen.erase("dopo_lacci")
+	gs.completed["lacci"] = true
+	gs.check_story()
+	check("chiodinetto" in gs.present_villagers(), "coi Lacci finiti Chiodinetto è al villaggio")
+	SaveGame.restore(gs, snap)
 
 
 func test_new_villagers_and_missions() -> void:
