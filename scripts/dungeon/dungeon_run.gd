@@ -394,6 +394,8 @@ func try_step(dir: Vector2i) -> bool:
 		descend(true)
 	elif touching != null:
 		start_battle(touching)
+	elif field == null or not field.hot():
+		talk.stroll()
 	return true
 
 

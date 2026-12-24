@@ -52,6 +52,11 @@ var list_kind := "azioni"
 var pending_item := ""
 
 
+## Chi ha qualcosa da spendere (id -> true) e quando si è controllato l'ultima volta (millisecondi).
+var _to_spend := {}
+var _spend_checked := -1000
+
+
 func setup(combat: FieldCombat, dungeon_run: DungeonRun, hero_nodes: Dictionary) -> void:
 	fc = combat
 	run = dungeon_run
@@ -898,6 +903,29 @@ func banner_rect() -> Rect2:
 	return Rect2(roundf(320 - w / 2.0), 34 + slide, roundf(w), 30)
 
 
+## L'eroe può crescere? Si ricontrolla ogni mezzo secondo: i conti sul Micelio non sono gratis.
+func _has_to_spend(c: Combatant) -> bool:
+	var now := Time.get_ticks_msec()
+	if now - _spend_checked > 500:
+		_spend_checked = now
+		_to_spend.clear()
+		for h in fc.heroes:
+			var progress := GameState.hero_progress(h.id)
+			if Progression.can_feed(progress) or Progression.can_grow_node(GameData.combatants()["heroes"][h.id], progress):
+				_to_spend[h.id] = true
+	return _to_spend.has(c.id)
+
+
+## Un germoglio di due foglie, che dondola piano.
+func _draw_sprout(ci: Node2D, at: Vector2) -> void:
+	var sway := 1 if Time.get_ticks_msec() / 600 % 2 == 0 else 0
+	ci.draw_rect(Rect2(at + Vector2(0, 0), Vector2(9, 5)), Palette.PRUGNA_NOTTE)
+	ci.draw_rect(Rect2(at + Vector2(3, 3), Vector2(3, 6)), Palette.PRUGNA_NOTTE)
+	ci.draw_rect(Rect2(at + Vector2(1, 1 + sway), Vector2(3, 2)), Palette.LUCCIOLA)
+	ci.draw_rect(Rect2(at + Vector2(5, 2 - sway), Vector2(3, 2)), Palette.MIELE)
+	ci.draw_rect(Rect2(at + Vector2(4, 3), Vector2(1, 5)), Palette.GERMOGLIO)
+
+
 ## Il ritratto piccolo di un combattente (la testa del suo sprite, 22x20).
 func _draw_face(ci: Node2D, who: Combatant, at: Vector2) -> void:
 	var tex: Texture2D = null
@@ -915,6 +943,7 @@ func _draw_face(ci: Node2D, who: Combatant, at: Vector2) -> void:
 
 ## La squadra in basso a sinistra, su una tavoletta di corteccia: spore, poi per ognuno il
 ## ritratto, la vita (anche in numero) e la linfa. Chi sta agendo ha la riga accesa.
+## Un germoglio accanto al ritratto dice chi ha Nutrienti o punti Micelio da spendere.
 func _draw_party(ci: Node2D) -> void:
 	var row_h := 20.0
 	var h := 22.0 + fc.heroes.size() * row_h
@@ -935,6 +964,8 @@ func _draw_party(ci: Node2D) -> void:
 		var face := Vector2(r.position.x + 8, y - 1)
 		if c.is_alive():
 			_draw_face(ci, c, face)
+			if _has_to_spend(c):
+				_draw_sprout(ci, face + Vector2(17, 11))
 		else:
 			var dim := Palette.TOPINA
 			dim.a = 0.5

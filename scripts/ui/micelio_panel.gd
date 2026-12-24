@@ -42,6 +42,8 @@ var allow_refund := true
 ## Quello che si muove (scintille nei fili, cursore, fungo) si disegna sopra, su un nodo a parte:
 ## la terra e i fili si ridisegnano solo quando cambia qualcosa.
 var _living: Control
+## Porcino che spiega fili e legami, la prima volta: un biglietto sulla terra ancora vuota.
+var _guide := PanelGuide.new(Rect2(34, 226, 376, 84))
 
 
 func _ready() -> void:
@@ -51,6 +53,7 @@ func _ready() -> void:
 	_living.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_living)
 	_living.draw.connect(_draw_living)
+	add_child(_guide)
 
 
 func open(hero_index := 0, heroes: Array = []) -> void:
@@ -61,6 +64,7 @@ func open(hero_index := 0, heroes: Array = []) -> void:
 	_bloom = ""
 	_select_first_open()
 	visible = true
+	_guide.open("micelio", {"punto_micelio": Progression.can_grow_node(_data(), _progress())})
 	queue_redraw()
 
 
@@ -163,6 +167,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hero = (_hero + (1 if event.is_action_pressed("eroe_succ") else _heroes.size() - 1)) % _heroes.size()
 		_note = ""
 		_bloom = ""
+		_guide.close()
 		_select_first_open()
 	elif event.is_action_pressed("ui_left"):
 		_move(Vector2.LEFT)
@@ -212,6 +217,9 @@ func _move(dir: Vector2) -> void:
 	if best != "":
 		_at = best
 		_note = ""
+		# il biglietto si toglie quando si scende fin lì, o quando ha detto quello che doveva
+		if _guide.covers(places[best]) or _guide.step_id() == "primo_nodo":
+			_guide.close()
 
 
 func _unlock() -> void:
@@ -222,6 +230,8 @@ func _unlock() -> void:
 		return
 	_bloom = _at
 	_bloom_time = 0.0
+	_guide.close()
+	_guide.happen("nodo")
 	if Progression.is_passive(node):
 		return
 	var equipped := Progression.equipped(_data(), _progress())
@@ -516,7 +526,7 @@ func _draw_node_card(data: Dictionary, progress: Dictionary, x: float, w: float)
 		_write(x, 268, w, "Già cresciuto." if Progression.is_passive(node) else "Già imparata.", Palette.MUSCHIO)
 		return
 	var problem := Progression.unlock_problem(data, progress, _at)
-	UiFont.draw(self, Vector2(x, 268), Lang.t("Livello %d · %d punti") % [int(node["livello"]), int(node["costo"])], 11, Palette.HUMUS)
+	UiFont.draw(self, Vector2(x, 268), (Lang.t("Livello %d · 1 punto") % int(node["livello"]) if int(node["costo"]) == 1 else Lang.t("Livello %d · %d punti") % [int(node["livello"]), int(node["costo"])]), 11, Palette.HUMUS)
 	_write(x, 284, w, "Invio per farlo crescere." if problem == "" else problem, Palette.AMANITA_SCURA if problem == "" else Palette.CORTECCIA)
 
 

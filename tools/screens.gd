@@ -11,6 +11,7 @@ extends SceneTree
 ## col suo guardiano per N giri, un'istantanea a giro).
 ## Opzioni: completati=a,b  livello=N  dungeon=ID  seme=N  migliorie (tutte costruite)  ora=0.25  lingua=en  grande (testo grande)  eroi=a,b (la squadra)
 ## corpo (Nutrienti già spesi)  legami=N (nemici battuti insieme)  nodo=ID (scelto nell'albero; @eroe = un legame)
+## guida (coi biglietti di Porcino che spiegano la crescita)  libero (nessun Nutriente né nodo ancora speso)
 ## indice=N (voce scelta nei pannelli)  rivela (il piano tutto esplorato).
 
 var out_dir := "/tmp/schermate"
@@ -60,6 +61,9 @@ func _set_up(gs: Node) -> void:
 	gs.call("check_story")
 	gs.get("story_pending").clear()
 	gs.set("ghiande", 500)
+	if not "guida" in args:  # senza i biglietti di Porcino nei pannelli
+		for step in GameData.tutorial()["passi"]:
+			gs.get("tutorial_seen")[step["id"]] = true
 	if "incontrati" in args:  # il bestiario pieno
 		for id in GameData.combatants()["enemies"]:
 			gs.get("bestiary")[id] = {"visti": 3, "sconfitti": 2, "vinti": 2}
@@ -91,6 +95,8 @@ func _set_up(gs: Node) -> void:
 			while "corpo" in args and int(progress["nutrienti"]) > 6 and turn < 200:
 				Progression.spend_point(progress, ["spora", "forza", "vigore", "cappello", "forza", "ifa"][turn % 6])
 				turn += 1
+			if "libero" in args:
+				continue
 			Progression.auto_unlock(heroes[id], progress)
 			Progression.auto_equip(heroes[id], progress, Progression.learned(heroes[id], progress))
 

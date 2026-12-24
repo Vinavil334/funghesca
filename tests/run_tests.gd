@@ -821,7 +821,7 @@ func test_skills_learned_by_level() -> void:
 	var gs = _game_state()
 	gs.new_game()
 	var messages: Array = gs.reward(Progression.xp_to_next(1), 0)
-	check(not messages.is_empty() and String(messages[0]).contains("punti Micelio 1"), "il level up annuncia i punti Micelio (%s)" % [messages])
+	check(not messages.is_empty() and String(messages[0]).contains("Livello 2: Amanita, Porcino") and messages.size() == 1, "chi sale insieme sta nella stessa riga (%s)" % [messages])
 
 
 func test_micelio_trees_are_sound() -> void:
@@ -1133,8 +1133,8 @@ func test_floor_places() -> void:
 func test_tutorial() -> void:
 	var data := GameData.tutorial()
 	for step in data["passi"]:
-		check(String(step["quando"]) in ["arrivo", "nemico", "turno", "menu", "mira", "vittoria"], "il passo %s parte da qualcosa che succede" % step["id"])
-		check(not (step["voci"] as Array).is_empty() and not (step["tasti"] as Array).is_empty(), "il passo %s ha battute e tasti" % step["id"])
+		check(String(step["quando"]) in ["arrivo", "nemico", "turno", "menu", "mira", "vittoria", "cammino", "squadra", "nutri", "micelio", "nodo"], "il passo %s parte da qualcosa che succede" % step["id"])
+		check(not (step["voci"] as Array).is_empty() and step.has("tasti"), "il passo %s ha battute e tasti" % step["id"])
 		for pair in step["tasti"]:
 			var key := String(pair[0])
 			if key.begins_with("@"):
@@ -1160,7 +1160,38 @@ func test_tutorial() -> void:
 	for i in 3:
 		t.fire("turno", {"vita_bassa": true})
 	check(seen.has("vita"), "con poca vita: la rugiada")
-	check(t.fire("vittoria")["id"] == "vittoria" and t.finished(), "alla fine dello scontro il tutorial è finito")
+	check(t.fire("vittoria")["id"] == "vittoria" and not t.waiting("turno"), "alla fine dello scontro gli scontri sono spiegati")
+	# la crescita: una lezione per piano, quando c'è qualcosa da spendere
+	check(t.fire("cammino").is_empty(), "nessuno è cresciuto: niente da dire")
+	var grown := {"nutrienti": true, "punto_micelio": true, "legame": true}
+	check(t.fire("cammino", grown)["id"] == "crescita", "la prima crescita: il corpo")
+	check(t.fire("cammino", grown).is_empty(), "una lezione per piano")
+	check(t.fire("squadra", grown)["id"] == "corpo", "nella squadra si spiega il corpo")
+	check(t.fire("nutri").is_empty(), "finché restano Nutrienti non si aggiunge altro")
+	check(t.fire("nutri", {"altri_affamati": true})["id"] == "nutrito", "poi tocca a un altro")
+	check(t.fire("nutri", {"anello_nuovo": true})["id"] == "anello", "il primo anello si nota")
+	t.new_floor()
+	check(t.fire("cammino", grown)["id"] == "micelio", "al piano dopo, il Micelio")
+	check(t.fire("micelio", grown)["id"] == "fili" and t.fire("nodo")["id"] == "primo_nodo", "nel pannello: i fili e il primo nodo")
+	check(t.fire("micelio", grown).is_empty(), "i legami aspettano la loro lezione")
+	t.new_floor()
+	check(t.fire("cammino", grown)["id"] == "legame" and t.fire("micelio", grown)["id"] == "compagno", "poi i legami")
+	check(t.finished(), "e il tutorial è finito")
+	# chi ci arriva da solo non si sente spiegare quello che ha già fatto
+	var alone := {}
+	var quick := Tutorial.new(data, alone)
+	check(quick.fire("cammino", {"nutrienti": true, "ha_nutrito": true}).is_empty() and alone.has("crescita"), "chi si è già nutrito non riceve la lezione, che resta negli appunti")
+	check(quick.fire("cammino", {"punto_micelio": true})["id"] == "micelio", "e passa a quella dopo")
+	check(Tutorial.active({}, {}, false) and not Tutorial.active({}, {"lettiera": true}, false) and not Tutorial.active({}, {}, true), "solo partite cominciate col tutorial, mai nel Pozzo")
+	var gs = _game_state()
+	gs.new_game()
+	check(gs.growth_flags().is_empty(), "all'inizio non c'è niente da spendere")
+	gs.reward(Progression.xp_to_next(1), 0, Bonds.STEPS[0])
+	var flags: Dictionary = gs.growth_flags()
+	check(flags.has("nutrienti") and flags.has("punto_micelio") and flags.has("legame") and not flags.has("ha_nutrito"), "dopo il primo livello sì (%s)" % [flags])
+	Progression.spend_point(gs.hero_progress("amanita"), "forza")
+	check(gs.growth_flags().has("ha_nutrito"), "e si vede chi si è già nutrito")
+	gs.new_game()
 	check(Tutorial.notes(data, seen).size() == (data["passi"] as Array).size(), "tutti gli appunti nel diario")
 	check(Tutorial.notes(data, {}).is_empty(), "nessun appunto all'inizio")
 

@@ -6,6 +6,8 @@ extends Node
 
 ## Pausa tra la battuta sull'atmosfera del piano e l'inizio di una chiacchierata.
 const CHAT_AFTER_NOTICE := 6.0
+## Pausa tra un passo del tutorial e una lezione sulla crescita (secondi).
+const LESSON_PAUSE := 6.0
 
 ## Fumetti sopra la testa: li usa anche Gambasecca.
 var bubbles := SpeechBubbles.new()
@@ -15,11 +17,17 @@ var tutorial := Tutorial.new(GameData.tutorial(), GameState.tutorial_seen)
 var _hushed := false
 ## Le regole dei guardiani già spiegate in questa spedizione (warn).
 var _warned := {}
+## Secondi dall'ultimo passo del tutorial.
+var _since_step := 0.0
 var _run: DungeonRun
 
 
 func _init(run: DungeonRun) -> void:
 	_run = run
+
+
+func _process(delta: float) -> void:
+	_since_step += delta
 
 
 ## Con un pannello aperto o durante un dialogo i fumetti tacciono; `avoid` = da non coprire.
@@ -67,12 +75,9 @@ func _chat(here: DungeonFloor) -> void:
 	GameState.chats_heard[talk["id"]] = true
 
 
-## Il primo piano guidato è acceso? Solo negli scontri sulla mappa, finché ci sono passi da vedere,
-## e solo per chi ha cominciato a giocare con lui (un salvataggio vecchio, già avanti, non lo vede).
+## Il tutorial è acceso, e ci sono ancora passi da vedere?
 func _teaching() -> bool:
-	if Options.battle_mode != Options.FIELD or GameState.in_endless() or tutorial.finished():
-		return false
-	return not GameState.tutorial_seen.is_empty() or GameState.completed.is_empty()
+	return Tutorial.active(GameState.tutorial_seen, GameState.completed, GameState.in_endless()) and not tutorial.finished()
 
 
 ## Succede qualcosa che il primo piano guidato spiega: se tocca a un passo, Porcino lo dice e il
@@ -83,13 +88,26 @@ func teach(trigger: String, flags := {}) -> bool:
 	var step := tutorial.fire(trigger, flags)
 	if step.is_empty():
 		return false
-	say(step.get("voci", []))
+	_since_step = 0.0
+	if step.get("lezione", false):
+		interrupt(step["voci"])
+	else:
+		say(step.get("voci", []))
 	note.show_keys(step.get("tasti", []))
 	return true
 
 
+## Un passo senza nemici attorno: se qualcuno è cresciuto (o è spuntato un legame) e nessuno sta
+## parlando, è il momento di spiegarlo.
+func stroll() -> void:
+	if _since_step >= LESSON_PAUSE and bubbles.bubbles.is_empty() and tutorial.waiting("cammino"):
+		teach("cammino", GameState.growth_flags())
+
+
+## Piano nuovo. Vero se comincia il primo piano guidato, che insegna gli scontri sulla mappa.
 func teach_arrival() -> bool:
-	if not _teaching() or GameState.tutorial_seen.has("arrivo"):
+	tutorial.new_floor()
+	if Options.battle_mode != Options.FIELD or not _teaching() or GameState.tutorial_seen.has("arrivo"):
 		return false
 	teach_later("arrivo", 0.8)
 	return true

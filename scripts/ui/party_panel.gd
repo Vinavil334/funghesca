@@ -17,11 +17,14 @@ var _micelio: MicelioPanel
 ## La colonna scelta: il corpo (statistiche) o le abilità.
 var _on_body := false
 var _stat := 0
+## Porcino che spiega il corpo, la prima volta.
+var _guide := PanelGuide.new(Rect2(334, 160, 262, 108))
 
 
 func _ready() -> void:
 	visible = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_guide)
 	_micelio = MicelioPanel.new()
 	_micelio.allow_refund = false
 	add_child(_micelio)
@@ -41,6 +44,7 @@ func open() -> void:
 	_index = 0
 	_note = ""
 	visible = true
+	_guide.open("squadra", {"nutrienti": Progression.can_feed(_progress())})
 	queue_redraw()
 
 
@@ -79,6 +83,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_hero = (_hero + (1 if event.is_action_pressed("eroe_succ") else _party.size() - 1)) % _party.size()
 		_index = 0
 		_note = ""
+		_guide.close()
 	elif event.is_action_pressed("ui_right") or event.is_action_pressed("ui_left"):
 		_on_body = not _on_body
 		_note = ""
@@ -90,9 +95,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif not skills.is_empty():
 			_index = posmod(_index + step, skills.size())
 	elif _on_body and event.is_action_pressed("ui_accept"):
-		_note = "" if Progression.spend_point(_progress(), Progression.STATS[_stat]) else "Non bastano i Nutrienti: se ne guadagnano tre a ogni livello."
+		var ids: Array = _party.map(func(c: Combatant) -> String: return c.id)
+		_note = "" if _guide.feed(ids, _party[_hero].id, Progression.STATS[_stat]) else "Non bastano i Nutrienti: se ne guadagnano tre a ogni livello."
 		_party = GameState.build_party()
 	elif event.is_action_pressed("micelio"):
+		_guide.close()
 		var ids: Array = _party.map(func(c: Combatant) -> String: return c.id)
 		_micelio.open(_hero, ids)
 	elif event.is_action_pressed("ui_accept") and not skills.is_empty():

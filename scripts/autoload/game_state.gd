@@ -608,6 +608,7 @@ func reward(xp: int, acorns: int, foes := 1) -> Array[String]:
 	expedition_ghiande += acorns
 	var messages: Array[String] = []
 	var data := GameData.combatants()
+	var grown := {}  # livello raggiunto -> nomi
 	for id in recruited:
 		var hero: Dictionary = data["heroes"][id]
 		var progress := hero_progress(id)
@@ -616,7 +617,11 @@ func reward(xp: int, acorns: int, foes := 1) -> Array[String]:
 		var share := xp if id in party_ids() or training else xp / 2
 		if Progression.add_xp(progress, share) == 0:
 			continue
-		messages.append(Lang.t("%s sale al livello %d! Nutrienti %d, punti Micelio %d (%s)") % [hero["name"], progress["level"], int(progress["nutrienti"]), Progression.micelio_free(hero, progress), _party_key()])
+		var level := int(progress["level"])
+		grown[level] = grown.get(level, []) + [String(hero["name"])]
+	# chi arriva allo stesso livello sta nella stessa riga; quanti punti ha lo dice la squadra
+	for level in grown:
+		messages.append(Lang.t("Livello %d: %s! Ci sono Nutrienti e punti Micelio da spendere (%s).") % [level, ", ".join(PackedStringArray(grown[level])), _party_key()])
 	if not in_endless():
 		for risen in Bonds.grow(bonds, party_ids(), foes):
 			var a: String = data["heroes"][risen[0]]["name"]
@@ -627,6 +632,32 @@ func reward(xp: int, acorns: int, foes := 1) -> Array[String]:
 
 ## Cosa si legge quando un legame sale di grado.
 const BOND_NEWS := ["Tra %s e %s è spuntato un filo.", "Il filo tra %s e %s si fa treccia.", "%s e %s: ormai i loro fili sono un intreccio solo."]
+
+
+## A che punto è la crescita della squadra, per il tutorial (Tutorial.fire): cosa c'è da spendere e
+## cosa il giocatore ha già fatto da solo.
+func growth_flags() -> Dictionary:
+	var flags := {}
+	var ids := party_ids()
+	for id in recruited:
+		var data: Dictionary = GameData.combatants()["heroes"][id]
+		var progress := hero_progress(id)
+		if not (progress.get("bonus", {}) as Dictionary).is_empty():
+			flags["ha_nutrito"] = true
+		if not (progress.get("micelio", []) as Array).is_empty():
+			flags["ha_nodo"] = true
+		if id in ids:
+			if Progression.can_feed(progress):
+				flags["nutrienti"] = true
+			if Progression.can_grow_node(data, progress):
+				flags["punto_micelio"] = true
+	for a in ids:
+		for b in ids:
+			if a != b and Bonds.grade(bonds, a, b) >= 1:
+				flags["legame"] = true
+				if Bonds.grade(bonds, a, b) >= 2:
+					flags["legame_stretto"] = true
+	return flags
 
 
 ## Il tasto che apre la squadra, per i messaggi (nei test Options non c'è).
