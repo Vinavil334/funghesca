@@ -249,7 +249,11 @@ N = 48  # lato di un pezzo; gli angoli sono di 8 pixel, il mezzo si ripete
 def sheet_of_paper(rnd, cut):
     """Carta coi margini irregolari: `cut` = quanto sono tagliati gli angoli."""
     p = {}
-    sides = [wander(rnd, N, 1, 2, 0.88) for _ in range(4)]
+    sides = []
+    for _ in range(4):  # strappi solo vicino agli angoli; il mezzo, che si ripete, ondeggia appena
+        side = wander(rnd, N, 1, 2, 0.75)
+        side[8:N - 8] = [2 if 14 <= k < 26 else 1 for k in range(N - 16)]
+        sides.append(side)
     for y in range(N - 1):
         for x in range(N - 1):
             to_edge = (x - sides[0][y], N - 2 - sides[1][y] - x), (y - sides[2][x], N - 2 - sides[3][x] - y)

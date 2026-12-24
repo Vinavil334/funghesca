@@ -773,18 +773,16 @@ func _draw_banner(ci: Node2D) -> void:
 	var who := banner_actor
 	var title := Lang.t(banner)
 	var name := who.name if who != null else ""
-	ci.draw_rect(Rect2(r.position + Vector2(2, 2), r.size), Palette.PRUGNA_NOTTE)
-	ci.draw_rect(r, Palette.BIGLIETTO)
-	var ribbon := Palette.MIELE if who == null or who.side == Combatant.Side.HEROES else Palette.ROSA_CANINA
-	ci.draw_rect(Rect2(r.position.x, r.end.y - 3, r.size.x, 3), ribbon)
-	ci.draw_rect(r, Palette.CORTECCIA, false, 1.0)
+	UiDraw.paper(ci, r.grow_individual(2, 2, 2, 2))
+	var ribbon := Palette.MIELE_SCURO if who == null or who.side == Combatant.Side.HEROES else Palette.ROSA_CANINA
+	ci.draw_rect(Rect2(r.position.x + 6, r.end.y - 4, r.size.x - 12, 2), ribbon)
 	var x := r.position.x + 10
 	if who != null:
 		_draw_face(ci, who, Vector2(x, r.position.y + 4))
 		x += 26
 	if name != "":
-		UiFont.draw(ci, Vector2(x, r.position.y + 11), name, 11, Palette.CORTECCIA)
-		UiFont.draw(ci, Vector2(x, r.position.y + 25), title, 20, Palette.HUMUS)
+		UiFont.draw(ci, Vector2(x, r.position.y + 10), name, 11, Palette.CORTECCIA)
+		UiFont.draw(ci, Vector2(x, r.position.y + 23), title, 20, Palette.HUMUS)
 	else:
 		UiFont.draw(ci, Vector2(x, r.position.y + 21), title, 20, Palette.HUMUS)
 
@@ -907,7 +905,7 @@ func _draw_menu(ci: Node2D) -> void:
 		var usable := fc.state.can_use(actor, id)
 		UiFont.draw(ci, Vector2(r.position.x + 16, y + 12), action["name"], 12, (Palette.AVENA if selected else Palette.LILLA_GRIGIO) if usable else Palette.PRUGNA_CHIARA)
 		UiFont.draw(ci, Vector2(r.position.x + 118, y + 12), _range_label(action), 10, Palette.RUGIADA)
-		UiFont.draw(ci, Vector2(r.position.x + 172, y + 12), _area_label(action), 10, Palette.CORALLO)
+		UiFont.draw(ci, Vector2(r.position.x + 168, y + 12), _area_label(action), 10, Palette.CORALLO)
 		if selected:
 			var raw: String = action["desc"]
 			desc = Lang.t(raw)

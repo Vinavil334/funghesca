@@ -9,6 +9,7 @@ var failures := 0
 func _initialize() -> void:
 	Lang.use("it")
 	test_generator_is_deterministic()
+	test_text_fits_the_paper()
 	test_every_floor_is_connected()
 	test_floor_layouts()
 	test_dungeon_shapes()
@@ -2203,3 +2204,31 @@ func test_guardians_say_goodbye() -> void:
 	check(not gs.boss_farewell(guardian).is_empty() and gs.boss_farewell(guardian).is_empty(), "solo la prima volta")
 	check(SaveGame.snapshot(gs).has("boss_farewells") and SaveGame.snapshot(gs).has("chats_heard"), "si salvano")
 	gs.new_game()
+
+
+## Il font del gioco ha tutte le lettere che servono, e ogni frase sta nel foglio dei dialoghi
+## (quattro righe), in italiano e in inglese, anche con il testo grande.
+func test_text_fits_the_paper() -> void:
+	var lang: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/lang/en.json"))
+	var phrases: Array[String] = []
+	for key in lang:
+		phrases.append(String(key))
+		phrases.append(String(lang[key]))
+	var missing := {}
+	for path in [UiFont.TEXT_PATH, UiFont.SMALL_PATH]:
+		var font: Font = load(path)
+		for phrase in phrases:
+			for i in phrase.length():
+				var code := phrase.unicode_at(i)
+				if code > 32 and not font.has_char(code) and not phrase[i] in "↑↓←→":
+					missing[phrase[i]] = true
+	check(missing.is_empty(), "nel font Sottobosco mancano: %s" % " ".join(missing.keys()))
+	var before := UiFont.large
+	var too_long: Array[String] = []
+	for big in [false, true]:
+		UiFont.large = big
+		for phrase in phrases:
+			if phrase.length() > 120 and UiFont.wrap_lines(phrase, 484.0, 17).size() > 4:
+				too_long.append(phrase)
+	UiFont.large = before
+	check(too_long.is_empty(), "frasi troppo lunghe per il foglio dei dialoghi: %s" % str(too_long))
