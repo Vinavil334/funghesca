@@ -22,6 +22,7 @@ func step() -> void:
 		if not _run.events.notice_near(_run.cell).is_empty():
 			_run.talk.say(GameData.events()["scoperta"])
 		return
+	Sound.play("allarme")
 	_run.talk.say(trap.get("voci", []))
 	match String(trap.get("effetto", "")):
 		"danno":

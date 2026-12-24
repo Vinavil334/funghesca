@@ -28,6 +28,7 @@ func open() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
+	Sound.menu(event)
 	var close_key: bool = event.is_action_pressed("abilita_mappa")
 	if event.is_action_pressed("ui_cancel") or close_key:
 		visible = false

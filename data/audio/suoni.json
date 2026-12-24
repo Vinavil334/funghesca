@@ -1,0 +1,261 @@
+{
+	"_nota": "Musica e suoni (SoundBank, autoload Sound). musica e ambienti: un file che ricomincia da capo; suoni: uno o più file, ne esce uno a caso. volume in dB; varia = quanto cambia l'altezza (0.1 = 10%). luoghi: brano e ambiente di un posto (villaggio, titolo, id di un dungeon); chi manca resta in silenzio. Il brano 'guardiano' vale per tutti i guardiani. fonti: le opere da citare, si leggono in Crediti; ogni file nuovo ha qui la sua. I file si preparano con tools/import_audio.py.",
+	"luoghi": {
+		"titolo": {
+			"musica": "villaggio",
+			"ambiente": "bosco"
+		},
+		"villaggio": {
+			"musica": "villaggio",
+			"ambiente": "bosco"
+		},
+		"lettiera": {
+			"musica": "lettiera",
+			"ambiente": "bosco"
+		}
+	},
+	"musica": {
+		"villaggio": {
+			"file": "res://art/audio/musica/villaggio.ogg",
+			"volume": 0
+		},
+		"lettiera": {
+			"file": "res://art/audio/musica/lettiera.ogg",
+			"volume": 0
+		},
+		"guardiano": {
+			"file": "res://art/audio/musica/guardiano.ogg",
+			"volume": 0
+		}
+	},
+	"ambienti": {
+		"bosco": {
+			"file": "res://art/audio/ambienti/bosco.ogg",
+			"volume": 0
+		}
+	},
+	"suoni": {
+		"passo": {
+			"file": [
+				"res://art/audio/suoni/passo_1.ogg",
+				"res://art/audio/suoni/passo_2.ogg"
+			],
+			"volume": -20,
+			"varia": 0.12
+		},
+		"colpo_fendente": {
+			"file": [
+				"res://art/audio/suoni/fendente_1.ogg",
+				"res://art/audio/suoni/fendente_2.ogg"
+			],
+			"volume": -7,
+			"varia": 0.1
+		},
+		"colpo_fuoco": {
+			"file": [
+				"res://art/audio/suoni/fuoco_1.ogg",
+				"res://art/audio/suoni/fuoco_2.ogg"
+			],
+			"volume": -6,
+			"varia": 0.08
+		},
+		"colpo_spore": {
+			"file": [
+				"res://art/audio/suoni/spore_1.ogg",
+				"res://art/audio/suoni/spore_2.ogg"
+			],
+			"volume": -9,
+			"varia": 0.1
+		},
+		"colpo_terra": {
+			"file": [
+				"res://art/audio/suoni/terra_1.ogg",
+				"res://art/audio/suoni/terra_2.ogg"
+			],
+			"volume": -7,
+			"varia": 0.08
+		},
+		"colpo_acqua": {
+			"file": [
+				"res://art/audio/suoni/acqua.ogg"
+			],
+			"volume": -8,
+			"varia": 0.1
+		},
+		"cura": {
+			"file": [
+				"res://art/audio/suoni/cura.ogg"
+			],
+			"volume": -9
+		},
+		"potenzia": {
+			"file": [
+				"res://art/audio/suoni/potenzia.ogg"
+			],
+			"volume": -10
+		},
+		"difesa": {
+			"file": [
+				"res://art/audio/suoni/difesa.ogg"
+			],
+			"volume": -8,
+			"varia": 0.05
+		},
+		"sconfitto": {
+			"file": [
+				"res://art/audio/suoni/sconfitto.ogg"
+			],
+			"volume": -6,
+			"varia": 0.05
+		},
+		"raccogli": {
+			"file": [
+				"res://art/audio/suoni/raccogli.ogg"
+			],
+			"volume": -8
+		},
+		"ghiande": {
+			"file": [
+				"res://art/audio/suoni/ghiande.ogg"
+			],
+			"volume": -6,
+			"varia": 0.08
+		},
+		"scrigno": {
+			"file": [
+				"res://art/audio/suoni/scrigno.ogg"
+			],
+			"volume": -5
+		},
+		"scale": {
+			"file": [
+				"res://art/audio/suoni/scale.ogg"
+			],
+			"volume": -7
+		},
+		"dialogo": {
+			"file": [
+				"res://art/audio/suoni/pagina_1.ogg",
+				"res://art/audio/suoni/pagina_2.ogg"
+			],
+			"volume": -13,
+			"varia": 0.08
+		},
+		"menu_muovi": {
+			"file": [
+				"res://art/audio/suoni/menu_muovi.ogg"
+			],
+			"volume": -16
+		},
+		"menu_conferma": {
+			"file": [
+				"res://art/audio/suoni/menu_conferma.ogg"
+			],
+			"volume": -11
+		},
+		"menu_indietro": {
+			"file": [
+				"res://art/audio/suoni/menu_indietro.ogg"
+			],
+			"volume": -12
+		},
+		"livello": {
+			"file": [
+				"res://art/audio/suoni/livello.ogg"
+			],
+			"volume": -7
+		},
+		"vittoria": {
+			"file": [
+				"res://art/audio/suoni/vittoria.ogg"
+			],
+			"volume": -5
+		},
+		"sconfitta": {
+			"file": [
+				"res://art/audio/suoni/sconfitta.ogg"
+			],
+			"volume": -5
+		},
+		"allarme": {
+			"file": [
+				"res://art/audio/suoni/allarme.ogg"
+			],
+			"volume": -7
+		}
+	},
+	"fonti": [
+		{
+			"titolo": "Town Theme RPG",
+			"autore": "ComposerBeck",
+			"licenza": "CC BY 4.0",
+			"pagina": "opengameart.org/content/town-theme-rpg-0"
+		},
+		{
+			"titolo": "Woodland Music Vol 1 (Level, Boss)",
+			"autore": "JC Sounds",
+			"licenza": "CC BY 4.0",
+			"pagina": "opengameart.org/content/woodland-music-vol-1"
+		},
+		{
+			"titolo": "Forest Ambience",
+			"autore": "TinyWorlds",
+			"licenza": "CC0",
+			"pagina": "opengameart.org/content/forest-ambience"
+		},
+		{
+			"titolo": "Different steps",
+			"autore": "TinyWorlds",
+			"licenza": "CC0",
+			"pagina": "opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud"
+		},
+		{
+			"titolo": "50 RPG sound effects",
+			"autore": "Kenney",
+			"licenza": "CC0",
+			"pagina": "opengameart.org/content/50-rpg-sound-effects"
+		},
+		{
+			"titolo": "Interface Sounds",
+			"autore": "Kenney",
+			"licenza": "CC0",
+			"pagina": "opengameart.org/content/interface-sounds"
+		},
+		{
+			"titolo": "85 Short music jingles",
+			"autore": "Kenney",
+			"licenza": "CC0",
+			"pagina": "opengameart.org/content/85-short-music-jingles"
+		},
+		{
+			"titolo": "80 CC0 RPG SFX",
+			"autore": "rubberduck",
+			"licenza": "CC0",
+			"pagina": "opengameart.org/content/80-cc0-rpg-sfx"
+		},
+		{
+			"titolo": "RPG Sound Pack",
+			"autore": "artisticdude",
+			"licenza": "CC0",
+			"pagina": "opengameart.org/content/rpg-sound-pack"
+		},
+		{
+			"titolo": "Cure Magic",
+			"autore": "Someoneman",
+			"licenza": "CC0",
+			"pagina": "opengameart.org/content/cure-magic"
+		},
+		{
+			"titolo": "Fredoka",
+			"autore": "The Fredoka Project Authors",
+			"licenza": "SIL OFL 1.1",
+			"pagina": "github.com/hafontia/Fredoka-One"
+		},
+		{
+			"titolo": "Jersey 10",
+			"autore": "The Soft Type Project Authors",
+			"licenza": "SIL OFL 1.1",
+			"pagina": "github.com/scfried/soft-type-jersey"
+		}
+	]
+}

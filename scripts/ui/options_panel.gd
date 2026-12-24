@@ -7,7 +7,10 @@ extends Control
 
 signal closed
 
-const ROWS := ["lingua", "testo", "volume", "schermo", "grande", "difficolta", "combattimento", "daltonismo", "tasti", "indietro"]
+const ROWS := ["lingua", "testo", "volume", "musica", "effetti", "schermo", "grande", "difficolta", "combattimento", "daltonismo", "tasti", "indietro"]
+## Le righe con la barra: riga -> proprietà di Options.
+const VOLUMES := {"volume": "volume", "musica": "music_volume", "effetti": "effects_volume"}
+const ROW_HEIGHT := 20
 
 var _index := 0
 var _keys_page := false
@@ -47,6 +50,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	get_viewport().set_input_as_handled()
+	Sound.menu(event)
 	if _waiting:
 		var key := event as InputEventKey
 		if key == null or not key.pressed or key.echo:
@@ -82,10 +86,13 @@ func _change(row: String, step: int, accept: bool) -> void:
 		"testo":
 			Options.text_speed = (Options.text_speed + step + Options.TEXT_SPEEDS.size()) % Options.TEXT_SPEEDS.size()
 			Options.save()
-		"volume":
-			Options.volume = clampi(Options.volume + (step if not accept else 1), 0, Options.VOLUME_STEPS)
-			if accept and Options.volume == Options.VOLUME_STEPS:
-				Options.volume = 0
+		"volume", "musica", "effetti":
+			var value := int(Options.get(VOLUMES[row]))
+			if accept and value == Options.VOLUME_STEPS:
+				value = 0
+			else:
+				value = clampi(value + step, 0, Options.VOLUME_STEPS)
+			Options.set(VOLUMES[row], value)
 			Options.apply_volume()
 			Options.save()
 		"schermo":
@@ -142,7 +149,11 @@ func _row_text(row: String) -> Array:
 		"testo":
 			return ["Velocità del testo", Options.text_speed_name()]
 		"volume":
-			return ["Volume", Lang.t("%d su %d") % [Options.volume, Options.VOLUME_STEPS]]
+			return ["Volume", ""]
+		"musica":
+			return ["Musica", ""]
+		"effetti":
+			return ["Effetti", ""]
 		"schermo":
 			return ["Schermo intero", "sì" if WindowKeys.is_fullscreen() else "no"]
 		"grande":
@@ -166,24 +177,27 @@ func _draw() -> void:
 	var r := Rect2(130, 12, 380, 330)
 	UiDraw.panel(self, r, "Opzioni")
 	for i in ROWS.size():
-		var y := r.position.y + 28 + i * 23
+		var y := r.position.y + 26 + i * ROW_HEIGHT
 		var row: String = ROWS[i]
 		var texts := _row_text(row)
 		var selected := i == _index
 		if selected:
-			UiDraw.selection(self, Rect2(r.position.x + 14, y - 2, r.size.x - 28, 23), _time)
-		UiFont.draw(self, Vector2(r.position.x + 26, y + 15), texts[0], 13, Palette.AVENA if selected else Palette.LILLA_GRIGIO)
-		if row == "volume":
-			UiDraw.bar(self, Rect2(r.position.x + 196, y + 8, 90, 5), float(Options.volume) / Options.VOLUME_STEPS, Palette.MIELE)
-			UiFont.draw(self, Vector2(r.position.x + 294, y + 15), str(Options.volume), 13, Palette.MIELE)
+			UiDraw.selection(self, Rect2(r.position.x + 14, y - 2, r.size.x - 28, ROW_HEIGHT), _time)
+		UiFont.draw(self, Vector2(r.position.x + 26, y + 13), texts[0], 13, Palette.AVENA if selected else Palette.LILLA_GRIGIO)
+		if VOLUMES.has(row):
+			var value := int(Options.get(VOLUMES[row]))
+			UiDraw.bar(self, Rect2(r.position.x + 196, y + 6, 90, 5), float(value) / Options.VOLUME_STEPS, Palette.MIELE)
+			UiFont.draw(self, Vector2(r.position.x + 294, y + 13), str(value), 13, Palette.MIELE)
 		elif texts[1] != "":
-			UiFont.draw(self, Vector2(r.position.x + 196, y + 15), texts[1], 13, Palette.MIELE)
-		if selected and row in ["lingua", "testo", "volume", "schermo", "grande", "difficolta", "combattimento", "daltonismo"]:
-			UiDraw.arrow(self, Vector2(r.position.x + 186, y + 10), Vector2i.LEFT, Palette.MIELE)
-			UiDraw.arrow(self, Vector2(r.end.x - 20, y + 10), Vector2i.RIGHT, Palette.MIELE)
+			UiFont.draw(self, Vector2(r.position.x + 196, y + 13), texts[1], 13, Palette.MIELE)
+		if selected and row in ["lingua", "testo", "volume", "musica", "effetti", "schermo", "grande", "difficolta", "combattimento", "daltonismo"]:
+			UiDraw.arrow(self, Vector2(r.position.x + 186, y + 8), Vector2i.LEFT, Palette.MIELE)
+			UiDraw.arrow(self, Vector2(r.end.x - 20, y + 8), Vector2i.RIGHT, Palette.MIELE)
 	var notes := {
 		"lingua": "Italiano o inglese: cambia tutto il testo del gioco, anche i dialoghi.",
-		"volume": "Volume generale del gioco: vale per la musica e i suoni che arriveranno.",
+		"volume": "Volume generale del gioco: vale per la musica e per gli effetti.",
+		"musica": "Volume della musica.",
+		"effetti": "Volume dei suoni: passi, colpi, menu e ambiente.",
 		"tasti": "Scegli i tasti per camminare, correre, zaino, squadra e gli altri comandi.",
 		"grande": "Testo grande: dialoghi, elenchi e suggerimenti più facili da leggere.",
 		"difficolta": "Facile: nemici più deboli, e se la squadra si ritira non perdi ghiande né oggetti. Si cambia quando vuoi.",

@@ -123,6 +123,7 @@ func new_floor() -> void:
 	floor_label.text = _floor_title(dungeon)
 	talk.bubbles.clear()
 	talk.arrive(talk.teach_arrival())
+	Sound.enter(GameState.dungeon_id)
 	floor_changed.emit(number)
 	if special != null:
 		toast.show_message(String(dungeon["piano_speciale"]["annuncio"]))
@@ -300,6 +301,7 @@ func try_step(dir: Vector2i) -> bool:
 	var before := trail.cells.duplicate()
 	turns += 1
 	player.set_walking(true)
+	Sound.play("passo")
 	var touching: FloorEnemies.MapEnemy = null
 	var tween := create_tween().set_parallel()
 	tween.tween_property(player, "position", cell_center(cell), step_time())
@@ -319,6 +321,8 @@ func try_step(dir: Vector2i) -> bool:
 	_check_feature()
 	await traps.step()
 	var found := loot.pick_up(cell)
+	if found != "":
+		Sound.play("ghiande" if found == "ghiande" else "raccogli")
 	if found.begins_with("missione:"):
 		var m := Missions.by_id(found.substr(9))
 		GameState.mission_found(m["id"])
@@ -351,6 +355,7 @@ func try_step(dir: Vector2i) -> bool:
 		if GameState.is_last_floor():
 			finish("completata")
 			return true
+		Sound.play("scale")
 		_descend(true)
 	elif touching != null:
 		start_battle(touching)
@@ -842,6 +847,7 @@ func _field_collect() -> void:
 		toast.show_message("   ".join(lines))
 		# salite di livello e abilità nuove: un messaggio a parte, che si legge meglio
 		if not messages.is_empty():
+			Sound.play("livello")
 			_extra_message("   ".join(messages))
 		foes.remove(e)
 		field.forget(e)
@@ -859,6 +865,8 @@ func _rare_loot(kind: String) -> Array[String]:
 
 ## Bottino, equipaggiamento, ambra e scala libera dopo un guardiano, in tutti e due i modi di combattere.
 func _guardian_rewards(e: FloorEnemies.MapEnemy) -> Array[String]:
+	Sound.play("vittoria")
+	Sound.back_to_place()
 	var lines: Array[String] = []
 	var loot_given: Dictionary = e.guardian.get("bottino", {})
 	for item_id in loot_given:
@@ -883,6 +891,8 @@ func _guardian_rewards(e: FloorEnemies.MapEnemy) -> Array[String]:
 func _field_defeat() -> void:
 	GameState.store_party(field.heroes, false)
 	battle_ended.emit("lose")
+	Sound.play_music("")
+	Sound.play("sconfitta")
 	toast.show_message("La squadra si ritira...")
 	await get_tree().create_timer(1.0).timeout
 	finish("sconfitta")
@@ -921,6 +931,7 @@ func _check_feature() -> void:
 		"chiave":
 			talk.say(GameData.events()["stanza_dorata"]["chiave"])
 		"scrigno":
+			Sound.play("scrigno")
 			var amber := bool(found.get("ambra", false))
 			var loot_given := FloorFeatures.chest_loot(GameState.current_dungeon(), bool(found["segreto"]), hash([GameState.floor_seed(), cell]), amber)
 			var names: Array[String] = []
@@ -936,6 +947,7 @@ func _check_feature() -> void:
 			var what := "Lo scrigno d'ambra!" if amber else ("Uno scrigno segreto!" if found["segreto"] else "Uno scrigno nascosto!")
 			toast.show_message("%s %s" % [what, ", ".join(names)])
 		"fonte":
+			Sound.play("cura")
 			GameState.drink_spring()
 			toast.show_message("Fonte di rugiada: la squadra beve e riprende forze.")
 
@@ -955,8 +967,10 @@ func free_cells_around(center: Vector2i) -> Array[Vector2i]:
 ## Una scena con un guardiano: finché dura non si cammina né si aprono i menu.
 func _guardian_scene(guardian: FloorEnemies.MapEnemy) -> void:
 	talking = true
+	Sound.play_music("")
 	await scenes.meet(guardian)
 	talking = false
+	Sound.play_music("guardiano")
 
 
 func _guardian_farewell() -> void:

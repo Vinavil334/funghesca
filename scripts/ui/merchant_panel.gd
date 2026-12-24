@@ -37,6 +37,7 @@ func _ids() -> Array:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
+	Sound.menu(event)
 	var ids := _ids()
 	if event.is_action_pressed("ui_cancel"):
 		visible = false
@@ -65,6 +66,7 @@ func _buy(id: String) -> void:
 	if not events.buy(id):
 		return
 	GameState.ghiande -= price
+	Sound.play("ghiande")
 	GameState.add_item(id)
 	_note = Lang.t("Ecco a te: %s. Usalo bene!") % GameData.items()[id]["name"]
 	_index = clampi(_index, 0, maxi(0, _ids().size() - 1))

@@ -99,6 +99,7 @@ func _ready() -> void:
 	$Hud.add_child(party_panel)
 	pause_menu = PauseMenu.new()
 	$Hud.add_child(pause_menu)
+	Sound.enter("villaggio")
 	_update_title()
 	if GameState.return_message != "":
 		toast.show_message(GameState.return_message)
@@ -360,6 +361,7 @@ func _step(dir: Vector2i) -> void:
 	var before := trail.cells.duplicate()
 	trail.advance(previous, cell)
 	player.set_walking(true)
+	Sound.play("passo")
 	var tween := create_tween().set_parallel()
 	tween.tween_property(player, "position", cell_center(cell), DungeonRun.step_time())
 	DungeonRun.walk_followers(followers, before, trail.cells, cell, tween, cell_center)
