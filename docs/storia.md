@@ -105,7 +105,7 @@ Amanita trova una macchia grigia sul bordo della radura. Nonna Morchella le spie
 
 Erba alta, cavallette, bombi. Una Mantide fa la guardia a metà prato. In fondo, sulla scala, la squadra di Poggio Dorato: "Arrivate tardi, cugina!". La prima battaglia contro altri funghi: Russola è svelta, Lattario cura, Ovolo in seconda fase "fa sul serio". Battuti, se ne vanno a testa alta. Ovolo rifiuta di unirsi: "Un Ovolo non segue nessuno".
 
-**Rapporti:** al livello 9 Porcino confessa ad Amanita che conta le ghiande quando ha paura. Lei promette di fermarsi un attimo prima di saltare.
+**Rapporti:** al livello 9 Porcino confessa ad Amanita che conta le ghiande quando ha paura. Lei promette di fermarsi un attimo prima di saltare, oppure gli chiede di correre lui, per una volta (scelta).
 
 ### Atto 2 · Il Ceppo cavo
 
@@ -172,9 +172,15 @@ Sotto il ceppo più vecchio del bosco, dove il legno brilla, dormono i fratelli 
 - **Dimenticare va bene, ogni tanto.** La Ghiandaia.
 - Le battute restano corte e concrete: un oggetto, un gesto, una conta. Nessuno spiega il tema a voce.
 
+## Le scelte di Amanita
+
+Sei risposte che può dare il giocatore. Non cambiano dove va la storia, cambiano come se la ricordano i personaggi: Ovolo tiene il conto di chi aspetta e di chi vince, Porcino mantiene quello che si è detto in dispensa, Grigino si ricorda cosa disse Amanita a quello grande, Armilla esce all'ombra oppure apparecchia la domenica. L'ultima è cosa lasciare accanto al germoglio: una panca, una lanterna o niente (e dopo cent'anni, nel posto lasciato libero, c'è un anello di funghi nuovi). Tabella ed effetti in `docs/design.md`.
+
+Per scriverne altre: due risposte buone tutte e due, una frase sola, e qualcosa che torna più avanti quando il giocatore se n'è dimenticato.
+
 ## Chiacchiere in cammino
 
-Settantatré scambi di due, tre o quattro battute (`data/chiacchiere.json`, logica in `Chatter`): a inizio piano, a volte, due o tre eroi della squadra parlano camminando, nei fumetti. Dipendono dal dungeon, da chi c'è e da cosa è già successo (`quando`), e ognuna si sente una volta sola per partita. Servono a far conoscere i personaggi a coppie, anche quelle che nelle scene grandi non si parlano mai.
+Settantasette scambi di due, tre o quattro battute (`data/chiacchiere.json`, logica in `Chatter`): a inizio piano, a volte, due o tre eroi della squadra parlano camminando, nei fumetti. Dipendono dal dungeon, da chi c'è e da cosa è già successo (`quando`), e ognuna si sente una volta sola per partita. Servono a far conoscere i personaggi a coppie, anche quelle che nelle scene grandi non si parlano mai.
 
 ## Le missioni del Micelio
 

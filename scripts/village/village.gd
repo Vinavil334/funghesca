@@ -95,6 +95,7 @@ func _ready() -> void:
 	dialogue = DialoguePanel.new()
 	$Hud.add_child(dialogue)
 	dialogue.line_started.connect(scenes.on_line)
+	dialogue.chosen.connect(_on_chosen)
 	party_panel = PartyPanel.new()
 	$Hud.add_child(party_panel)
 	pause_menu = PauseMenu.new()
@@ -201,6 +202,26 @@ func _build() -> void:
 							npcs[c] = id
 	level.explored.fill(1)
 	_place_upgrades()
+	_place_keepsake()
+
+
+## Una risposta data in una scena si vede subito: le ghiande nel cartello, la cosa accanto al germoglio.
+func _on_chosen(_id: String, _option: String) -> void:
+	_update_title()
+	_place_keepsake()
+
+
+## Quello che si è lasciato accanto al germoglio, due caselle più in là. La panca e la lanterna non
+## si attraversano; il posto lasciato vuoto resta prato.
+func _place_keepsake() -> void:
+	var chosen := GameState.keepsake()
+	village_layer.keepsake = chosen
+	if chosen < 0 or not building_cells.has("germoglio"):
+		return
+	var spot: Vector2i = building_cells["germoglio"] + Vector2i(2, 0)
+	building_cells["accanto"] = spot
+	if chosen < 2:
+		blocked[spot] = true
 
 
 ## Le caselle di prato libero (né sentieri né orti né edifici), per i fiori di primavera.

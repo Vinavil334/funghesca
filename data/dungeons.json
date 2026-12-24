@@ -1292,6 +1292,22 @@
 						"Il Grigiore",
 						"...non avevo paura del fuoco... avevo paura del silenzio...",
 						"preoccupato"
+					],
+					[
+						"Amanita",
+						{"scelta": "silenzio"}
+					],
+					[
+						"Il Grigiore",
+						"...forte... va bene...",
+						"normale",
+						"scelta:silenzio:canto"
+					],
+					[
+						"Il Grigiore",
+						"...i lombrichi... sì... ce n'è uno...",
+						"sorpreso",
+						"scelta:silenzio:ascolto"
 					]
 				]
 			}
@@ -2388,8 +2404,30 @@
 						"preoccupato"
 					],
 					[
+						"Amanita",
+						{"scelta": "armilla"}
+					],
+					[
+						"Armilla",
+						"Da voi c'è troppa luce. ...Quando ci sarà un po' d'ombra, magari.",
+						"preoccupato",
+						"scelta:armilla:radura"
+					],
+					[
+						"Armilla",
+						"La domenica. E io che cosa devo fare, la domenica?",
+						"sorpreso",
+						"scelta:armilla:ceppo"
+					],
+					[
 						"Chiodino",
-						"Vieni piano, mamma. Andiamo a casa.",
+						"Niente, mamma. Apparecchi.",
+						"felice",
+						"scelta:armilla:ceppo"
+					],
+					[
+						"Chiodino",
+						"Adesso vieni piano. Andiamo a slegare il germoglio.",
 						"felice"
 					]
 				]

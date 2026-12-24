@@ -18,6 +18,8 @@ const NODO_NEVE := preload("res://art/village/nodo_neve.png")
 const CASA_NEVE := preload("res://art/village/casa_neve.png")
 ## Il germoglio della Quercia nei suoi tre momenti (GameState.sprout_stage).
 const GERMOGLIO := preload("res://art/village/germoglio.png")
+## Quello che si è lasciato accanto al germoglio (GameState.keepsake dà la colonna).
+const ACCANTO := preload("res://art/village/accanto.png")
 const ANELLO := preload("res://art/village/anello.png")
 ## Sentiero (colonne 0-2) e piazza (3-4), generati da tools/make_art.py.
 const TERRENO := preload("res://art/village/terreno.png")
@@ -35,6 +37,7 @@ var decor := {}
 ## "autunno", "inverno" o "primavera" (GameState.season): cambia prato, tetti e quello che cade.
 var season := "autunno"
 var sprout_stage := 0
+var keepsake := -1
 ## Prato libero, dove in primavera spuntano i fiori.
 var meadow: Array[Vector2i] = []
 ## Cosa succede premendo Invio adesso ("" se niente), dove scriverlo e chi si ha davanti ("" = nessuno).
@@ -348,6 +351,7 @@ func _draw() -> void:
 	_draw_fences()
 	_draw_upgrades(shadow)
 	_draw_sprout()
+	_draw_keepsake()
 	for c in npcs:
 		var id: String = npcs[c]
 		var path := "res://art/characters/morchella.png" if id == "morchella" else String(GameData.villagers()[id]["sprite"])
@@ -390,6 +394,13 @@ func _draw_sprout() -> void:
 		var spore := Palette.LUCCIOLA if k % 2 else Palette.GERMOGLIO
 		spore.a = 0.8 * sin(phase * PI)
 		draw_rect(Rect2((at + Vector2(-10 + k * 5 + sin(_time + k) * 2.0, -8 - phase * 24.0)).round(), Vector2.ONE), spore)
+
+
+## La panca o la lanterna accanto al germoglio (chi ha scelto di non metterci niente non vede niente).
+func _draw_keepsake() -> void:
+	if keepsake >= 0 and buildings.has("accanto"):
+		var at := Vector2(buildings["accanto"] * TILE) + Vector2(TILE / 2.0, TILE)
+		draw_texture_rect_region(ACCANTO, Rect2(at - Vector2(24, 44), Vector2(48, 48)), Rect2(keepsake * 48, 0, 48, 48))
 
 
 ## Neve che scende piano, a fiocchi di due grandezze.
@@ -616,6 +627,8 @@ func _draw_lights() -> void:
 	if spots.has("focolare"):
 		var hearth := Vector2(spots["focolare"][1] * TILE) + Vector2(0, 14)
 		_glow(hearth, 44.0, Palette.MIELE, 0.22 * lit * (0.85 + 0.15 * sin(_time * 7.0)))
+	if keepsake == 1 and buildings.has("accanto"):
+		_glow(Vector2(buildings["accanto"] * TILE) + Vector2(15, 3), 44.0, Palette.MIELE, 0.3 * lit)
 	for c in spots.get("lanterne", []):
 		var lamp := Vector2(c * TILE) + Vector2(18, -4)
 		var flicker := 0.85 + 0.15 * sin(_time * 4.0 + c.x * 1.3)

@@ -688,4 +688,17 @@ Nemici con meccaniche proprie: la squadra rivale (Lattario cura, Russola rallent
 
 Al villaggio **Nonna Morchella** racconta la storia: al ritorno da un dungeon completato il nuovo momento parte da solo, poi parlandole (Invio guardandola) dà un consiglio sul prossimo dungeon. Testi in `data/storia.json`.
 
+**Scelte nella storia** (dicembre 2026; `Choices`, `data/scelte.json`). Sei volte in tutta la partita Amanita può rispondere in due o tre modi: sul foglio dei dialoghi compaiono la domanda e le risposte, su e giù per scorrerle, Invio per dirne una. Regole: nessuna risposta è sbagliata, nessuna chiude una strada o dà un vantaggio vero in battaglia, e ognuna si rivede più avanti in una scena, un legame o un disegno. Esc non sceglie e per 0,4 secondi Invio non vale, così chi scorre in fretta non risponde per sbaglio. Quello che cambia subito (un filo, le ghiande) si legge su una striscia sopra il foglio. Nel diario la scena si rilegge com'è andata.
+
+| Scelta | Quando | Risposte | Che cosa cambia |
+| --- | --- | --- | --- |
+| `cugino` | dopo il Prato | aspettare Ovolo / batterlo ancora | legame con Ovolo +12, oppure 30 ghiande da Russola; come Ovolo chiede di unirsi |
+| `promessa` | livello 9 | fermarsi prima di saltare / far correre Porcino | legame con Porcino +15 in tutti e due i casi; la scena della piena, una chiacchierata in cammino |
+| `silenzio` | battuto il Grigiore | cantargli la sera / fargli ascoltare i lombrichi | cosa si ricorda Grigino quando arriva, una chiacchierata al Faggio o nella Conca |
+| `posto_letto` | arriva Grigino | dorme da Amanita / col grappolo | legame +12 con chi lo ospita; la notte della ninnananna |
+| `armilla` | battuta Armilla | invitarla alla radura / andare da lei la domenica | la scena dopo i Lacci; il ventesimo anno del finale (nel primo caso Armilla si siede all'ombra) |
+| `germoglio` | dopo i Lacci | una panca / una lanterna / niente | si vede accanto al germoglio al villaggio e nei quadri del finale, dove invecchia con la Quercia |
+
+Una partita salvata prima delle scelte non ha risposte: valgono i testi di sempre, e la scelta del germoglio arriva lo stesso perché è un momento a sé.
+
 **Dialoghi che reagiscono alla partita.** Le condizioni di `storia.json` e `abitanti.json` si combinano con `&` e, oltre a `livello:N`, `completato:`, `missione:`, conoscono `unito:<eroe>` (l'eroe è in squadra) e `ramo:<eroe>:<ramo>` (il ramo del Micelio dove l'eroe ha speso più punti, almeno 4 e senza pari: `Progression.main_branch`). Così ci sono scene di legame tra gli eroi a livelli diversi (Amanita e Chiodino, Porcino e l'Esca, Chiodino e Ovolo, l'Esca e Nonna Morchella, la notte prima delle Radici), una scena per ogni ramo di ogni eroe (l'eroe si accorge di cosa sta diventando) e battute degli abitanti che commentano la build.

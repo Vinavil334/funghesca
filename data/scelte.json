@@ -1,0 +1,103 @@
+{
+	"_nota": "Le scelte della storia (Choices, scripts/village/choices.gd). Nelle scene (storia.json, dialoghi dei guardiani in dungeons.json) una scelta è la battuta [chi risponde, {\"scelta\": id}]. domanda = cosa si legge sopra le risposte. opzioni (due o tre) = id, testo (la frase detta, deve stare in una riga), espressione (facoltativa), effetti (facoltativi): legame = [eroe, eroe, quanto cresce il filo, contato in nemici battuti insieme], ghiande = quante se ne ricevono. Cosa cambia dopo si scrive nelle scene con la condizione scelta:<id>:<opzione>: quarto elemento di una battuta, quando e richiede dei momenti e degli abitanti, varianti dei quadri del finale. Chi ha visto la scena prima che la scelta esistesse non ha nessuna delle due condizioni: le battute di sempre devono restare buone anche per lui. Nessuna risposta è sbagliata e nessuna dà un vantaggio vero in battaglia.",
+	"scelte": {
+		"cugino": {
+			"domanda": "Ovolo si è già girato. Che cosa gli dici?",
+			"opzioni": [
+				{
+					"id": "aspetto",
+					"testo": "La prossima volta ti aspetto.",
+					"effetti": {"legame": ["amanita", "ovolo", 12]}
+				},
+				{
+					"id": "gara",
+					"testo": "La prossima volta vinco di nuovo io!",
+					"espressione": "felice",
+					"effetti": {"ghiande": 30}
+				}
+			]
+		},
+		"promessa": {
+			"domanda": "Porcino aspetta una risposta.",
+			"opzioni": [
+				{
+					"id": "fermarsi",
+					"testo": "...Ci provo. Promesso. Però tu continua a metterti in mezzo.",
+					"espressione": "preoccupato",
+					"effetti": {"legame": ["amanita", "porcino", 15]}
+				},
+				{
+					"id": "correre",
+					"testo": "E se invece una volta corressi tu?",
+					"espressione": "felice",
+					"effetti": {"legame": ["amanita", "porcino", 15]}
+				}
+			]
+		},
+		"silenzio": {
+			"domanda": "Il Grigiore ha paura del silenzio. Che cosa gli dici?",
+			"opzioni": [
+				{
+					"id": "canto",
+					"testo": "Allora ti canto qualcosa io, la sera. Sono stonata, però forte.",
+					"espressione": "felice"
+				},
+				{
+					"id": "ascolto",
+					"testo": "Se stai fermo, sotto si sentono i lombrichi. Prova."
+				}
+			]
+		},
+		"posto_letto": {
+			"domanda": "Dove dorme Grigino?",
+			"opzioni": [
+				{
+					"id": "amanita",
+					"testo": "Accanto a me. Il posto c'è, basta spostare due foglie.",
+					"espressione": "felice",
+					"effetti": {"legame": ["amanita", "grigino", 12]}
+				},
+				{
+					"id": "grappolo",
+					"testo": "Con Chiodino e i fratelli. Uno in più non si nota.",
+					"espressione": "felice",
+					"effetti": {"legame": ["chiodino", "grigino", 12]}
+				}
+			]
+		},
+		"armilla": {
+			"domanda": "Armilla resta sotto il suo ceppo. Che cosa le dici?",
+			"opzioni": [
+				{
+					"id": "radura",
+					"testo": "Alla radura c'è posto. Quando vuoi uscire, vieni.",
+					"espressione": "felice"
+				},
+				{
+					"id": "ceppo",
+					"testo": "Allora scendiamo noi da te. Tutte le domeniche.",
+					"espressione": "felice"
+				}
+			]
+		},
+		"germoglio": {
+			"domanda": "Che cosa mettiamo accanto al germoglio?",
+			"opzioni": [
+				{
+					"id": "panca",
+					"testo": "Una panca. Ci vorrà un po', meglio aspettare seduti.",
+					"espressione": "felice"
+				},
+				{
+					"id": "lanterna",
+					"testo": "Una lanterna. Di notte lì è proprio buio.",
+					"espressione": "preoccupato"
+				},
+				{
+					"id": "niente",
+					"testo": "Niente. Lasciamogli il posto."
+				}
+			]
+		}
+	}
+}
