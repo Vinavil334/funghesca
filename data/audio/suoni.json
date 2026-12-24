@@ -1,5 +1,5 @@
 {
-	"_nota": "Musica e suoni (SoundBank, autoload Sound). musica e ambienti: un file che ricomincia da capo; suoni: uno o più file, ne esce uno a caso. volume in dB; varia = quanto cambia l'altezza (0.1 = 10%). luoghi: brano e ambiente di un posto (villaggio, titolo, id di un dungeon); chi manca resta in silenzio. Il brano 'guardiano' vale per tutti i guardiani. fonti: le opere da citare, si leggono in Crediti; ogni file nuovo ha qui la sua. I file si preparano con tools/import_audio.py.",
+	"_nota": "Musica e suoni (SoundBank, autoload Sound). musica e ambienti: un file che ricomincia da capo; suoni: uno o più file, ne esce uno a caso. volume in dB; varia = quanto cambia l'altezza (0.1 = 10%). luoghi: brano e ambiente di un posto (villaggio, titolo, id di un dungeon); chi manca resta in silenzio, e un posto può avere solo il brano. Il brano 'guardiano' vale per tutti i guardiani. fonti: le opere da citare, si leggono in Crediti; ogni file nuovo ha qui la sua. I file si preparano con tools/import_audio.py.",
 	"luoghi": {
 		"titolo": {
 			"musica": "villaggio",
@@ -12,6 +12,42 @@
 		"lettiera": {
 			"musica": "lettiera",
 			"ambiente": "bosco"
+		},
+		"prato": {
+			"musica": "prato",
+			"ambiente": "bosco"
+		},
+		"ceppo": {
+			"musica": "ceppo"
+		},
+		"grotta": {
+			"musica": "grotta"
+		},
+		"ruscello": {
+			"musica": "ruscello"
+		},
+		"orto": {
+			"musica": "orto",
+			"ambiente": "bosco"
+		},
+		"torbiera": {
+			"musica": "torbiera"
+		},
+		"radici": {
+			"musica": "radici"
+		},
+		"faggio": {
+			"musica": "faggio",
+			"ambiente": "bosco"
+		},
+		"conca": {
+			"musica": "conca"
+		},
+		"lacci": {
+			"musica": "lacci"
+		},
+		"pozzo": {
+			"musica": "pozzo"
 		}
 	},
 	"musica": {
@@ -21,6 +57,50 @@
 		},
 		"lettiera": {
 			"file": "res://art/audio/musica/lettiera.ogg",
+			"volume": 0
+		},
+		"prato": {
+			"file": "res://art/audio/musica/prato.ogg",
+			"volume": 0
+		},
+		"ceppo": {
+			"file": "res://art/audio/musica/ceppo.ogg",
+			"volume": 0
+		},
+		"grotta": {
+			"file": "res://art/audio/musica/grotta.ogg",
+			"volume": 0
+		},
+		"ruscello": {
+			"file": "res://art/audio/musica/ruscello.ogg",
+			"volume": 0
+		},
+		"orto": {
+			"file": "res://art/audio/musica/orto.ogg",
+			"volume": 0
+		},
+		"torbiera": {
+			"file": "res://art/audio/musica/torbiera.ogg",
+			"volume": 0
+		},
+		"radici": {
+			"file": "res://art/audio/musica/radici.ogg",
+			"volume": 0
+		},
+		"faggio": {
+			"file": "res://art/audio/musica/faggio.ogg",
+			"volume": 0
+		},
+		"conca": {
+			"file": "res://art/audio/musica/conca.ogg",
+			"volume": 0
+		},
+		"lacci": {
+			"file": "res://art/audio/musica/lacci.ogg",
+			"volume": 0
+		},
+		"pozzo": {
+			"file": "res://art/audio/musica/pozzo.ogg",
 			"volume": 0
 		},
 		"guardiano": {
@@ -196,6 +276,72 @@
 			"autore": "JC Sounds",
 			"licenza": "CC BY 4.0",
 			"pagina": "opengameart.org/content/woodland-music-vol-1"
+		},
+		{
+			"titolo": "Medieval: Exploration",
+			"autore": "RandomMind",
+			"licenza": "CC0",
+			"pagina": "opengameart.org/content/medieval-exploration"
+		},
+		{
+			"titolo": "Deliberate Concealment",
+			"autore": "northivanastan",
+			"licenza": "CC0",
+			"pagina": "opengameart.org/content/deliberate-concealment"
+		},
+		{
+			"titolo": "Crystal Cave",
+			"autore": "cynicmusic (The Cynic Project, pixelsphere.org)",
+			"licenza": "CC0",
+			"pagina": "opengameart.org/content/crystal-cave-song18"
+		},
+		{
+			"titolo": "Lush, Mossy Grotto",
+			"autore": "Tarush Singhal",
+			"licenza": "CC0",
+			"pagina": "opengameart.org/content/lush-mossy-grotto"
+		},
+		{
+			"titolo": "Lazy Day",
+			"autore": "FoxSynergy",
+			"licenza": "CC BY 3.0",
+			"pagina": "opengameart.org/content/lazy-day"
+		},
+		{
+			"titolo": "The Swamps",
+			"autore": "fluffclipse",
+			"licenza": "CC BY 3.0",
+			"pagina": "opengameart.org/content/the-swamps"
+		},
+		{
+			"titolo": "The Enchanted Forest of Min",
+			"autore": "Hitctrl",
+			"licenza": "CC BY 3.0",
+			"pagina": "opengameart.org/content/rpg-the-enchanted-forest-of-min"
+		},
+		{
+			"titolo": "Amber Forest",
+			"autore": "TAD",
+			"licenza": "CC BY 4.0",
+			"pagina": "opengameart.org/content/amber-forest"
+		},
+		{
+			"titolo": "Cold Sanctuary",
+			"autore": "Jonathan Shaw (InspectorJ, www.jshaw.co.uk)",
+			"licenza": "CC BY 3.0",
+			"pagina": "opengameart.org/content/cold-sanctuary-rpg-orchestral-essentials-dungeon-music"
+		},
+		{
+			"titolo": "4 Music Box Tracks (Sad Tune)",
+			"autore": "Aureolus_Omicron",
+			"licenza": "CC0",
+			"pagina": "opengameart.org/content/4-music-box-tracks"
+		},
+		{
+			"titolo": "Forest Whisper",
+			"autore": "Cleyton Kauffman",
+			"licenza": "CC0",
+			"pagina": "opengameart.org/content/forest-whisper-theme"
 		},
 		{
 			"titolo": "Forest Ambience",
