@@ -7,8 +7,9 @@ extends SceneTree
 ## in spedizione "fumetti", "avviso", "tasti", "menu", "mercante", "zaino", "pausa", "opzioni"; i pannelli "bottega",
 ## "anello", "partenza", "micelio" (le missioni), "cantiere", "albero=N" (il Micelio dell'eroe N),
 ## "squadra", "diario=N" (pagina N), "finale", "piano=N" (il piano N di dungeon=ID;
-## con "luogo" davanti alla cosa del suo luogo, prima e dopo averla usata).
-## Opzioni: completati=a,b  livello=N  dungeon=ID  seme=N  migliorie (tutte costruite)  ora=0.25  lingua=en  grande (testo grande)
+## con "luogo" davanti alla cosa del suo luogo, prima e dopo averla usata; con "guardiano=N" lo scontro
+## col suo guardiano per N giri, un'istantanea a giro).
+## Opzioni: completati=a,b  livello=N  dungeon=ID  seme=N  migliorie (tutte costruite)  ora=0.25  lingua=en  grande (testo grande)  eroi=a,b (la squadra)
 ## corpo (Nutrienti già spesi)  legami=N (nemici battuti insieme)  nodo=ID (scelto nell'albero; @eroe = un legame)
 ## indice=N (voce scelta nei pannelli)  rivela (il piano tutto esplorato).
 
@@ -72,6 +73,12 @@ func _set_up(gs: Node) -> void:
 	for pair in GameData.bonds():
 		if not String(pair).begins_with("_") and _option("legami", "") != "":
 			gs.get("bonds")[pair] = int(_option("legami", "0")) / (1 + String(pair).length() % 4)
+	if _option("eroi", "") != "":
+		var chosen := _option("eroi", "").split(",")
+		for id in chosen:
+			if not id in gs.get("recruited"):
+				gs.get("recruited").append(id)
+		gs.get("party").assign(chosen)
 	var level := int(_option("livello", "0"))
 	var heroes: Dictionary = GameData.combatants()["heroes"]
 	for id in gs.get("recruited"):
@@ -154,6 +161,8 @@ func _floor(gs: Node, number: int) -> void:
 		run.get("level").explored.fill(1)
 	if "luogo" in args:
 		await _at_place(run, "%s_%d" % [_option("dungeon", "lettiera"), number])
+	elif _option("guardiano", "") != "":
+		await _at_guardian(run, _option("dungeon", "lettiera"), int(_option("guardiano", "6")))
 	else:
 		await _wait(110)
 		_save("%s_%d" % [_option("dungeon", "lettiera"), number])
@@ -190,6 +199,41 @@ func _at_place(run: Node2D, name: String) -> void:
 		run.call("try_step", dir)
 		await _wait(100)
 		_save(name + "_dopo%d" % (k + 1))
+
+
+## La squadra davanti al guardiano del piano, che combatte da sola: un'istantanea dopo ogni giro.
+func _at_guardian(run: Node2D, name: String, rounds: int) -> void:
+	run.set("autoplay_battles", true)
+	var level: RefCounted = run.get("level")
+	var field: RefCounted = run.get("field")
+	var foes: RefCounted = run.get("foes")
+	var boss: RefCounted = foes.enemies.filter(func(e: RefCounted) -> bool: return e.is_guardian())[0]
+	foes.enemies.assign([boss])
+	field.call("sync_enemies", foes.enemies)
+	var spots: Array = field.call("free_near", boss.cell, 5).filter(func(c: Vector2i) -> bool: return field.call("distance", c, boss.cell) >= 2)
+	run.set("cell", spots[0])
+	run.get_node("Player").position = run.call("cell_center", spots[0])
+	run.get("trail").call("place", level, spots[0], run.get("followers").size())
+	for i in run.get("followers").size():
+		run.get("followers")[i].position = run.call("cell_center", run.get("trail").cells[i])
+	for h in field.heroes:
+		var at := run.get("followers").find(run.get("field_view").avatars[h]) as int
+		field.call("place", h, spots[0] if at < 0 else run.get("trail").cells[at])
+	run.get_node("Player/Camera2D").reset_smoothing()
+	run.call("look_around")
+	for k in rounds:
+		var leader: RefCounted = run.call("_field_leader")
+		var move: Dictionary = FieldAI.best_move(field, leader) if field.call("hot") else {}
+		if move.has("action"):
+			await run.call("_field_act", move["action"], move["center"])
+		elif move.has("step"):
+			await run.call("try_step", move["step"] - run.get("cell"))
+		else:
+			await run.call("_field_act", "passa", run.get("cell"))
+		await _wait(12)
+		_save("%s_giro%02d" % [name, k + 1])
+		if not run.call("_field_party_standing") or not boss in foes.enemies:
+			break
 
 
 ## Le battute di prova dei dialoghi: una per espressione, corte e lunghe.

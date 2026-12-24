@@ -13,6 +13,8 @@ var note := TutorialNote.new()
 var tutorial := Tutorial.new(GameData.tutorial(), GameState.tutorial_seen)
 ## Qualcosa da dire subito ha interrotto la chiacchierata in corso.
 var _hushed := false
+## Le regole dei guardiani già spiegate in questa spedizione (warn).
+var _warned := {}
 var _run: DungeonRun
 
 
@@ -104,6 +106,13 @@ func interrupt(lines: Array) -> void:
 		_hushed = true
 		bubbles.clear()
 		say(lines)
+
+
+## Qualcuno capisce come combatte un guardiano ("muffa", "radici", "bolle") e lo dice, una volta sola.
+func warn(what: String) -> void:
+	if not _warned.has(what):
+		_warned[what] = true
+		interrupt(GameData.events()["guardiani"].get(what, []))
 
 
 ## Una battuta da un elenco di [eroe, testo]: la dice in un fumetto il primo eroe dell'elenco che

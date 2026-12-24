@@ -1,5 +1,5 @@
 {
-	"_nota": "Statistiche al livello 1. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, spora = potenza di veleno, cure, difese, rallentamenti e abilità di spore, ifa = velocità (più alta, più turni). crescita = statistiche guadagnate a ogni livello (anche decimali: si arrotonda per difetto). Eroi: le abilità si sbloccano nel loro Micelio (data/miceli.json), se ne portano al massimo 4 in battaglia. Nemici: actions = tutte le mosse; il livello dipende dal piano (dungeons.json); xp e ghiande crescono con il livello. Guardiani (mini-boss e boss): rango = mini o boss (sprite più grande, nome in oro); aggressivita = probabilità di usare una mossa speciale (di base 0.35); fase2 = {soglia: frazione di PV, effetti, mosse aggiunte, messaggio}: scatta una volta sola quando i PV scendono sotto la soglia. livello_iniziale = livello con cui un eroe si unisce alla squadra. debolezze = moltiplicatori del danno per elemento (es. fuoco: 1.5 = prende il 50% in più, 0.6 = resiste). mappa = come si muove sulla mappa del dungeon: insegue (di base), pattuglia (avanti e indietro, insegue solo da vicino), agguato (fermo e nascosto finché non ci si avvicina), timido (scappa). rango raro = nemico raro (timido, compare con raro in dungeons.json): bottino = oggetti che lascia quando è sconfitto. bestiario = descrizione nel diario. passo = caselle percorribili in un turno nello scontro sulla mappa (di base 3).",
+	"_nota": "Statistiche al livello 1. vigore = punti vita, linfa = energia per le abilità, forza = danno, cappello = difesa, spora = potenza di veleno, cure, difese, rallentamenti e abilità di spore, ifa = velocità (più alta, più turni). crescita = statistiche guadagnate a ogni livello (anche decimali: si arrotonda per difetto). Eroi: le abilità si sbloccano nel loro Micelio (data/miceli.json), se ne portano al massimo 4 in battaglia. Nemici: actions = tutte le mosse; il livello dipende dal piano (dungeons.json); xp e ghiande crescono con il livello. Guardiani (mini-boss e boss): rango = mini o boss (sprite più grande, nome in oro); aggressivita = probabilità di usare una mossa speciale (di base 0.35); fase2 = {soglia: frazione di PV, effetti, mosse aggiunte, messaggio}: scatta una volta sola quando i PV scendono sotto la soglia. livello_iniziale = livello con cui un eroe si unisce alla squadra. debolezze = moltiplicatori del danno per elemento (es. fuoco: 1.5 = prende il 50% in più, 0.6 = resiste). mappa = come si muove sulla mappa del dungeon: insegue (di base), pattuglia (avanti e indietro, insegue solo da vicino), agguato (fermo e nascosto finché non ci si avvicina), timido (scappa). rango raro = nemico raro (timido, compare con raro in dungeons.json): bottino = oggetti che lascia quando è sconfitto. bestiario = descrizione nel diario. passo = caselle percorribili in un turno nello scontro sulla mappa (di base 3). regola = la regola propria di un guardiano nello scontro sulla mappa (vedi GuardianRules): muffa (per_giro caselle nuove a ogni giro, massimo, raggio da lui; colpisce con forza_senza % senza muffa e forza_per_casella % in più per casella; bruciata = giri prima che ricresca dove è passato il fuoco), radici (nemico = chi lo protegge, vale anche nella schermata; forza_protetta = quanto colpisce più piano (%) finché la tengono stretta; ricrescono = quante ne nascono in seconda fase), immersione (ogni = quanti turni tra un'immersione e l'altra, raggio degli eroi che cerca, mossa con cui esce, al_posto_di = la mossa che sulla mappa non usa più).",
 	"heroes": {
 		"amanita": {
 			"name": "Amanita",
@@ -678,7 +678,16 @@
 				],
 				"messaggio": "Il Grigiore si spaventa del fuoco e diventa una tempesta grigia!"
 			},
-			"bestiario": "Il cuore della muffa grigia, nella Torbiera. Ha paura del fuoco, ma non lo dice."
+			"bestiario": "Il cuore della muffa grigia, nella Torbiera. Più muffa c'è per terra, più è forte. Ha paura del fuoco, ma non lo dice.",
+			"regola": {
+				"tipo": "muffa",
+				"per_giro": 1,
+				"massimo": 18,
+				"raggio": 5,
+				"forza_senza": -44,
+				"forza_per_casella": 3,
+				"bruciata": 3
+			}
 		},
 		"lucciola_selvatica": {
 			"name": "Lucciola selvatica",
@@ -905,14 +914,14 @@
 		"radice_madre": {
 			"name": "Radice Madre",
 			"sprite": "res://art/characters/radice_madre.png",
-			"vigore": 112,
+			"vigore": 80,
 			"linfa": 34,
 			"forza": 9,
 			"cappello": 7,
 			"spora": 10,
 			"ifa": 7,
 			"crescita": {
-				"vigore": 9,
+				"vigore": 6.5,
 				"linfa": 2,
 				"forza": 1.2,
 				"cappello": 0.6,
@@ -949,7 +958,13 @@
 				],
 				"messaggio": "L'ultima radice del Grigiore si contorce: non vuole lasciare il seme!"
 			},
-			"bestiario": "L'ultima radice del Grigiore, avvolta attorno al seme della Quercia. Non vuole lasciarlo."
+			"bestiario": "L'ultima radice del Grigiore, avvolta attorno al seme della Quercia. Finché le sue radici la tengono stretta non sente i colpi.",
+			"regola": {
+				"tipo": "radici",
+				"nemico": "radice_grigia",
+				"ricrescono": 1,
+				"forza_protetta": -40
+			}
 		},
 		"cavalletta": {
 			"name": "Cavalletta",
@@ -1233,7 +1248,14 @@
 				],
 				"messaggio": "Il Ditisco si chiude nella corazza lucida!"
 			},
-			"bestiario": "Si tuffa dal nulla e ha la corazza dura. Il guardiano del guado."
+			"bestiario": "Sparisce sott'acqua, e dove salgono le bolle esce lui. Ha la corazza dura. Il guardiano del guado.",
+			"regola": {
+				"tipo": "immersione",
+				"ogni": 3,
+				"raggio": 7,
+				"mossa": "emersione",
+				"al_posto_di": "tuffo"
+			}
 		},
 		"gambero_grigio": {
 			"name": "Gambero grigio",

@@ -47,14 +47,16 @@ static func event_sound(event: Dictionary, anim: String) -> String:
 		"heal", "linfa":
 			# il poco che si recupera a ogni turno non suona: arriverebbe di continuo
 			return "" if event.get("source", "") == "turno" else "cura"
-		"guard":
+		"guard", "warded":
 			return "difesa"
 		"status":
 			return "difesa" if event.get("status", "") in ["difesa", "esca"] else "potenzia"
 		"defeated":
 			return "sconfitto"
-		"phase":
+		"phase", "sprout":
 			return "allarme"
+		"exposed":
+			return "colpo_terra"
 	return ""
 
 

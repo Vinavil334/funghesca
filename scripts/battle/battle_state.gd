@@ -6,7 +6,8 @@ extends RefCounted
 ## Stesso seme, stesse scelte: stessa battaglia.
 ##
 ## Ogni azione restituisce una lista di eventi (Dictionary con "type") che la grafica
-## mette in scena: damage, heal, linfa, status, delay, guard, defeated, expired, phase.
+## mette in scena: damage, heal, linfa, status, delay, guard, defeated, expired, phase, warded (il
+## colpo rimbalza su chi è protetto), exposed (chi lo proteggeva è caduto).
 
 ## Quanta parte di un turno può togliere un solo rallentamento (vedi shift_amount).
 const MAX_SHIFT := 0.6
@@ -43,8 +44,19 @@ func _init(heroes: Array[Combatant], enemies: Array[Combatant], seed_value: int,
 		# radici pronte (primo turno subito)
 		if c.traits.has("rapido_inizio"):
 			c.wait = rng.randf_range(0.0, 1.0)
+	for c in enemies:
+		link_wards(c, enemies)
 	if not enemies.is_empty():
 		begin_clash()
+
+
+## Chi ha la regola "radici" è protetto dai compagni `around` di quel tipo (GuardianRules).
+static func link_wards(c: Combatant, around: Array[Combatant]) -> void:
+	if not GuardianRules.enabled or String(c.rule.get("tipo", "")) != "radici":
+		return
+	for other in around:
+		if other.id == String(c.rule["nemico"]) and not other in c.wards:
+			c.wards.append(other)
 
 
 ## Comincia uno scontro: i tratti che valgono una volta per scontro tornano pronti. Nella
@@ -77,8 +89,8 @@ static func time_cost(actor: Combatant, action: Dictionary) -> float:
 ## Quanto moltiplicano il danno i tratti di chi colpisce, contro questo bersaglio.
 static func trait_power(actor: Combatant, target: Combatant) -> float:
 	if actor.traits.is_empty():
-		return 1.0
-	var more := 0
+		return 1.0 + actor.rule_power() / 100.0
+	var more := actor.rule_power()
 	for st in ["veleno", "brucia", "lento"]:
 		if target.statuses.has(st):
 			more += actor.trait_value("contro_" + st)
@@ -170,7 +182,7 @@ func start_turn(actor: Combatant) -> Array[Dictionary]:
 	actor.slowed = maxi(0, actor.slowed - 1)
 	actor.hurried = maxi(0, actor.hurried - 1)
 	for dot in ["veleno", "brucia"]:
-		if not actor.statuses.has(dot) or not actor.is_alive():
+		if not actor.statuses.has(dot) or not actor.is_alive() or actor.is_warded():
 			continue
 		var tick := int(actor.statuses[dot]["danno"])
 		if actor.traits.has("veleno_dimezzato"):
@@ -178,9 +190,7 @@ func start_turn(actor: Combatant) -> Array[Dictionary]:
 		var dmg := _lose_hp(actor, mini(actor.hp, tick), events)
 		events.append({"type": "damage", "target": actor, "amount": dmg, "source": dot})
 		if not actor.is_alive():
-			events.append_array(_spread(actor))
-			actor.statuses.clear()
-			events.append({"type": "defeated", "target": actor})
+			events.append_array(_fall(actor))
 		events.append_array(_check_phase(actor))
 	if not actor.is_alive():
 		return events
@@ -254,6 +264,9 @@ func perform_on(actor: Combatant, action_id: String, targets: Array[Combatant]) 
 		events.append({"type": "guard", "target": actor})
 	else:
 		for t in targets:
+			if t.is_warded() and t.side != actor.side:
+				events.append({"type": "warded", "target": t})
+				continue
 			if float(action.get("potenza", 0.0)) > 0.0:
 				var power := float(action["potenza"]) * t.weakness(String(action.get("elemento", "")))
 				var bonus: Dictionary = action.get("contro", {})
@@ -367,6 +380,17 @@ func _spread(fallen: Combatant) -> Array[Dictionary]:
 	return events
 
 
+## Qualcuno cade: il contagio passa agli altri, e chi proteggeva resta scoperto.
+func _fall(target: Combatant) -> Array[Dictionary]:
+	var events := _spread(target)
+	target.statuses.clear()
+	events.append({"type": "defeated", "target": target})
+	for c in combatants:
+		if target in c.wards and c.is_alive() and not c.is_warded():
+			events.append({"type": "exposed", "target": c})
+	return events
+
+
 ## Toglie PV. Con il tratto "resiste", una volta per scontro, chi cadrebbe resta in piedi con 1 PV.
 ## Restituisce quanti PV ha perso davvero; `events` prende l'avviso se ha resistito.
 func _lose_hp(target: Combatant, amount: int, events: Array[Dictionary]) -> int:
@@ -403,6 +427,9 @@ func use_item(actor: Combatant, item_id: String, target: Combatant) -> Array[Dic
 	actor.guarding = false
 	for t in _resolve_targets(actor, String(item["bersaglio"]), target):
 		if item.has("danno"):
+			if t.is_warded():
+				events.append({"type": "warded", "target": t})
+				continue
 			events.append_array(_raw_damage(t, int(item["danno"])))
 		if t.is_alive():
 			events.append_array(_apply_effects(t, item.get("effetti", {})))
@@ -523,7 +550,7 @@ func _hit(actor: Combatant, target: Combatant, power: float, scale: String = "fo
 		target.covered = false
 	var events := _raw_damage(target, damage)
 	# equipaggiamento: chi colpisce con la forza si punge sulle spine
-	if scale == "forza" and target.traits.has("spine") and actor.is_alive():
+	if scale == "forza" and target.traits.has("spine") and actor.is_alive() and not actor.is_warded():
 		var pricks := _raw_damage(actor, mini(actor.hp, int(target.traits["spine"])))
 		pricks[0]["source"] = "spine"
 		events.append_array(pricks)
@@ -535,9 +562,7 @@ func _raw_damage(target: Combatant, damage: int) -> Array[Dictionary]:
 	var lost := _lose_hp(target, damage, events)
 	events.push_front({"type": "damage", "target": target, "amount": lost})
 	if not target.is_alive():
-		events.append_array(_spread(target))
-		target.statuses.clear()
-		events.append({"type": "defeated", "target": target})
+		events.append_array(_fall(target))
 	events.append_array(_check_phase(target))
 	return events
 

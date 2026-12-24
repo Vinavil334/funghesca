@@ -16,6 +16,9 @@ func _initialize() -> void:
 	test_lair()
 	test_map_battle()
 	test_field_combat()
+	test_mold_guardian()
+	test_rooted_guardian()
+	test_diving_guardian()
 	test_stairs_are_far_from_start()
 	test_entering_a_room_reveals_it()
 	test_corridor_reveals_only_nearby()
@@ -325,6 +328,123 @@ func test_field_combat() -> void:
 		fc.calm_turn()
 	check(party[0].hp == 6, "camminando fuori dagli scontri si recupera un po' di vita")
 	_field_time_and_ai()
+
+
+## Uno scontro di prova con un guardiano e la sua scorta in una stanza vuota.
+func _guardian_fight(kind: String, escort: Array, heroes: Array = ["amanita", "porcino"]) -> FieldCombat:
+	var level := DungeonFloor.new(20, 14)
+	level.carve_rect(Rect2i(1, 1, 18, 12))
+	level.rooms.append(Rect2i(1, 1, 18, 12))
+	var data := GameData.combatants()
+	var party: Array[Combatant] = []
+	for id in heroes:
+		party.append(Combatant.from_data(id, data["heroes"][id], Combatant.Side.HEROES, {"level": 20}))
+	var fc := FieldCombat.new(party, level, 9, 5)
+	for i in party.size():
+		fc.place(party[i], Vector2i(5, 5 + i))
+	var boss := FloorEnemies.MapEnemy.new(kind, Vector2i(8, 5))
+	boss.guardian = {"nemico": kind}
+	var list: Array[FloorEnemies.MapEnemy] = [boss]
+	for i in escort.size():
+		list.append(FloorEnemies.MapEnemy.new(String(escort[i]), Vector2i(8, 6 + i)))
+	fc.sync_enemies(list)
+	for e in list.duplicate():
+		fc.enter(fc.combatant_for(e))
+	return fc
+
+
+func test_mold_guardian() -> void:
+	var fc := _guardian_fight("grigiore", [])
+	var boss := fc.rules.foe
+	var hero := fc.heroes[0]
+	check(fc.rules.mold.size() == 5 and boss.might < 0, "all'inizio la muffa è poca e lui è più debole")
+	var weak := FieldAI.expected_damage(boss, hero, fc.state.actions["attacca"])
+	for i in 30:
+		fc.begin_round(hero)
+	check(fc.rules.mold.size() == int(boss.rule["massimo"]), "la muffa si allarga fino al massimo (%d)" % fc.rules.mold.size())
+	check(FieldAI.expected_damage(boss, hero, fc.state.actions["attacca"]) > weak, "più muffa, colpi più forti")
+	hero.action_ids.append("brace")
+	hero.linfa = hero.max_linfa
+	fc.place(hero, Vector2i(7, 5))
+	var before := fc.rules.mold.size()
+	var might := boss.might
+	var events := fc.act(hero, "brace", Vector2i(8, 5))
+	check(fc.rules.mold.size() < before and boss.might < might, "il fuoco brucia la muffa e lo indebolisce")
+	var burnt: Array = events.filter(func(e: Dictionary) -> bool: return e["type"] == "mold_burnt")
+	check(burnt.size() == 1, "la grafica sa quali caselle bruciano")
+	fc.begin_round(hero)
+	check(burnt[0]["cells"].all(func(c: Vector2i) -> bool: return not fc.rules.mold.has(c)), "dove è passato il fuoco non ricresce subito")
+	check(fc.rules.burnable(fc, hero, fc.state.actions["attacca"], Vector2i(8, 5)).is_empty(), "un colpo normale non brucia niente")
+
+
+func test_rooted_guardian() -> void:
+	var fc := _guardian_fight("radice_madre", ["radice_grigia", "radice_grigia"])
+	var boss := fc.rules.foe
+	var hero := fc.heroes[0]
+	fc.place(hero, Vector2i(7, 5))
+	check(boss.is_warded() and boss.wards.size() == 2, "le sue radici la proteggono")
+	var events := fc.bump_attack(hero, Vector2i(8, 5))
+	check(boss.hp == boss.max_hp and events.any(func(e: Dictionary) -> bool: return e["type"] == "warded"), "protetta non sente i colpi")
+	check(fc.nearest_opponent(hero) != boss, "i compagni vanno prima dalle radici")
+	# una radice qualunque che arriva dopo non conta
+	fc.begin_round(hero)
+	fc.spawn("radice_grigia", Vector2i(15, 10))
+	check(boss.wards.size() == 2, "chi arriva a scontro iniziato non la protegge")
+	fc.state._raw_damage(boss.wards[0], 9999)
+	check(boss.is_warded(), "ne basta una")
+	events = fc.state._raw_damage(boss.wards[1], 9999)
+	check(not boss.is_warded() and events.any(func(e: Dictionary) -> bool: return e["type"] == "exposed"), "senza radici è scoperta")
+	var hp := boss.hp
+	fc.bump_attack(hero, Vector2i(8, 5))
+	check(boss.hp < hp, "scoperta, i colpi arrivano")
+	boss.hp = boss.max_hp / 2 + 1
+	events = fc.bump_attack(hero, Vector2i(8, 5))
+	check(boss.phase2_done and boss.is_warded() and events.any(func(e: Dictionary) -> bool: return e["type"] == "sprout"), "in seconda fase le radici ricrescono")
+	# nella schermata classica vale la stessa protezione
+	var classic := BattleState.with_party(fc.heroes, ["radice_madre", "radice_grigia"], 3, 5)
+	check(classic.alive(Combatant.Side.ENEMIES)[0].is_warded(), "anche nella schermata le radici la proteggono")
+
+
+func test_diving_guardian() -> void:
+	var fc := _guardian_fight("ditisco", [], ["amanita"])
+	var boss := fc.rules.foe
+	var hero := fc.heroes[0]
+	hero.max_hp = 9999
+	hero.hp = 9999
+	var guard := 0
+	while not fc.rules.submerged(boss) and guard < 20:
+		guard += 1
+		fc.energy[boss] = boss.delay_for(100.0)
+		fc.auto_turn(boss)
+	check(fc.rules.submerged(boss), "ogni tanti turni si immerge")
+	check(fc.rules.bubbles == fc.cells[hero] and fc.at(Vector2i(8, 5)) == null, "le bolle salgono sotto un eroe, lui non c'è più")
+	check(fc.nearest_opponent(hero) == null and fc.hot(), "sott'acqua non si raggiunge, ma lo scontro continua")
+	check(FieldAI.best_move(fc, hero).has("step"), "chi sta sulle bolle si sposta")
+	# un passo solo non basta a farlo uscire, due sì: c'è il tempo di andarsene
+	var bubbles := fc.rules.bubbles
+	fc.leader_stepped()
+	fc.begin_round(hero)
+	fc.gain(boss)
+	check(fc.auto_turn(boss)["waited"], "dopo un passo è ancora sotto")
+	fc.place(hero, bubbles + Vector2i(2, 0))
+	fc.leader_stepped()
+	fc.begin_round(hero)
+	fc.gain(boss)
+	var hp := hero.hp
+	var turn := fc.auto_turn(boss)
+	check(not fc.rules.submerged(boss) and turn["action"] == "emersione" and fc.cells[boss] == bubbles, "dopo due passi esce dalle bolle")
+	check(hero.hp == hp, "chi si è spostato non prende niente")
+	# chi resta viene travolto, e lui esce accanto
+	guard = 0
+	while not fc.rules.submerged(boss) and guard < 20:
+		guard += 1
+		fc.energy[boss] = boss.delay_for(100.0)
+		fc.auto_turn(boss)
+	hp = hero.hp
+	fc.begin_round(hero)
+	fc.gain(boss)
+	fc.auto_turn(boss)
+	check(hero.hp < hp and fc.distance(fc.cells[boss], fc.cells[hero]) == 1, "chi resta sulle bolle viene colpito")
 
 
 ## Tempo dei turni sulla mappa (costo delle mosse, rallentamenti) e scelte dell'IA (FieldAI).

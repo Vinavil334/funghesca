@@ -18,6 +18,7 @@ from terrain_tiles import atlas as terrain_atlas, village_ground
 import ui_sprites
 import micelio_sprites
 from place_sprites import sheet as place_sheet
+from guardian_sprites import save_sheet as save_guardian_sheet
 from village_sprites import burrow_entrance, mushroom_house, mycelium_node
 from fx_sprites import FX_ROWS, S as FX_SIZE, FRAMES as FX_FRAMES
 import random
@@ -1004,6 +1005,8 @@ def main():
     for i, f in enumerate(feats):
         sheet.paste(f, (i * T, 0))
     sheet.save(ROOT / "art/dungeon/features.png")
+    # muffa, bolle e radici dei guardiani (tools/guardian_sprites.py)
+    save_guardian_sheet(ROOT / "art/dungeon/guardians.png", C)
 
     decos = deco_tiles()
     sheet = Image.new("RGBA", (T * len(decos), T), (0, 0, 0, 0))
