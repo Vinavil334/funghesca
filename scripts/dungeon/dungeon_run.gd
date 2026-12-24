@@ -612,7 +612,7 @@ func store_field_heroes() -> void:
 
 
 ## Il capo ha fatto un passo da `previous`: fuori dallo scontro la fila lo segue, una casella alla
-## volta anche per chi è rimasto indietro; durante uno scontro i compagni si muovono da soli.
+## volta (due per chi è rimasto indietro); durante uno scontro i compagni si muovono da soli.
 func _field_follow(previous: Vector2i, before: Array, tween: Tween) -> void:
 	var leader := _field_leader()
 	field.place(leader, cell)
@@ -631,14 +631,8 @@ func _field_follow(previous: Vector2i, before: Array, tween: Tween) -> void:
 		var was: Vector2i = before[i]
 		var want: Vector2i = trail.cells[i]
 		if absi(want.x - was.x) + absi(want.y - was.y) > 1:
-			# rimasto indietro dopo uno scontro: un passo verso il capo
-			var walk := level.walk_distances(want)
-			var best := was
-			for d in DungeonFloor.DIRECTIONS:
-				var n: Vector2i = was + d
-				if walk.has(n) and walk[n] < walk.get(best, 1 << 20) and n != cell and foes.at(n) == null:
-					best = n
-			trail.cells[i] = best
+			# rimasto indietro dopo uno scontro: raggiunge la fila
+			trail.cells[i] = FollowerTrail.catch_up(level, was, want, func(n: Vector2i) -> bool: return n == cell or foes.at(n) != null)
 		# mai due sulla stessa casella (dopo uno scontro la fila è sparsa): chi la troverebbe
 		# occupata resta dov'è
 		if trail.cells[i] == cell or trail.cells.slice(0, i).has(trail.cells[i]):
@@ -1056,8 +1050,8 @@ static func make_followers(owner: Node2D, first: PlayerAvatar) -> Array[PlayerAv
 static func walk_followers(list: Array[PlayerAvatar], before: Array[Vector2i], after: Array[Vector2i], leader: Vector2i, tween: Tween, to_pos: Callable) -> void:
 	for i in list.size():
 		var moved := after[i] - before[i]
-		if absi(moved.x) + absi(moved.y) == 1:
-			list[i].face(moved)
+		if moved != Vector2i.ZERO and (moved.x == 0 or moved.y == 0):
+			list[i].face(moved.sign())
 			list[i].set_walking(true)
 		else:
 			var look := (leader if i == 0 else after[i - 1]) - after[i]

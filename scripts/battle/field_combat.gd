@@ -55,6 +55,9 @@ const SPREAD_RANGE := 3
 const MAX_TURNS := 3
 ## Combatant -> tempo perso (tick, come l'attesa in battaglia) da scontare al prossimo giro.
 var delayed: Dictionary = {}
+## Combatant -> aiuti (potenziamenti, difese, spinte, linfa: non le cure) fatti di fila in questo
+## scontro. Li guarda FieldAI, perché i compagni non passino lo scontro ad aiutare.
+var helps: Dictionary = {}
 ## Costo dell'azione del capo in questo giro e il tempo che ne risulta; round_step = il capo ha
 ## solo fatto un passo (vedi leader_stepped).
 var round_cost := 100.0
@@ -101,6 +104,7 @@ func enter(c: Combatant) -> void:
 	if not starting:
 		return
 	state.begin_clash()
+	helps.clear()
 	for h in heroes:
 		if h.traits.has("rapido_inizio"):
 			energy[h] = h.delay_for(100.0)
@@ -436,12 +440,21 @@ func act(actor: Combatant, action_id: String, center: Vector2i) -> Array[Diction
 		for c in affected(actor, action, center):
 			if c.side == Combatant.Side.ENEMIES and not c in state.combatants:
 				enter(c)
+	if is_help(action):
+		helps[actor] = int(helps.get(actor, 0)) + 1
+	elif is_offensive(action):
+		helps.erase(actor)
 	var mold := rules.burnable(self, actor, action, center)
 	var events := super(actor, action_id, center)
 	apply_delays(events)
 	events.append_array(rules.burn(mold))
 	rules.regrow(self, events)
 	return events
+
+
+## Vero se l'azione aiuta soltanto (né colpi né cure).
+static func is_help(action: Dictionary) -> bool:
+	return not is_offensive(action) and not action.get("effetti", {}).has("cura") and not action.get("riparo", false)
 
 
 ## Come in MapBattle; il fuoco si può puntare anche solo sulla muffa.

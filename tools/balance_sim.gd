@@ -425,6 +425,8 @@ func _set_variant(name: String, on: bool) -> void:
 	match name:
 		"guarda_avanti":
 			FieldAI.lookahead = on
+		"misura":
+			FieldAI.measured = on
 		"regole":
 			GuardianRules.enabled = on
 
@@ -732,6 +734,8 @@ func _initialize() -> void:
 			real_floors = true
 		if arg == "ia=semplice":
 			FieldAI.lookahead = false
+		if arg == "ia=aiuti":
+			FieldAI.measured = false
 		if arg.begins_with("diagnosi="):
 			diag_limit = int(arg.substr(9))
 		if arg.begins_with("parte="):
@@ -838,12 +842,17 @@ const EXPLORE_SHARE := 0.7
 var fm := {}
 var generator := DungeonGenerator.new()
 ## Con diagnosi=N stampa i primi N casi di compagni fermi lontano dai nemici. Con ia=semplice i
-## compagni (e il capo bravo) scelgono solo da dove stanno, senza guardare un passo avanti.
+## compagni (e il capo bravo) scelgono solo da dove stanno, senza guardare un passo avanti; con
+## ia=aiuti danno agli aiuti il valore pieno anche da lontano, come prima di FieldAI.measured.
 var diag_limit := 0
 ## "senza_eventi": piani senza atmosfere, trappole e mercante (per confrontare).
 var no_events := false
 ## Esperienza in più sul piano (atmosfera "brulichio").
 var xp_bonus := 1.0
+
+
+## Combatant -> l'ultima mossa di quel compagno (vedi _note_companion).
+var _last_kind := {}
 
 
 func _count(key: String, amount: float = 1.0) -> void:
@@ -1147,13 +1156,7 @@ func _leader_walk(fc: FieldCombat, leader: Combatant, here: Vector2i, next: Vect
 		var was: Vector2i = before[i]
 		var want: Vector2i = trail.cells[i]
 		if absi(want.x - was.x) + absi(want.y - was.y) > 1:
-			var walk := fc.level.walk_distances(want)
-			var best := was
-			for d in DungeonFloor.DIRECTIONS:
-				var n: Vector2i = was + d
-				if walk.has(n) and int(walk[n]) < int(walk.get(best, 1 << 20)) and n != next and fc.at(n) == null:
-					best = n
-			trail.cells[i] = best
+			trail.cells[i] = FollowerTrail.catch_up(fc.level, was, want, func(n: Vector2i) -> bool: return n == next or fc.at(n) != null)
 		# mai due sulla stessa casella: chi la troverebbe occupata resta dov'è
 		if trail.cells[i] == next or trail.cells.slice(0, i).has(trail.cells[i]):
 			trail.cells[i] = was
@@ -1195,6 +1198,11 @@ func _floor_round(gs: Node, fc: FieldCombat, foes: FloorEnemies, leader: Combata
 		for c in fc.state.alive(Combatant.Side.HEROES):
 			if c != leader:
 				fight["primo_" + c.id] = -1
+				# quanto lontano dal capo comincia ogni compagno
+				var gap := int(fc.level.walk_distances(fc.cells[leader]).get(fc.cells[c], 99))
+				_count("inizio_n")
+				_count("inizio_dal_capo", gap)
+				_count("inizio_lontani", 1.0 if gap > 4 else 0.0)
 	if boss_key != "":
 		fight["boss"] = boss_key
 	if fc.hot():
@@ -1222,6 +1230,7 @@ func _floor_round(gs: Node, fc: FieldCombat, foes: FloorEnemies, leader: Combata
 					break
 				_note(c, turn["events"])
 				if String(turn["action"]) != "":
+					_note_companion(fc, c, String(turn["action"]), int(fight["giri"]))
 					did = "azione"
 				elif at_before != fc.cells[c]:
 					if did == "":
@@ -1315,6 +1324,27 @@ func _floor_round(gs: Node, fc: FieldCombat, foes: FloorEnemies, leader: Combata
 			fight.erase("boss")
 
 
+## Che mossa ha fatto un compagno: colpo, cura o aiuto (potenziamenti, difese, linfa, tempo),
+## quante di fila sono aiuti e quante da lontano.
+func _note_companion(fc: FieldCombat, c: Combatant, id: String, fight_round: int) -> void:
+	var action: Dictionary = GameData.actions()[id]
+	var kind := "colpo"
+	if not MapBattle.is_offensive(action):
+		kind = "aiuto" if FieldCombat.is_help(action) else "cura"
+	_count("mossa_" + kind)
+	_count("mossa_%s:%s" % [c.id, kind])
+	if fight_round <= 2:
+		_count("inizio_mossa_" + kind)
+	if kind == "aiuto" and _last_kind.get(c, "") == "aiuto":
+		_count("aiuti_di_fila")
+	_last_kind[c] = kind
+	var near := fc.nearest_opponent(c)
+	if kind == "aiuto" and near != null and fc.distance(fc.cells[near], fc.cells[c]) > 3:
+		_count("aiuti_da_lontano")
+	if kind != "colpo":
+		_count("aiuto:" + id)
+
+
 func _party_hp(fc: FieldCombat) -> int:
 	var total := 0
 	for h in fc.heroes:
@@ -1396,3 +1426,23 @@ func print_metrics() -> void:
 		eparts.append("%s %.1f%%" % [k, 100.0 * float(fm.get("nemico_" + k, 0)) / maxf(1.0, et)])
 	print("turni dei nemici negli scontri: " + " · ".join(eparts))
 	print("primo aiuto di un compagno dopo %.2f giri in media" % (float(fm.get("primo_aiuto_giri", 0)) / maxf(1.0, float(fm.get("primo_aiuto_n", 0)))))
+	var started := maxf(1.0, float(fm.get("inizio_n", 0)))
+	print("compagni a inizio scontro: %.1f caselle dal capo in media · oltre 4 caselle %.0f%%" % [float(fm.get("inizio_dal_capo", 0)) / started, 100.0 * float(fm.get("inizio_lontani", 0)) / started])
+	print("mosse dei compagni: %s · nei primi due giri: %s" % [_shares("mossa_"), _shares("inizio_mossa_")])
+	for h in GameData.combatants()["heroes"]:
+		if fm.has("mossa_%s:colpo" % h):
+			print("  %s: %s" % [h, _shares("mossa_%s:" % h)])
+	var helps := maxf(1.0, float(fm.get("mossa_aiuto", 0)))
+	print("aiuti: %.0f%% subito dopo un altro aiuto · %.0f%% con i nemici oltre 3 caselle" % [100.0 * float(fm.get("aiuti_di_fila", 0)) / helps, 100.0 * float(fm.get("aiuti_da_lontano", 0)) / helps])
+	var used: Array = fm.keys().filter(func(k: String) -> bool: return k.begins_with("aiuto:"))
+	used.sort_custom(func(a: String, b: String) -> bool: return fm[a] > fm[b])
+	print("  più usati: " + ", ".join(used.slice(0, 10).map(func(k: String) -> String: return "%s %d" % [k.substr(6), int(fm[k])])))
+
+
+## "colpo 70% · cura 10% · aiuto 20%" dalle metriche che cominciano con `prefix`.
+func _shares(prefix: String) -> String:
+	var kinds := ["colpo", "cura", "aiuto"]
+	var total := 0.0
+	for k in kinds:
+		total += float(fm.get(prefix + k, 0))
+	return " · ".join(kinds.map(func(k: String) -> String: return "%s %.0f%%" % [k, 100.0 * float(fm.get(prefix + k, 0)) / maxf(1.0, total)]))

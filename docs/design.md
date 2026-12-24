@@ -356,9 +356,10 @@ Storia: la prima versione (tappa 1 dello studio) apriva uno scontro tattico sul 
 - **IA dei compagni** (`FieldAI.best_move`). Durante uno scontro combattono da soli: per ogni abilità e ogni casella a tiro stimano il valore in "PV equivalenti" (danno atteso su chi sta nell'area, un colpo che abbatte vale di più; veleno e bruciature per i turni che durano; rallentamenti per i colpi che il nemico non farà; cure per i PV che servono davvero, molto di più sotto metà vita; potenziamenti e difese per chi non li ha già; linfa a chi ne ha poca), lo dividono per il costo in tempo e tolgono la linfa e le spore spese (di più negli scontri facili, così le tengono per i guardiani). Poi:
   - **guardano un passo avanti**: per ogni casella a un passo stimano la mossa migliore da lì, che vale meno perché il passo costa mezzo turno (valore × costo / (costo + 50)); se conviene fanno quel passo (per prendere due nemici con un'area, avere la linea di vista, mettersi a tiro);
   - **chi è ferito** (sotto il 60% dei PV) toglie a ogni casella il danno che gli avversari ci possono portare al prossimo giro (`FieldAI.danger_at`, pesato da quanto è ferito): si allontana se può ancora agire da più lontano. Chi fa da esca non scappa;
-  - **avvicinarsi**: se nessun nemico è accanto, la mossa migliore si confronta con il danno per turno di un Attacca dopo i passi che servono (danno / (1 + passi × 0,5)); se avvicinarsi rende di più si cammina. Se la strada è chiusa (un compagno davanti in un corridoio) fanno quello che possono da dove sono invece di restare fermi.
+  - **avvicinarsi**: se nessun nemico è accanto, la mossa migliore si confronta con il danno per turno di un Attacca dopo i passi che servono (danno / (1 + passi × 0,5)); se avvicinarsi rende di più si cammina. Se la strada è chiusa (un compagno davanti in un corridoio) fanno quello che possono da dove sono invece di restare fermi;
+  - **aiutano con misura** (`FieldAI.measured`): potenziamenti, difese, esca e spinte valgono solo per i turni in cui serviranno (`_useful_turns`: non quelli che passano prima di arrivare a contatto, né quelli dopo la fine prevista dello scontro, che contro un guardiano si stima lungo il doppio). Ogni aiuto di fila dello stesso compagno vale la metà del precedente, finché non dà un colpo (`FieldCombat.helps`). Le cure non cambiano. Prima un aiuto valeva per tutta la sua durata anche coi nemici a sei caselle, e i compagni restavano indietro a potenziarsi.
   
-  Un filo di caso tra mosse quasi uguali. Finito lo scontro tornano in fila (mai due sulla stessa casella).
+  Un filo di caso tra mosse quasi uguali. Finito lo scontro tornano in fila (mai due sulla stessa casella): chi è rimasto indietro fa due caselle per ogni passo del capo se la strada è dritta (`FollowerTrail.catch_up`), così al prossimo scontro parte vicino.
 - **IA dei nemici** (`FieldAI.enemy_move`). Restano istintivi: scelgono l'azione come nella battaglia (aggressività, cure sotto metà vita, veleno su chi non ce l'ha, rispettano l'Esca) e il bersaglio pesato per minaccia, ma solo tra gli eroi non molto più lontani del più vicino. Le aree le puntano dove prendono più eroi e non le sprecano dove non arrivano: allora attaccano chi hanno accanto o si avvicinano. Chi sa curare gli alleati (il Lattario) cura, il più delle volte, il nemico vicino sotto metà vita che ne ha più bisogno. Se la strada verso il bersaglio è chiusa (un altro nemico davanti in un corridoio) usano la mossa più utile che hanno da lì, invece di aspettare.
 - **Guardiani.** Quando un guardiano vede la squadra entro 4 caselle (o viene urtato o colpito), parte la sua scena; poi entra nello scontro e la scorta salta fuori accanto a lui. Livelli in più, seconda fase, bottino, equipaggiamento e "La scala è libera!" come nella battaglia a parte. Chi fa la guardia alla scala non si muove: colpisce chi gli arriva a tiro.
 - **Ricompense.** Ogni nemico sconfitto si dissolve in una nuvola e dà subito esperienza, ghiande, missioni e bottino (messaggio in basso; le salite di livello in un messaggio a parte). Chi sale di livello è più forte già dal turno dopo.
@@ -501,7 +502,17 @@ Come si è lavorato sull'IA (dicembre 2026): Giulio ha notato che Porcino, quand
 | Concentrare i colpi sui nemici più pericolosi (`fuoco`) | 93,7% / 94,1% | 187 / 184 | scartata |
 | Stare sparpagliati contro i nemici con attacchi ad area (`sparpagliati`) | 92,5% / 93,4% | 199 / 192 | scartata |
 
-(30 campagne bravo, 13 guardiani, 20 + 20 scontri ciascuno, circa 22.000 scontri per riga.)
+(Le tre righe: 30 campagne bravo, 13 guardiani, 20 + 20 scontri ciascuno, circa 22.000 scontri per riga.)
+
+Aiuti con misura (dicembre 2026): Giulio ha notato che i compagni partono lontani e usano troppe mosse di supporto. Le metriche nuove di `piani` (mosse dei compagni divise in colpi, cure e aiuti, aiuti di fila e da lontano, distanza dal capo a inizio scontro) lo confermano; `ia=aiuti` gioca come prima. Tre campagne bravo e due goffe per parte, dagli stessi semi:
+
+| | Prima | Dopo |
+| --- | --- | --- |
+| Aiuti sulle mosse dei compagni, goffo | 71-87% | 40-43% |
+| Aiuti nei primi due giri, goffo | 82-85% | 59-63% |
+| Tentativi per 10 dungeon, bravo | 12, 12, 13 | 14, 13, 15 |
+
+Sui guardiani (`banco=misura`, cinque guardiani, 300 scontri per parte): vittorie 97% con misura, 99% senza; danno subito 222 contro 212. Il prezzo è piccolo e si tiene: i compagni combattono invece di potenziarsi. Provato anche: contare per intero la strada fino ai nemici (meno aiuti ancora, ma più danni dai guardiani) e stimare lunghi il doppio tutti gli scontri (nei primi giri tornavano troppi aiuti).
 
 Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione), campo Umido o Secco, azioni combinate (Simbiosi).
 

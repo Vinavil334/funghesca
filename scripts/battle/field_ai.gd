@@ -21,6 +21,13 @@ const MIN_VALUE := 0.5
 ## scelgono solo da dove stanno (per i confronti nel simulatore: ia=semplice).
 static var lookahead := true
 
+## Aiuti con misura: potenziamenti, difese e spinte dei compagni valgono solo per i turni in cui
+## serviranno davvero (vedi _useful_turns) e sempre meno se se ne fanno di fila. Con false valgono
+## per tutta la loro durata, ovunque siano i nemici (per i confronti nel simulatore: banco=misura).
+static var measured := true
+## Quanto resta del valore di un aiuto per ogni aiuto già fatto di fila dallo stesso compagno.
+const HELP_AGAIN := 0.5
+
 
 ## La mossa di `actor`: {"action", "center", "value"} per agire da dove sta, {"step", "value"} per
 ## fare un passo verso una casella da cui agirà meglio (o verso il capo, con la tattica "vicini"),
@@ -240,22 +247,52 @@ static func _value_on(fc: FieldCombat, actor: Combatant, action: Dictionary, t: 
 				if t.statuses.has(dot):
 					value += float(t.statuses[dot]["danno"]) * float(t.statuses[dot]["turni"])
 		var fighting := fc.hot() or actor.side == Combatant.Side.ENEMIES
+		var help := 0.0
 		if fighting:
 			if effects.has("forza_su") and not t.statuses.has("forza_su"):
-				value += (float(effects["forza_su"]["valore"]) + sp / 5) * float(effects["forza_su"]["turni"]) * 0.7
+				help += (float(effects["forza_su"]["valore"]) + sp / 5) * _useful_turns(fc, actor, t, float(effects["forza_su"]["turni"])) * 0.7
 			if effects.has("difesa") and int(effects["difesa"]["valore"]) > 0 and not t.statuses.has("difesa"):
-				value += (float(effects["difesa"]["valore"]) + sp / 6) * DEFENSE_SHARE_AI * float(effects["difesa"]["turni"]) * _attackers(fc, t) * 0.8
+				help += (float(effects["difesa"]["valore"]) + sp / 6) * DEFENSE_SHARE_AI * _useful_turns(fc, actor, t, float(effects["difesa"]["turni"])) * _attackers(fc, t) * 0.8
 			if effects.has("ifa_su") and not t.statuses.has("ifa_su"):
-				value += (float(effects["ifa_su"]["valore"]) + sp / 6) / float(maxi(1, t.ifa)) * float(effects["ifa_su"]["turni"]) * _threat_of(fc, t) * 0.8
+				help += (float(effects["ifa_su"]["valore"]) + sp / 6) / float(maxi(1, t.ifa)) * _useful_turns(fc, actor, t, float(effects["ifa_su"]["turni"])) * _threat_of(fc, t) * 0.8
 			if effects.has("anticipo") and t != actor:
-				value += BattleState.shift_amount(t, float(effects["anticipo"]) + sp * 2, t.hurried) / t.delay_for(100.0) * _threat_of(fc, t) * 0.8
+				help += BattleState.shift_amount(t, float(effects["anticipo"]) + sp * 2, t.hurried) / t.delay_for(100.0) * _threat_of(fc, t) * 0.8 * _useful_turns(fc, actor, t, 1.0)
 			if effects.has("esca") and not t.statuses.has("esca") and t.hp * 3 > t.max_hp * 2:
-				value += 3.0 * float(effects["esca"]) * _weaker_allies(fc, t)
+				help += 3.0 * _useful_turns(fc, actor, t, float(effects["esca"])) * _weaker_allies(fc, t)
 			if effects.has("riparo") and not t.guarding:
-				value += _incoming(fc, t) * 0.5
+				help += _incoming(fc, t) * 0.5
 		if effects.has("linfa_rec") and t.max_linfa > 0:
-			value += minf(float(t.max_linfa - t.linfa), float(effects["linfa_rec"])) * (0.8 if t.linfa * 3 < t.max_linfa else 0.2)
+			help += minf(float(t.max_linfa - t.linfa), float(effects["linfa_rec"])) * (0.8 if t.linfa * 3 < t.max_linfa else 0.2)
+		if measured and actor.side == Combatant.Side.HEROES:
+			help *= pow(HELP_AGAIN, int(fc.helps.get(actor, 0)))
+		value += help
 	return value
+
+
+## Quanti dei `turns` turni di un aiuto serviranno a `t`: non quelli che passano prima che arrivi a
+## contatto coi nemici (un passo vale mezzo turno, e ci si viene incontro), né quelli dopo la fine
+## dello scontro (stimata dalla vita dei nemici e dai colpi della squadra). I nemici non fanno
+## questi conti.
+static func _useful_turns(fc: FieldCombat, actor: Combatant, t: Combatant, turns: float) -> float:
+	if not measured or actor.side != Combatant.Side.HEROES:
+		return turns
+	var gap := 1 << 20
+	var foes_hp := 0.0
+	for f in fc.engaged():
+		foes_hp += f.hp
+		if fc.cells.has(f) and not fc.rules.submerged(f):
+			gap = mini(gap, fc.distance(fc.cells[f], fc.cells[t]) - 1)
+	var blows := 0.0
+	for h in fc.state.alive(Combatant.Side.HEROES):
+		blows += _threat_of(fc, h)
+	# contro un guardiano lo scontro è lungo e metà dei turni se ne va a camminare: gli aiuti rendono
+	var left := foes_hp / maxf(1.0, blows) * (2.0 if _guardian_here(fc) else 1.0)
+	return clampf(minf(turns, left) - gap * 0.5 * FieldCombat.STEP_COST / 100.0, 0.0, turns)
+
+
+## Vero se nello scontro c'è un guardiano.
+static func _guardian_here(fc: FieldCombat) -> bool:
+	return fc.engaged().any(func(f: Combatant) -> bool: return f.rank != "")
 
 
 ## Quanta parte della difesa toglie un colpo (come BattleState.DEFENSE_SHARE).
@@ -317,11 +354,7 @@ static func _weaker_allies(fc: FieldCombat, t: Combatant) -> float:
 
 ## Uno scontro impegnativo: un guardiano, tanti nemici o la squadra già malconcia.
 static func _big_fight(fc: FieldCombat) -> bool:
-	var foes := fc.engaged()
-	for f in foes:
-		if f.rank != "":
-			return true
-	if foes.size() >= 3:
+	if _guardian_here(fc) or fc.engaged().size() >= 3:
 		return true
 	var hp := 0
 	var max_hp := 0

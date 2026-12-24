@@ -35,3 +35,20 @@ func advance(previous: Vector2i, leader: Vector2i) -> void:
 		var target: Vector2i = previous if i == 0 else old[i - 1]
 		if target != leader:
 			cells[i] = target
+
+
+## Chi è rimasto indietro (dopo uno scontro la fila è sparsa) va da `was` verso `want`, il suo posto
+## nella fila: un passo, due se la strada è dritta, così recupera il capo che continua a camminare
+## e al prossimo scontro parte vicino. `taken` dice se una casella è occupata.
+static func catch_up(level: DungeonFloor, was: Vector2i, want: Vector2i, taken: Callable) -> Vector2i:
+	var walk := level.walk_distances(want)
+	var far := 1 << 20
+	var best := was
+	for d in DungeonFloor.DIRECTIONS:
+		var n: Vector2i = was + d
+		if int(walk.get(n, far)) < int(walk.get(best, far)) and not taken.call(n):
+			best = n
+	var next := best + (best - was)
+	if best != was and int(walk.get(next, far)) < int(walk[best]) and not taken.call(next):
+		return next
+	return best
