@@ -523,6 +523,7 @@ func _field_time_and_ai() -> void:
 	# con tutti in salute non spreca la cura
 	party[0].hp = party[0].max_hp
 	check(String(FieldAI.best_move(fc, mate).get("action", "")) != "micelio_curativo", "con tutti in salute la cura resta da parte")
+	_measured_help(fc, mate, party[0])
 	# tattica "vicini": un nemico lontano dal capo non si va a cercare, e chi si è allontanato torna
 	var far := FloorEnemies.MapEnemy.new("lumachino", Vector2i(13, 7))
 	var alone: Array[FloorEnemies.MapEnemy] = [far]
@@ -541,6 +542,36 @@ func _field_time_and_ai() -> void:
 	before = fc.cells[mate]
 	turn = fc.auto_turn(mate)
 	check(fc.distance(fc.cells[mate], far.cell) < fc.distance(before, far.cell), "con la tattica liberi il compagno va incontro al nemico")
+
+
+## Aiuti con misura: da lontano ci si avvicina, da vicino un potenziamento vale, di fila vale meno.
+func _measured_help(fc: FieldCombat, mate: Combatant, lead: Combatant) -> void:
+	var actions: Array[String] = mate.action_ids.duplicate()
+	var cells := fc.cells.duplicate()
+	mate.action_ids.assign(["attacca", "brace_eterna"])
+	fc.state.spore = 5
+	for f in fc.engaged():
+		f.max_hp = 200
+		f.hp = 200
+	fc.place(lead, Vector2i(13, 1))
+	fc.place(mate, Vector2i(13, 2))
+	check(String(FieldAI.best_move(fc, mate).get("action", "")) != "brace_eterna", "coi nemici lontani il compagno si avvicina invece di potenziare")
+	fc.place(lead, Vector2i(5, 4))
+	fc.place(mate, Vector2i(5, 5))
+	var once := FieldAI.action_value(fc, mate, "brace_eterna", fc.cells[mate])
+	check(once > 0.0, "accanto ai nemici potenziare la squadra vale ancora")
+	fc.helps[mate] = 1
+	check(FieldAI.action_value(fc, mate, "brace_eterna", fc.cells[mate]) < once, "un secondo aiuto di fila vale meno")
+	fc.helps.clear()
+	for f in fc.engaged():
+		f.hp = 1
+	check(FieldAI.action_value(fc, mate, "brace_eterna", fc.cells[mate]) < once, "a scontro quasi finito un potenziamento vale meno")
+	fc.act(mate, "brace_eterna", fc.cells[mate])
+	check(int(fc.helps.get(mate, 0)) == 1, "un aiuto si conta")
+	fc.act(mate, "attacca", fc.cells[fc.engaged()[0]])
+	check(not fc.helps.has(mate), "dopo un colpo si ricomincia da capo")
+	mate.action_ids.assign(actions)
+	fc.cells = cells
 
 
 func test_stairs_are_far_from_start() -> void:
@@ -1552,6 +1583,12 @@ func test_follower_trail() -> void:
 	# il capo torna indietro addosso al primo compagno: si scambiano, il secondo resta fermo
 	trail.advance(Vector2i(6, 5), Vector2i(5, 5))
 	check(trail.cells[0] == Vector2i(6, 5) and trail.cells[1] == Vector2i(4, 5), "scambio con il primo compagno (%s)" % [trail.cells])
+	var hall := DungeonFloor.new(16, 5)
+	hall.carve_rect(Rect2i(1, 2, 14, 1))
+	var free := func(_c: Vector2i) -> bool: return false
+	check(FollowerTrail.catch_up(hall, Vector2i(2, 2), Vector2i(9, 2), free) == Vector2i(4, 2), "chi è rimasto indietro recupera due caselle per passo")
+	check(FollowerTrail.catch_up(hall, Vector2i(8, 2), Vector2i(9, 2), free) == Vector2i(9, 2), "arrivato al suo posto non lo supera")
+	check(FollowerTrail.catch_up(hall, Vector2i(2, 2), Vector2i(9, 2), func(c: Vector2i) -> bool: return c == Vector2i(4, 2)) == Vector2i(3, 2), "non passa addosso a nessuno")
 
 
 func test_story_unlocks_heroes_and_dungeons() -> void:
