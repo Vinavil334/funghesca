@@ -1,5 +1,5 @@
 {
-	"_nota": "Abitanti del villaggio. lettera = dove stanno nella mappa (village.json). richiede = abitante sbloccato da una missione (vuoto = c'è dall'inizio). battute = {quando, testo}: testo è una frase o un elenco di frasi. Contano tutte le battute la cui condizione è vera: la prima volta che si parla a un abitante dopo una novità dice la battuta più nuova, poi a ogni chiacchierata passa alla successiva, dalle più nuove alle più vecchie, così non ripete sempre la stessa. quando: sempre, completato:<dungeon>, missione:<id consegnata>, livello:<N di Amanita>, visto:<momento della storia>, non:<condizione>. assente (facoltativo) = condizione per cui quell'abitante non c'è. Le condizioni si possono unire con '&'; ramo:<eroe>:<ramo> = il ramo del Micelio su cui l'eroe ha speso di più (battute che reagiscono alla build).",
+	"_nota": "Abitanti del villaggio. lettera = dove stanno nella mappa (village.json). richiede = abitante sbloccato da una missione (vuoto = c'è dall'inizio). battute = {quando, testo}: testo è una frase o un elenco di frasi. Contano tutte le battute la cui condizione è vera: la prima volta che si parla a un abitante dopo una novità dice la battuta più nuova, poi a ogni chiacchierata passa alla successiva, dalle più nuove alle più vecchie, così non ripete sempre la stessa. quando: sempre, completato:<dungeon>, missione:<id consegnata>, livello:<N di Amanita>, visto:<momento della storia>, non:<condizione>. assente (facoltativo) = condizione per cui quell'abitante non c'è. Le condizioni si possono unire con '&'; ramo:<eroe>:<ramo> = il ramo del Micelio su cui l'eroe ha speso di più (battute che reagiscono alla build). Quando una battuta invecchia (la neve in primavera, una cosa persa e poi ritrovata) si spegne con non:<condizione>.",
 	"abitanti": {
 		"vescia": {
 			"name": "Zia Vescia",
@@ -50,10 +50,13 @@
 					"testo": "Un Grillotalpa in bottega! Mi ha messo tutti i barattoli in ordine di altezza. Adesso non trovo più niente."
 				},
 				{
+					"quando": "visto:festa",
+					"testo": "Alla festa di Poggio Dorato porto le mie frittelle di muschio. Le hanno chieste. Più o meno."
+				},
+				{
 					"quando": "completato:torbiera",
 					"testo": [
-						"Il Micelio canta e io sbuffo spore di gioia. Scusate, sbuffo anche quando sono contenta.",
-						"Alla festa di Poggio Dorato porto le mie frittelle di muschio. Le hanno chieste. Più o meno."
+						"Il Micelio canta e io sbuffo spore di gioia. Scusate, sbuffo anche quando sono contenta."
 					]
 				},
 				{
@@ -76,26 +79,27 @@
 					]
 				},
 				{
-					"quando": "completato:faggio",
-					"testo": [
-						"Neve! E io che avevo appena spazzato. Le castagne calde vanno via come il pane, se avete chi le arrostisce.",
-						"Il freddo mi rende tonda. Più tonda. Non ridete."
-					]
+					"quando": "completato:faggio&non:completato:lacci",
+					"testo": "Il freddo mi rende tonda. Più tonda. Non ridete."
 				},
 				{
-					"quando": "visto:ninnananna",
+					"quando": "completato:faggio&non:completato:lacci",
+					"testo": "Neve! E io che avevo appena spazzato. Le castagne calde vanno via come il pane, se avete chi le arrostisce."
+				},
+				{
+					"quando": "visto:ninnananna&non:completato:lacci",
 					"testo": "I chiodini compravano caramelle di linfa tutte le mattine. Sei caramelle. Le ho messe da parte."
 				},
 				{
 					"quando": "completato:lacci",
 					"testo": [
-						"Primavera! Sconto a tutti! ...Era per dire. Lo sconto c'è già, quello del bancone.",
+						"Primavera! Sconto a tutti! ...Era per dire. Le ghiande si contano anche a primavera.",
 						"Una signora chiodina ha mandato a comprare sei coperte. «Per fuori», ha detto. «Che adesso escono.»"
 					]
 				},
 				{
 					"quando": "ramo:grigino:terriccio",
-					"testo": "Grigino mi ha riempito i vasi della vetrina di terra. Adesso ci crescono i fiori. A dicembre. Non faccio domande."
+					"testo": "Grigino mi ha riempito di terra i vasi della vetrina. Ci crescono fiori che non ho mai piantato. Non faccio domande."
 				}
 			]
 		},
@@ -108,10 +112,18 @@
 				{
 					"quando": "sempre",
 					"testo": [
-						"Io ascolto il Nodo del Micelio: chi ha bisogno d'aiuto ci lascia un messaggio. Guardalo e premi Invio per leggerli.",
-						"Ogni filo del Micelio è una voce. Adesso molte tacciono, e il silenzio fa più paura del rumore.",
 						"Le missioni non scappano, ma chi le scrive a volte sì. Non aspettate troppo.",
 						"Una missione consegnata fa felice due funghi: chi l'ha chiesta e me, che non devo più sentirla."
+					]
+				},
+				{
+					"quando": "non:completato:torbiera",
+					"testo": "Ogni filo del Micelio è una voce. Adesso molte tacciono, e il silenzio fa più paura del rumore."
+				},
+				{
+					"quando": "sempre",
+					"testo": [
+						"Io ascolto il Nodo del Micelio: chi ha bisogno d'aiuto ci lascia un messaggio. Avvicinatevi e leggete, non morde."
 					]
 				},
 				{
@@ -126,10 +138,13 @@
 					]
 				},
 				{
+					"quando": "completato:ceppo&non:completato:ruscello",
+					"testo": "Sento un filo che viene dal ruscello: acqua, freddo, paura. Qualcuno là sotto ha bisogno di voi."
+				},
+				{
 					"quando": "completato:ceppo",
 					"testo": [
-						"Da quando il Tarlo dorme i messaggi arrivano più chiari. Il bosco ha tante cose da chiedere.",
-						"Sento un filo che viene dal ruscello: acqua, freddo, paura. Qualcuno là sotto ha bisogno di voi."
+						"Da quando il Tarlo dorme i messaggi arrivano più chiari. Il bosco ha tante cose da chiedere."
 					]
 				},
 				{
@@ -141,10 +156,13 @@
 					"testo": "Dall'Orto arrivano messaggi scritti in stampatello, dritti dritti. Quel Grillotalpa scrive come zappa."
 				},
 				{
+					"quando": "completato:torbiera&non:completato:radici",
+					"testo": "Però sotto il canto c'è una nota bassa, dalle radici. Nonna Morchella la sente anche lei."
+				},
+				{
 					"quando": "completato:torbiera",
 					"testo": [
-						"Il Micelio canta! Non lo sentivo così da quando ero una sporetta.",
-						"Però sotto il canto c'è una nota bassa, dalle radici. Nonna Morchella la sente anche lei."
+						"Il Micelio canta! Non lo sentivo così da quando ero una sporetta."
 					]
 				},
 				{
@@ -166,12 +184,15 @@
 				{
 					"quando": "completato:faggio",
 					"testo": [
-						"Con la neve i fili si sentono meno. È come parlare sotto una coperta.",
 						"La Ghiandaia lascia messaggi al Nodo. Dicono tutti: «Se trovate qualcosa di lucido, era mio»."
 					]
 				},
 				{
-					"quando": "visto:ninnananna",
+					"quando": "completato:faggio&non:completato:lacci",
+					"testo": "Con la neve i fili si sentono meno. È come parlare sotto una coperta."
+				},
+				{
+					"quando": "visto:ninnananna&non:completato:lacci",
 					"testo": "Sento la canzone nei fili. È lenta, è dolce. Ho dovuto smettere di ascoltare: mi si chiudevano gli occhi."
 				},
 				{
@@ -203,25 +224,31 @@
 					]
 				},
 				{
+					"quando": "completato:lettiera&non:missione:lanterna_perduta",
+					"testo": "Una volta avevo una lanterna, per le guardie di notte. L'ho persa nel Ceppo cavo. Se la vedete..."
+				},
+				{
 					"quando": "completato:lettiera",
 					"testo": [
-						"Siete tornati tutti interi dalla Lettiera. Brava squadra. Segno sul mio registro: un punto per la Radura.",
-						"Una volta avevo una lanterna, per le guardie di notte. L'ho persa nel Ceppo cavo. Se la vedete..."
+						"Siete tornati tutti interi dalla Lettiera. Brava squadra. Segno sul mio registro: un punto per la Radura."
 					]
 				},
 				{
 					"quando": "missione:lanterna_perduta",
 					"testo": [
-						"Con la lanterna di nuovo accesa ho visto le lucciole: tornano verso la loro grotta. Ora potete seguirle.",
 						"La mia lanterna fa una luce calda. Le falene ci girano intorno tutta la notte. Io faccio finta di niente."
 					]
+				},
+				{
+					"quando": "missione:lanterna_perduta&non:completato:grotta",
+					"testo": "Con la lanterna di nuovo accesa ho visto le lucciole: tornano verso la loro grotta. Ora potete seguirle."
 				},
 				{
 					"quando": "completato:prato",
 					"testo": "Ho visto passare quelli di Poggio Dorato, al ritorno dal Prato. Ovolo camminava come se avesse vinto. Non aveva vinto."
 				},
 				{
-					"quando": "completato:ceppo",
+					"quando": "completato:ceppo&non:completato:ruscello",
 					"testo": "Adesso dalla tana parte una strada in più, verso il ruscello. Ve la tengo libera io."
 				},
 				{
@@ -229,7 +256,7 @@
 					"testo": "Una luce che non si spegne... era la Falena Regina? O qualcosa di più vecchio? Il bosco ha ancora segreti."
 				},
 				{
-					"quando": "completato:ruscello",
+					"quando": "completato:ruscello&non:visto:grigino",
 					"testo": "Cinque in squadra e tre per volta in spedizione. Scegliete bene all'Anello: io conto chi esce e chi entra."
 				},
 				{
@@ -237,10 +264,13 @@
 					"testo": "È passato uno con le zampe a rastrello. Gli ho chiesto chi fosse. Ha detto: «Il giardiniere». L'ho segnato così."
 				},
 				{
+					"quando": "completato:torbiera&non:completato:radici",
+					"testo": "Sotto la tana sento qualcosa che scava. Radici, credo. Radici che non dormono."
+				},
+				{
 					"quando": "completato:torbiera",
 					"testo": [
-						"La nebbia della Torbiera non arriva più fin qui. Vedo tutto. Adesso davvero tutto.",
-						"Sotto la tana sento qualcosa che scava. Radici, credo. Radici che non dormono."
+						"La nebbia della Torbiera non arriva più fin qui. Vedo tutto. Adesso davvero tutto."
 					]
 				},
 				{
@@ -267,14 +297,15 @@
 					]
 				},
 				{
-					"quando": "completato:faggio",
-					"testo": [
-						"Fare la guardia nella neve è facile: si vedono le impronte. È difficile solo sentirsi i piedi.",
-						"La mia lanterna sotto i fiocchi. Se non fossi di guardia, direi che è bello."
-					]
+					"quando": "completato:faggio&missione:lanterna_perduta&non:completato:lacci",
+					"testo": "La mia lanterna sotto i fiocchi. Se non fossi di guardia, direi che è bello."
 				},
 				{
-					"quando": "visto:ninnananna",
+					"quando": "completato:faggio&non:completato:lacci",
+					"testo": "Fare la guardia nella neve è facile: si vedono le impronte. È difficile solo sentirsi i piedi."
+				},
+				{
+					"quando": "visto:ninnananna&non:completato:lacci",
 					"testo": "Mi sono passati davanti in fila e io non li ho fermati. Riportatemeli. Il registro è aperto a quella pagina."
 				},
 				{
@@ -309,7 +340,7 @@
 					"testo": "L'acqua di torba è ferma, senza Micelio. Il Grigiore ama i posti dove nessuno parla con nessuno."
 				},
 				{
-					"quando": "completato:torbiera",
+					"quando": "visto:festa",
 					"testo": "Per la festa ho fatto il pane grande, quello con il buco in mezzo. Il buco è la parte che preferisco."
 				},
 				{
@@ -325,7 +356,7 @@
 					"testo": "Ho chiesto a Grigino di stare vicino all'impasto. Il pane è cresciuto il doppio! Ora è il mio assistente. Lui non lo sa ancora."
 				},
 				{
-					"quando": "completato:faggio",
+					"quando": "completato:faggio&non:completato:lacci",
 					"testo": "Con il freddo il pane non cresce. Lo tengo sotto il cappello. Funziona, ma mi cola un po' addosso."
 				},
 				{
@@ -353,7 +384,7 @@
 					"testo": "Da grande voglio fare la guardia come Mazza di tamburo. Mi manca solo il cappello piatto. E l'altezza."
 				},
 				{
-					"quando": "completato:faggio",
+					"quando": "completato:faggio&non:completato:lacci",
 					"testo": "Abbiamo fatto un chiodino di neve! Poi altri sei, sennò si sentiva solo."
 				},
 				{
@@ -372,7 +403,7 @@
 				{
 					"quando": "sempre",
 					"testo": [
-						"Mi trasferisco qui per un po'. A Poggio Dorato tutti parlano di cappelli; qui almeno si parla di cena.",
+						"Resto qui per un po'. A Poggio Dorato tutti parlano di cappelli; qui almeno si parla di cena.",
 						"Il mio latte cura i graffi, non l'orgoglio. Per quello di Ovolo ci vorrebbe un secchio.",
 						"Russola corre, Ovolo comanda, io raccolgo i pezzi. Funziona, più o meno."
 					]
@@ -389,7 +420,7 @@
 					"testo": "Ho assaggiato la melata degli afidi. Dolce. Troppo. Mi si sono incollate le lamelle."
 				},
 				{
-					"quando": "completato:torbiera",
+					"quando": "visto:festa",
 					"testo": "Russola vuole fare una gara anche alla festa. Le ho detto che le feste non si vincono. Non mi ha ascoltato."
 				},
 				{
@@ -415,13 +446,16 @@
 				{
 					"quando": "sempre",
 					"testo": [
-						"Sono la Trombetta. Suono. Cioè, suonavo: da quando la rete tace, il bosco non risponde più alle mie note.",
 						"Ogni fungo ha la sua nota. Tu, Amanita, sei un do acuto. Squillante. Un po' fastidioso, in senso buono.",
 						"Mi chiamano trombetta dei morti, per via del colore. Io preferisco trombetta e basta. Suona meglio."
 					]
 				},
 				{
-					"quando": "completato:lettiera",
+					"quando": "non:missione:conchiglia_cantante&non:completato:torbiera",
+					"testo": "Sono la Trombetta. Suono. Cioè, suonavo: da quando la rete tace, il bosco non risponde più alle mie note."
+				},
+				{
+					"quando": "completato:lettiera&non:missione:conchiglia_cantante",
 					"testo": "Nel Prato delle ortiche le lumache lasciano conchiglie vuote. Una che canta, però, la trovi solo al piano 4. Se me la porti..."
 				},
 				{
@@ -452,11 +486,11 @@
 					"testo": "Grigino è l'unico che ascolta fino all'ultima nota. E poi ascolta anche il silenzio dopo. Un intenditore."
 				},
 				{
-					"quando": "completato:faggio",
+					"quando": "completato:faggio&non:completato:lacci",
 					"testo": "D'inverno il suono va più lontano. Ieri ho fatto un sol ed è tornato indietro due ore dopo. Era diventato un fa."
 				},
 				{
-					"quando": "visto:ninnananna",
+					"quando": "visto:ninnananna&non:completato:lacci",
 					"testo": "È una ninnananna senza l'ultima nota. Per questo non finisce mai. Una nota manca, e chi la canta non lo sa."
 				},
 				{
@@ -474,14 +508,17 @@
 				{
 					"quando": "sempre",
 					"testo": [
-						"Gelone, traghettatore del Ruscello di muschio. Con l'acqua grigia la mia zattera di foglia non galleggia più.",
 						"Noi orecchioni cresciamo sui tronchi caduti, uno sopra l'altro. Come una scala. Una scala che non porta da nessuna parte, però.",
 						"Qui alla Radura l'erba non si muove. Strano. Mi manca il dondolio."
 					]
 				},
 				{
-					"quando": "completato:ruscello",
-					"testo": "Il ruscello torna a scorrere: lo sento nelle lamelle. Ma sul fondo ci sono ancora le sanguisughe grigie."
+					"quando": "non:completato:ruscello",
+					"testo": "Gelone, traghettatore del Ruscello di muschio. Con l'acqua grigia la mia zattera di foglia non galleggia più."
+				},
+				{
+					"quando": "completato:ruscello&non:missione:sanguisughe",
+					"testo": "Il ruscello torna a scorrere: lo sento nelle lamelle. La zattera però no: sul fondo ci sono ancora le sanguisughe grigie."
 				},
 				{
 					"quando": "missione:sanguisughe",
@@ -511,7 +548,7 @@
 					"testo": "Grigino voleva un giro in zattera. La zattera è di foglia. L'ho dovuto deludere."
 				},
 				{
-					"quando": "completato:faggio",
+					"quando": "completato:faggio&non:completato:lacci",
 					"testo": "Il laghetto ha una crosta di ghiaccio. Ci ho appoggiato la zattera sopra. Non è la stessa cosa."
 				},
 				{
@@ -565,11 +602,11 @@
 					"testo": "Io mi sciolgo in inchiostro, lui disfa le foglie. Ci siamo guardati e ci siamo capiti. Non è servito dire niente."
 				},
 				{
-					"quando": "completato:faggio",
+					"quando": "completato:faggio&non:completato:lacci",
 					"testo": "Il peso della neve sui tetti l'avevo calcolato. Quello dei chiodini che ci scivolano sopra, no."
 				},
 				{
-					"quando": "visto:ninnananna",
+					"quando": "visto:ninnananna&non:completato:lacci",
 					"testo": "Ho provato a tagliare i lacci attorno al germoglio. Ricrescono in un'ora. Non è con le forbici che si fa."
 				},
 				{
@@ -605,7 +642,7 @@
 					]
 				},
 				{
-					"quando": "completato:faggio",
+					"quando": "completato:faggio&non:completato:lacci",
 					"testo": "Sotto la neve l'orto riposa. È la prima volta che lo guardo senza fare niente. È difficilissimo."
 				},
 				{
@@ -637,7 +674,7 @@
 					"testo": "Una fogliolina! L'ho fatta io! Cioè, la trisavola. Cioè, l'ho dimenticata benissimo."
 				},
 				{
-					"quando": "visto:ninnananna",
+					"quando": "visto:ninnananna&non:completato:lacci",
 					"testo": "Dall'alto li ho visti, i lacci. Vanno tutti sotto lo stesso ceppo, come le strade di un paese."
 				},
 				{
