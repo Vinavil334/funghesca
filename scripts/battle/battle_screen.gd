@@ -47,7 +47,7 @@ var particles: Array[Dictionary] = []
 var effects: Array[Dictionary] = []
 ## Schiacciamento dello sprite (positivo = schiacciato, negativo = allungato), per la carica.
 var squash := {}
-var fireflies: Array[Dictionary] = []
+var backdrop: BattleBackdrop
 var log_lines: Array[String] = []
 var mode := "wait" # wait, root, skills, items, target, read, end, summary
 ## Riepilogo di fine battaglia (livelli, abilità imparate) e abilità da scambiare.
@@ -67,8 +67,10 @@ var _time := 0.0
 var _fx_rng := RandomNumberGenerator.new() # solo per gli effetti grafici, non tocca la logica
 
 
-func setup(battle: BattleState) -> void:
+## `terrain` è il terreno del dungeon (`aspetto.terreno`): decide lo sfondo.
+func setup(battle: BattleState, terrain := BattleBackdrop.DEFAULT) -> void:
 	state = battle
+	backdrop = BattleBackdrop.new(terrain)
 	var hi := 0
 	var ei := 0
 	# un guardiano sta nel posto centrale, la scorta ai lati
@@ -94,8 +96,6 @@ func setup(battle: BattleState) -> void:
 		hp_shown[c] = float(c.hp)
 		fade[c] = 1.0 if c.is_alive() else 0.35
 	_fx_rng.seed = 12345
-	for i in 14:
-		fireflies.append({"pos": Vector2(_fx_rng.randf_range(0, 640), _fx_rng.randf_range(60, 230)), "phase": _fx_rng.randf() * TAU})
 
 
 func _ready() -> void:
@@ -134,8 +134,7 @@ func _process(delta: float) -> void:
 	for fx in effects:
 		fx["t"] += delta
 	effects = effects.filter(func(fx: Dictionary) -> bool: return fx["t"] < fx["delay"] + fx["dur"])
-	for f in fireflies:
-		f["pos"] += Vector2(sin(_time * 0.7 + f["phase"]) * 8.0, cos(_time * 0.5 + f["phase"]) * 5.0) * delta
+	backdrop.advance(delta)
 	queue_redraw()
 
 
@@ -588,11 +587,11 @@ func _draw() -> void:
 	if shake > 0.5:
 		offset = Vector2(_fx_rng.randf_range(-shake, shake), _fx_rng.randf_range(-shake, shake)).round()
 	draw_set_transform(offset)
-	_draw_background()
+	backdrop.draw_back(self)
 	for c in state.combatants:
 		if fade[c] > 0.0:
 			_draw_combatant(c, font)
-	_draw_foreground()
+	backdrop.draw_front(self)
 	_draw_effects()
 	for p in particles:
 		draw_rect(Rect2(p["pos"].round(), Vector2(p["size"], p["size"])), p["color"])
@@ -644,80 +643,6 @@ func _draw_summary() -> void:
 	for i in rows.size():
 		UiFont.draw(self, Vector2(r.position.x + 20, r.position.y + 34 + i * 18), rows[i], 13, Palette.AVENA)
 	UiDraw.hints(self, Vector2(r.position.x + 20, r.end.y - 10), [["Invio", "continua"]])
-
-
-func _draw_background() -> void:
-	_band(0, 120, Palette.PRUGNA_NOTTE)
-	_dither(120, Palette.PRUGNA_NOTTE, Palette.INCHIOSTRO)
-	_band(124, 54, Palette.INCHIOSTRO)
-	_dither(178, Palette.INCHIOSTRO, Palette.MUSCHIO_PROFONDO)
-	_band(182, 20, Palette.MUSCHIO_PROFONDO)
-	# fasci di luce dall'alto
-	var shaft := Palette.MIELE
-	shaft.a = 0.06
-	for x in [90, 300, 470]:
-		draw_colored_polygon(PackedVector2Array([Vector2(x, 46), Vector2(x + 40, 46), Vector2(x + 110, 210), Vector2(x + 40, 210)]), shaft)
-	# tronchi lontani
-	for i in 8:
-		var x := 8 + i * 84 + (i % 3) * 12
-		var w := 16 + (i % 3) * 8
-		draw_rect(Rect2(x, 46, w, 160), Palette.INCHIOSTRO)
-		draw_rect(Rect2(x, 46, 2, 160), Palette.PRUGNA)
-	# grandi funghi in controluce sullo sfondo
-	for m in [[40.0, 150.0, 46.0], [560.0, 140.0, 58.0], [330.0, 168.0, 30.0]]:
-		var cx: float = m[0]
-		var top: float = m[1]
-		var r: float = m[2]
-		draw_rect(Rect2(cx - r * 0.18, top, r * 0.36, 206 - top), Palette.PRUGNA)
-		var pts := PackedVector2Array()
-		for k in 13:
-			var a := PI + PI * k / 12.0
-			pts.append(Vector2(cx + cos(a) * r, top + sin(a) * r * 0.55))
-		draw_colored_polygon(pts, Palette.PRUGNA)
-	# felci di mezzo
-	for i in 9:
-		_fern(Vector2(20 + i * 74, 206), 26 + (i % 3) * 8, Palette.MUSCHIO_PROFONDO, i % 2 == 0)
-	# terreno
-	_band(202, 80, Palette.MUSCHIO_SCURO)
-	draw_rect(Rect2(0, 202, 640, 2), Palette.MUSCHIO)
-	for i in 60:
-		var x := (i * 67) % 640
-		var y := 208 + (i * 37) % 70
-		draw_rect(Rect2(x, y, 2 + i % 3, 1), Palette.MUSCHIO if i % 4 else Palette.FELCE)
-		if i % 9 == 0:
-			draw_rect(Rect2(x + 5, y + 2, 3, 2), Palette.HUMUS)
-	# lucciole
-	for f in fireflies:
-		var glow := Palette.LUCCIOLA
-		glow.a = 0.18 + 0.12 * sin(_time * 3.0 + f["phase"])
-		draw_rect(Rect2(f["pos"].round() - Vector2(2, 2), Vector2(6, 6)), glow)
-		draw_rect(Rect2(f["pos"].round(), Vector2(2, 2)), Palette.LUCCIOLA)
-
-
-func _draw_foreground() -> void:
-	_fern(Vector2(-6, PANEL_Y + 4), 46, Palette.MUSCHIO_PROFONDO, true)
-	_fern(Vector2(646, PANEL_Y + 4), 52, Palette.MUSCHIO_PROFONDO, false)
-
-
-func _band(y: float, h: float, color: Color) -> void:
-	draw_rect(Rect2(0, y, 640, h), color)
-
-
-## Passaggio a scacchiera tra due colori della palette: niente sfumature fuori palette.
-func _dither(y: float, a: Color, b: Color) -> void:
-	for row in 4:
-		for x in range(0, 640, 2):
-			var use_b := (x / 2 + row) % 2 == 0 if row < 2 else (x / 2 + row) % 4 != 0
-			draw_rect(Rect2(x, y + row, 2, 1), b if use_b else a)
-
-
-func _fern(base: Vector2, size: float, color: Color, lean_right: bool) -> void:
-	var lean := 1.0 if lean_right else -1.0
-	for k in 5:
-		var angle := -PI / 2 + lean * (k - 2) * 0.32
-		var tip := base + Vector2(cos(angle), sin(angle)) * size * (1.0 - absf(k - 2) * 0.15)
-		var side := Vector2(-sin(angle), cos(angle)) * 4.0
-		draw_colored_polygon(PackedVector2Array([base - side, tip, base + side]), color)
 
 
 func _draw_timeline(font: Font) -> void:

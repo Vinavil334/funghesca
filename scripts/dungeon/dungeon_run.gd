@@ -476,7 +476,7 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	state.inventory = GameState.inventory
 	battle = BATTLE_SCENE.instantiate()
 	battle.autoplay = autoplay_battles
-	battle.setup(state)
+	battle.setup(state, String(GameState.current_dungeon().get("aspetto", {}).get("terreno", BattleBackdrop.DEFAULT)))
 	$BattleLayer.add_child(battle)
 	var host := battle
 	battle_started.emit()

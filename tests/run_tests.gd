@@ -1990,7 +1990,12 @@ func test_every_dungeon_is_reachable() -> void:
 			for theme in d["temi"]:
 				check(dungeons.has(theme) and not Endless.is_endless(dungeons[theme]), "%s: il tema %s è un dungeon" % [id, theme])
 			continue
-		check(String(d["aspetto"]["terreno"]) in terrains, "%s: il terreno esiste nell'atlante" % id)
+		var terrain := String(d["aspetto"]["terreno"])
+		check(terrain in terrains, "%s: il terreno esiste nell'atlante" % id)
+		var backdrop: GDScript = load("res://scripts/battle/battle_backdrop.gd")
+		check(backdrop.get_script_constant_map()["AIRS"].has(terrain), "%s: la battaglia classica sa cosa c'è nell'aria" % id)
+		var scene_path := "res://art/battle/%s.png" % terrain
+		check(ResourceLoader.exists(scene_path) and Vector2((load(scene_path) as Texture2D).get_size()) == Vector2(640, 117), "%s: lo sfondo della battaglia classica" % id)
 		for g in d.get("guardiani", []):
 			check(GameData.combatants()["enemies"].has(g["nemico"]), "%s: guardiano %s sconosciuto" % [id, g["nemico"]])
 	for m in GameData.story()["momenti"]:

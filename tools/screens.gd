@@ -8,7 +8,8 @@ extends SceneTree
 ## "anello", "partenza", "micelio" (le missioni), "cantiere", "albero=N" (il Micelio dell'eroe N),
 ## "squadra", "diario=N" (pagina N), "finale", "piano=N" (il piano N di dungeon=ID;
 ## con "luogo" davanti alla cosa del suo luogo, prima e dopo averla usata; con "guardiano=N" lo scontro
-## col suo guardiano per N giri, un'istantanea a giro).
+## col suo guardiano per N giri, un'istantanea a giro), "battaglia=ID,ID" (la schermata di battaglia
+## classica in quei dungeon, o "battaglia=tutti"; con "boss" contro l'ultimo guardiano).
 ## Opzioni: completati=a,b  livello=N  dungeon=ID  seme=N  migliorie (tutte costruite)  ora=0.25  lingua=en  grande (testo grande)  eroi=a,b (la squadra)
 ## corpo (Nutrienti già spesi)  legami=N (nemici battuti insieme)  nodo=ID (scelto nell'albero; @eroe = un legame)
 ## guida (coi biglietti di Porcino che spiegano la crescita)  libero (nessun Nutriente né nodo ancora speso)
@@ -50,6 +51,8 @@ func _run() -> void:
 				await _floor_talk(gs, what, value)
 			"piano":
 				await _floor(gs, int(value))
+			"battaglia":
+				await _classic_battle(gs, value)
 	quit()
 
 
@@ -173,6 +176,30 @@ func _floor(gs: Node, number: int) -> void:
 		await _wait(110)
 		_save("%s_%d" % [_option("dungeon", "lettiera"), number])
 	run.free()
+
+
+## La schermata di battaglia classica, col menu del primo eroe aperto, nei dungeon chiesti.
+func _classic_battle(gs: Node, value: String) -> void:
+	for id in (GameData.dungeon_ids() if value == "tutti" else Array(value.split(","))):
+		if Endless.is_endless(GameData.dungeons()[id]):
+			continue
+		gs.call("start_expedition", int(_option("seme", "1234")), id)
+		var dungeon: Dictionary = gs.call("current_dungeon")
+		var kinds: Array = dungeon["nemici"].keys().slice(0, 3)
+		if "boss" in args:
+			var guardian: Dictionary = dungeon["guardiani"].back()
+			kinds = [guardian["nemico"]] + guardian.get("scorta", [])
+		var state := BattleState.with_party(gs.call("build_party"), kinds, 1, 1)
+		var battle: Control = load("res://scenes/battle.tscn").instantiate()
+		battle.call("setup", state, String(dungeon["aspetto"]["terreno"]))
+		root.add_child(battle)
+		var frames := 0
+		while battle.get("mode") != "root" and frames < 1200:
+			frames += 1
+			await process_frame
+		await _wait(20)
+		_save("battaglia_" + id)
+		battle.free()
 
 
 ## Davanti a una cosa del luogo del piano (FloorPlace), senza nemici attorno: un'istantanea prima e
