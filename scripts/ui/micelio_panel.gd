@@ -161,6 +161,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("eroe_prec") or event.is_action_pressed("eroe_succ"):
 		_hero = (_hero + (1 if event.is_action_pressed("eroe_succ") else _heroes.size() - 1)) % _heroes.size()
 		_note = ""
+		_bloom = ""
 		_select_first_open()
 	elif event.is_action_pressed("ui_left"):
 		_move(Vector2.LEFT)

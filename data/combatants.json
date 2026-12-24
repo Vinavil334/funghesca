@@ -1626,7 +1626,7 @@
 			"sprite": "res://art/characters/scoiattolo.png",
 			"vigore": 118,
 			"linfa": 20,
-			"forza": 12,
+			"forza": 11,
 			"cappello": 5,
 			"spora": 4,
 			"ifa": 13,
@@ -1668,7 +1668,7 @@
 			"sprite": "res://art/characters/ghiandaia.png",
 			"vigore": 114,
 			"linfa": 26,
-			"forza": 12,
+			"forza": 11,
 			"cappello": 6,
 			"spora": 8,
 			"ifa": 13,
@@ -1832,7 +1832,7 @@
 			"sprite": "res://art/characters/ermellino.png",
 			"vigore": 120,
 			"linfa": 20,
-			"forza": 13,
+			"forza": 11,
 			"cappello": 5,
 			"spora": 4,
 			"ifa": 15,
@@ -2087,7 +2087,7 @@
 			"forza": 9,
 			"cappello": 8,
 			"spora": 14,
-			"ifa": 8,
+			"ifa": 10,
 			"crescita": {
 				"vigore": 8.8,
 				"linfa": 2,
@@ -2130,10 +2130,10 @@
 			"sprite": "res://art/characters/armilla.png",
 			"vigore": 150,
 			"linfa": 40,
-			"forza": 12,
+			"forza": 13,
 			"cappello": 8,
 			"spora": 12,
-			"ifa": 9,
+			"ifa": 12,
 			"crescita": {
 				"vigore": 9.6,
 				"linfa": 2,
@@ -2199,11 +2199,11 @@
 		"spora": 1.15,
 		"pieno_dal_livello": 8,
 		"maturi": {
-			"dal_livello": 5,
-			"al_livello": 40,
-			"vigore": 0.75,
+			"dal_livello": 8,
+			"al_livello": 46,
+			"vigore": 0.8,
 			"forza": 0.4,
-			"spora": 0.3
+			"spora": 0.35
 		}
 	},
 	"facile": {

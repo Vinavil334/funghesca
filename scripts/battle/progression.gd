@@ -45,7 +45,7 @@ const BODY := [
 const RINGS := [6, 18, 36, 60]
 ## Un gradino costa di più man mano che la statistica cresce: 1 Nutriente per i primi STEP_WIDTH,
 ## 2 per i successivi, poi 3. Puntare tutto su una statistica si può, ma costa.
-const STEP_WIDTH := 10
+const STEP_WIDTH := 12
 const MAX_STEP_COST := 3
 ## Versione delle regole dei Nutrienti: i progressi di prima si convertono con migrate.
 const BODY_VERSION := 1

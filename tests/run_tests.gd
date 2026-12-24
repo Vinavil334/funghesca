@@ -81,6 +81,7 @@ func _initialize() -> void:
 	test_save_roundtrip()
 	test_village_layout()
 	test_steps_cost_more_and_more()
+	test_slowing_in_a_row_fades()
 	test_body_rings()
 	test_old_progress_migrates()
 	test_micelio_weaves()
@@ -614,8 +615,8 @@ func test_roots_push_enemy_turn_back() -> void:
 	var beetle := state.combatants[3]
 	var before := beetle.wait
 	state.perform(porcino, "radici", beetle)
-	var expected := 75.0 + porcino.spora * 2
-	check(beetle.wait >= before + expected, "Radici aggiungono 75 tick + Spora×2 all'attesa del nemico")
+	var expected := minf(75.0 + porcino.spora * 2, beetle.delay_for(100.0) * BattleState.MAX_SHIFT)
+	check(beetle.wait >= before + expected, "Radici allungano l'attesa del nemico, al massimo di una parte del suo turno")
 
 
 func test_items_are_consumed_and_heal() -> void:
@@ -1816,18 +1817,35 @@ func test_village_layout() -> void:
 		check(rows.any(func(r: String) -> bool: return r.contains(letter)), "villaggio: manca %s" % id)
 
 
+func test_slowing_in_a_row_fades() -> void:
+	var foe := Combatant.from_data("lumachino", GameData.combatants()["enemies"]["lumachino"], Combatant.Side.ENEMIES)
+	var hero := Combatant.from_data("chiodino", GameData.combatants()["heroes"]["chiodino"], Combatant.Side.HEROES)
+	var turn := foe.delay_for(100.0)
+	var lost: Array[float] = []
+	for i in 6:
+		var before := foe.wait
+		BattleState._apply_effects(foe, {"ritardo": 500}, hero)
+		lost.append(foe.wait - before)
+	check(is_equal_approx(lost[0], turn * BattleState.MAX_SHIFT), "un rallentamento toglie al massimo una parte del turno")
+	check(is_equal_approx(lost[1], lost[0] * 0.5), "il secondo di fila vale la metà")
+	check(foe.wait < turn * BattleState.MAX_SHIFT * 2.0 + turn, "nessuno resta fermo per sempre")
+	hero.wait = 50.0
+	BattleState._apply_effects(hero, {"anticipo": 30}, hero)
+	check(is_equal_approx(hero.wait, 50.0), "chi dà la spinta non spinge sé stesso")
+
+
 func test_steps_cost_more_and_more() -> void:
-	check(Progression.step_cost(0) == 1 and Progression.step_cost(7) == 1, "i primi otto gradini costano 1")
-	check(Progression.step_cost(8) == 2 and Progression.step_cost(16) == 3 and Progression.step_cost(40) == 3, "poi 2, poi 3")
-	check(Progression.steps_cost(10) == 12, "dieci gradini costano 12")
+	check(Progression.step_cost(0) == 1 and Progression.step_cost(11) == 1, "i primi dodici gradini costano 1")
+	check(Progression.step_cost(12) == 2 and Progression.step_cost(24) == 3 and Progression.step_cost(40) == 3, "poi 2, poi 3")
+	check(Progression.steps_cost(14) == 16, "quattordici gradini costano 16")
 	var pr := Progression.new_progress()
-	pr["nutrienti"] = 9
-	for i in 8:
+	pr["nutrienti"] = 13
+	for i in 12:
 		Progression.spend_point(pr, "forza")
-	check(int(pr["nutrienti"]) == 1 and not Progression.spend_point(pr, "forza"), "un Nutriente solo non basta per il nono")
+	check(int(pr["nutrienti"]) == 1 and not Progression.spend_point(pr, "forza"), "un Nutriente solo non basta per il tredicesimo")
 	check(Progression.spend_point(pr, "ifa"), "ma basta per un'altra statistica")
 	Progression.refund(pr)
-	check(int(pr["nutrienti"]) == 9, "ridistribuire ridà tutto, anche i gradini cari")
+	check(int(pr["nutrienti"]) == 13, "ridistribuire ridà tutto, anche i gradini cari")
 
 
 func test_body_rings() -> void:
@@ -1845,7 +1863,7 @@ func test_body_rings() -> void:
 	check(Progression.rings(pr, gambo) == 0, "cinque Nutrienti: ancora nessun anello")
 	pr["bonus"]["forza"] = 3
 	check(Progression.rings(pr, gambo) == 1 and Progression.traits(data, pr).has("rigenera"), "sei: il primo anello dà il suo tratto")
-	pr["bonus"] = {"vigore": 12, "forza": 12}
+	pr["bonus"] = {"vigore": 14, "forza": 14}
 	check(Progression.fed(pr, gambo) == 32 and Progression.rings(pr, gambo) == 2, "contano i Nutrienti spesi, non i gradini")
 
 

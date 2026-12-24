@@ -141,14 +141,14 @@ static func _stat_line(ci: CanvasItem, at: Vector2, stat: String, value: int, pr
 		UiDraw.selection(ci, Rect2(at.x - 4, at.y, 156, 15), time)
 	UiFont.draw(ci, at + Vector2(4, 12), String(Progression.STAT_NAMES[stat]), 12, Palette.AVENA)
 	UiFont.draw(ci, at + Vector2(48, 12), str(value), 12, Palette.AVENA, HORIZONTAL_ALIGNMENT_RIGHT, 30)
-	# i gradini: otto per fila; una fila piena si ricomincia sopra, di un colore più caldo
+	# i gradini: una tacca l'uno, STEP_WIDTH per fila; una fila piena si ricomincia sopra, di un colore più caldo
 	var steps := int(progress.get("bonus", {}).get(stat, 0))
 	var width := Progression.STEP_WIDTH
 	var lap := steps / width
 	var tones := [Palette.PRUGNA if not selected else Palette.INCHIOSTRO_PROFONDO, Palette.FELCE, Palette.GERMOGLIO, Palette.MIELE, Palette.LUCCIOLA, Palette.PANNA]
 	for k in width:
 		var tone: Color = tones[mini(lap + (1 if k < steps % width else 0), tones.size() - 1)]
-		ci.draw_rect(Rect2(at.x + 86 + k * 5, at.y + 5, 4, 5), tone)
+		ci.draw_rect(Rect2(at.x + 86 + k * 3, at.y + 5, 2, 5), tone)
 	# quanto costa il prossimo: una briciola per Nutriente
 	var cost := Progression.next_cost(progress, stat)
 	var rich := int(progress.get("nutrienti", 0)) >= cost
