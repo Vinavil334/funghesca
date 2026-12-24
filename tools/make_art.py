@@ -17,6 +17,7 @@ from season_sprites import (AGES, OAK_H, OAK_W, TRAPS as WINTER_TRAPS, UPGRADES 
 from terrain_tiles import atlas as terrain_atlas, village_ground
 import ui_sprites
 import micelio_sprites
+from place_sprites import sheet as place_sheet
 from village_sprites import burrow_entrance, mushroom_house, mycelium_node
 from fx_sprites import FX_ROWS, S as FX_SIZE, FRAMES as FX_FRAMES
 import random
@@ -996,7 +997,9 @@ def main():
              outlined(trap_puff_pixels(True)), outlined(trap_shrieker_pixels(True)), outlined(trap_hole_pixels(True)),
              # trappole della seconda parte: ramo, ghiaccio, neve, laccio (14-17) e le stesse scattate (18-21)
              *[outlined(fn()) for fn in WINTER_TRAPS], *[outlined(fn(True)) for fn in WINTER_TRAPS],
-             stairs_tile()]  # 22: la scala
+             stairs_tile(),  # 22: la scala
+             # le cose dei luoghi (tools/place_sprites.py, dalla 23)
+             *[outlined(p) for p in place_sheet()]]
     sheet = Image.new("RGBA", (T * len(feats), T), (0, 0, 0, 0))
     for i, f in enumerate(feats):
         sheet.paste(f, (i * T, 0))

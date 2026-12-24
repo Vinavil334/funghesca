@@ -878,6 +878,7 @@ func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -
 			if gs.ghiande >= price * 3 and events.buy("rugiada"):
 				gs.ghiande -= price
 				gs.add_item("rugiada")
+	_sim_bumps(gs, setup)
 	var party: Array[Combatant] = []
 	party.assign(gs.build_party())
 	var fc := FieldCombat.new(party, level, hash([seed_value, "scontri"]), setup.enemy_level, dungeon.get("nemici_ridotti", {}))
@@ -944,6 +945,7 @@ func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -
 				if _sim_trap(fc, events, foes, next):
 					result = "scala"
 					break
+				_sim_place(gs, setup, next)
 		_floor_round(gs, fc, foes, leader, boss, fight, guardians)
 	gs.store_party(fc.heroes, false)
 	if boss != null and diag_limit > 0:
@@ -1003,6 +1005,76 @@ func _sim_trap(fc: FieldCombat, events: FloorEvents, foes: FloorEnemies, cell: V
 				if h.is_alive():
 					h.linfa = maxi(0, h.linfa - ceili(h.max_linfa * float(trap.get("danno", 0.15))))
 	return String(trap.get("effetto", "")) == "buca"
+
+
+## Il luogo del piano, quando il capo ci cammina sopra (le regole sono in FloorPlace, gli effetti
+## come in PlaceEffects). Il ghiaccio, le buche e i soffioni non cambiano gli scontri: qui non contano.
+func _sim_place(gs: Node, setup: FloorSetup, cell: Vector2i) -> void:
+	var place := setup.place
+	if place.kind == "gallerie":
+		return
+	var event := place.step_on(cell)
+	if event.is_empty():
+		return
+	_count("luogo_" + place.kind)
+	match place.kind:
+		"mucchi":
+			if event["trovato"] == "oggetto":
+				gs.add_item(setup.random_item(rng))
+			elif event["trovato"] == "ghiande":
+				gs.ghiande += rng.randi_range(4, 10)
+			else:
+				_sim_ambush(setup, setup.random_kind(rng), cell)
+		"dispensa":
+			gs.add_item(event["oggetto"])
+			if event["furto"]:
+				_sim_ambush(setup, "formica", cell)
+				_sim_ambush(setup, "formica", cell)
+				setup.foes.alarm = FloorPlace.THEFT_STEPS
+		"lucine":
+			setup.level.dark_radius += 1
+			setup.level.dark = setup.level.dark and not event["tutte"]
+		"fuoco_fatuo":
+			var loot := FloorFeatures.chest_loot(GameData.dungeons()[gs.dungeon_id], true, rng.randi())
+			for id in loot["oggetti"]:
+				gs.add_item(id, int(loot["oggetti"][id]))
+			gs.ghiande += int(loot["ghiande"])
+
+
+## Un nemico salta fuori accanto a `cell`.
+func _sim_ambush(setup: FloorSetup, kind: String, cell: Vector2i) -> void:
+	for d in DungeonFloor.DIRECTIONS:
+		if setup.level.get_tile(cell + d) == DungeonFloor.FLOOR and setup.foes.at(cell + d) == null:
+			setup.foes.enemies.append(FloorEnemies.MapEnemy.new(kind, cell + d))
+			return
+
+
+## I luoghi dove si urta qualcosa (e la stanzetta delle gallerie), come li userebbe un giocatore: due
+## volte su tre, senza andarli a cercare a piedi. La barchetta no: qui i piani si giocano interi.
+func _sim_bumps(gs: Node, setup: FloorSetup) -> void:
+	var place := setup.place
+	if not place.kind in ["nido", "dormiente", "gallerie", "spaventapasseri"]:
+		return
+	for cell in place.things if place.kind == "dormiente" else [Vector2i.ZERO]:
+		if rng.randf() > 0.66:
+			continue
+		_count("luogo_" + place.kind)
+		match place.kind:
+			"spaventapasseri":
+				setup.foes.scared = FloorPlace.SCARE_STEPS
+			"nido":
+				if int(gs.inventory.get(place.wants, 0)) > 0:
+					gs.inventory[place.wants] -= 1
+					gs.add_item(place.gives)
+			_:
+				var loot := FloorFeatures.chest_loot(GameData.dungeons()[gs.dungeon_id], true, rng.randi())
+				for id in loot["oggetti"]:
+					gs.add_item(id, int(loot["oggetti"][id]))
+				if place.kind == "gallerie":
+					gs.ghiande += int(loot["ghiande"])
+				else:
+					for c in gs.build_party():
+						gs.party_status[c.id] = {"hp": c.hp, "linfa": maxi(0, c.linfa - ceili(c.max_linfa * FloorPlace.UNTIE_COST))}
 
 
 func _pick(gs: Node, loot: FloorItems, cell: Vector2i) -> void:
@@ -1290,12 +1362,14 @@ func print_metrics() -> void:
 	if fm.is_empty():
 		return
 	var fights := maxf(1.0, float(fm.get("scontri", 0)))
+	print("passi fuori dagli scontri: %d" % int(fm.get("passi", 0)))
 	print("scontri %d · %.1f giri l'uno · %.0f%% nei corridoi · danno subito %.1f a scontro · piani bloccati %d" % [fights,
 			float(fm.get("giri_per_scontro", 0)) / fights, 100.0 * float(fm.get("scontri_in_corridoio", 0)) / fights,
 			float(fm.get("danno_subito", 0)) / fights, int(fm.get("piani_bloccati", 0))])
 	print("eventi: trappole scattate %d (PV persi %d) · mercanti %d · atmosfere %s" % [int(fm.get("trappole", 0)),
 			int(fm.get("danno_trappole", 0)), int(fm.get("mercanti", 0)),
 			", ".join(fm.keys().filter(func(k: String) -> bool: return k.begins_with("atmosfera_")).map(func(k: String) -> String: return "%s %d" % [k.substr(10), int(fm[k])]))])
+	print("luoghi: " + ", ".join(fm.keys().filter(func(k: String) -> bool: return k.begins_with("luogo_")).map(func(k: String) -> String: return "%s %d" % [k.substr(6), int(fm[k])])))
 	var turns := 0.0
 	for k in fm:
 		if String(k).begins_with("compagno_"):

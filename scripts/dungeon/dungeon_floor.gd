@@ -68,6 +68,19 @@ func is_walkable(cell: Vector2i) -> bool:
 	return t != WALL and t != ROOTS and t != PROP
 
 
+## Vero se mettendo qualcosa su `cell` si chiuderebbe un passaggio: le caselle attorno resterebbero
+## collegate solo passando da lì (si guarda il giro delle otto vicine).
+func cuts_way(cell: Vector2i) -> bool:
+	const RING: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, -1), Vector2i(1, 0), Vector2i(1, 1),
+			Vector2i(0, 1), Vector2i(-1, 1), Vector2i(-1, 0), Vector2i(-1, -1)]
+	var pieces := 0
+	for i in range(0, 8, 2):
+		# un lato libero comincia un pezzo nuovo se non si raccorda al lato libero precedente
+		if is_walkable(cell + RING[i]) and not (is_walkable(cell + RING[(i + 7) % 8]) and is_walkable(cell + RING[(i + 6) % 8])):
+			pieces += 1
+	return pieces > 1
+
+
 func carve_rect(rect: Rect2i) -> void:
 	for y in range(rect.position.y, rect.end.y):
 		for x in range(rect.position.x, rect.end.x):
@@ -201,6 +214,11 @@ func reveal_from(cell: Vector2i) -> int:
 			explored[i] = 1
 			added += 1
 	return added
+
+
+func explore(cell: Vector2i) -> void:
+	if in_bounds(cell):
+		explored[cell.y * width + cell.x] = 1
 
 
 func is_explored(cell: Vector2i) -> bool:

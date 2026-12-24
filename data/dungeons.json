@@ -1,5 +1,5 @@
 {
-	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano). richiede = dungeon da completare prima (vuoto = aperto dall'inizio). aspetto = terreno (pavimento, pareti e bordi: un nome di FloorView.TERRAINS, disegnato in tools/terrain_tiles.py), sfondo (un nome della Palette), decorazioni (colonne di art/dungeon/decorations.png) e densita (quante caselle su 100 ne hanno una). richiede_missione = missione da consegnare perché il dungeon compaia. buio = si vede solo vicino a sé, anche nelle stanze. freddo = camminando non si recuperano PV e ogni tanto si perde linfa, finché non si accende un fuoco (la Brace) o il piano non è tiepido. dialogo (nei guardiani) = battute [chi parla, testo] prima della battaglia; la seconda volta si rilegge solo l'ultima battuta del guardiano; dialogo_dopo = battute dopo averlo battuto, la prima volta. forma (facoltativa) = come si generano i piani (DungeonGenerator): larghezza, altezza, stanze, lato_min, lato_max; schemi = {schema: peso} fra classico, anello, crocevia, salone; anelli = probabilità di un collegamento in più tra celle vicine (strade alternative); fusione = probabilità che due stanze vicine diventino una; imperfezioni = probabilità di angoli rosicchiati; strutture = probabilità di colonne o ceppi nelle stanze grandi; corridoi_larghi = probabilità che un tratto di corridoio sia largo due caselle (di base 0.15); slarghi = probabilità di uno slargo di 2-3 caselle in un tratto lungo (di base 0.5); griglia = [colonne, righe] (facoltativa, altrimenti scelta da sola). tana (facoltativa) = {probabilita, nemici, oggetti}: una stanza con nemici nascosti che saltano fuori tutti quando la squadra entra, e oggetti in vista; mai sui piani con un guardiano. speciali (facoltativo) = cose dei dungeon avanzati (FloorFeatures): scrigni nascosti per piano (si vedono con Odore di tartufo o da vicino), stanza_segreta e fonte (probabilità per piano: stanzetta chiusa da radici grigie che si sciolgono con la Brace; fonte di rugiada che rimette in forze). scrigno = contenuto degli scrigni: oggetti possibili e ghiande. raro = {nemico, probabilita}: in ogni piano può comparire un nemico raro che scappa e lascia bottino. piano_speciale = un piano disegnato a mano (SpecialFloor): piano, nome, annuncio, mappa con '#' roccia, '.' pavimento, '@' ingresso, '>' scala, 'e' nemico, 'c' scrigno, 'h' scrigno nascosto, 's' fonte, 'r' radici secche, '*' oggetto. Mai su un piano con un guardiano. eventi (facoltativo) = cose che rendono diversi i piani (FloorEvents, data/eventi.json): atmosfera = probabilità che il piano abbia un'atmosfera (nebbia, rugiada, fioritura, brulichio), trappole = [minimo, massimo] di trappole di spore nascoste, mercante = probabilità che ci sia Gambasecca con la sua bisaccia, tipi_atmosfere e tipi_trappole (facoltativi) = quali possono capitare in questo dungeon (senza: quelle segnate \"comune\" in eventi.json). Mai sui piani fatti a mano; niente mercante e niente buche sui piani con un guardiano. In speciali, stanza_dorata = probabilità della stanza d'ambra (porta di resina, chiave per terra, scrigno con l'ambra per il villaggio).",
+	"_nota": "Dungeon raggiungibili dal villaggio. piani = quanti piani prima della fine; nemici = {id: primo piano in cui compare}; livello dei nemici = livello_base + livello_per_piano × (piano - 1), per difetto; oggetti = id da items.json; ghiande_per_piano = mucchietti di ghiande sparsi; premio = ghiande extra a fine spedizione. guardiani = mini-boss e boss: piano, nemico, scorta (nemici che combattono con lui), livelli_extra, sulla_scala (sta fermo sulla scala: per scendere va battuto), bottino (oggetti dati alla vittoria), annuncio (messaggio all'arrivo sul piano). richiede = dungeon da completare prima (vuoto = aperto dall'inizio). aspetto = terreno (pavimento, pareti e bordi: un nome di FloorView.TERRAINS, disegnato in tools/terrain_tiles.py), sfondo (un nome della Palette), decorazioni (colonne di art/dungeon/decorations.png) e densita (quante caselle su 100 ne hanno una). richiede_missione = missione da consegnare perché il dungeon compaia. buio = si vede solo vicino a sé, anche nelle stanze. freddo = camminando non si recuperano PV e ogni tanto si perde linfa, finché non si accende un fuoco (la Brace) o il piano non è tiepido. dialogo (nei guardiani) = battute [chi parla, testo] prima della battaglia; la seconda volta si rilegge solo l'ultima battuta del guardiano; dialogo_dopo = battute dopo averlo battuto, la prima volta. forma (facoltativa) = come si generano i piani (DungeonGenerator): larghezza, altezza, stanze, lato_min, lato_max; schemi = {schema: peso} fra classico, anello, crocevia, salone; anelli = probabilità di un collegamento in più tra celle vicine (strade alternative); fusione = probabilità che due stanze vicine diventino una; imperfezioni = probabilità di angoli rosicchiati; strutture = probabilità di colonne o ceppi nelle stanze grandi; corridoi_larghi = probabilità che un tratto di corridoio sia largo due caselle (di base 0.15); slarghi = probabilità di uno slargo di 2-3 caselle in un tratto lungo (di base 0.5); griglia = [colonne, righe] (facoltativa, altrimenti scelta da sola). tana (facoltativa) = {probabilita, nemici, oggetti}: una stanza con nemici nascosti che saltano fuori tutti quando la squadra entra, e oggetti in vista; mai sui piani con un guardiano. speciali (facoltativo) = cose dei dungeon avanzati (FloorFeatures): scrigni nascosti per piano (si vedono con Odore di tartufo o da vicino), stanza_segreta e fonte (probabilità per piano: stanzetta chiusa da radici grigie che si sciolgono con la Brace; fonte di rugiada che rimette in forze). scrigno = contenuto degli scrigni: oggetti possibili e ghiande. raro = {nemico, probabilita}: in ogni piano può comparire un nemico raro che scappa e lascia bottino. piano_speciale = un piano disegnato a mano (SpecialFloor): piano, nome, annuncio, mappa con '#' roccia, '.' pavimento, '@' ingresso, '>' scala, 'e' nemico, 'c' scrigno, 'h' scrigno nascosto, 's' fonte, 'r' radici secche, '*' oggetto. Mai su un piano con un guardiano. eventi (facoltativo) = cose che rendono diversi i piani (FloorEvents, data/eventi.json): atmosfera = probabilità che il piano abbia un'atmosfera (nebbia, rugiada, fioritura, brulichio), trappole = [minimo, massimo] di trappole di spore nascoste, mercante = probabilità che ci sia Gambasecca con la sua bisaccia, tipi_atmosfere e tipi_trappole (facoltativi) = quali possono capitare in questo dungeon (senza: quelle segnate \"comune\" in eventi.json). Mai sui piani fatti a mano; niente mercante e niente buche sui piani con un guardiano. In speciali, stanza_dorata = probabilità della stanza d'ambra (porta di resina, chiave per terra, scrigno con l'ambra per il villaggio). piani_propri (facoltativo) = {numero del piano: quello che ha di suo}, per i piani senza guardiano e non fatti a mano: nome (accanto al numero del piano) e annuncio, nemici (solo questi, invece di tutti quelli già comparsi), forma (sopra quella del dungeon; i piani brevi hanno 5 o 6 stanze), atmosfera (sempre questa), luogo (FloorPlace: mucchi, soffioni, dispensa, lucine, barchetta, spaventapasseri, fuoco_fatuo, gallerie, nido, ghiaccio, dormiente; battute in luoghi di eventi.json). Il Pozzo non li usa.",
 	"lettiera": {
 		"name": "Lettiera di foglie",
 		"piani": 5,
@@ -167,6 +167,13 @@
 				1
 			],
 			"mercante": 0.12
+		},
+		"piani_propri": {
+			"2": {
+				"nome": "I mucchi di foglie",
+				"annuncio": "Mucchi di foglie alti come case. In qualcuno c'è qualcosa, in qualcuno c'è qualcuno.",
+				"luogo": "mucchi"
+			}
 		}
 	},
 	"prato": {
@@ -357,6 +364,18 @@
 				2
 			],
 			"mercante": 0.15
+		},
+		"piani_propri": {
+			"4": {
+				"nome": "Il campo dei soffioni",
+				"annuncio": "Soffioni più alti di voi, carichi di semi. Aspettano solo un soffio.",
+				"nemici": [
+					"cavalletta",
+					"bombo",
+					"lumachino"
+				],
+				"luogo": "soffioni"
+			}
 		}
 	},
 	"ceppo": {
@@ -538,6 +557,34 @@
 				2
 			],
 			"mercante": 0.15
+		},
+		"piani_propri": {
+			"2": {
+				"nome": "La dispensa delle formiche",
+				"annuncio": "Odore di briciole buone. Le formiche tengono qui la scorta per l'inverno.",
+				"nemici": [
+					"formica",
+					"ragnetto"
+				],
+				"luogo": "dispensa"
+			},
+			"4": {
+				"nome": "La segatura",
+				"annuncio": "Qui il legno è già polvere. Resta poco da attraversare, e poco che regga.",
+				"nemici": [
+					"tarlo",
+					"millepiedi",
+					"coleottero"
+				],
+				"forma": {
+					"larghezza": 36,
+					"altezza": 24,
+					"stanze": 6,
+					"schemi": {
+						"anello": 1
+					}
+				}
+			}
 		}
 	},
 	"grotta": {
@@ -688,6 +735,29 @@
 				2
 			],
 			"mercante": 0.2
+		},
+		"piani_propri": {
+			"2": {
+				"nome": "Le lucine smarrite",
+				"annuncio": "Tre lucine girano a vuoto nel buio. Hanno perso le altre.",
+				"luogo": "lucine"
+			},
+			"4": {
+				"nome": "Il soffitto d'ali",
+				"annuncio": "Il soffitto si muove. Non è il soffitto.",
+				"nemici": [
+					"falena",
+					"lucciola_selvatica"
+				],
+				"forma": {
+					"larghezza": 36,
+					"altezza": 24,
+					"stanze": 6,
+					"schemi": {
+						"classico": 1
+					}
+				}
+			}
 		}
 	},
 	"ruscello": {
@@ -872,6 +942,30 @@
 				3
 			],
 			"mercante": 0.15
+		},
+		"piani_propri": {
+			"2": {
+				"nome": "L'approdo",
+				"annuncio": "Una foglia è legata alla riva con un filo d'erba. La corrente va dalla parte giusta.",
+				"luogo": "barchetta"
+			},
+			"4": {
+				"nome": "La secca",
+				"annuncio": "L'acqua qui si è ritirata e ha lasciato indietro tutti quelli che non sanno camminare.",
+				"nemici": [
+					"girino",
+					"rana",
+					"sanguisuga"
+				],
+				"forma": {
+					"larghezza": 36,
+					"altezza": 24,
+					"stanze": 6,
+					"schemi": {
+						"classico": 1
+					}
+				}
+			}
 		}
 	},
 	"orto": {
@@ -1078,6 +1172,13 @@
 				3
 			],
 			"mercante": 0.2
+		},
+		"piani_propri": {
+			"2": {
+				"nome": "La guardia di paglia",
+				"annuncio": "Qualcuno fa ancora la guardia ai filari: ha un cappotto, e niente dentro.",
+				"luogo": "spaventapasseri"
+			}
 		}
 	},
 	"torbiera": {
@@ -1274,6 +1375,38 @@
 				3
 			],
 			"mercante": 0.15
+		},
+		"piani_propri": {
+			"2": {
+				"nome": "Il coro delle rane",
+				"annuncio": "Gracidano tutte insieme, poi tutte insieme smettono. Vi hanno sentito.",
+				"nemici": [
+					"rana",
+					"zanzara"
+				],
+				"forma": {
+					"larghezza": 36,
+					"altezza": 24,
+					"stanze": 5,
+					"schemi": {
+						"classico": 1
+					}
+				}
+			},
+			"3": {
+				"nome": "Il lumino che scappa",
+				"annuncio": "Una fiammella azzurra sull'acqua scura. Si allontana, si ferma, aspetta.",
+				"luogo": "fuoco_fatuo"
+			},
+			"5": {
+				"nome": "Il pascolo di muffa",
+				"annuncio": "La muffa qui è cresciuta alta come erba, e qualcosa ci pascola.",
+				"nemici": [
+					"muffina",
+					"lombrico"
+				],
+				"atmosfera": "brulichio"
+			}
 		}
 	},
 	"radici": {
@@ -1471,6 +1604,57 @@
 				3
 			],
 			"mercante": 0.2
+		},
+		"piani_propri": {
+			"2": {
+				"nome": "Le gallerie",
+				"annuncio": "Terra smossa di fresco: una talpa è passata di qui, e non ha usato le porte.",
+				"luogo": "gallerie"
+			},
+			"3": {
+				"nome": "La stretta",
+				"annuncio": "Le radici si chiudono una sull'altra. Si passa, ma di fianco.",
+				"nemici": [
+					"radice_grigia",
+					"sanguisuga"
+				],
+				"forma": {
+					"larghezza": 36,
+					"altezza": 24,
+					"stanze": 6,
+					"schemi": {
+						"classico": 1
+					}
+				}
+			},
+			"5": {
+				"nome": "La città delle talpe",
+				"annuncio": "Buche, mucchietti, altre buche. Qui le talpe hanno un indirizzo.",
+				"nemici": [
+					"talpa",
+					"tarlo",
+					"millepiedi"
+				],
+				"luogo": "gallerie"
+			},
+			"6": {
+				"nome": "La vena d'acqua",
+				"annuncio": "Un filo d'acqua pulita scende tra le radici. Tutto intorno, qualcosa beve.",
+				"nemici": [
+					"sanguisuga",
+					"muffina",
+					"millepiedi"
+				],
+				"atmosfera": "rugiada",
+				"forma": {
+					"larghezza": 36,
+					"altezza": 24,
+					"stanze": 6,
+					"schemi": {
+						"anello": 1
+					}
+				}
+			}
 		}
 	},
 	"faggio": {
@@ -1705,6 +1889,39 @@
 				"urlatore"
 			],
 			"mercante": 0.2
+		},
+		"piani_propri": {
+			"2": {
+				"nome": "Il nido degli scambi",
+				"annuncio": "Un nido vuoto, pieno di cose che non c'entrano niente una con l'altra.",
+				"luogo": "nido"
+			},
+			"3": {
+				"nome": "Il ramo maestro",
+				"annuncio": "Il ramo più grosso del faggio: da qui si vede dove si va, e quanto è alto.",
+				"nemici": [
+					"cincia",
+					"cerambice",
+					"falena"
+				],
+				"atmosfera": "cielo_aperto"
+			},
+			"5": {
+				"nome": "Il ramo cavo",
+				"annuncio": "Dentro il ramo qualcosa ronza, e il ramo ronza con lui.",
+				"nemici": [
+					"vespa",
+					"processionaria"
+				],
+				"forma": {
+					"larghezza": 36,
+					"altezza": 24,
+					"stanze": 6,
+					"schemi": {
+						"classico": 1
+					}
+				}
+			}
 		}
 	},
 	"conca": {
@@ -1935,6 +2152,39 @@
 				"mucchio_di_neve"
 			],
 			"mercante": 0.2
+		},
+		"piani_propri": {
+			"2": {
+				"nome": "La pozza gelata",
+				"annuncio": "Una pozza liscia come un vetro. Le impronte arrivano al bordo, poi diventano strisce.",
+				"luogo": "ghiaccio"
+			},
+			"3": {
+				"nome": "Il crinale",
+				"annuncio": "Il vento qui ha portato via tutto quello che si poteva portare via.",
+				"nemici": [
+					"boreo",
+					"opilione"
+				],
+				"atmosfera": "nevicata",
+				"forma": {
+					"larghezza": 36,
+					"altezza": 24,
+					"stanze": 6,
+					"schemi": {
+						"classico": 1
+					}
+				}
+			},
+			"5": {
+				"nome": "La pista delle pulci",
+				"annuncio": "Le pulci di neve saltano sul ghiaccio e ridono di chi scivola.",
+				"nemici": [
+					"collembolo",
+					"ghiacciolo"
+				],
+				"luogo": "ghiaccio"
+			}
 		}
 	},
 	"lacci": {
@@ -2245,6 +2495,48 @@
 				"sbuffo"
 			],
 			"mercante": 0.25
+		},
+		"piani_propri": {
+			"2": {
+				"nome": "Quelli che dormono",
+				"annuncio": "Lungo le pareti dorme qualcuno, avvolto nei fili fino al cappello.",
+				"luogo": "dormiente"
+			},
+			"4": {
+				"nome": "La fessura",
+				"annuncio": "Il legno si apre appena. Di qui passano solo i piccoli, e chi li mangia.",
+				"nemici": [
+					"pseudoscorpione",
+					"tarlo"
+				],
+				"forma": {
+					"larghezza": 36,
+					"altezza": 24,
+					"stanze": 6,
+					"schemi": {
+						"classico": 1
+					}
+				}
+			},
+			"5": {
+				"nome": "La camerata",
+				"annuncio": "Tanti letti in fila, tutti rifatti. Qualcuno non si è ancora alzato.",
+				"nemici": [
+					"sonnambulo",
+					"laccio"
+				],
+				"luogo": "dormiente"
+			},
+			"7": {
+				"nome": "Il legno che ricorda",
+				"annuncio": "La luce verde sale dal pavimento. Il legno, quando si disfa, si ricorda del sole.",
+				"nemici": [
+					"elaterio",
+					"laccio",
+					"pseudoscorpione"
+				],
+				"atmosfera": "lumini"
+			}
 		}
 	},
 	"pozzo": {

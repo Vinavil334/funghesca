@@ -17,6 +17,8 @@ func _ready() -> void:
 	add_theme_color_override("font_color", Palette.AVENA)
 	add_theme_constant_override("line_spacing", 0)
 	horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# traduce Lang: l'etichetta da sola, tornando dall'inglese all'italiano, resterebbe in inglese
+	auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	# i messaggi lunghi vanno a capo e crescono verso l'alto, senza uscire dallo schermo
 	autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -40,7 +42,7 @@ func _draw_strip() -> void:
 
 func show_message(text_to_show: String) -> void:
 	if modulate.a > 0.0 and _now() - _shown_at < HOLD:
-		if text_to_show != text and text_to_show not in _waiting:
+		if Lang.t(text_to_show) != text and text_to_show not in _waiting:
 			_waiting.append(text_to_show)
 		return
 	_waiting.erase(text_to_show)
@@ -60,7 +62,7 @@ func _show(text_to_show: String) -> void:
 	var chosen: Array = UiFont.pick(13)  # con Testo grande cambia font
 	add_theme_font_override("font", chosen[0])
 	add_theme_font_size_override("font_size", chosen[1])
-	text = text_to_show
+	text = Lang.t(text_to_show)
 	_strip.queue_redraw()
 	_shown_at = _now()
 	if _tween:

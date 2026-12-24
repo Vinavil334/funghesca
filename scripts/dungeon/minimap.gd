@@ -13,6 +13,8 @@ var big := false
 var loot: FloorItems
 ## Scrigni e radici grigie: si segnano quando si vedono o con le abilità.
 var features: FloorFeatures
+## Il luogo del piano: le sue cose si segnano quando si vedono, finché non si usano.
+var place: FloorPlace
 var show_items := false
 var show_stairs := false
 var show_rooms := false
@@ -84,6 +86,10 @@ func _draw() -> void:
 		for c in features.roots:
 			if level.is_explored(c) or show_rooms:
 				draw_rect(Rect2(origin + Vector2(c) * cell_size, Vector2(cell_size, cell_size)), Palette.LILLA_GRIGIO)
+	if place != null:
+		for c in place.things:
+			if level.is_explored(c) and not place.things[c]:
+				draw_rect(Rect2(origin + Vector2(c) * cell_size, Vector2(cell_size, cell_size)), Palette.CORALLO)
 	if _blink < 0.55:
 		var p := Rect2(origin + Vector2(player) * cell_size, Vector2(cell_size, cell_size)).grow(1)
 		draw_rect(p, Palette.LUCCIOLA)

@@ -44,6 +44,9 @@ var visible_now: Dictionary = {}
 var features: FloorFeatures
 ## Trappole del piano (le si vede solo scoperte) e il resto di FloorEvents.
 var events: FloorEvents
+## Il luogo del piano: foglie, soffioni, ghiaccio, buche...
+var place: FloorPlace
+var _wisp_at := Vector2.INF
 ## Dove sta il capo: gli scrigni nascosti luccicano da vicino.
 var player_cell := Vector2i.ZERO
 var _time := 0.0
@@ -51,6 +54,7 @@ var _time := 0.0
 
 func show_floor(new_level: DungeonFloor) -> void:
 	level = new_level
+	_wisp_at = Vector2.INF
 	visible_now.clear()
 	queue_redraw()
 
@@ -84,10 +88,52 @@ func _draw() -> void:
 				_draw_floor(cell, dest)
 			else:
 				_draw_wall(cell, dest)
+			if place != null:
+				_draw_place(cell, dest)
 			if features != null:
 				_draw_feature(cell, dest)
 			if not visible_now.has(cell):
 				draw_rect(dest, shade)
+	_draw_wisp()
+
+
+## Colonne di features.png per le cose dei luoghi: intera e usata (-1 = sparisce).
+const PLACE_COLUMNS := {"mucchi": [23, 24], "soffioni": [25, 26], "dispensa": [27, 27], "lucine": [28, -1],
+		"barchetta": [29, 29], "spaventapasseri": [30, 31], "gallerie": [33, 33], "nido": [34, 35],
+		"dormiente": [37, 38]}
+const WISP_COLUMN := 32
+const ICE_COLUMN := 36
+const ITEMS := preload("res://art/items/items.png")
+
+
+## La cosa del luogo che sta su questa casella, o il ghiaccio.
+func _draw_place(cell: Vector2i, dest: Rect2) -> void:
+	if place.ice.has(cell):
+		draw_texture_rect_region(FEATURES, dest, Rect2(ICE_COLUMN * TILE, 0, TILE, TILE))
+	if not place.has_thing(cell):
+		return
+	var used: bool = place.things[cell]
+	var column := int(PLACE_COLUMNS[place.kind][1 if used else 0])
+	if column < 0:
+		return
+	var at := dest
+	if place.kind == "lucine":
+		at.position.y += roundf(sin(_time * 3.0 + cell.x) * 2.0)
+	draw_texture_rect_region(FEATURES, at, Rect2(column * TILE, 0, TILE, TILE))
+	if place.kind == "dispensa" and not used:
+		var icon := int(GameData.items()[place.goods[cell]]["icona"])
+		draw_texture_rect_region(ITEMS, Rect2(dest.position + Vector2(0, -3), dest.size), Rect2(icon * TILE, 0, TILE, TILE))
+
+
+## Il fuoco fatuo si vede anche da lontano e nella nebbia: è una luce.
+func _draw_wisp() -> void:
+	if place == null or place.wisp() == FloorPlace.NOWHERE:
+		return
+	var target := Vector2(place.wisp() * TILE)
+	_wisp_at = target if _wisp_at == Vector2.INF else _wisp_at.move_toward(target, get_process_delta_time() * TILE * 7.0)
+	var bob := roundf(sin(_time * 4.0) * 2.0)
+	EnemyLayer.draw_shadow(self, (_wisp_at + Vector2(TILE / 2.0, 20)).round(), 10)
+	draw_texture_rect_region(FEATURES, Rect2(_wisp_at.round() + Vector2(0, bob), Vector2(TILE, TILE)), Rect2(WISP_COLUMN * TILE, 0, TILE, TILE))
 
 
 ## Il pavimento con quello che ci sta sopra: cose speciali, decorazioni, scala e l'ombra delle pareti.

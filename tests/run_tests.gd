@@ -39,6 +39,8 @@ func _initialize() -> void:
 	test_floor_features()
 	test_amber_vault()
 	test_floor_events()
+	test_own_floors()
+	test_floor_places()
 	test_tutorial()
 	test_village_upgrades()
 	test_key_bindings()
@@ -904,6 +906,108 @@ func test_floor_events() -> void:
 		check(not shop.buy(id) and not shop.stock.has(id), "poi è finito")
 	check(FloorEvents.voice([["porcino", "a"], ["amanita", "b"]], ["amanita"]) == ["amanita", "b"], "parla il primo che c'è")
 
+
+
+## I piani con qualcosa di loro: dati coerenti, e ogni luogo trova posto senza chiudere strade.
+func test_own_floors() -> void:
+	var events: Dictionary = GameData.events()
+	var names := {}
+	for id in GameData.dungeon_ids():
+		var dungeon: Dictionary = GameData.dungeons()[id]
+		if Endless.is_endless(dungeon):
+			continue
+		for number in range(2, int(dungeon["piani"]) + 1):
+			var own := Progression.own_floor(dungeon, number)
+			var made := not Progression.guardian(dungeon, number).is_empty() or int(dungeon["piano_speciale"]["piano"]) == number
+			check(own.is_empty() == made, "%s P%d: ogni piano dopo il primo ha una cosa sua, una sola" % [id, number])
+			if own.is_empty():
+				continue
+			check(not names.has(own["nome"]) and String(own.get("annuncio", "")) != "", "%s P%d: nome suo e annuncio" % [id, number])
+			names[own["nome"]] = true
+			for kind in own.get("nemici", []):
+				check(dungeon["nemici"].has(kind), "%s P%d: %s è del dungeon" % [id, number, kind])
+			check(not own.has("atmosfera") or events["atmosfere"].has(own["atmosfera"]), "%s P%d: atmosfera vera" % [id, number])
+			var kind := String(own.get("luogo", ""))
+			check(kind == "" or kind in FloorPlace.KINDS and not events["luoghi"][kind].is_empty(), "%s P%d: luogo vero, con le battute" % [id, number])
+			var found := 0
+			for s in 12:
+				var f := FloorSetup.new(DungeonGenerator.new(), dungeon, number, s, 1)
+				var again := FloorSetup.new(DungeonGenerator.new(), dungeon, number, s, 1)
+				check(f.place.things.keys() == again.place.things.keys() and f.level.tiles == again.level.tiles, "%s P%d: stesso seme, stesso piano" % [id, number])
+				if f.place.kind != "":
+					found += 1
+				check(not own.has("atmosfera") or f.events.mood == own["atmosfera"], "%s P%d: ha la sua atmosfera" % [id, number])
+				var walk := f.level.walk_distances(f.level.start)
+				check(walk.has(f.level.stairs), "%s P%d seme %d: la scala si raggiunge" % [id, number, s])
+				for item in f.loot.items:
+					check(walk.has(item), "%s P%d seme %d: gli oggetti si raggiungono" % [id, number, s])
+				for c in f.place.things:
+					check(not f.loot.items.has(c) and not f.events.traps.has(c) and c != f.events.merchant, "%s P%d seme %d: niente sopra il luogo" % [id, number, s])
+			check(kind == "" or found >= 11, "%s P%d: il luogo c'è (%d su 12)" % [id, number, found])
+
+
+func test_floor_places() -> void:
+	var dungeon: Dictionary = GameData.dungeons()["faggio"]
+	var places := {}
+	for kind in FloorPlace.KINDS:
+		for s in 6:
+			var level := DungeonGenerator.new().generate(s)
+			var features := FloorFeatures.new(level, 0, {})
+			var rooms: Array[Rect2i] = level.rooms.duplicate()
+			var p := FloorPlace.new(level, s, kind, dungeon, features, {level.stairs: true})
+			var walk := level.walk_distances(level.start)
+			for r in rooms:
+				check(walk.has(r.get_center()) or not level.is_walkable(r.get_center()), "%s: tutte le stanze si raggiungono" % kind)
+			for c in p.things:
+				check(p.is_blocking(c) == (kind in FloorPlace.BLOCKING), "%s: sbarra o si calpesta" % kind)
+			places[kind] = [p, level, features]
+	var heap: FloorPlace = places["mucchi"][0]
+	var first: Vector2i = heap.things.keys()[0]
+	check(heap.step_on(first).has("trovato") and heap.step_on(first).is_empty(), "un mucchio si fruga una volta")
+	var pantry: FloorPlace = places["dispensa"][0]
+	check(not pantry.step_on(pantry.things.keys()[0])["furto"], "dalla dispensa una cosa si può prendere")
+	check(pantry.step_on(pantry.things.keys()[1])["furto"], "la seconda è un furto")
+	check(pantry.step_on(pantry.things.keys()[2]).is_empty(), "poi le formiche portano via il resto")
+	var lights: FloorPlace = places["lucine"][0]
+	var all := false
+	for c in lights.things.keys():
+		all = lights.step_on(c)["tutte"]
+	check(all, "trovate tutte le lucine")
+	var boat: FloorPlace = places["barchetta"][0]
+	var at: Vector2i = boat.things.keys()[0]
+	check(boat.bump(at)["fase"] == "spiega" and boat.bump(at, false)["fase"] == "manca", "prima si spiega, e se non si può si dice")
+	check(boat.bump(at)["fase"] == "fatto" and boat.bump(at).is_empty(), "poi succede, una volta")
+	var bound: FloorPlace = places["dormiente"][0]
+	at = bound.things.keys()[0]
+	bound.bump(at)
+	bound.bump(at)
+	check((places["dormiente"][1] as DungeonFloor).is_walkable(at), "chi è libero se ne va")
+	var light: FloorPlace = places["fuoco_fatuo"][0]
+	var end: Dictionary = {}
+	for c in light.path:
+		if end.is_empty():
+			end = light.step_on(c)
+	check(not end.is_empty() and (places["fuoco_fatuo"][2] as FloorFeatures).chests.has(end["scrigno"]) and light.wisp() == FloorPlace.NOWHERE, "il fuoco fatuo porta allo scrigno")
+	var holes: FloorPlace = places["gallerie"][0]
+	var pair := holes.things.keys()
+	var sealed: DungeonFloor = places["gallerie"][1]
+	check(sealed.walk_distances(pair[1]).size() == 9, "la stanzetta delle talpe non ha porte")
+	check(pair.size() == 2 and holes.step_on(pair[0])["verso"] == pair[1] and holes.step_on(pair[1])["verso"] == pair[0], "le buche vanno e vengono")
+	var pond: FloorPlace = places["ghiaccio"][0]
+	for c in pond.ice:
+		for d in DungeonFloor.DIRECTIONS:
+			var here: Vector2i = c
+			for i in 60:
+				if not pond.slides(here, d):
+					break
+				here += d
+			check(not pond.ice.has(here) or not (places["ghiaccio"][1] as DungeonFloor).is_walkable(here + d), "sul ghiaccio ci si ferma")
+	check(FloorPlace.new(DungeonGenerator.new().generate(1), 1, "").kind == "", "senza luogo non c'è niente")
+	var cut := DungeonFloor.new(5, 5)
+	cut.carve_rect(Rect2i(1, 1, 3, 3))
+	check(not cut.cuts_way(Vector2i(2, 2)) and not cut.cuts_way(Vector2i(1, 1)), "in mezzo alla stanza si gira intorno")
+	cut.set_tile(Vector2i(0, 2), DungeonFloor.FLOOR)
+	check(cut.cuts_way(Vector2i(1, 2)), "davanti a un corridoio si chiude la strada")
 
 
 func test_tutorial() -> void:

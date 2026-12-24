@@ -42,9 +42,9 @@ func _init(level: DungeonFloor, seed_value: int, config: Dictionary, dungeon: Di
 		var moods := _kinds(data["atmosfere"], config.get("tipi_atmosfere", []))
 		mood = String(moods[rng.randi_range(0, moods.size() - 1)])
 	var spots := _free_cells(busy)
-	# Gambasecca, in una stanza che non sia quella dell'ingresso o della scala
+	# Gambasecca, in una stanza che non sia quella dell'ingresso o della scala, senza chiudere passaggi
 	if not guarded and rng.randf() < float(config.get("mercante", 0.0)):
-		var rooms_spots := spots.filter(func(c: Vector2i) -> bool: return _level.room_at(c).has_area() and not _level.room_at(c).has_point(_level.stairs))
+		var rooms_spots := spots.filter(func(c: Vector2i) -> bool: return _level.room_at(c).has_area() and not _level.room_at(c).has_point(_level.stairs) and not _level.cuts_way(c))
 		if not rooms_spots.is_empty():
 			merchant = rooms_spots[rng.randi_range(0, rooms_spots.size() - 1)]
 			spots.erase(merchant)

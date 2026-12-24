@@ -11,6 +11,8 @@ const CHAT_AFTER_NOTICE := 6.0
 var bubbles := SpeechBubbles.new()
 var note := TutorialNote.new()
 var tutorial := Tutorial.new(GameData.tutorial(), GameState.tutorial_seen)
+## Qualcosa da dire subito ha interrotto la chiacchierata in corso.
+var _hushed := false
 var _run: DungeonRun
 
 
@@ -51,10 +53,11 @@ func _chat(here: DungeonFloor) -> void:
 			hash([GameState.floor_seed(), "chiacchiere"]))
 	if talk.is_empty():
 		return
+	_hushed = false
 	for line in talk["battute"]:
 		while bubbles.muted and _run.level == here:
 			await get_tree().create_timer(0.5).timeout
-		if _run.level != here or (_run.field != null and _run.field.hot()):
+		if _run.level != here or _hushed or (_run.field != null and _run.field.hot()):
 			return
 		var who := _avatar_of(String(line[0]))
 		bubbles.say(String(line[1]), who if who != null else _run.player)
@@ -93,6 +96,14 @@ func teach_arrival() -> bool:
 func teach_later(trigger: String, delay: float) -> void:
 	await get_tree().create_timer(delay).timeout
 	teach(trigger)
+
+
+## Come say, ma viene prima di tutto: la chiacchierata si ferma e gli altri fumetti spariscono.
+func interrupt(lines: Array) -> void:
+	if not lines.is_empty():
+		_hushed = true
+		bubbles.clear()
+		say(lines)
 
 
 ## Una battuta da un elenco di [eroe, testo]: la dice in un fumetto il primo eroe dell'elenco che
