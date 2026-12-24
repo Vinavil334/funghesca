@@ -45,7 +45,8 @@ static func event_sound(event: Dictionary, anim: String) -> String:
 					return "colpo_fuoco"
 			return "colpo_" + (anim if anim in HIT_KINDS else "fendente")
 		"heal", "linfa":
-			return "cura"
+			# il poco che si recupera a ogni turno non suona: arriverebbe di continuo
+			return "" if event.get("source", "") == "turno" else "cura"
 		"guard":
 			return "difesa"
 		"status":

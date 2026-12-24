@@ -2062,6 +2062,9 @@ func test_equipment_traits() -> void:
 	hero.hp -= 10
 	var events := state.start_turn(hero)
 	check(hero.hp == hero.max_hp - 7 and events.size() >= 1, "rigenera cura a ogni turno")
+	for e in events:
+		if e["type"] in ["heal", "linfa"]:
+			check(SoundBank.event_sound(e, "") == "", "il recupero di ogni turno non suona")
 	var foe_hp := foe.hp
 	state.perform(foe, "attacca", hero)
 	check(foe.hp == foe_hp - 2, "chi colpisce con la forza si punge sulle spine")
@@ -2235,6 +2238,8 @@ func test_sound_bank() -> void:
 	for kind in ["musica", "ambienti"]:
 		for id in bank[kind]:
 			check(ResourceLoader.exists(String(bank[kind][id]["file"])), "file di %s" % id)
+			var stream: AudioStream = load(String(bank[kind][id]["file"]))
+			check(stream != null and stream.get_length() > 20.0, "%s dura abbastanza per un ciclo" % id)
 	for id in bank["suoni"]:
 		for path in bank["suoni"][id]["file"]:
 			check(ResourceLoader.exists(String(path)), "file del suono %s" % id)

@@ -20,7 +20,7 @@ AMBIENCE_LUFS = -30.0
 EFFECT_PEAK = -3.0
 
 FILES = {
-    "musica/villaggio": "m/bards.wav",
+    "musica/villaggio": "m/townrpg.wav",
     "musica/lettiera": "wl/*Level_130bpm_Main Loop - Master.mp3",
     "musica/guardiano": "wl/*Boss_155bpm_Main Loop - Master.mp3",
     "ambienti/bosco": "m/ambience.mp3",
@@ -54,6 +54,12 @@ FILES = {
     "suoni/allarme": "ken/jin/jingles_PIZZA03.ogg",
 }
 
+# brani che non nascono in ciclo: (inizio, durata) in secondi di un numero intero di battute; la coda
+# che resta dopo si somma all'inizio, così l'ultimo accordo finisce di suonare mentre si ricomincia
+LOOPS = {
+    "musica/villaggio": (1.0, 64.1),
+}
+
 
 def find(root, name):
     """Il file `name` in una delle sottocartelle del suo pacchetto."""
@@ -70,7 +76,7 @@ def measure(path, filters, key):
     return float(re.findall(key + r"\s*(-?[\d.]+)", log)[-1])
 
 
-def convert(source, target, kind):
+def convert(source, target, kind, loop=None):
     if kind == "suoni":
         gain = EFFECT_PEAK - measure(source, "aformat=channel_layouts=mono,volumedetect", "max_volume:")
         trim = "silenceremove=start_periods=1:start_threshold=-36dB"
@@ -81,8 +87,14 @@ def convert(source, target, kind):
         # mai oltre il picco: niente limitatore, che sposterebbe l'attacco del ciclo
         gain = min(goal - measure(source, "ebur128", r"I:"), -1.0 - measure(source, "volumedetect", "max_volume:"))
         filters, extra = "volume=%.2fdB" % gain, ["-q:a", "4"]
+    inputs = ["-i", str(source)]
+    if loop:
+        start, length = loop
+        inputs = ["-ss", str(start), "-t", str(length), "-i", str(source), "-ss", str(start + length), "-i", str(source)]
+        filters = "[0:a][1:a]amix=duration=first:normalize=0," + filters
     target.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(source), "-vn", "-map_metadata", "-1", "-af", filters,
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-vn", "-map_metadata", "-1", "-fflags", "+bitexact",
+                    "-filter_complex", filters,
                     "-ar", "44100", *extra, "-c:a", "libvorbis", str(target)], check=True)
 
 
@@ -91,7 +103,7 @@ def main():
 
     def work(name):
         target = OUT / (name + ".ogg")
-        convert(find(root, FILES[name]), target, name.split("/")[0])
+        convert(find(root, FILES[name]), target, name.split("/")[0], LOOPS.get(name))
         return "%-26s %4d KB" % (name, target.stat().st_size // 1024)
 
     with ThreadPoolExecutor() as pool:

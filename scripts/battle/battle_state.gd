@@ -186,9 +186,9 @@ func start_turn(actor: Combatant) -> Array[Dictionary]:
 		return events
 	# equipaggiamento: PV e linfa a ogni turno
 	if actor.traits.has("rigenera") and actor.hp < actor.max_hp:
-		events.append({"type": "heal", "target": actor, "amount": actor.heal(int(actor.traits["rigenera"]))})
+		events.append({"type": "heal", "target": actor, "amount": actor.heal(int(actor.traits["rigenera"])), "source": "turno"})
 	if actor.traits.has("linfa_turno") and actor.linfa < actor.max_linfa:
-		events.append({"type": "linfa", "target": actor, "amount": actor.restore_linfa(int(actor.traits["linfa_turno"]))})
+		events.append({"type": "linfa", "target": actor, "amount": actor.restore_linfa(int(actor.traits["linfa_turno"])), "source": "turno"})
 	for name in actor.statuses.keys():
 		var st: Dictionary = actor.statuses[name]
 		st["turni"] = int(st["turni"]) - 1
