@@ -1664,6 +1664,11 @@ func test_journal() -> void:
 func test_every_dungeon_is_reachable() -> void:
 	var dungeons := GameData.dungeons()
 	var ids := GameData.dungeon_ids()
+	# caricato qui, non col suo nome: usa gli autoload, che allo script dei test ancora mancano
+	var floor_view: Dictionary = (load("res://scripts/dungeon/floor_view.gd") as GDScript).get_script_constant_map()
+	var terrains: Array = floor_view["TERRAINS"]
+	var atlas: Texture2D = load("res://art/dungeon/tiles.png")
+	check(atlas.get_height() == terrains.size() * int(floor_view["PATCH"]) * int(floor_view["TILE"]), "un blocco di tile per ogni terreno")
 	for id in ids:
 		var d: Dictionary = dungeons[id]
 		var needs := String(d.get("richiede", ""))
@@ -1672,8 +1677,7 @@ func test_every_dungeon_is_reachable() -> void:
 			for theme in d["temi"]:
 				check(dungeons.has(theme) and not Endless.is_endless(dungeons[theme]), "%s: il tema %s è un dungeon" % [id, theme])
 			continue
-		var cols: Array = d["aspetto"]["pavimento"]
-		check(int(d["aspetto"]["muro_fronte"]) < 72 and cols.size() == 3, "%s: colonne dei tile valide" % id)
+		check(String(d["aspetto"]["terreno"]) in terrains, "%s: il terreno esiste nell'atlante" % id)
 		for g in d.get("guardiani", []):
 			check(GameData.combatants()["enemies"].has(g["nemico"]), "%s: guardiano %s sconosciuto" % [id, g["nemico"]])
 	for m in GameData.story()["momenti"]:

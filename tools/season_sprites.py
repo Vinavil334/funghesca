@@ -2,7 +2,7 @@
 della scena finale nelle sue età, la neve sui tetti e il prato d'inverno.
 
 I disegni sono dizionari {(x, y): nome colore} senza contorno (lo aggiunge make_art.add_outline);
-snow_cap e winter_tile lavorano invece su immagini già fatte.
+snow_cap lavora invece su un'immagine già fatta.
 """
 import math
 import random
@@ -170,12 +170,6 @@ def snow_cap(img, palette, depth=4):
             if y < h and img.getpixel((x, y))[3] > 0:
                 out.putpixel((x, y), palette["panna" if k < thick else "lilla_grigio"])
     return out
-
-
-# Da prato a prato innevato, e i cespugli che restano verdi sotto la neve.
-WINTER_GRASS = {"muschio": "avena", "felce": "panna", "muschio_scuro": "lilla_grigio",
-                "rosa_pallido": "panna", "miele": "panna", "lucciola": "panna"}
-WINTER_BUSH = {"muschio": "avena", "felce": "panna"}
 
 
 # ---------------------------------------------------------------- trappole della seconda parte
