@@ -3,6 +3,7 @@ extends SceneTree
 ## registrare una partita intera (per quello c'è tools/capture.gd). Serve un display, anche virtuale:
 ##   xvfb-run godot --path . --rendering-driver opengl3 --script res://tools/screens.gd -- /tmp/schermate <cose> [opzioni]
 ## Cose: "villaggio" (attorno all'Anello), "villaggio=X,Y" (con la squadra su quella casella),
+## "saluto=ID" (l'abitante ID saluta la squadra di passaggio e poi le parla, dopo ritorno=ID:esito),
 ## "parla" (davanti a Nonna Morchella), "dialogo=N" (la battuta N di TALK; "scrivendo" la lascia a metà),
 ## in spedizione "fumetti", "avviso", "tasti", "menu", "mercante", "zaino", "pausa", "opzioni"; i pannelli "bottega",
 ## "anello", "partenza", "micelio" (le missioni), "cantiere", "albero=N" (il Micelio dell'eroe N),
@@ -13,6 +14,7 @@ extends SceneTree
 ## Opzioni: completati=a,b  livello=N  dungeon=ID  seme=N  migliorie (tutte costruite)  ora=0.25  lingua=en  grande (testo grande)  eroi=a,b (la squadra)
 ## corpo (Nutrienti già spesi)  legami=N (nemici battuti insieme)  nodo=ID (scelto nell'albero; @eroe = un legame)
 ## guida (coi biglietti di Porcino che spiegano la crescita)  libero (nessun Nutriente né nodo ancora speso)
+## ritorno=ID:ESITO (l'ultima spedizione: completata, fuga o sconfitta; ID:prima = completata la prima volta)
 ## indice=N (voce scelta nei pannelli)  rivela (il piano tutto esplorato).
 
 var out_dir := "/tmp/schermate"
@@ -45,6 +47,8 @@ func _run() -> void:
 		match what:
 			"villaggio", "parla", "bottega", "anello", "partenza", "micelio", "cantiere", "albero", "squadra", "diario", "finale":
 				await _village(gs, what, value)
+			"saluto":
+				await _greeting(gs, value)
 			"dialogo":
 				await _village_talk(gs, value)
 			"fumetti", "avviso", "tasti", "menu", "mercante", "zaino", "pausa", "opzioni":
@@ -274,6 +278,39 @@ const TALK := [["Nonna Morchella", "Eccoti, cappellino. Il bosco parla piano, st
 		["Nonna Morchella", "È quello che facciamo noi da sempre. Tu le dai da bere, lei ti dà un po' di sole. Si chiama Micelio. Armilla l'ha imparato per ultima, e ne aveva più bisogno di tutti.", "preoccupato"],
 		["Amanita", "Allora andiamo! Porcino, hai preso le ghiande?", "felice"],
 		["Porcino", "Una.", "arrabbiato"]]
+
+
+## Un abitante che saluta la squadra (col fumetto, e la risposta dell'eroe se c'è) e poi le parla.
+func _greeting(gs: Node, who: String) -> void:
+	var trip := _option("ritorno", "lettiera:completata").split(":")
+	var first := trip[1] == "prima"
+	gs.set("last_trip", VillageNews.new_trip(trip[0], "completata" if first else trip[1], 3, first, int(_option("seme", "1234"))))
+	var village: Node2D = load("res://scenes/village.tscn").instantiate()
+	root.add_child(village)
+	await _wait(6)
+	var npcs: Dictionary = village.get("npcs")
+	var at: Vector2i = npcs.find_key(who)
+	var level: RefCounted = village.get("level")
+	for d: Vector2i in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
+		if level.call("is_walkable", at + d) and not village.get("blocked").has(at + d):
+			village.set("cell", at + d)
+			village.get_node("Player").position = village.call("cell_center", at + d)
+			village.get_node("Player").call("face", -d)
+			break
+	village.call("_place_trail")
+	for i in village.get("followers").size():
+		village.get("followers")[i].position = village.call("cell_center", village.get("trail").cells[i])
+	village.get_node("Player/Camera2D").reset_smoothing()
+	village.call("_greet_passing")
+	await _wait(70)
+	_save("saluto_%s" % who)
+	await create_timer(3.2).timeout
+	_save("saluto_%s_risposta" % who)
+	village.get("bubbles").call("clear")
+	village.call("talk", who)
+	await create_timer(4.0).timeout
+	_save("saluto_%s_parla" % who)
+	village.free()
 
 
 ## Un dialogo al villaggio davanti a Nonna Morchella: "dialogo" (la prima battuta di prova) o

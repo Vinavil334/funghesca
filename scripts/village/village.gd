@@ -49,6 +49,8 @@ var pause_menu: PauseMenu
 ## Il giro del villaggio e le scene della storia.
 var scenes := VillageScenes.new(self)
 var party_panel: PartyPanel
+## I fumetti di chi saluta la squadra di passaggio (VillageNews).
+var bubbles := SpeechBubbles.new()
 
 
 func _ready() -> void:
@@ -88,6 +90,8 @@ func _ready() -> void:
 	camera.limit_right = level.width * TILE
 	camera.limit_bottom = level.height * TILE
 	camera.reset_smoothing()
+	$Hud.add_child(bubbles)
+	$Hud.move_child(bubbles, 0)
 	inventory_panel.in_village = true
 	panel.depart_requested.connect(_depart)
 	panel.party_changed.connect(refresh_followers)
@@ -273,6 +277,7 @@ func _process(delta: float) -> void:
 		GameState.save_game()
 		scenes.tell_pending()
 	_panel_was_open = panel.visible
+	bubbles.muted = panel.visible or inventory_panel.visible or dialogue.visible or pause_menu.visible or party_panel.visible
 	if moving or Transition.busy or panel.visible or inventory_panel.visible or dialogue.visible or pause_menu.visible or party_panel.visible:
 		village_layer.prompt = ""
 		return
@@ -283,6 +288,9 @@ func _process(delta: float) -> void:
 	village_layer.prompt = prompt_text()
 	var target := interaction_target()
 	var ahead: bool = not target.is_empty() and target[0] == "npc"
+	# il foglietto col nome non copre il fumetto di chi sta salutando
+	if ahead and bubbles.bubbles.any(func(b: Dictionary) -> bool: return b["follow"] == null and b["at"] == cell_center(cell + player.facing)):
+		village_layer.prompt = ""
 	village_layer.prompt_name = _npc_name(target[1]) if ahead else ""
 	village_layer.prompt_at = (cell_center(cell + player.facing) if ahead else player.position) + Vector2(0, -15)
 
@@ -372,6 +380,41 @@ func _step(dir: Vector2i) -> void:
 	moving = false
 	if gate_cells.has(cell) and not GameState.tour_done:
 		scenes.tour()
+	else:
+		_greet_passing()
+
+
+## Tornati da una spedizione, chi vede passare la squadra la saluta con un fumetto (uno alla volta,
+## e non chi dorme). Se il saluto è per un eroe della squadra, quello risponde.
+func _greet_passing() -> void:
+	if GameState.last_trip.is_empty() or not GameState.story_pending.is_empty() or not bubbles.bubbles.is_empty():
+		return
+	for c: Vector2i in npcs:
+		var away := (c - cell).abs()
+		if maxi(away.x, away.y) > VillageNews.REACH or village_layer.is_asleep(c):
+			continue
+		var line := VillageNews.greeting(GameState.last_trip, npcs[c], GameState.condition_met)
+		if line.is_empty():
+			continue
+		var text := String(line["testo"])
+		var seconds := SpeechBubbles.life_of(Lang.t(text))
+		village_layer.turn_to(c, cell, seconds)
+		bubbles.say(text, null, cell_center(c))
+		if line.has("risposta"):
+			await get_tree().create_timer(seconds - 0.4).timeout
+			var who := _avatar_of(String(line["risposta"][0]))
+			if who != null and not bubbles.muted:
+				bubbles.say(String(line["risposta"][1]), who)
+		return
+
+
+## Chi disegna un eroe della squadra nel villaggio (null se non c'è).
+func _avatar_of(hero: String) -> PlayerAvatar:
+	var sheet := String(GameData.combatants()["heroes"][hero]["sprite"])
+	for avatar: PlayerAvatar in [player] + followers:
+		if avatar.visible and avatar.sheet != null and avatar.sheet.resource_path == sheet:
+			return avatar
+	return null
 
 
 ## Parlare con qualcuno. Nonna Morchella racconta ciò che è successo, altrimenti dà un consiglio;
@@ -387,7 +430,11 @@ func talk(who: String = "morchella") -> void:
 	elif not GameState.story_pending.is_empty():
 		scenes.tell_pending()
 	else:
-		dialogue.play([["Nonna Morchella", Options.fill_keys(GameState.current_hint())]])
+		var lines := [["Nonna Morchella", Options.fill_keys(GameState.current_hint())]]
+		var news := VillageNews.return_line(GameState.last_trip, who, GameState.condition_met)
+		if news != "":
+			lines.push_front(["Nonna Morchella", news])
+		dialogue.play(lines)
 
 
 ## Percorso a piedi per le scene: gira intorno all'Anello delle fate (non lo si calpesta), a meno
