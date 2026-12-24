@@ -773,7 +773,7 @@
 			"zanzara": 3
 		},
 		"nemici_per_piano": 5,
-		"livello_base": 12,
+		"livello_base": 14,
 		"livello_per_piano": 0.5,
 		"oggetti": [
 			"rugiada",
@@ -982,7 +982,7 @@
 			"coleottero": 3
 		},
 		"nemici_per_piano": 5,
-		"livello_base": 16,
+		"livello_base": 17,
 		"livello_per_piano": 0.5,
 		"oggetti": [
 			"rugiada",
@@ -1459,7 +1459,7 @@
 					"talpa",
 					"millepiedi"
 				],
-				"livelli_extra": 4,
+				"livelli_extra": 3,
 				"sulla_scala": false,
 				"bottino": {
 					"pane_di_ghianda": 2,
@@ -1704,7 +1704,6 @@
 				"piano": 4,
 				"nemico": "scoiattolo",
 				"scorta": [
-					"cincia",
 					"cincia"
 				],
 				"livelli_extra": 1,
@@ -2014,7 +2013,7 @@
 				"scorta": [
 					"ghiacciolo"
 				],
-				"livelli_extra": 2,
+				"livelli_extra": 3,
 				"sulla_scala": true,
 				"bottino": {},
 				"annuncio": "Il silenzio qui è bianco. In mezzo, sotto un velo di ghiaccio, una cosa piccola e tiepida.",

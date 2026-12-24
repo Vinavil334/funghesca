@@ -11,17 +11,21 @@ extends SceneTree
 ## "min-maxing", e serve a controllare che puntare tutto su una statistica non rompa il gioco.
 ## Con "bravo" gli eroi scelgono le mosse come un giocatore esperto e sbloccano il Micelio
 ## nell'ordine consigliato (senza "bravo" i nodi si sbloccano a caso tra quelli aperti).
+## Con "medio" si cresce come il bravo ma una mossa su due del capo è a caso (solo sulla mappa).
 ## Con parte=cappello|gambo|radici i Nutrienti vanno tutti a quella parte del corpo.
 ## Con ramo=N (0, 1 o 2) ogni eroe punta prima tutto sul suo ramo N: serve a vedere che ogni
 ## build regge, non solo quella pensata per l'eroe. L'equipaggiamento si compra alla Bottega (tenendo
 ## 40 ghiande per le gocce) e lo lasciano i guardiani; con senza_equip si gioca senza. Con facile si
 ## gioca in modalità facile (nemici più deboli, niente perso quando la squadra cade).
 ## Con pozzo simula solo il Pozzo delle ife: ogni eroe scende da solo dal livello 1 finché non cade
-## (eroe=chiodino per uno solo); stampa il piano raggiunto (media, mediana, 10% e 90%).
+## (eroe=chiodino per uno solo); stampa il piano raggiunto (media, mediana, 10% e 90%). Con piani la
+## discesa si gioca sui piani generati, come la campagna.
 ## Gli scontri si giocano dentro l'esplorazione (FieldCombat), come nel gioco: una stanza aperta
 ## con una colonna, i nemici a 5-7 caselle, il capo che sceglie come il giocatore simulato (una
 ## mossa o un passo) e i compagni e i nemici con la loro IA (FieldAI). Si perde quando cadono tutti.
 ## Con schermata si gioca invece la battaglia classica a turni (l'opzione "Schermata").
+## Con squadra=esca,ovolo vanno in spedizione con Amanita quei compagni, appena si sono uniti (di base
+## i primi due arrivati, Porcino e Chiodino).
 
 const MAX_TRIES := 8
 ## PV recuperati camminando tra uno scontro e l'altro sulla mappa (circa 24 passi).
@@ -33,6 +37,9 @@ var all_in := ""
 ## Con "bravo" gli eroi giocano come un giocatore esperto: curano in tempo e usano la mossa che
 ## fa più danni sul nemico più debole.
 var smart := false
+## Con "medio" cresce e si veste come il giocatore esperto, ma il capo sceglie a caso una mossa su due:
+## è chi ha capito il gioco e gioca di fretta, a metà tra il goffo e il bravo.
+var slips := 0.0
 ## Ramo del Micelio da far crescere per primo (-1 = nessuno).
 var branch := -1
 ## Tra quali statistiche si dividono i Nutrienti (a caso); parte=gambo li tiene su una parte del corpo.
@@ -60,7 +67,11 @@ var compare := ""
 var bench := ""
 ## Tattica dei compagni (tattica=vicini; di base "liberi", vedi GameState.companion_tactic).
 var tactic := "liberi"
-## Primo seme delle campagne (semi_da=N): più copie in parallelo giocano campagne diverse.
+## Compagni preferiti (squadra=esca,ovolo): al loro posto, finché mancano, vanno i primi arrivati.
+var wanted: Array = []
+## Le risposte alle scelte della storia, con un caso a parte: non spostano quello degli scontri.
+var choice_rng := RandomNumberGenerator.new()
+## Primo seme delle campagne o delle discese (semi_da=N): più copie in parallelo ne giocano di diverse.
 var seed_offset := 0
 var duel_stats := {}
 var duel_moves := {}
@@ -72,8 +83,11 @@ var arena: DungeonFloor = null
 
 
 func hero_move(state: BattleState, hero: Combatant) -> Dictionary:
-	if smart:
-		return smart_move(state, hero)
+	return smart_move(state, hero) if smart else clumsy_move(state, hero)
+
+
+## Il giocatore goffo: una mossa quasi a caso tra quelle che può fare.
+func clumsy_move(state: BattleState, hero: Combatant) -> Dictionary:
 	var foes := state.alive(Combatant.Side.ENEMIES)
 	var allies := state.alive(Combatant.Side.HEROES)
 	var weakest := allies[0]
@@ -233,6 +247,7 @@ func field_fight(gs: Node, ids: Array, level: int, bonus: int, guardian: Diction
 		if not guardian.is_empty() and i == 0:
 			e.guardian = {"nemico": ids[0], "sulla_scala": guardian.get("sulla_scala", false)}
 			fc.level_bonus[e] = bonus
+			arena.stairs = e.cell
 		foes.append(e)
 	fc.sync_enemies(foes)
 	for e in foes:
@@ -314,7 +329,8 @@ func _field_leader_turn(fc: FieldCombat, leader: Combatant) -> void:
 	if _field_heal(fc, leader):
 		fc.round_cost = float(fc.state.actions["usa_oggetto"]["costo"])
 		return
-	if smart:
+	var sharp := smart and (slips == 0.0 or rng.randf() >= slips)
+	if sharp:
 		# il giocatore bravo sulla mappa sceglie come i compagni (FieldAI): la mossa che rende di
 		# più da dove sta, altrimenti un passo verso il nemico più vicino
 		var best := FieldAI.best_move(fc, leader)
@@ -330,9 +346,9 @@ func _field_leader_turn(fc: FieldCombat, leader: Combatant) -> void:
 			return
 	if fc.nearest_opponent(leader) == null:
 		return  # l'ultimo nemico è sott'acqua: si passa
-	var m := hero_move(fc.state, leader)
-	if smart:
-		m = {"kind": "action", "id": "attacca", "target": fc.nearest_opponent(leader)}
+	var m := {"kind": "action", "id": "attacca", "target": fc.nearest_opponent(leader)}
+	if not sharp:
+		m = clumsy_move(fc.state, leader)
 	if m["kind"] != "action":
 		m = {"kind": "action", "id": "attacca", "target": null}
 	var target: Combatant = m["target"]
@@ -463,6 +479,7 @@ func expedition(gs: Node, id: String, guardians: Dictionary) -> String:
 			for k in n:
 				ids.append(kinds[rng.randi_range(0, kinds.size() - 1)])
 			if not fight(gs, ids, level, 0):
+				fallen_to = "piano"
 				return "sconfitta"
 		var g := Progression.guardian(dungeon, fl)
 		if not g.is_empty():
@@ -483,6 +500,7 @@ func expedition(gs: Node, id: String, guardians: Dictionary) -> String:
 				gs.guardian_gear(key)
 				gs.guardian_amber(g)
 			if not won:
+				fallen_to = key
 				return "sconfitta"
 	return "completata"
 
@@ -515,8 +533,23 @@ func _specials(gs: Node, dungeon: Dictionary, fl: int) -> void:
 
 
 func prepare(gs: Node) -> void:
-	# la storia in attesa si considera raccontata (apre migliorie e abitanti)
-	gs.story_pending.clear()
+	# la storia in attesa si considera raccontata (apre migliorie e abitanti); alle scelte si
+	# risponde a caso, perché qualcuna fa crescere un legame o dà ghiande
+	while true:
+		var moment: Dictionary = gs.next_story()
+		if moment.is_empty():
+			break
+		for line in moment.get("battute", []):
+			var asked := Choices.asked(line)
+			if asked != "":
+				var answers := Choices.options(asked)
+				gs.choose(asked, String(answers[choice_rng.randi_range(0, answers.size() - 1)]["id"]))
+	if not wanted.is_empty():
+		var party: Array = ["amanita"]
+		for hid in wanted + gs.recruited:
+			if hid in gs.recruited and not hid in party and party.size() < int(GameData.combatants()["max_squadra"]):
+				party.append(hid)
+		gs.party.assign(party)
 	for hid in gs.recruited:
 		var pr: Dictionary = gs.hero_progress(hid)
 		while true:
@@ -641,6 +674,12 @@ func endless_run(gs: Node) -> int:
 			gs.rest_between_floors()
 		var dungeon: Dictionary = gs.current_dungeon()
 		spend_points(gs)
+		if real_floors:
+			_specials(gs, dungeon, fl)
+			if play_floor(gs, dungeon, fl, {}) != "scala":
+				deaths[fallen_to] = int(deaths.get(fallen_to, 0)) + 1
+				break
+			continue
 		var items: Array = dungeon["oggetti"]
 		gs.add_item(items[rng.randi_range(0, items.size() - 1)])
 		_specials(gs, dungeon, fl)
@@ -694,7 +733,7 @@ func endless_report(gs: Node, runs: int, only: String) -> void:
 			continue
 		var floors: Array[int] = []
 		for r in runs:
-			rng.seed = r
+			rng.seed = r + seed_offset
 			gs.new_game()
 			for h in GameData.combatants()["heroes"]:
 				gs.recruit(h)
@@ -724,6 +763,9 @@ func _initialize() -> void:
 			all_in = arg.substr(6)
 		if arg == "bravo":
 			smart = true
+		if arg == "medio":
+			smart = true
+			slips = 0.5
 		if arg == "senza_equip":
 			use_gear = false
 		if arg == "facile":
@@ -750,6 +792,8 @@ func _initialize() -> void:
 			tactic = arg.substr(8)
 		if arg.begins_with("semi_da="):
 			seed_offset = int(arg.substr(8))
+		if arg.begins_with("squadra="):
+			wanted = arg.substr(8).split(",")
 		if arg.begins_with("traccia="):
 			trace_limit = int(arg.substr(8))
 		if arg == "senza_eventi":
@@ -758,6 +802,7 @@ func _initialize() -> void:
 			use_upgrades = false
 	var stats := {}
 	var guardians := {}
+	var falls := {}
 	if "pozzo" in OS.get_cmdline_user_args():
 		var only := ""
 		for arg in OS.get_cmdline_user_args():
@@ -768,6 +813,7 @@ func _initialize() -> void:
 		return
 	for r in runs:
 		rng.seed = r + seed_offset
+		choice_rng.seed = r + seed_offset
 		gs.new_game()
 		compared.clear()
 		for id in GameData.dungeon_ids():
@@ -783,6 +829,7 @@ func _initialize() -> void:
 				gs.deliver_mission(gate)
 			if not stats.has(id):
 				stats[id] = {"tentativi": 0, "completati": 0, "livello": 0.0}
+				falls[id] = {}
 			var tries := 0
 			var done := false
 			while tries < MAX_TRIES and not done:
@@ -792,6 +839,9 @@ func _initialize() -> void:
 				gs.dungeon_id = id
 				gs.end_expedition(how)
 				done = how == "completata"
+				if not done:
+					var where := fallen_to if fallen_to != "piano" else "piano %d" % gs.floor_number
+					falls[id][where] = int(falls[id].get(where, 0)) + 1
 			stats[id]["tentativi"] += tries
 			if not done:
 				break
@@ -804,6 +854,9 @@ func _initialize() -> void:
 		var s: Dictionary = stats[id]
 		var done: int = maxi(1, s["completati"])
 		print("%-10s completato %3d/%d · tentativi medi %.2f · livello medio alla fine %.1f" % [id, s["completati"], runs, float(s["tentativi"]) / runs, s["livello"] / done])
+	for id in falls:
+		if not falls[id].is_empty():
+			print("%-10s cade su: %s" % [id, ", ".join(falls[id].keys().map(func(k: String) -> String: return "%s %d" % [k, falls[id][k]]))])
 	print_metrics()
 	if not upgrade_log.is_empty():
 		var built: Array[String] = []
@@ -849,6 +902,8 @@ var diag_limit := 0
 var no_events := false
 ## Esperienza in più sul piano (atmosfera "brulichio").
 var xp_bonus := 1.0
+## Chi ha fermato la squadra sull'ultimo piano: l'id del guardiano, o "piano".
+var fallen_to := "piano"
 
 
 ## Combatant -> l'ultima mossa di quel compagno (vedi _note_companion).
@@ -916,6 +971,7 @@ func play_floor(gs: Node, dungeon: Dictionary, fl: int, guardians: Dictionary) -
 	for i in range(1, party.size()):
 		fc.place(party[i], trail.cells[i - 1])
 	fc.sync_enemies(foes.enemies)
+	fallen_to = "piano"
 	var visited := {}
 	var goal := Vector2i(-1, -1)
 	var dist_cache := {}
@@ -1321,6 +1377,8 @@ func _floor_round(gs: Node, fc: FieldCombat, foes: FloorEnemies, leader: Combata
 			guardians[key]["primo"] += 1
 			if down:
 				guardians[key]["vinto_primo"] += 1
+			else:
+				fallen_to = key
 			fight.erase("boss")
 
 
@@ -1392,8 +1450,11 @@ func _floor_collect(gs: Node, fc: FieldCombat, foes: FloorEnemies, fight: Dictio
 		if e.is_guardian():
 			for item_id in e.guardian.get("bottino", {}):
 				gs.add_item(item_id, int(e.guardian["bottino"][item_id]))
-			gs.guardian_gear(e.kind)
-			gs.guardian_amber(e.guardian)
+			if gs.in_endless():
+				gs.endless_gear()
+			else:
+				gs.guardian_gear(e.kind)
+				gs.guardian_amber(e.guardian)
 		foes.remove(e)
 		fc.forget(e)
 

@@ -774,9 +774,9 @@
 		"falena_regina": {
 			"name": "Falena Regina",
 			"sprite": "res://art/characters/falena_regina.png",
-			"vigore": 52,
+			"vigore": 64,
 			"linfa": 24,
-			"forza": 7,
+			"forza": 8,
 			"cappello": 4,
 			"spora": 9,
 			"ifa": 10,
@@ -873,7 +873,7 @@
 		"talpa_anziana": {
 			"name": "Talpa Anziana",
 			"sprite": "res://art/characters/talpa_anziana.png",
-			"vigore": 108,
+			"vigore": 100,
 			"linfa": 18,
 			"forza": 12,
 			"cappello": 6,
@@ -1646,9 +1646,9 @@
 		"scoiattolo": {
 			"name": "Scoiattolo",
 			"sprite": "res://art/characters/scoiattolo.png",
-			"vigore": 118,
+			"vigore": 114,
 			"linfa": 20,
-			"forza": 11,
+			"forza": 10,
 			"cappello": 5,
 			"spora": 4,
 			"ifa": 13,
@@ -1688,9 +1688,9 @@
 		"ghiandaia": {
 			"name": "Ghiandaia",
 			"sprite": "res://art/characters/ghiandaia.png",
-			"vigore": 114,
+			"vigore": 108,
 			"linfa": 26,
-			"forza": 11,
+			"forza": 10,
 			"cappello": 6,
 			"spora": 8,
 			"ifa": 13,
@@ -1852,9 +1852,9 @@
 		"ermellino": {
 			"name": "Ermellino",
 			"sprite": "res://art/characters/ermellino.png",
-			"vigore": 120,
+			"vigore": 112,
 			"linfa": 20,
-			"forza": 11,
+			"forza": 10,
 			"cappello": 5,
 			"spora": 4,
 			"ifa": 15,
@@ -1897,12 +1897,12 @@
 		"galaverna": {
 			"name": "La Galaverna",
 			"sprite": "res://art/characters/galaverna.png",
-			"vigore": 126,
+			"vigore": 142,
 			"linfa": 34,
 			"forza": 9,
 			"cappello": 7,
 			"spora": 13,
-			"ifa": 9,
+			"ifa": 11,
 			"crescita": {
 				"vigore": 8.8,
 				"linfa": 2,
@@ -2229,10 +2229,11 @@
 		}
 	},
 	"facile": {
-		"_nota": "Modalità facile (opzione di accessibilità): moltiplica vita, forza e spora dei nemici dopo \"nemici\". Se la squadra cade non si perde niente.",
+		"_nota": "Modalità facile (opzione di accessibilità): moltiplica vita, forza e spora dei nemici dopo \"nemici\". Se la squadra cade non si perde niente. maturi = quanto resta (0 = niente) dell'aumento \"maturi\" dei nemici: la seconda parte chiede meno a chi non ha una squadra pensata.",
 		"vigore": 0.6,
 		"forza": 0.65,
-		"spora": 0.7
+		"spora": 0.7,
+		"maturi": 0.0
 	},
 	"max_squadra": 3
 }

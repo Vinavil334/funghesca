@@ -129,9 +129,10 @@ static func with_party(heroes: Array[Combatant], enemy_ids: Array, seed_value: i
 		# più avanti la squadra ha anelli, intrecci e legami: "maturi" fa crescere i nemici di pari passo
 		var late: Dictionary = tuning.get("maturi", {})
 		var aged := clampf(inverse_lerp(float(late.get("dal_livello", 0)), float(late.get("al_livello", 1)), float(lv)), 0.0, 1.0)
+		var soft: Dictionary = data.get("facile", {}) if easy else {}
+		aged *= float(soft.get("maturi", 1.0))
 		var scale := func(stat: String) -> float:
 			return 1.0 + (float(tuning.get(stat, 1.0)) - 1.0) * ramp + float(late.get(stat, 0.0)) * aged
-		var soft: Dictionary = data.get("facile", {}) if easy else {}
 		var less := func(stat: String) -> float: return float(soft.get(stat, 1.0)) * float(soften.get(stat, 1.0))
 		foe.max_hp = maxi(1, roundi(foe.max_hp * scale.call("vigore") * less.call("vigore")))
 		foe.hp = foe.max_hp
