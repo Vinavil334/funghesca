@@ -45,7 +45,7 @@
 				["esca", "Sento zampe dappertutto. Sono tanti."],
 				["porcino", "Quanto fruscio... questo piano è pieno di gente che non ci vuole."],
 				["ovolo", "Tanti nemici, tanta gloria. Restate dietro di me."],
-				["amanita", "Qui sotto brulica di nemici. Ma chi resiste impara il doppio!"]
+				["amanita", "Qui brulica di nemici. Vorrà dire che impareremo di più!"]
 			]
 		},
 		"cielo_aperto": {
@@ -314,7 +314,7 @@
 		"saluti": [
 			["Gambasecca", "Oh, cappellini! Che fortuna incontrarvi quaggiù. Volete dare un'occhiata alla bisaccia?", "felice"],
 			["Gambasecca", "Non spaventatevi, sono solo io: Gambasecca, che va e viene per i piani. Merce buona, prezzi da viaggio.", "felice"],
-			["Gambasecca", "Ancora voi! Il bosco è piccolo, quando si scende abbastanza. Guardate pure.", "felice"]
+			["Gambasecca", "Cappellini, anche voi qui! Il bosco è piccolo, quando si scende abbastanza. Guardate pure.", "felice"]
 		],
 		"scontro": ["Gambasecca", "Prima sbrigatevela con quelli! Io mi faccio piccola piccola.", "preoccupato"],
 		"congedo": ["Gambasecca", "Buon viaggio, cappellini. Se mi cercate, sono sempre un piano più in là.", "normale"],

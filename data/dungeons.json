@@ -37,7 +37,7 @@
 				"dialogo": [
 					[
 						"Amanita",
-						"Quelle corna... è un Cervo volante! Si spostano solo per chi è più forte.",
+						"Che corna... Ehm, permesso. Dovremmo passare.",
 						"sorpreso"
 					],
 					[
@@ -47,7 +47,7 @@
 					],
 					[
 						"Amanita",
-						"Il silenzio non è di nessuno. Fatti da parte!",
+						"Il silenzio tienitelo pure. A noi serve la strada!",
 						"arrabbiato"
 					]
 				],
@@ -227,7 +227,7 @@
 					],
 					[
 						"Amanita",
-						"Mai troppo tardi! Tutti pronti!",
+						"Piccolo a chi?",
 						"arrabbiato"
 					]
 				],
@@ -272,7 +272,7 @@
 					],
 					[
 						"Amanita",
-						"Come vuoi, cugino. Ma non dire che non te l'avevo chiesto con gentilezza.",
+						"Come vuoi, cugino. Però dopo non dire che si scivolava.",
 						"arrabbiato"
 					]
 				],
@@ -424,7 +424,7 @@
 					],
 					[
 						"Amanita",
-						"Dobbiamo arrivare alla Quercia, la rete è tagliata laggiù!",
+						"Qualcuno rosicchia le radici della Quercia, qui sotto. Dobbiamo passare!",
 						"arrabbiato"
 					],
 					[
@@ -466,7 +466,7 @@
 					],
 					[
 						"Amanita",
-						"Il grigio mente. Ti fermiamo noi, prima che non resti niente.",
+						"E quando hai finito anche il bosco, che cosa mangi?",
 						"arrabbiato"
 					]
 				],
@@ -633,7 +633,7 @@
 					],
 					[
 						"Amanita",
-						"Le lucciole non sono tue. Il bosco ha bisogno di loro!",
+						"Ma così non trovano più la strada di casa!",
 						"arrabbiato"
 					],
 					[
@@ -650,7 +650,7 @@
 					],
 					[
 						"Amanita",
-						"Il grigio non viene più. Puoi riaccendere.",
+						"Al grigio ci pensiamo noi. Tu puoi riaccendere.",
 						"felice"
 					]
 				]
@@ -1236,7 +1236,7 @@
 					],
 					[
 						"Amanita",
-						"Allora non lasciamolo saltare!",
+						"Se salta, spostatevi! Tutti di là! No, non tutti di là!",
 						"arrabbiato"
 					]
 				],
@@ -1275,7 +1275,7 @@
 					],
 					[
 						"Amanita",
-						"Anche tu servi al bosco, lo so. Ma adesso stai prendendo troppo. Torna al tuo posto!"
+						"Le foglie secche, va bene. Ma i ruscelli no, gli alberi vivi no, e noi nemmeno!"
 					]
 				],
 				"dialogo_dopo": [
@@ -1503,7 +1503,7 @@
 					],
 					[
 						"Amanita",
-						"È l'ultima radice del grigio. Tutti insieme, per Valdombra!",
+						"Piccoli lo siamo anche noi. Si sta benissimo. Lascialo andare!",
 						"arrabbiato"
 					]
 				],
@@ -1701,7 +1701,7 @@
 				"dialogo": [
 					[
 						"Porcino",
-						"Quello... quello lo conosco. È il mio prozio.",
+						"Quella è una dispensa. La riconosco. Solo che dentro ci siamo noi.",
 						"preoccupato"
 					],
 					[
@@ -1967,12 +1967,12 @@
 				"dialogo": [
 					[
 						"Ermellino",
-						"Tre cappelli colorati in mezzo al bianco. Vi vedo dalla settimana scorsa.",
+						"Cappelli colorati in mezzo al bianco. Vi vedo dalla settimana scorsa.",
 						"felice"
 					],
 					[
 						"Amanita",
-						"Cerchiamo un seme. Lo lasciamo dormire, se dorme. Vogliamo solo sapere se sta bene."
+						"Cerchiamo un seme. È piccolo, e qui si gela. Lo riportiamo a casa e ce ne andiamo."
 					],
 					[
 						"Ermellino",
@@ -2544,7 +2544,7 @@
 		"richiede": "radici",
 		"infinito": true,
 		"_nota": "Dungeon senza fondo (vedi Endless): si scende da soli dal livello 1, senza compagni né equipaggiamento. Ogni 5 piani il pozzo prende aspetto, nemici e guardiani del tema successivo in temi; livello dei nemici = livello_base + livello_per_piano × (piano - 1) + accelera × (piano - 1)². max_gruppo = nemici al massimo in una battaglia (uno solo prima del piano gruppi_dal_piano); zaino = oggetti con cui si parte. nemici_ridotti = moltiplicatori di vita, forza e spora dei nemici (si è da soli), guardiani_ridotti lo stesso per le battaglie con i guardiani; recupero = come in combatants.json, ma per il pozzo.",
-		"descrizione": "Sotto la Quercia guarita si apre un pozzo senza fondo. Si scende da soli, dal livello 1, senza compagni né equipaggiamento: più giù si va, più si cresce, e i nemici con voi.",
+		"descrizione": "Dove stava la Radice Madre si apre un pozzo senza fondo. Si scende da soli, dal livello 1, senza compagni né equipaggiamento: più giù si va, più si cresce, e i nemici con voi.",
 		"temi": [
 			"lettiera",
 			"prato",

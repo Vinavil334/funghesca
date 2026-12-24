@@ -124,6 +124,13 @@ func key(action: String) -> String:
 	return KeyBindings.key_name(int(bindings.keys.get(action, 0)))
 
 
+## Mette i tasti veri al posto di {azione} in una frase dei dati, per esempio {squadra}.
+func fill_keys(text: String) -> String:
+	for action in bindings.keys:
+		text = text.replace("{%s}" % action, key(String(action)))
+	return text
+
+
 func assign(action: String, new_key: int) -> String:
 	var message := bindings.assign(action, new_key)
 	bindings.apply()

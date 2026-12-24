@@ -69,6 +69,7 @@ func _initialize() -> void:
 	test_missions_progress_and_delivery()
 	test_mission_unlocks_dungeon_and_story()
 	test_villagers_and_their_lines()
+	test_old_lines_go_quiet()
 	test_dark_floor_shows_only_nearby()
 	test_new_data_is_consistent()
 	test_relationship_moments_wait_for_level()
@@ -1767,6 +1768,30 @@ func test_villagers_and_their_lines() -> void:
 	check(gs.condition_met("missione:cugino_smarrito") and not gs.condition_met("missione:prime_spore"), "condizioni sulle missioni")
 
 
+## Le battute che invecchiano si spengono, ma nessuno resta mai senza niente da dire.
+func test_old_lines_go_quiet() -> void:
+	var gs = _game_state()
+	gs.new_game()
+	check(gs.villager_line("gallinaccio").begins_with("Io ascolto"), "Gallinaccio per prima cosa si presenta")
+	check(gs.villager_line("trombetta").begins_with("Sono la Trombetta"), "e anche la Trombetta")
+	var has := func(id: String, words: String) -> bool:
+		return gs.villager_lines(id).any(func(line: String) -> bool: return line.contains(words))
+	gs.completed["lettiera"] = true
+	check(has.call("mazza", "Una volta avevo una lanterna"), "Mazza di tamburo cerca la lanterna")
+	gs.missions["lanterna_perduta"] = {"stato": Missions.DELIVERED}
+	check(not has.call("mazza", "Una volta avevo una lanterna"), "ritrovata, non la cerca più")
+	gs.completed["faggio"] = true
+	check(has.call("grillotalpa", "Sotto la neve"), "d'inverno si parla della neve")
+	for id in GameData.dungeons():
+		gs.completed[id] = true
+	check(not has.call("grillotalpa", "Sotto la neve"), "in primavera non più")
+	for id in GameData.villagers():
+		check(not gs.villager_lines(id).is_empty(), "%s ha sempre qualcosa da dire" % id)
+	for id in GameData.story()["consigli"]:
+		check(not root.get_node("Options").fill_keys(String(GameData.story()["consigli"][id])).contains("{"), "consiglio %s: tasti sconosciuti" % id)
+	gs.new_game()
+
+
 func test_dark_floor_shows_only_nearby() -> void:
 	var level := DungeonGenerator.new().generate(42)
 	var room := level.rooms[0]
@@ -1992,7 +2017,12 @@ func test_every_dungeon_is_reachable() -> void:
 			for theme in d["temi"]:
 				check(dungeons.has(theme) and not Endless.is_endless(dungeons[theme]), "%s: il tema %s è un dungeon" % [id, theme])
 			continue
-		check(String(d["aspetto"]["terreno"]) in terrains, "%s: il terreno esiste nell'atlante" % id)
+		var terrain := String(d["aspetto"]["terreno"])
+		check(terrain in terrains, "%s: il terreno esiste nell'atlante" % id)
+		var backdrop: GDScript = load("res://scripts/battle/battle_backdrop.gd")
+		check(backdrop.get_script_constant_map()["AIRS"].has(terrain), "%s: la battaglia classica sa cosa c'è nell'aria" % id)
+		var scene_path := "res://art/battle/%s.png" % terrain
+		check(ResourceLoader.exists(scene_path) and Vector2((load(scene_path) as Texture2D).get_size()) == Vector2(640, 117), "%s: lo sfondo della battaglia classica" % id)
 		for g in d.get("guardiani", []):
 			check(GameData.combatants()["enemies"].has(g["nemico"]), "%s: guardiano %s sconosciuto" % [id, g["nemico"]])
 	for m in GameData.story()["momenti"]:
@@ -2455,6 +2485,10 @@ func test_chatter() -> void:
 	check(Chatter.pick(pair, 5)["id"] == first["id"], "stesso seme, stessa chiacchierata")
 	check(not Chatter.available("lettiera", ["amanita", "porcino"], {first["id"]: true}, always).has(first), "una volta sola")
 	check(Chatter.pick([] as Array[Dictionary], 1).is_empty(), "niente da dire")
+	var never := func(_when: String) -> bool: return false
+	var gray := func(c: Dictionary) -> bool: return c["id"] == "lettiera_grigio"
+	check(Chatter.available("lettiera", ["amanita", "porcino"], {}, never).any(gray), "finché c'è il grigio se ne parla")
+	check(not Chatter.available("lettiera", ["amanita", "porcino"], {}, always).any(gray), "battuta la Madre Muffa non più (fino_a)")
 
 
 ## Il villaggio parla dell'ultima spedizione (una volta), di chi è in squadra e della stagione.
@@ -2681,8 +2715,9 @@ func test_text_fits_the_paper() -> void:
 	var lang: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/lang/en.json"))
 	var phrases: Array[String] = []
 	for key in lang:
-		phrases.append(String(key))
-		phrases.append(String(lang[key]))
+		# i consigli hanno {azione} al posto dei tasti: si controlla la frase come si vede
+		phrases.append(root.get_node("Options").fill_keys(String(key)))
+		phrases.append(root.get_node("Options").fill_keys(String(lang[key])))
 	var missing := {}
 	for path in [UiFont.TEXT_PATH, UiFont.SMALL_PATH]:
 		var font: Font = load(path)

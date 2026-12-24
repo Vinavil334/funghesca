@@ -430,7 +430,7 @@ func talk(who: String = "morchella") -> void:
 	elif not GameState.story_pending.is_empty():
 		scenes.tell_pending()
 	else:
-		var lines := [["Nonna Morchella", GameState.current_hint()]]
+		var lines := [["Nonna Morchella", Options.fill_keys(GameState.current_hint())]]
 		var news := VillageNews.return_line(GameState.last_trip, who, GameState.condition_met)
 		if news != "":
 			lines.push_front(["Nonna Morchella", news])

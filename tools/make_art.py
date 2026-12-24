@@ -17,6 +17,7 @@ from season_sprites import (AGES, OAK_H, OAK_W, TRAPS as WINTER_TRAPS, UPGRADES 
 from terrain_tiles import atlas as terrain_atlas, village_ground
 import ui_sprites
 import micelio_sprites
+from battle_sprites import save_all as save_battle_scenes
 from place_sprites import sheet as place_sheet
 from guardian_sprites import save_sheet as save_guardian_sheet
 from village_sprites import burrow_entrance, mushroom_house, mycelium_node
@@ -939,6 +940,7 @@ def main():
     # pavimenti, pareti e bordi: un blocco per terreno (tools/terrain_tiles.py)
     out = ROOT / "art/dungeon"; out.mkdir(parents=True, exist_ok=True)
     terrain_atlas(C).save(out / "tiles.png")
+    save_battle_scenes(ROOT / "art/battle", C)  # sfondi della battaglia classica (tools/battle_sprites.py)
 
     # personaggi: ogni fungo ha la sua forma (tools/mushroom_sprites.py)
     out = ROOT / "art/characters"; out.mkdir(parents=True, exist_ok=True)
