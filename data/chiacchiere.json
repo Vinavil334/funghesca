@@ -1505,6 +1505,92 @@
 					"Me lo ripeto tutte le sere. Per non consumarlo lo dico piano."
 				]
 			]
+		},
+		{
+			"id": "grigino_canto",
+			"dove": [
+				"faggio",
+				"conca"
+			],
+			"quando": "scelta:silenzio:canto",
+			"battute": [
+				[
+					"grigino",
+					"Stasera canti?"
+				],
+				[
+					"amanita",
+					"Se vuoi."
+				],
+				[
+					"grigino",
+					"Quella dove sbagli la fine. È la mia preferita."
+				]
+			]
+		},
+		{
+			"id": "grigino_lombrichi",
+			"dove": [
+				"faggio",
+				"conca"
+			],
+			"quando": "scelta:silenzio:ascolto",
+			"battute": [
+				[
+					"amanita",
+					"Che cosa si sente, lì sotto?"
+				],
+				[
+					"grigino",
+					"Tre lombrichi. E la tua pancia."
+				]
+			]
+		},
+		{
+			"id": "corsa_porcino",
+			"dove": [
+				"ceppo",
+				"ruscello",
+				"orto"
+			],
+			"quando": "scelta:promessa:correre",
+			"battute": [
+				[
+					"porcino",
+					"Ieri ho corso di nuovo."
+				],
+				[
+					"amanita",
+					"Da solo? Fin dove?"
+				],
+				[
+					"porcino",
+					"Fino alla dispensa. Bruciava la zuppa."
+				]
+			]
+		},
+		{
+			"id": "un_attimo",
+			"dove": [
+				"ceppo",
+				"ruscello",
+				"orto"
+			],
+			"quando": "scelta:promessa:fermarsi",
+			"battute": [
+				[
+					"porcino",
+					"Ti sei fermata, prima di saltare."
+				],
+				[
+					"amanita",
+					"Un attimo."
+				],
+				[
+					"porcino",
+					"L'ho contato. Era un attimo e mezzo."
+				]
+			]
 		}
 	]
 }

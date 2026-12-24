@@ -102,6 +102,7 @@ func _initialize() -> void:
 	test_reactions_data()
 	test_seasons_and_sprout()
 	test_second_part_story()
+	test_choices()
 	test_guardians_say_goodbye()
 	test_sound_bank()
 	print("OK" if failures == 0 else "FALLITI: %d" % failures)
@@ -2027,13 +2028,82 @@ func test_every_dungeon_is_reachable() -> void:
 			check(GameData.combatants()["enemies"].has(g["nemico"]), "%s: guardiano %s sconosciuto" % [id, g["nemico"]])
 	for m in GameData.story()["momenti"]:
 		for who in m["battute"]:
-			check(who.size() == 2 or (who.size() == 3 and String(who[2]) in ["felice", "arrabbiato", "preoccupato", "sorpreso"]), "momento %s: battuta malformata" % m["id"])
+			check(_line_ok(who), "momento %s: battuta malformata" % m["id"])
 	for id in GameData.dungeon_ids():
 		for g in GameData.dungeons()[id].get("guardiani", []):
-			for who in g.get("dialogo", []):
-				check(who.size() == 2 or (who.size() == 3 and String(who[2]) in ["felice", "arrabbiato", "preoccupato", "sorpreso"]), "%s: battuta malformata" % g["nemico"])
+			for who in g.get("dialogo", []) + g.get("dialogo_dopo", []):
+				check(_line_ok(who), "%s: battuta malformata" % g["nemico"])
 	for path in ["res://art/characters/funghetto_volti.png", "res://art/characters/morchella_volti.png", "res://art/items/gear.png"]:
 		check(ResourceLoader.exists(path), "c'è %s" % path)
+
+
+## Una battuta ben scritta: [chi, testo], con l'espressione, con la condizione; o una scelta che c'è.
+func _line_ok(line: Array) -> bool:
+	if Choices.asked(line) != "":
+		return line.size() == 2 and GameData.choices().has(Choices.asked(line))
+	if line.size() < 2 or line.size() > 4 or not line[1] is String:
+		return false
+	return line.size() == 2 or String(line[2]) in ["felice", "arrabbiato", "preoccupato", "sorpreso"] or (line.size() == 4 and String(line[2]) == "normale")
+
+
+## Le scelte della storia: ognuna si incontra in una scena sola, ha risposte che stanno in una riga e
+## che cambiano qualcosa dopo; gli effetti arrivano una volta sola e la risposta si salva.
+func test_choices() -> void:
+	var gs = _game_state()
+	gs.autosave = false
+	gs.new_game()
+	var scenes := []
+	for m in GameData.story()["momenti"]:
+		scenes.append(m["battute"])
+	for id in GameData.dungeon_ids():
+		for g in GameData.dungeons()[id].get("guardiani", []):
+			scenes.append(g.get("dialogo_dopo", []))
+	var asked := {}
+	var everything := ""
+	for lines in scenes:
+		for line in lines:
+			if Choices.asked(line) != "":
+				asked[Choices.asked(line)] = int(asked.get(Choices.asked(line), 0)) + 1
+	for path in ["storia", "dungeons", "chiacchiere"]:
+		everything += FileAccess.get_file_as_string("res://data/%s.json" % path)
+	var used := RegEx.create_from_string("scelta:([a-z_]+):([a-z_]+)").search_all(everything + FileAccess.get_file_as_string("res://data/abitanti.json"))
+	for found in used:
+		check(not Choices.option(found.get_string(1), found.get_string(2)).is_empty(), "%s: risposta che non esiste" % found.get_string())
+	var lang: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/lang/en.json"))
+	for id in GameData.choices():
+		check(int(asked.get(id, 0)) == 1, "la scelta %s si incontra una volta sola" % id)
+		check(Choices.options(id).size() in [2, 3], "%s: due o tre risposte" % id)
+		for o in Choices.options(id):
+			check(everything.count("scelta:%s:%s\"" % [id, o["id"]]) >= 2, "%s:%s cambia qualcosa anche dopo" % [id, o["id"]])
+			for big in [false, true]:
+				UiFont.large = big
+				for text in [String(o["testo"]), String(lang[o["testo"]])]:
+					check(UiFont.width(text, 17) <= 466.0, "la risposta sta in una riga: %s" % text)
+				UiFont.large = false
+	check(not gs.condition_met("scelta:cugino:gara") and gs.condition_met("non:scelta:cugino:gara"), "senza risposta nessuna condizione vale")
+	var before: int = gs.ghiande
+	check(gs.choose("cugino", "gara").contains("30") and gs.ghiande == before + 30, "la scommessa di Russola arriva")
+	gs.choose("cugino", "aspetto")
+	check(gs.choices["cugino"] == "gara" and gs.ghiande == before + 30, "non si cambia risposta")
+	check(gs.condition_met("scelta:cugino:gara") and not gs.condition_met("scelta:cugino:aspetto"), "vale solo la risposta data")
+	gs.choose("promessa", "correre")
+	check(Bonds.grade(gs.bonds, "amanita", "porcino") == 1, "il legame cresce")
+	check(gs.choose("posto_letto", "amanita") == "" and Bonds.count(gs.bonds, "amanita", "grigino") == 12, "con chi non è ancora arrivato il filo cresce zitto")
+	# la scena riletta nel diario
+	var lines: Array = GameData.story()["momenti"].filter(func(m: Dictionary) -> bool: return m["id"] == "dopo_prato")[0]["battute"]
+	var told: Array = gs.told_lines(lines)
+	check(told.all(func(l: Array) -> bool: return l[1] is String), "nel diario non si sceglie di nuovo")
+	check(told.any(func(l: Array) -> bool: return l[1] == Choices.option("cugino", "gara")["testo"]), "si rilegge la risposta data")
+	check(Choices.may_play(lines[7], lines, gs.condition_met), "chi parla dopo una scelta della scena può servire")
+	var snap := SaveGame.snapshot(gs)
+	gs.new_game()
+	check(gs.choices.is_empty() and gs.keepsake() == -1, "partita nuova, nessuna risposta")
+	check(gs.told_lines(lines).any(func(l: Array) -> bool: return l[1] == Choices.options("cugino")[0]["testo"]), "un salvataggio di prima rilegge la prima risposta")
+	SaveGame.restore(gs, snap)
+	check(gs.choices.get("cugino") == "gara", "le risposte si salvano")
+	gs.choose("germoglio", "lanterna")
+	check(gs.keepsake() == 1, "la lanterna accanto al germoglio")
+	gs.new_game()
 
 
 func test_endless() -> void:

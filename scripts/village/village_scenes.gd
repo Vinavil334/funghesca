@@ -216,6 +216,8 @@ func _scene_cast(moment: Dictionary) -> Array[String]:
 	cast.assign(scene.get("arrivano", []) + scene.get("ospiti", []))
 	var speakers := {}
 	for line in moment["battute"]:
+		if not Choices.may_play(line, moment["battute"], GameState.condition_met):
+			continue
 		speakers[String(line[0])] = true
 	for id in _v.npcs.values():
 		if id != "morchella" and not id in cast and speakers.has(String(GameData.villagers()[id]["name"])):
@@ -472,10 +474,11 @@ func _stacked(c: Vector2i, spots: Array[Vector2i], leader: Vector2i) -> bool:
 	return false
 
 
-## Durante una scena, a ogni battuta: chi deve andarsene (campo "escono") se ne va.
+## Durante una scena, a ogni battuta: chi deve andarsene (campo "escono") se ne va. Le battute con
+## una condizione falsa si saltano, quindi vale anche la prima battuta dopo quella indicata.
 func on_line(i: int) -> void:
 	for id in _leaving_at:
-		if int(_leaving_at[id]) == i and walkers_on_stage.has(id) and is_instance_valid(walkers_on_stage[id]) and not walkers_on_stage[id].has_meta("leaving"):
+		if int(_leaving_at[id]) <= i and walkers_on_stage.has(id) and is_instance_valid(walkers_on_stage[id]) and not walkers_on_stage[id].has_meta("leaving"):
 			_leave(walkers_on_stage[id])
 
 

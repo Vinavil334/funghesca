@@ -1,5 +1,5 @@
 {
-	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters; per i guardiani si usa <nome>_amico.png) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice dopo quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano. Più condizioni si uniscono con '&'. Altre condizioni: visto:<momento> (quel momento è già stato raccontato: serve a far passare almeno una spedizione), non:<condizione> (vera se l'altra è falsa), unito:<eroe> (l'eroe è nel gruppo), ramo:<eroe>:<ramo> (il ramo del Micelio su cui l'eroe ha speso di più, almeno 4 punti: le battute che reagiscono alla build). legame:<eroe>:<eroe>:<grado> (il filo tra due eroi, da 1 a 3, cresce combattendo insieme). titolo = nome del momento nel diario (pagina Storia, dove si può rileggere). Una battuta è [chi parla, testo] o [chi parla, testo, espressione]: felice, arrabbiato, preoccupato o sorpreso (ritratto e segno sopra la testa; senza = normale). finale = true: finito il momento comincia la schermata del finale (EndingScreen). finale (in fondo) = i quadri di quella schermata: stagione, eta della Quercia (-1 = germoglio, poi 0-3), quanti funghi si vedono. Nei consigli {squadra}, {micelio}, {abilita_mappa}... = il tasto scelto dal giocatore per quell'azione (Options.fill_keys): mai tasti scritti nel testo.",
+	"_nota": "Momenti della storia. quando = inizio, completato:<id dungeon>, missione:<id> (alla consegna) oppure livello:<N> (quando Amanita arriva al livello N e la squadra torna al villaggio: i momenti dei rapporti tra i personaggi). richiede = condizioni in più che devono essere vere (stesso formato di quando), per non raccontare un momento troppo presto. Le battute si leggono al villaggio una dopo l'altra (Invio). unisce = eroe che si unisce alla squadra. Nonna Morchella ripete l'ultimo momento visto e dà un consiglio (consigli: uno per dungeon, quello del primo non ancora completato). \"scena\" (facoltativa) muove i personaggi al villaggio: \"arrivano\" sono eroi che entrano camminando dalla tana delle spedizioni prima della prima battuta (e poi si mettono in fila con la squadra), \"ospiti\" sono personaggi (nome dello sprite in art/characters; per i guardiani si usa <nome>_amico.png) che arrivano allo stesso modo e alla fine se ne vanno di nuovo nella tana; \"escono\" dice dopo quale battuta (indice da 0) un ospite se ne va mentre gli altri parlano ancora. Gli abitanti già al villaggio non si duplicano. Più condizioni si uniscono con '&'. Altre condizioni: scelta:<id>:<opzione> (come si è risposto in una scelta di data/scelte.json), visto:<momento> (quel momento è già stato raccontato: serve a far passare almeno una spedizione), non:<condizione> (vera se l'altra è falsa), unito:<eroe> (l'eroe è nel gruppo), ramo:<eroe>:<ramo> (il ramo del Micelio su cui l'eroe ha speso di più, almeno 4 punti: le battute che reagiscono alla build). legame:<eroe>:<eroe>:<grado> (il filo tra due eroi, da 1 a 3, cresce combattendo insieme). titolo = nome del momento nel diario (pagina Storia, dove si può rileggere). Una battuta è [chi parla, testo] o [chi parla, testo, espressione]: felice, arrabbiato, preoccupato o sorpreso (ritratto e segno sopra la testa; senza = normale). Un quarto elemento è la condizione della battuta: se è falsa si salta (gli indici di escono contano tutte le battute, anche quelle saltate). Una scelta è [chi risponde, {scelta: id}] (data/scelte.json). finale = true: finito il momento comincia la schermata del finale (EndingScreen). finale (in fondo) = i quadri di quella schermata: stagione, eta della Quercia (-1 = germoglio, poi 0-3), quanti funghi si vedono, varianti (facoltative) = {quando, testo}: vale la prima con la condizione vera, altrimenti il testo di sempre. Nei consigli {squadra}, {micelio}, {abilita_mappa}... = il tasto scelto dal giocatore per quell'azione (Options.fill_keys): mai tasti scritti nel testo.",
 	"momenti": [
 		{
 			"id": "inizio",
@@ -149,6 +149,28 @@
 					"preoccupato"
 				],
 				[
+					"Amanita",
+					{"scelta": "cugino"}
+				],
+				[
+					"Ovolo",
+					"Un Ovolo non si fa aspettare. ...Quanto aspetti, di solito?",
+					"sorpreso",
+					"scelta:cugino:aspetto"
+				],
+				[
+					"Ovolo",
+					"Questo è tutto da vedere! Tutto!",
+					"arrabbiato",
+					"scelta:cugino:gara"
+				],
+				[
+					"Russola",
+					"Queste ghiande sono tue, Amanita. Avevo scommesso contro di lui.",
+					"felice",
+					"scelta:cugino:gara"
+				],
+				[
 					"Nonna Morchella",
 					"Lasciatelo andare. L'orgoglio è un cappello pesante: prima o poi lo si posa."
 				],
@@ -164,9 +186,9 @@
 					"lattario"
 				],
 				"escono": {
-					"ovolo": 6,
-					"russola": 6,
-					"lattario": 6
+					"ovolo": 10,
+					"russola": 10,
+					"lattario": 10
 				}
 			}
 		},
@@ -202,13 +224,31 @@
 				],
 				[
 					"Amanita",
-					"...Ci provo. Promesso. Però tu continua a metterti in mezzo.",
-					"preoccupato"
+					{"scelta": "promessa"}
 				],
 				[
 					"Porcino",
 					"Sempre.",
-					"felice"
+					"felice",
+					"scelta:promessa:fermarsi"
+				],
+				[
+					"Porcino",
+					"Io. Correre.",
+					"sorpreso",
+					"scelta:promessa:correre"
+				],
+				[
+					"Amanita",
+					"Fino all'Anello e ritorno. Non guarda nessuno.",
+					"felice",
+					"scelta:promessa:correre"
+				],
+				[
+					"Porcino",
+					"...Va bene. Prima però appoggio le ghiande.",
+					"felice",
+					"scelta:promessa:correre"
 				]
 			]
 		},
@@ -330,7 +370,14 @@
 				[
 					"Amanita",
 					"Tu ti metti in mezzo, io mi fermo un attimo prima di saltare. Ricordi?",
-					"felice"
+					"felice",
+					"non:scelta:promessa:correre"
+				],
+				[
+					"Amanita",
+					"Di là c'è una riva. Appoggi le ghiande e corri fin lì, come all'Anello. Ricordi?",
+					"felice",
+					"scelta:promessa:correre"
 				],
 				[
 					"Porcino",
@@ -378,6 +425,18 @@
 				[
 					"Ovolo",
 					"Se volete un Ovolo nella squadra, potrei venire. Non per voi. Per il mio villaggio."
+				],
+				[
+					"Ovolo",
+					"E poi avevi detto che mi aspettavi. Hai aspettato abbastanza.",
+					"preoccupato",
+					"scelta:cugino:aspetto"
+				],
+				[
+					"Ovolo",
+					"E poi sei in vantaggio di uno. Da lontano non ti riprendo più.",
+					"arrabbiato",
+					"scelta:cugino:gara"
 				],
 				[
 					"Amanita",
@@ -781,6 +840,24 @@
 				],
 				[
 					"Grigino",
+					"Quello grande si ricordava una voce. La sera, da lontano. Stonata. Era la tua.",
+					"normale",
+					"scelta:silenzio:canto"
+				],
+				[
+					"Amanita",
+					"...Si sentiva fin laggiù?",
+					"sorpreso",
+					"scelta:silenzio:canto"
+				],
+				[
+					"Grigino",
+					"Quello grande si ricordava una cosa sola. Che sotto si sentono i lombrichi. È vero. Uno russa.",
+					"normale",
+					"scelta:silenzio:ascolto"
+				],
+				[
+					"Grigino",
 					"Posso venire? So stare zitto. È la cosa che mi viene meglio."
 				],
 				[
@@ -802,6 +879,27 @@
 					"Grigino",
 					"Grigino. È la prima volta che mi danno qualcosa.",
 					"felice"
+				],
+				[
+					"Zia Vescia",
+					"E dove dorme? Vicino alla mia bottega no.",
+					"preoccupato"
+				],
+				[
+					"Amanita",
+					{"scelta": "posto_letto"}
+				],
+				[
+					"Grigino",
+					"Due foglie le disfo io. Una per sera.",
+					"felice",
+					"scelta:posto_letto:amanita"
+				],
+				[
+					"Chiodino",
+					"Si nota, si nota! In otto si sta molto più caldi!",
+					"felice",
+					"scelta:posto_letto:grappolo"
 				]
 			]
 		},
@@ -1048,6 +1146,18 @@
 					"Russava e camminava. Insieme."
 				],
 				[
+					"Grigino",
+					"Ero da Amanita. Ho sentito i passi, ma nessuno che parlava. Non è da loro.",
+					"preoccupato",
+					"scelta:posto_letto:amanita"
+				],
+				[
+					"Grigino",
+					"Dormivo in mezzo. Mi è venuto freddo da tutte e due le parti.",
+					"preoccupato",
+					"scelta:posto_letto:grappolo"
+				],
+				[
 					"Ovolo",
 					"Il germoglio! Ha dei fili neri intorno! Stringono!",
 					"arrabbiato"
@@ -1155,6 +1265,18 @@
 					"Armilla ha lasciato andare il germoglio. Un laccio alla volta. Ci ha messo tutta la notte."
 				],
 				[
+					"Mazza di tamburo",
+					"È passata dalla tana prima dell'alba, sottoterra. Ha chiesto se disturbava. Quattro volte.",
+					"preoccupato",
+					"scelta:armilla:radura"
+				],
+				[
+					"Chiodino",
+					"Domenica scendiamo da lei. Porcino fa la torta. Mamma ha già apparecchiato, e oggi è martedì.",
+					"felice",
+					"scelta:armilla:ceppo"
+				],
+				[
 					"Chiodino",
 					"Le abbiamo fatto vedere come si fa. Non intorno. Sotto. Le punte delle dita contro la radice, e basta."
 				],
@@ -1190,6 +1312,54 @@
 					"Grigino",
 					"Io ci metto l'autunno. Però dopo. Prima voglio vedere com'è l'estate.",
 					"felice"
+				]
+			]
+		},
+		{
+			"id": "accanto_al_germoglio",
+			"titolo": "Accanto al germoglio",
+			"quando": "completato:lacci",
+			"battute": [
+				[
+					"Mastro Coprino",
+					"Accanto al germoglio c'è posto per una cosa. Una sola, perché lui si allarga. Decidete, che l'inchiostro mi gocciola."
+				],
+				[
+					"Porcino",
+					"Una dispensa piccola.",
+					"felice"
+				],
+				[
+					"Mastro Coprino",
+					"No."
+				],
+				[
+					"Amanita",
+					{"scelta": "germoglio"}
+				],
+				[
+					"Mastro Coprino",
+					"La faccio di quercia caduta, che dura. Più di me di sicuro. Più di voi, vediamo.",
+					"felice",
+					"scelta:germoglio:panca"
+				],
+				[
+					"Mazza di tamburo",
+					"La accendo io, tutte le sere. Tanto sono sveglio.",
+					"felice",
+					"scelta:germoglio:lanterna"
+				],
+				[
+					"Grillotalpa",
+					"Niente. In undici inverni non ho mai lasciato vuota neanche una buca.",
+					"sorpreso",
+					"scelta:germoglio:niente"
+				],
+				[
+					"Mastro Coprino",
+					"È il lavoro più facile che mi abbiano mai chiesto. Ci penso stanotte, per farlo bene.",
+					"normale",
+					"scelta:germoglio:niente"
 				]
 			]
 		},
@@ -2348,6 +2518,10 @@
 		},
 		{
 			"testo": "Era alto come sette funghi uno sull'altro. Lo sappiamo di sicuro, perché Chiodino volle controllare.",
+			"varianti": [
+				{"quando": "scelta:germoglio:panca", "testo": "Era alto come sette funghi uno sull'altro. Chiodino volle controllare, e disse che salire sulla panca non valeva."},
+				{"quando": "scelta:germoglio:lanterna", "testo": "Era alto come sette funghi uno sull'altro. Chiodino lo misurò di notte, alla lanterna, per non disturbarlo."}
+			],
 			"stagione": "estate",
 			"eta": 0,
 			"funghi": 7,
@@ -2355,6 +2529,10 @@
 		},
 		{
 			"testo": "Fece la prima ombra vera. Nonna Morchella ci portò la sedia, e non la spostò più.",
+			"varianti": [
+				{"quando": "scelta:armilla:radura", "testo": "Fece la prima ombra vera. Nonna Morchella ci portò la sedia. Dopo un po' le sedie erano due: per Armilla c'era sempre stata troppa luce."},
+				{"quando": "scelta:armilla:ceppo", "testo": "Fece la prima ombra vera. Nonna Morchella ci portò la sedia. La domenica restava vuota: erano tutti giù, da Armilla."}
+			],
 			"stagione": "autunno",
 			"eta": 1,
 			"funghi": 10,
@@ -2369,6 +2547,11 @@
 		},
 		{
 			"testo": "Nessuno si ricordava più di quando la Quercia non c'era. Ma sotto, al buio, una mano nera teneva ancora una radice. Piano.",
+			"varianti": [
+				{"quando": "scelta:germoglio:panca", "testo": "Nessuno si ricordava più chi avesse fatto la panca. Ma sotto, al buio, una mano nera teneva ancora una radice. Piano."},
+				{"quando": "scelta:germoglio:lanterna", "testo": "Nessuno si ricordava più chi avesse acceso la lanterna. Ma sotto, al buio, una mano nera teneva ancora una radice. Piano."},
+				{"quando": "scelta:germoglio:niente", "testo": "Nel posto lasciato libero era spuntato un anello di funghi nuovi. E sotto, al buio, una mano nera teneva ancora una radice. Piano."}
+			],
 			"stagione": "primavera",
 			"eta": 3,
 			"funghi": 30,

@@ -7,6 +7,7 @@ extends SceneTree
 ## "parla" (davanti a Nonna Morchella), "dialogo=N" (la battuta N di TALK; "scrivendo" la lascia a metà),
 ## in spedizione "fumetti", "avviso", "tasti", "menu", "mercante", "zaino", "pausa", "opzioni"; i pannelli "bottega",
 ## "anello", "partenza", "micelio" (le missioni), "cantiere", "albero=N" (il Micelio dell'eroe N),
+## "scelta=ID" (la scena di quella scelta, sulla domanda e subito dopo aver risposto; indice=N la risposta),
 ## "squadra", "diario=N" (pagina N), "finale", "piano=N" (il piano N di dungeon=ID;
 ## con "luogo" davanti alla cosa del suo luogo, prima e dopo averla usata; con "guardiano=N" lo scontro
 ## col suo guardiano per N giri, un'istantanea a giro), "battaglia=ID,ID" (la schermata di battaglia
@@ -15,7 +16,7 @@ extends SceneTree
 ## corpo (Nutrienti già spesi)  legami=N (nemici battuti insieme)  nodo=ID (scelto nell'albero; @eroe = un legame)
 ## guida (coi biglietti di Porcino che spiegano la crescita)  libero (nessun Nutriente né nodo ancora speso)
 ## ritorno=ID:ESITO (l'ultima spedizione: completata, fuga o sconfitta; ID:prima = completata la prima volta)
-## indice=N (voce scelta nei pannelli)  rivela (il piano tutto esplorato).
+## scelte=ID:OPZIONE,... (risposte già date)  indice=N (voce scelta nei pannelli)  rivela (il piano tutto esplorato).
 
 var out_dir := "/tmp/schermate"
 var args: PackedStringArray
@@ -49,6 +50,8 @@ func _run() -> void:
 				await _village(gs, what, value)
 			"saluto":
 				await _greeting(gs, value)
+			"scelta":
+				await _choice(gs, value)
 			"dialogo":
 				await _village_talk(gs, value)
 			"fumetti", "avviso", "tasti", "menu", "mercante", "zaino", "pausa", "opzioni":
@@ -67,6 +70,8 @@ func _set_up(gs: Node) -> void:
 	gs.get("story_pending").clear()
 	gs.call("check_story")
 	gs.get("story_pending").clear()
+	for answer in _option("scelte", "").split(",", false):
+		gs.get("choices")[answer.split(":")[0]] = answer.split(":")[1]
 	gs.set("ghiande", 500)
 	if not "guida" in args:  # senza i biglietti di Porcino nei pannelli
 		for step in GameData.tutorial()["passi"]:
@@ -106,6 +111,34 @@ func _set_up(gs: Node) -> void:
 				continue
 			Progression.auto_unlock(heroes[id], progress)
 			Progression.auto_equip(heroes[id], progress, Progression.learned(heroes[id], progress))
+
+
+## La scena del villaggio con la scelta `id`: la domanda, poi le battute che seguono la risposta.
+func _choice(gs: Node, id: String) -> void:
+	for m in GameData.story()["momenti"]:
+		if m["battute"].any(func(line: Array) -> bool: return Choices.asked(line) == id):
+			gs.get("story_pending").assign([m["id"]])
+	var village: Node2D = load("res://scenes/village.tscn").instantiate()
+	root.add_child(village)
+	await _wait(6)
+	var dialogue: Control = village.get("dialogue")
+	while village.get("moving") or not dialogue.visible:
+		await process_frame
+	while dialogue.call("choosing") == "":
+		dialogue.call("next")
+	dialogue.set("_pick", int(_option("indice", "0")))
+	await _wait(60)
+	_save("scelta_%s" % id)
+	dialogue.call("next")
+	var k := 0
+	while dialogue.visible and k < 3:
+		await _wait(60)
+		dialogue.call("next")
+		await _wait(2)
+		_save("scelta_%s_dopo%d" % [id, k])
+		dialogue.call("next")
+		k += 1
+	village.free()
 
 
 func _village(gs: Node, what: String, value: String) -> void:

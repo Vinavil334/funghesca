@@ -13,7 +13,7 @@ from mushroom_sprites import SPECIES
 from item_sprites import ICONS as ITEM_ICONS
 from forest_sprites import ENEMIES as FOREST_ENEMIES
 from winter_sprites import ENEMIES as WINTER_ENEMIES
-from season_sprites import (AGES, OAK_H, OAK_W, TRAPS as WINTER_TRAPS, UPGRADES as WINTER_UPGRADES, oak, snow_cap, sprout)
+from season_sprites import (AGES, KEEPSAKES, OAK_H, OAK_W, TRAPS as WINTER_TRAPS, UPGRADES as WINTER_UPGRADES, oak, snow_cap, sprout)
 from terrain_tiles import atlas as terrain_atlas, village_ground
 import ui_sprites
 import micelio_sprites
@@ -1032,6 +1032,12 @@ def main():
     for i in range(3):
         sheet.paste(pixels_image(sprout(i + 1), 48, 48), (i * 48, 0))
     sheet.save(out / "germoglio.png")
+    # quello che si lascia accanto al germoglio: sopra nuovo, sotto dopo tanti anni
+    sheet = Image.new("RGBA", (48 * len(KEEPSAKES), 96), (0, 0, 0, 0))
+    for i, thing in enumerate(KEEPSAKES):
+        for row in range(2):
+            sheet.paste(pixels_image(thing(row == 1), 48, 48), (i * 48, row * 48))
+    sheet.save(out / "accanto.png")
     sheet = Image.new("RGBA", (OAK_W * len(AGES), OAK_H), (0, 0, 0, 0))
     for i in range(len(AGES)):
         tree = pixels_image(oak(i), OAK_W, OAK_H)

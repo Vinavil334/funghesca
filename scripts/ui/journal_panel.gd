@@ -76,7 +76,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("ui_up") and count > 0:
 		_index = (_index - 1 + count) % count
 	elif event.is_action_pressed("ui_accept") and _page == 1 and _index > 0 and _index < count:
-		_dialogue.play(_entries()[_index]["battute"])
+		_dialogue.play(GameState.told_lines(_entries()[_index]["battute"]))
 	else:
 		return
 	_scroll = clampi(_scroll, _index - ROWS + 1, _index)
@@ -180,7 +180,7 @@ func _draw_detail(entry: Dictionary, area: Rect2) -> void:
 			if entry["id"] == "":
 				UiFont.draw_multiline(self, Vector2(x, y + 36), Options.fill_keys(GameState.current_hint()), area.size.x, 12, ink, 9)
 				return
-			var lines: Array = entry["battute"]
+			var lines: Array = GameState.told_lines(entry["battute"])
 			var text_y := y + 36
 			for i in mini(4, lines.size()):
 				UiFont.draw(self, Vector2(x, text_y), String(lines[i][0]), 11, red)

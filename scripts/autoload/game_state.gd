@@ -61,6 +61,8 @@ var gear: Dictionary = {}
 var bonds: Dictionary = {}
 ## L'ultima spedizione, per come ne parla il villaggio (VillageNews.new_trip). Vuoto = nessuna.
 var last_trip: Dictionary = {}
+## Risposte date nelle scelte della storia (Choices): id della scelta -> id dell'opzione.
+var choices: Dictionary = {}
 ## Ora del giorno al villaggio, da 0 a 1 (0,25 = mattina, 0,5 = tramonto, 0,75 = notte fonda).
 ## Scorre piano mentre si sta al villaggio e fa un salto a ogni spedizione (vedi VillageLayer).
 var day_time := 0.25
@@ -113,6 +115,7 @@ func new_game() -> void:
 	_talks.clear()
 	_last_newest.clear()
 	_last_comments.clear()
+	choices.clear()
 	day_time = 0.25
 	endless_best = 0
 	endless_hero = ""
@@ -386,6 +389,46 @@ func next_story() -> Dictionary:
 	return {}
 
 
+## Una risposta della storia (Choices): si segna e i suoi effetti arrivano subito, una volta sola.
+## Restituisce cosa è cambiato, in una riga ("" se per ora non si vede niente).
+func choose(id: String, picked: String) -> String:
+	var said := Choices.option(id, picked)
+	if said.is_empty() or choices.has(id):
+		return ""
+	choices[id] = picked
+	var effects: Dictionary = said.get("effetti", {})
+	var news: Array[String] = []
+	var acorns := int(effects.get("ghiande", 0))
+	if acorns > 0:
+		ghiande += acorns
+		news.append(Lang.t("+%d ghiande") % acorns)
+	var bond: Array = effects.get("legame", [])
+	if not bond.is_empty():
+		var a := String(bond[0])
+		var b := String(bond[1])
+		var before := Bonds.grade(bonds, a, b)
+		bonds[Bonds.key(a, b)] = Bonds.count(bonds, a, b) + int(bond[2])
+		var now := Bonds.grade(bonds, a, b)
+		# il filo con chi non è ancora nella squadra cresce lo stesso: si vedrà quando arriva
+		if a in recruited and b in recruited:
+			var heroes: Dictionary = GameData.combatants()["heroes"]
+			var text: String = BOND_NEWS[now - 1] if now > before else "Il filo tra %s e %s è un po' più robusto."
+			news.append(Lang.t(text) % [heroes[a]["name"], heroes[b]["name"]])
+	return " ".join(news)
+
+
+## Cosa si è lasciato accanto al germoglio: la colonna di art/village/accanto.png (l'ordine delle
+## opzioni della scelta "germoglio"), -1 se non si è ancora deciso.
+func keepsake() -> int:
+	var ids := Choices.options("germoglio").map(func(o: Dictionary) -> String: return o["id"])
+	return ids.find(String(choices.get("germoglio", "")))
+
+
+## Una scena già vista com'è andata in questa partita, per rileggerla nel diario.
+func told_lines(lines: Array) -> Array:
+	return Choices.told(lines, choices, condition_met)
+
+
 ## Il bestiario: questi nemici sono entrati in battaglia (uno per voce dell'elenco, anche ripetuti).
 func note_seen(kinds: Array) -> void:
 	for kind in kinds:
@@ -423,19 +466,25 @@ func current_hint() -> String:
 ## ramo:<eroe>:<ramo> = il ramo del Micelio su cui l'eroe ha speso di più (vedi Progression.main_branch);
 ## legame:<eroe>:<eroe>:<grado> = il filo tra due eroi è cresciuto almeno fin lì (Bonds, da 1 a 3);
 ## unito:<eroe> = l'eroe è nel gruppo (in squadra o al villaggio); visto:<momento> = quel momento
-## della storia è già stato raccontato; non:<condizione> = vera se l'altra è falsa.
+## della storia è già stato raccontato; non:<condizione> = vera se l'altra è falsa;
+## scelta:<id>:<opzione> = in quella scelta (Choices) si è risposto così;
 ## squadra:<eroe> = l'eroe è tra quelli che partono; stagione:<nome> = la stagione al villaggio;
 ## ritorno:, esito:, piano: e prima_volta riguardano l'ultima spedizione (VillageNews.trip_condition).
-func condition_met(when: String) -> bool:
+## `picks` = le risposte da
+## guardare, se non sono quelle della partita (serve a rileggere le scene).
+func condition_met(when: String, picks := choices) -> bool:
 	if when.contains("&"):
 		for part in when.split("&"):
-			if not condition_met(part.strip_edges()):
+			if not condition_met(part.strip_edges(), picks):
 				return false
 		return true
 	if when == "sempre" or when == "inizio":
 		return true
 	if when.begins_with("non:"):
-		return not condition_met(when.substr(4))
+		return not condition_met(when.substr(4), picks)
+	if when.begins_with("scelta:"):
+		var answer := when.split(":")
+		return answer.size() == 3 and String(picks.get(answer[1], "")) == answer[2]
 	if when.begins_with("visto:"):
 		var id := when.substr(6)
 		return story_seen.has(id) and not id in story_pending

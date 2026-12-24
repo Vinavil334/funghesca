@@ -9,6 +9,12 @@ signal finished
 const TILES := preload("res://art/dungeon/tiles.png")
 const SPROUT := preload("res://art/village/germoglio.png")
 const OAK := preload("res://art/village/quercia.png")
+const KEEPSAKES := preload("res://art/village/accanto.png")
+const ARMILLA := preload("res://art/characters/armilla.png")
+## Da questo quadro in poi c'è abbastanza ombra perché Armilla venga a sedersi.
+const SHADE_PAGE := 2
+## Da questa età la Quercia ha invecchiato anche quello che le sta accanto.
+const OLD_AGE := 1
 const TILE := 24
 ## Un'età della Quercia nel foglio (tools/season_sprites.py).
 const OAK_SIZE := Vector2(280, 200)
@@ -25,6 +31,8 @@ var _page_time := 0.0
 var _leaving := false
 var _veil := 1.0
 var _folk: Array[Texture2D] = []
+## Cosa si è lasciato accanto al germoglio (colonna di KEEPSAKES, -1 = niente da disegnare).
+var _keepsake := -1
 
 
 func _ready() -> void:
@@ -36,6 +44,7 @@ func _ready() -> void:
 	for id in GameState.present_villagers():
 		_folk.append(load(String(GameData.villagers()[id]["sprite"])))
 	_folk.append(load("res://art/characters/morchella.png"))
+	_keepsake = GameState.keepsake()
 
 
 func _process(delta: float) -> void:
@@ -76,6 +85,8 @@ func _draw() -> void:
 	var shown := mini(_page, _pages.size() - 1)
 	_draw_meadow(shown)
 	_draw_tree(shown)
+	_draw_keepsake(shown)
+	_draw_armilla(shown)
 	_draw_folk(shown)
 	_draw_air(shown)
 	if last:
@@ -85,7 +96,7 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 292, 640, 68), Palette.INCHIOSTRO_PROFONDO)
 		draw_rect(Rect2(0, 292, 640, 1), Palette.CORTECCIA)
 		UiFont.draw(self, Vector2(0, 312), page["titolo"], 16, Palette.MIELE, HORIZONTAL_ALIGNMENT_CENTER, 640)
-		var lines := UiFont.wrap_lines(Lang.t(String(page["testo"])), 520, 13)
+		var lines := UiFont.wrap_lines(Lang.t(page_text(page)), 520, 13)
 		for i in lines.size():
 			UiFont.draw(self, Vector2(0, 330 + i * 16), lines[i], 13, Palette.AVENA, HORIZONTAL_ALIGNMENT_CENTER, 640)
 	if _page_time > 2.5 and not _leaving:
@@ -93,6 +104,30 @@ func _draw() -> void:
 	var dark := Palette.INCHIOSTRO_PROFONDO
 	dark.a = clampf(_veil, 0.0, 1.0)
 	draw_rect(get_rect(), dark)
+
+
+## Il testo di un quadro: la prima variante che vale per questa partita, o quello di sempre.
+static func page_text(page: Dictionary) -> String:
+	for v in page.get("varianti", []):
+		if GameState.condition_met(String(v["quando"])):
+			return String(v["testo"])
+	return String(page["testo"])
+
+
+## La panca e l'anello di funghi nuovi davanti all'albero, la lanterna di fianco: invecchiano con lui.
+func _draw_keepsake(shown: int) -> void:
+	if _keepsake < 0:
+		return
+	var old := int(_pages[shown]["eta"]) >= OLD_AGE
+	var at := GROUND + (Vector2(-50, -36) if _keepsake == 1 else Vector2(-24, -20))
+	draw_texture_rect_region(KEEPSAKES, Rect2(at, Vector2(48, 48)), Rect2(_keepsake * 48, 48 if old else 0, 48, 48))
+
+
+## Armilla, se l'abbiamo invitata: aspetta che l'albero faccia ombra, poi si siede lì sotto.
+func _draw_armilla(shown: int) -> void:
+	if shown < SHADE_PAGE or not GameState.condition_met("scelta:armilla:radura"):
+		return
+	draw_texture_rect_region(ARMILLA, Rect2(GROUND + Vector2(20, -26), Vector2(TILE, TILE)), Rect2(0, 0, TILE, TILE))
 
 
 ## Il prato della Radura con il bosco dietro; d'inverno è sotto la neve.

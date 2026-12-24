@@ -86,6 +86,83 @@ def sprout(stage):
     return p
 
 
+def bench(old=False):
+    """La panca di Mastro Coprino (48x48, poggia a y 40): un'asse su due ceppetti; vecchia, col muschio."""
+    p = {}
+    for x0 in (13, 31):
+        for y in range(34, 41):
+            for x in range(x0, x0 + 5):
+                p[(x, y)] = "nocciola" if x == x0 else ("humus" if x > x0 + 3 else "corteccia")
+    for x in range(10, 39):
+        p[(x, 31)] = "corteccia_chiara"
+        p[(x, 32)] = "nocciola"
+        p[(x, 33)] = "humus" if x % 7 == 3 else "corteccia"
+    for x in (11, 12, 36, 37):  # le teste dell'asse, coi loro anelli
+        p[(x, 32)] = "avena"
+    if old:
+        for x in (*range(10, 18), *range(24, 31), 35, 36):
+            p[(x, 31)] = "felce" if x % 3 else "germoglio"
+        for (x, y) in ((11, 32), (13, 32), (26, 32), (28, 32), (14, 36), (32, 37), (32, 38)):
+            p[(x, y)] = "muschio"
+        for (x, c) in ((21, "ruggine"), (34, "ambra")):  # due funghetti sull'asse
+            p[(x, 30)] = "avena"
+            for k in (-1, 0, 1):
+                p[(x + k, 29)] = c
+    return p
+
+
+def lamp(old=False):
+    """Una lanterna appesa a un rametto piantato in terra (48x48, poggia a y 40); vecchia, con
+    l'edera attorno e la luce ancora accesa."""
+    p = {}
+    for y in range(17, 41):
+        x = 20 + (y in range(24, 31))
+        p[(x, y)] = "nocciola"
+        p[(x + 1, y)] = "corteccia"
+    for (x, y) in ((22, 17), (23, 16), (24, 16), (25, 16), (26, 16), (27, 17), (19, 16), (18, 15)):
+        p[(x, y)] = "corteccia"
+    p[(27, 18)] = "humus"
+    for x in range(25, 30):  # il cappellino e il fondo
+        p[(x, 19)] = "miele_scuro"
+        p[(x, 26)] = "miele_scuro"
+    for y in range(20, 26):
+        for x in range(24, 31):
+            p[(x, y)] = "miele_scuro" if x in (24, 30) else ("panna" if x == 27 and y > 20 else "lucciola")
+    blob(p, 20.5, 40, 5, 1.6, lambda dx, dy: "lilla_grigio" if dx < 0 else "topina")
+    if old:
+        for k, y in enumerate(range(19, 40, 2)):
+            side = 1 if k % 2 else -1
+            p[(20 + side, y)] = "felce"
+            p[(20 + side * 2, y - 1)] = "germoglio" if k % 3 else "muschio"
+            p[(20, y + 1)] = "muschio"
+        blob(p, 20.5, 40, 6, 1.6, lambda dx, dy: "felce" if dx < 0 else "muschio")
+    return p
+
+
+def left_alone(old=False):
+    """Il posto lasciato vuoto: niente, e dopo tanti anni un anello di funghi nuovi (48x48)."""
+    p = {}
+    if not old:
+        return p
+    caps = ("corallo", "miele", "ambra", "rosa_canina")
+    for k in sorted(range(9), key=lambda k: math.sin(math.tau * k / 9)):
+        a = math.tau * k / 9
+        x, y = round(24 + math.cos(a) * 17), round(35 + math.sin(a) * 6)
+        for d in range(3):
+            p[(x, y - d)] = "avena"
+        for d in range(-2, 3):
+            p[(x + d, y - 3)] = caps[k % 4]
+            if abs(d) < 2:
+                p[(x + d, y - 4)] = caps[k % 4]
+        p[(x - 1, y - 4)] = "panna"
+    return p
+
+
+# Quello che si può lasciare accanto al germoglio, nell'ordine delle opzioni della scelta
+# "germoglio" (data/scelte.json); ognuno nuovo e invecchiato.
+KEEPSAKES = [bench, lamp, left_alone]
+
+
 # Le età della Quercia nella scena finale: larghezza della chioma, altezza, tronco, ciuffi di foglie.
 AGES = [
     {"height": 26, "trunk": 2, "spread": 8, "clumps": 5, "size": 5},

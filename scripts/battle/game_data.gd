@@ -92,6 +92,11 @@ static func story() -> Dictionary:
 	return load_json("res://data/storia.json")
 
 
+## Le scelte della storia (Choices).
+static func choices() -> Dictionary:
+	return load_json("res://data/scelte.json")["scelte"]
+
+
 ## Gli id dei dungeon, nell'ordine di dungeons.json (senza le note).
 static func dungeon_ids() -> Array[String]:
 	var ids: Array[String] = []
