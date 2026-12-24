@@ -46,7 +46,7 @@ Oltre il ruscello, il villaggio degli Ovoli: cappelli d'oro, case più grandi, l
 - **Gallinaccio.** Fungo a imbuto color oro, custode del Nodo del Micelio: ascolta i messaggi della rete e li trasforma in missioni.
 - **Mazza di tamburo.** Altissimo, con il cappello piatto: fa la guardia alla tana delle spedizioni e vede "quasi tutto". Ha perso la sua lanterna nel Ceppo cavo.
 - **Prataiolo.** Bianco, rotondo, giura di non essersi perso ("stavo esplorando molto a lungo"). Salvato, porta in bottega il pane di ghianda.
-- **Chiodinetto.** Il fratellino di Chiodino rimasto indietro nella Torbiera. Soccorso, il grappolo è di nuovo al completo.
+- **Chiodinetto.** Il fratellino di Chiodino rimasto indietro nella Torbiera. Soccorso, il grappolo è di nuovo al completo. Se nessuno lo va a prendere prima della Conca, torna con gli altri dopo i Lacci neri.
 - **Trombetta.** Fungo a trombetta scuro e cavo, il musicista del villaggio: suona soffiando nel suo stesso gambo. Ha perso la sua conchiglia cantante nel Prato e sogna un concerto con le rane del Ruscello.
 - **Gelone.** Fungo a ventaglio storto, il traghettatore del Ruscello di muschio: la piena lo ha lasciato su un sasso. Salvato, viene a vivere al villaggio e racconta delle sanguisughe che infestano l'acqua.
 - **Mastro Coprino.** Un coprino, il fungo dal cappello alto e bianco che invecchiando si scioglie in inchiostro: arriva dai prati dopo la Lettiera e costruisce per il villaggio (dispensa, lanterne, il bancone di Zia Vescia, il ceppo d'allenamento, la cantina). Disegna i progetti con l'inchiostro che gli gocciola dal cappello e non ama parlarne. Pratico, asciutto, un po' malinconico: sa che i suoi lavori dureranno più di lui. Vuole ghiande e ambra.

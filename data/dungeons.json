@@ -651,7 +651,14 @@
 					[
 						"Amanita",
 						"Al grigio ci pensiamo noi. Tu puoi riaccendere.",
-						"felice"
+						"felice",
+						"non:completato:torbiera"
+					],
+					[
+						"Amanita",
+						"Il grigio adesso è piccolo, e ha altro da fare. Puoi riaccendere.",
+						"felice",
+						"completato:torbiera"
 					]
 				]
 			}

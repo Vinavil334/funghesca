@@ -36,13 +36,20 @@ static func prune(state: Dictionary) -> void:
 			state.erase(id)
 
 
+## Toglie le missioni in corso scadute (campo "scade": un dungeon completato per cui non hanno più senso).
+static func expire(state: Dictionary, completed: Dictionary) -> void:
+	for id in state.keys():
+		if status(state, id) == ACTIVE and completed.has(by_id(String(id)).get("scade", "")):
+			state.erase(id)
+
+
 static func delivered(state: Dictionary, id: String) -> bool:
 	return status(state, id) == DELIVERED
 
 
 ## Si può accettare: non ancora presa, con i requisiti (dungeon completati, missioni consegnate).
 static func is_available(m: Dictionary, state: Dictionary, completed: Dictionary) -> bool:
-	if state.has(m["id"]):
+	if state.has(m["id"]) or completed.has(m.get("scade", "")):
 		return false
 	var needs: Dictionary = m.get("richiede", {})
 	for d in needs.get("completati", []):

@@ -382,11 +382,19 @@ func toggle_party(id: String) -> String:
 func next_story() -> Dictionary:
 	if story_pending.is_empty():
 		return {}
-	var id: String = story_pending.pop_front()
+	# il finale si racconta per ultimo, dopo le scene piccole arrivate insieme a lui
+	var at := 0
+	while at < story_pending.size() - 1 and _is_ending(story_pending[at]):
+		at += 1
+	var id: String = story_pending.pop_at(at)
 	for m in GameData.story()["momenti"]:
 		if m["id"] == id:
 			return m
 	return {}
+
+
+func _is_ending(id: String) -> bool:
+	return GameData.story()["momenti"].any(func(m: Dictionary) -> bool: return m["id"] == id and m.get("finale", false))
 
 
 ## Una risposta della storia (Choices): si segna e i suoi effetti arrivano subito, una volta sola.
@@ -623,6 +631,7 @@ func _titles(ids: Array[String]) -> Array[String]:
 ## requisiti (richiede) sono veri, nell'ordine di storia.json. Si chiama a inizio partita, al
 ## ritorno da una spedizione e a ogni consegna di missione.
 func check_story() -> void:
+	Missions.expire(missions, completed)
 	for m in GameData.story()["momenti"]:
 		if story_seen.has(m["id"]):
 			continue
@@ -632,6 +641,8 @@ func check_story() -> void:
 		story_pending.append(m["id"])
 		if m.has("unisce"):
 			recruit(String(m["unisce"]))
+		if m.has("abitante") and not m["abitante"] in villagers:
+			villagers.append(String(m["abitante"]))
 
 
 func hero_progress(id: String) -> Dictionary:

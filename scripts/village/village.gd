@@ -459,9 +459,9 @@ func talk(who: String = "morchella") -> void:
 
 
 ## Percorso a piedi per le scene: gira intorno all'Anello delle fate (non lo si calpesta), a meno
-## che non ci sia altra strada.
-func path_to(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
-	var ring := {}
+## che non ci sia altra strada. `avoid` = altre caselle da non attraversare, se si può.
+func path_to(from: Vector2i, to: Vector2i, avoid := {}) -> Array[Vector2i]:
+	var ring := avoid.duplicate()
 	if building_cells.has("anello"):
 		var center: Vector2i = building_cells["anello"]
 		for dy in range(-RING_REACH, RING_REACH + 1):
