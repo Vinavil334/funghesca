@@ -1,5 +1,5 @@
 {
-	"_nota": "costo = quanto spinge avanti il prossimo turno di chi agisce (100 = normale). potenza moltiplica la statistica di attacco (0 = nessun danno); scala = quale statistica: forza (di base) o spora. contro_veleno = moltiplicatore del danno su chi è avvelenato. linfa = energia personale; spore = risorsa di gruppo della squadra. bersaglio: nemico, alleato, sé, tutti_nemici, tutti_alleati. effetti: veleno {turni, danno}, ritardo (tick aggiunti all'attesa del bersaglio), difesa {valore, turni}, forza_su {valore, turni}, esca (turni: i nemici colpiscono solo lui), riparo (dimezza il prossimo colpo), cura, linfa_rec, cura_veleno. La Spora di chi agisce rinforza: veleno +spora/4 danni, cura +spora/2, difesa +spora/6, forza_su +spora/5, ritardo +spora×2. colpi = quante volte colpisce (ogni colpo a parte). assorbe = frazione del danno fatto che torna come PV a chi agisce. elemento = fuoco (moltiplicato dalle debolezze del bersaglio). contro = {stato: moltiplicatore del danno su chi ha quello stato}. Altri effetti: brucia {turni, danno} (come il veleno, ma non lo cura il muschio), ifa_su {valore, turni}, anticipo (tick tolti all'attesa del bersaglio: tocca prima a lui). esplorazione = l'abilità si può usare anche sulla mappa del dungeon (tasto F), pagando la sua linfa (o esplorazione.linfa, se c'è): rivela_oggetti, rivela_scala, rivela_pianta (mostrano sulla minimappa oggetti, scala o stanze), luce (niente buio né gelo per il piano), intimidire (passi: i nemici scappano invece di inseguire), cura (PV a tutta la squadra, +spora/2), disfare (trappole e radici secche del piano). desc_esplorazione = cosa fa sulla mappa. animazione = effetto animato in battaglia (fendente, fuoco, spore, cura, difesa, potenzia, rallenta, terra, acqua); se manca si deduce da cosa fa l'azione. gittata e area (scontro sulla mappa, facoltativi): gittata = caselle fino al bersaglio (0 = su di sé, 1 = mischia), area = {forma: singolo|quadrato|croce|cerchio|linea, raggio}. Senza: colpi di Forza in mischia, di Spora a 4, aree 3x3 a 4, aiuti a tutti in un cerchio di raggio 2 (MapBattle).",
+	"_nota": "costo = quanto spinge avanti il prossimo turno di chi agisce (100 = normale). potenza moltiplica la statistica di attacco (0 = nessun danno); scala = quale statistica: forza (di base) o spora. contro_veleno = moltiplicatore del danno su chi è avvelenato. linfa = energia personale; spore = risorsa di gruppo della squadra. bersaglio: nemico, alleato, sé, tutti_nemici, tutti_alleati. effetti: veleno {turni, danno}, ritardo (tick aggiunti all'attesa del bersaglio), difesa {valore, turni}, forza_su {valore, turni}, esca (turni: i nemici colpiscono solo lui), riparo (dimezza il prossimo colpo), cura, linfa_rec, cura_veleno. La Spora di chi agisce rinforza: veleno +spora/4 danni, cura +spora/2, difesa +spora/6, forza_su +spora/5, ritardo +spora×2 (ma un rallentamento toglie al massimo 0,6 turni, e la metà per ogni volta di fila: BattleState.shift_amount). colpi = quante volte colpisce (ogni colpo a parte). assorbe = frazione del danno fatto che torna come PV a chi agisce. elemento = fuoco (moltiplicato dalle debolezze del bersaglio). contro = {stato: moltiplicatore del danno su chi ha quello stato}. Altri effetti: brucia {turni, danno} (come il veleno, ma non lo cura il muschio), ifa_su {valore, turni}, anticipo (tick tolti all'attesa del bersaglio: tocca prima a lui). esplorazione = l'abilità si può usare anche sulla mappa del dungeon (tasto F), pagando la sua linfa (o esplorazione.linfa, se c'è): rivela_oggetti, rivela_scala, rivela_pianta (mostrano sulla minimappa oggetti, scala o stanze), luce (niente buio né gelo per il piano), intimidire (passi: i nemici scappano invece di inseguire), cura (PV a tutta la squadra, +spora/2), disfare (trappole e radici secche del piano). desc_esplorazione = cosa fa sulla mappa. animazione = effetto animato in battaglia (fendente, fuoco, spore, cura, difesa, potenzia, rallenta, terra, acqua); se manca si deduce da cosa fa l'azione. gittata e area (scontro sulla mappa, facoltativi): gittata = caselle fino al bersaglio (0 = su di sé, 1 = mischia), area = {forma: singolo|quadrato|croce|cerchio|linea, raggio}. Senza: colpi di Forza in mischia, di Spora a 4, aree 3x3 a 4, aiuti a tutti in un cerchio di raggio 2 (MapBattle).",
 	"attacca": {
 		"name": "Attacca",
 		"desc": "Un colpo semplice. Fa guadagnare 1 spora alla squadra.",
@@ -71,7 +71,7 @@
 	},
 	"cappello_largo": {
 		"name": "Cappello largo",
-		"desc": "Ripara i compagni vicini: Cappello +3 per 3 turni.",
+		"desc": "Ripara i compagni vicini: Scorza +3 per 3 turni.",
 		"costo": 120,
 		"potenza": 0.0,
 		"linfa": 4,
@@ -182,7 +182,7 @@
 	},
 	"odore_di_tartufo": {
 		"name": "Odore di tartufo",
-		"desc": "Per 3 turni i nemici vicini colpiscono solo Porcino, che si fa più duro (Cappello +2).",
+		"desc": "Per 3 turni i nemici vicini colpiscono solo Porcino, che si fa più duro (Scorza +2).",
 		"costo": 80,
 		"potenza": 0.0,
 		"linfa": 2,
@@ -296,7 +296,7 @@
 	},
 	"corazza": {
 		"name": "Corazza",
-		"desc": "Si chiude nelle elitre: Cappello +3 per 3 turni.",
+		"desc": "Si chiude nelle elitre: Scorza +3 per 3 turni.",
 		"costo": 90,
 		"potenza": 0.0,
 		"linfa": 3,
@@ -374,7 +374,7 @@
 	},
 	"spinta_del_micelio": {
 		"name": "Spinta del micelio",
-		"desc": "Un alleato agisce molto prima: il suo turno si avvicina (60 + Spora×2 tick).",
+		"desc": "Un alleato agisce molto prima: il suo turno si avvicina. Se lo spingi più volte di fila, conta sempre meno.",
 		"costo": 70,
 		"potenza": 0.0,
 		"linfa": 3,
@@ -582,7 +582,7 @@
 	},
 	"rosicchiare": {
 		"name": "Rosicchiare",
-		"desc": "Rode il cappello: Cappello -3 per 3 turni.",
+		"desc": "Rode il cappello: Scorza -3 per 3 turni.",
 		"costo": 100,
 		"potenza": 0.8,
 		"linfa": 2,
@@ -610,7 +610,7 @@
 	},
 	"galleria": {
 		"name": "Galleria",
-		"desc": "Si rintana nel legno: Cappello +4 per 2 turni e si cura.",
+		"desc": "Si rintana nel legno: Scorza +4 per 2 turni e si cura.",
 		"costo": 100,
 		"potenza": 0.0,
 		"linfa": 4,
@@ -868,7 +868,7 @@
 	},
 	"scudo_di_terra": {
 		"name": "Scudo di terra",
-		"desc": "Zolle davanti ai compagni vicini: Cappello +3 per 3 turni.",
+		"desc": "Zolle davanti ai compagni vicini: Scorza +3 per 3 turni.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 6,
@@ -921,13 +921,13 @@
 	},
 	"mille_fili": {
 		"name": "Mille fili",
-		"desc": "Linfa ai compagni vicini (+4) e turni un po' più vicini.",
+		"desc": "Linfa ai compagni vicini (+3) e turni un po' più vicini.",
 		"costo": 100,
 		"potenza": 0.0,
-		"linfa": 7,
+		"linfa": 8,
 		"bersaglio": "tutti_alleati",
 		"effetti": {
-			"linfa_rec": 4,
+			"linfa_rec": 3,
 			"anticipo": 20
 		},
 		"gittata": 0,
@@ -938,7 +938,7 @@
 	},
 	"spore_lucenti": {
 		"name": "Spore lucenti",
-		"desc": "Una nuvola che abbaglia i nemici nell'area: turni che slittano e Cappello -2 per 3 turni.",
+		"desc": "Una nuvola che abbaglia i nemici nell'area: turni che slittano e Scorza -2 per 3 turni.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 7,
@@ -1029,7 +1029,7 @@
 	},
 	"portamento": {
 		"name": "Portamento",
-		"desc": "Testa alta: Forza +2 e Cappello +2 per 3 turni. Turno rapido.",
+		"desc": "Testa alta: Forza +2 e Scorza +2 per 3 turni. Turno rapido.",
 		"costo": 70,
 		"potenza": 0.0,
 		"linfa": 3,
@@ -1274,7 +1274,7 @@
 	},
 	"polvere_rossa": {
 		"name": "Polvere rossa",
-		"desc": "Una nuvola rossa sui nemici nell'area: turni che slittano e Cappello -2 per 3 turni.",
+		"desc": "Una nuvola rossa sui nemici nell'area: turni che slittano e Scorza -2 per 3 turni.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 5,
@@ -1315,7 +1315,7 @@
 	},
 	"fortezza": {
 		"name": "Fortezza",
-		"desc": "Porcino copre i compagni vicini col cappello: Cappello +4 per 3 turni.",
+		"desc": "Porcino copre i compagni vicini col cappello: Scorza +4 per 3 turni.",
 		"costo": 120,
 		"potenza": 0.0,
 		"linfa": 10,
@@ -1381,7 +1381,7 @@
 	},
 	"accecare": {
 		"name": "Accecare",
-		"desc": "Una manciata di spore lucenti negli occhi: il turno del nemico slitta molto e ha Cappello -4 per 3 turni.",
+		"desc": "Una manciata di spore lucenti negli occhi: il turno del nemico slitta molto e ha Scorza -4 per 3 turni.",
 		"costo": 100,
 		"potenza": 0.0,
 		"linfa": 8,
@@ -1414,7 +1414,7 @@
 	},
 	"braci_protettive": {
 		"name": "Braci protettive",
-		"desc": "Un cerchio di braci attorno alla squadra: i compagni vicini Cappello +3 per 3 turni e 6 PV a testa.",
+		"desc": "Un cerchio di braci attorno alla squadra: i compagni vicini Scorza +3 per 3 turni e 6 PV a testa.",
 		"costo": 110,
 		"potenza": 0.0,
 		"linfa": 8,
@@ -1464,7 +1464,7 @@
 	},
 	"sfida": {
 		"name": "Sfida",
-		"desc": "Ovolo chiama su di sé i colpi dei nemici vicini: esca per 3 turni, Cappello +5 e 15 PV.",
+		"desc": "Ovolo chiama su di sé i colpi dei nemici vicini: esca per 3 turni, Scorza +5 e 15 PV.",
 		"costo": 90,
 		"potenza": 0.0,
 		"linfa": 8,
@@ -1497,7 +1497,7 @@
 	},
 	"bagliore": {
 		"name": "Bagliore",
-		"desc": "Un lampo dorato su un nemico: danno, turno che slitta e Cappello -4 per 3 turni.",
+		"desc": "Un lampo dorato su un nemico: danno, turno che slitta e Scorza -4 per 3 turni.",
 		"costo": 110,
 		"potenza": 0.8,
 		"linfa": 7,

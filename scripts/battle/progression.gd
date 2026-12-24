@@ -1,16 +1,54 @@
 class_name Progression
 extends RefCounted
-## Livelli, esperienza, punti Nutrienti e abilità. Logica pura, i numeri del bilanciamento stanno qui.
+## Livelli, esperienza, corpo e Micelio degli eroi. Logica pura, i numeri del bilanciamento stanno qui.
 ## Il progresso di un eroe è un Dictionary:
-## {"level", "xp", "nutrienti", "bonus": {statistica: punti}, "equip": [id abilità], "micelio": [id nodi],
-## "gear": {posto: id pezzo} (vedi Equipment)}.
+## {"level", "xp", "nutrienti", "bonus": {statistica: gradini}, "equip": [id abilità], "micelio": [id nodi],
+## "gear": {posto: id pezzo} (vedi Equipment), "corpo": versione delle regole dei Nutrienti (vedi migrate)}.
 
 const NUTRIENTI_PER_LEVEL := 3
-const STATS := ["vigore", "linfa", "forza", "cappello", "spora", "ifa"]
-const STAT_NAMES := {"vigore": "Vigore (PV)", "linfa": "Linfa", "forza": "Forza", "cappello": "Cappello (difesa)",
-		"spora": "Spora (stati, cure)", "ifa": "Ifa (velocità)"}
-## Quanto vale un punto Nutrienti in ogni statistica.
+## Le statistiche, dall'alto in basso del fungo: due per ogni parte del corpo (vedi BODY).
+const STATS := ["cappello", "spora", "vigore", "forza", "linfa", "ifa"]
+const STAT_NAMES := {"cappello": "Scorza", "spora": "Spora", "vigore": "Vigore", "forza": "Forza", "linfa": "Linfa", "ifa": "Ifa"}
+const STAT_TEXTS := {
+	"cappello": "Quanto è dura la pelle: toglie danno da ogni colpo.",
+	"spora": "La forza delle spore: veleni, fuoco, cure, protezioni.",
+	"vigore": "Quanti colpi regge prima di cadere.",
+	"forza": "Quanto fanno male Attacca e i colpi di gambo.",
+	"linfa": "Quello che scorre dentro, e che le abilità consumano.",
+	"ifa": "Quanto sono svelti i fili: più Ifa, più turni.",
+}
+## Quanto vale un gradino in ogni statistica.
 const POINT_VALUE := {"vigore": 3, "linfa": 2, "forza": 1, "cappello": 1, "spora": 1, "ifa": 1}
+## Le tre parti del corpo. I Nutrienti spesi nelle due statistiche di una parte la fanno crescere:
+## ogni soglia di RINGS è un anello di crescita, e ogni anello dà un tratto (vedi Traits).
+const BODY := [
+	{"id": "cappello", "nome": "Cappello", "stats": ["cappello", "spora"], "anelli": [
+		{"nome": "Pelle liscia", "desc": "Veleno e bruciature fanno metà danno.", "tratti": {"veleno_dimezzato": 1}},
+		{"nome": "Lamelle piene", "desc": "Porta una spora in più alla squadra a ogni inizio di scontro.", "tratti": {"spore_inizio": 1}},
+		{"nome": "Cappello calato", "desc": "Comincia ogni scontro al riparo: il primo colpo fa metà danno.", "tratti": {"riparo_inizio": 1}},
+		{"nome": "Spore tenaci", "desc": "Veleni, protezioni e tutti i suoi effetti durano un turno in più.", "tratti": {"durata": 1}},
+	]},
+	{"id": "gambo", "nome": "Gambo", "stats": ["vigore", "forza"], "anelli": [
+		{"nome": "Polpa soda", "desc": "Recupera 1 PV a ogni suo turno.", "tratti": {"rigenera": 1}},
+		{"nome": "Slancio", "desc": "Il primo colpo di ogni scontro fa il 30% di danno in più.", "tratti": {"apertura": 30}},
+		{"nome": "Duro da abbattere", "desc": "Una volta per scontro, invece di cadere, resta in piedi con 1 PV.", "tratti": {"resiste": 1}},
+		{"nome": "Fibra antica", "desc": "Sotto metà vita colpisce il 25% più forte.", "tratti": {"furia": 25}},
+	]},
+	{"id": "radici", "nome": "Radici", "stats": ["linfa", "ifa"], "anelli": [
+		{"nome": "Radici pronte", "desc": "Il suo primo turno in ogni scontro arriva subito.", "tratti": {"rapido_inizio": 1}},
+		{"nome": "Radici bagnate", "desc": "Recupera 4 linfa a ogni inizio di scontro.", "tratti": {"linfa_inizio": 4}},
+		{"nome": "Niente sprechi", "desc": "Le sue abilità costano 1 linfa in meno.", "tratti": {"risparmio": 1}},
+		{"nome": "Sete", "desc": "Ogni nemico che batte gli ridà 4 linfa.", "tratti": {"linfa_su_ko": 4}},
+	]},
+]
+## Nutrienti spesi in una parte per ogni anello.
+const RINGS := [6, 18, 36, 60]
+## Un gradino costa di più man mano che la statistica cresce: 1 Nutriente per i primi STEP_WIDTH,
+## 2 per i successivi, poi 3. Puntare tutto su una statistica si può, ma costa.
+const STEP_WIDTH := 12
+const MAX_STEP_COST := 3
+## Versione delle regole dei Nutrienti: i progressi di prima si convertono con migrate.
+const BODY_VERSION := 1
 ## Abilità che un eroe può portare in battaglia (oltre ad Attacca e Riparo).
 const MAX_EQUIPPED := 4
 ## Nemici: quanto crescono esperienza e ghiande per ogni livello oltre il primo.
@@ -19,7 +57,7 @@ const ENEMY_GHIANDE_PER_LEVEL := 0.2
 
 
 static func new_progress() -> Dictionary:
-	return {"level": 1, "xp": 0, "nutrienti": 0, "bonus": {}, "equip": [], "micelio": []}
+	return {"level": 1, "xp": 0, "nutrienti": 0, "bonus": {}, "equip": [], "micelio": [], "corpo": BODY_VERSION}
 
 
 ## Esperienza che serve per passare dal livello `level` al successivo.
@@ -39,52 +77,134 @@ static func add_xp(progress: Dictionary, amount: int) -> int:
 	return gained
 
 
-## Spende un punto Nutrienti su una statistica. Falso se non ci sono punti.
+## Nutrienti che servono per il prossimo gradino di una statistica che ne ha già `steps`.
+static func step_cost(steps: int) -> int:
+	return mini(MAX_STEP_COST, 1 + steps / STEP_WIDTH)
+
+
+static func next_cost(progress: Dictionary, stat: String) -> int:
+	return step_cost(int(progress.get("bonus", {}).get(stat, 0)))
+
+
+## Nutrienti spesi in tutto per avere `steps` gradini.
+static func steps_cost(steps: int) -> int:
+	var total := 0
+	for k in steps:
+		total += step_cost(k)
+	return total
+
+
+## Alza una statistica di un gradino. Falso se i Nutrienti non bastano.
 static func spend_point(progress: Dictionary, stat: String) -> bool:
-	if int(progress["nutrienti"]) <= 0 or not stat in STATS:
+	if not stat in STATS or int(progress["nutrienti"]) < next_cost(progress, stat):
 		return false
-	progress["nutrienti"] = int(progress["nutrienti"]) - 1
+	progress["nutrienti"] = int(progress["nutrienti"]) - next_cost(progress, stat)
 	var bonus: Dictionary = progress["bonus"]
 	bonus[stat] = int(bonus.get(stat, 0)) + 1
 	return true
 
 
-## Rimette tutti i punti spesi a disposizione (all'Anello delle fate).
+## Rimette tutti i Nutrienti spesi a disposizione (all'Anello delle fate).
 static func refund(progress: Dictionary) -> void:
 	var total := 0
 	for stat in progress["bonus"]:
-		total += int(progress["bonus"][stat])
+		total += steps_cost(int(progress["bonus"][stat]))
 	progress["bonus"] = {}
 	progress["nutrienti"] = int(progress["nutrienti"]) + total
 
 
-## Valore di una statistica: base + crescita per livello + punti Nutrienti.
+## Un progresso salvato con le regole di prima (ogni punto costava 1): stessi Nutrienti, rispesi
+## nelle stesse statistiche e nelle stesse proporzioni finché bastano. Quelli che avanzano restano
+## da spendere. Vero se c'era da convertire.
+static func migrate(progress: Dictionary) -> bool:
+	if int(progress.get("corpo", 0)) >= BODY_VERSION:
+		return false
+	var old: Dictionary = progress.get("bonus", {})
+	progress["corpo"] = BODY_VERSION
+	progress["bonus"] = {}
+	for stat in old:
+		progress["nutrienti"] = int(progress.get("nutrienti", 0)) + int(old[stat])
+	var free := int(progress.get("nutrienti", 0))
+	for stat in old:
+		free -= int(old[stat])
+	while true:
+		# il prossimo gradino va alla statistica rimasta più indietro rispetto a prima
+		var best := ""
+		var best_share := 1.0
+		for stat in old:
+			var share := float(progress["bonus"].get(stat, 0)) / maxf(1.0, float(old[stat]))
+			if share < best_share and int(progress["nutrienti"]) - next_cost(progress, stat) >= free:
+				best = stat
+				best_share = share
+		if best == "" or not spend_point(progress, best):
+			break
+	return true
+
+
+# ------------------------------------------------------------------ corpo
+
+static func body_part(id: String) -> Dictionary:
+	for part in BODY:
+		if part["id"] == id:
+			return part
+	return {}
+
+
+## La parte del corpo a cui appartiene una statistica.
+static func part_of(stat: String) -> Dictionary:
+	for part in BODY:
+		if stat in part["stats"]:
+			return part
+	return {}
+
+
+## Nutrienti spesi in una parte del corpo.
+static func fed(progress: Dictionary, part: Dictionary) -> int:
+	var total := 0
+	for stat in part["stats"]:
+		total += steps_cost(int(progress.get("bonus", {}).get(stat, 0)))
+	return total
+
+
+## Anelli di crescita che una parte ha già (0-4).
+static func rings(progress: Dictionary, part: Dictionary) -> int:
+	var spent := fed(progress, part)
+	var n := 0
+	for need in RINGS:
+		if spent >= need:
+			n += 1
+	return n
+
+
+## Tutti i tratti di un eroe che vengono da lui: anelli del corpo, nodi del Micelio, equipaggiamento.
+## (Quelli dei legami li aggiunge Bonds.apply, perché dipendono da chi è in squadra.)
+static func traits(data: Dictionary, progress: Dictionary) -> Dictionary:
+	var result := Equipment.traits(progress)
+	for part in BODY:
+		for k in rings(progress, part):
+			Traits.add(result, part["anelli"][k]["tratti"])
+	for node in all_nodes(data):
+		if node.has("tratti") and is_unlocked(data, progress, String(node["id"])):
+			Traits.add(result, node["tratti"])
+	return result
+
+
+## Valore di una statistica: base + crescita per livello + Nutrienti + Micelio + equipaggiamento.
 ## Per i nemici `progress` è solo {"level": n}.
 static func stat_value(data: Dictionary, progress: Dictionary, stat: String) -> int:
 	var level := int(progress.get("level", 1))
 	var base := int(data.get(stat, 0))
 	var growth := float(data.get("crescita", {}).get(stat, 0)) * (level - 1)
-	var bonus := int(effective_points(int(progress.get("bonus", {}).get(stat, 0)), level) * int(POINT_VALUE[stat]))
+	var bonus := int(progress.get("bonus", {}).get(stat, 0)) * int(POINT_VALUE[stat])
 	return base + int(growth) + bonus + passive_bonus(data, progress, stat) + Equipment.bonus(progress, stat)
-
-
-## Rendimenti decrescenti contro il "tutto su una statistica": in ogni statistica i punti valgono
-## pieni fino a uno per livello, quelli oltre valgono un terzo. Chi divide i punti tra tre
-## statistiche (3 a livello) li usa tutti pieni.
-const FULL_POINTS_PER_LEVEL := 1
-const EXTRA_POINT_SHARE := 1.0 / 3.0
-
-
-static func effective_points(points: int, level: int) -> float:
-	var full := mini(points, level * FULL_POINTS_PER_LEVEL)
-	return full + (points - full) * EXTRA_POINT_SHARE
 
 
 # ------------------------------------------------------------------ abilità
 
-## ---- Micelio delle abilità (data/miceli.json, dentro ogni eroe come "micelio") ----
-## Tre rami per eroe, ognuno una fila di nodi. Un nodo si sblocca con i punti Micelio (uno per
-## livello dopo il primo) se il livello basta e il nodo prima nello stesso ramo è sbloccato.
+## ---- Micelio (data/miceli.json, dentro ogni eroe come "micelio") ----
+## Tre fili ("rami") per eroe che si intrecciano. Un nodo si sblocca con i punti Micelio (uno per
+## livello dopo il primo) se il livello basta e ci si arriva: dal nodo prima sullo stesso filo o
+## da un intreccio, il punto dove due fili si incrociano. In fondo, il cuore chiede due intrecci.
 ## Il progresso tiene gli id sbloccati in "micelio"; i nodi "iniziale" sono sempre sbloccati.
 
 const MICELIO_POINTS_PER_LEVEL := 1
@@ -94,7 +214,27 @@ static func branches(data: Dictionary) -> Array:
 	return data.get("micelio", {}).get("rami", [])
 
 
-## Il nodo con quell'id, con in più "ramo" (indice) e "pos" (posizione nel ramo). {} se non c'è.
+static func crossings(data: Dictionary) -> Array:
+	return data.get("micelio", {}).get("intrecci", [])
+
+
+static func heart(data: Dictionary) -> Dictionary:
+	return data.get("micelio", {}).get("cuore", {})
+
+
+## Tutti i nodi: filo dopo filo, poi gli intrecci e il cuore.
+static func all_nodes(data: Dictionary) -> Array:
+	var result := []
+	for r in branches(data):
+		result.append_array(r["nodi"])
+	result.append_array(crossings(data))
+	if not heart(data).is_empty():
+		result.append(heart(data))
+	return result
+
+
+## Il nodo con quell'id, con in più "ramo" (indice, -1 per intrecci e cuore) e "pos" (posizione
+## nel ramo). {} se non c'è.
 static func find_node(data: Dictionary, id: String) -> Dictionary:
 	var rami := branches(data)
 	for r in rami.size():
@@ -105,11 +245,42 @@ static func find_node(data: Dictionary, id: String) -> Dictionary:
 				found["ramo"] = r
 				found["pos"] = k
 				return found
+	for node in crossings(data) + [heart(data)]:
+		if String(node.get("id", "")) == id:
+			var found: Dictionary = node.duplicate()
+			found["ramo"] = -1
+			found["pos"] = int(node.get("dopo", 0))
+			return found
 	return {}
 
 
+## I nodi da cui si arriva a questo (ne basta uno sbloccato). Vuoto per i nodi alla base e il cuore.
+static func ways_to(data: Dictionary, node: Dictionary) -> Array:
+	var result := []
+	if node.has("tra"):
+		for r in branches(data):
+			if r["id"] in node["tra"]:
+				result.append(r["nodi"][int(node["dopo"])])
+	elif int(node.get("ramo", -1)) >= 0 and int(node["pos"]) > 0:
+		var ramo: Dictionary = branches(data)[int(node["ramo"])]
+		result.append(ramo["nodi"][int(node["pos"]) - 1])
+		for x in crossings(data):
+			if ramo["id"] in x["tra"] and int(x["dopo"]) == int(node["pos"]) - 1:
+				result.append(x)
+	return result
+
+
+## Quanti intrecci ha già sbloccato.
+static func crossings_open(data: Dictionary, progress: Dictionary) -> int:
+	var n := 0
+	for x in crossings(data):
+		if String(x["id"]) in progress.get("micelio", []):
+			n += 1
+	return n
+
+
 static func is_passive(node: Dictionary) -> bool:
-	return node.has("bonus")
+	return node.has("bonus") or node.has("tratti")
 
 
 static func is_unlocked(data: Dictionary, progress: Dictionary, id: String) -> bool:
@@ -144,11 +315,14 @@ static func unlock_problem(data: Dictionary, progress: Dictionary, id: String) -
 		return "Già sbloccato."
 	if int(progress.get("level", 1)) < int(node["livello"]):
 		return Lang.t("Serve il livello %d.") % int(node["livello"])
-	var pos := int(node["pos"])
-	if pos > 0:
-		var before: Dictionary = branches(data)[int(node["ramo"])]["nodi"][pos - 1]
-		if not is_unlocked(data, progress, String(before["id"])):
-			return Lang.t("Prima va sbloccato %s.") % node_name(before)
+	if node.has("intrecci_servono"):
+		if crossings_open(data, progress) < int(node["intrecci_servono"]):
+			return Lang.t("Si apre con %d intrecci.") % int(node["intrecci_servono"])
+	var ways := ways_to(data, node)
+	if not ways.is_empty() and not ways.any(func(w: Dictionary) -> bool: return is_unlocked(data, progress, String(w["id"]))):
+		if ways.size() == 1:
+			return Lang.t("Prima va sbloccato %s.") % node_name(ways[0])
+		return Lang.t("Ci si arriva da %s o da %s.") % [node_name(ways[0]), node_name(ways[1])]
 	if micelio_free(data, progress) < int(node["costo"]):
 		return Lang.t("Servono %d punti Micelio.") % int(node["costo"])
 	return ""
@@ -218,10 +392,9 @@ static func learned(data: Dictionary, progress: Dictionary) -> Array[String]:
 ## Statistica in più dai nodi passivi sbloccati.
 static func passive_bonus(data: Dictionary, progress: Dictionary, stat: String) -> int:
 	var total := 0
-	for r in branches(data):
-		for node in r["nodi"]:
-			if is_passive(node) and is_unlocked(data, progress, String(node["id"])):
-				total += int(node["bonus"].get(stat, 0))
+	for node in all_nodes(data):
+		if node.has("bonus") and is_unlocked(data, progress, String(node["id"])):
+			total += int(node["bonus"].get(stat, 0))
 	return total
 
 

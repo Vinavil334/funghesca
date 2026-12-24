@@ -192,9 +192,9 @@ func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
 			_skill_index = (_skill_index + step + skills.size()) % skills.size()
 	elif accept and _column == 0:
 		if Progression.spend_point(progress, Progression.STATS[_index]):
-			_note = "Punto speso."
+			_note = ""
 		else:
-			_note = "Non ci sono punti Nutrienti da spendere."
+			_note = "Non bastano i Nutrienti: se ne guadagnano tre a ogni livello."
 	elif accept and _column == 2:
 		var slot: String = Equipment.SLOTS[_gear_index]
 		var piece := Equipment.cycle(GameState.gear, GameState.progress, progress, slot)
@@ -204,7 +204,7 @@ func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
 		_note = "%s: %s" % [GameData.actions()[skill]["name"], Progression.toggle_equip(data, progress, skill)]
 	elif event.is_action_pressed("ridistribuisci"):
 		Progression.refund(progress)
-		_note = "Punti ridistribuiti: spendili di nuovo come preferisci."
+		_note = "I Nutrienti sono tornati tutti: dagli un'altra strada."
 	else:
 		return false
 	return true
@@ -396,19 +396,9 @@ func _draw_ring(font: Font) -> void:
 	UiDraw.bar(self, Rect2(46, 88, 150, 4), float(progress["xp"]) / Progression.xp_to_next(level), Palette.RUGIADA)
 	_text(font, Vector2(202, 93), Lang.t("esp. %d/%d") % [int(progress["xp"]), Progression.xp_to_next(level)], 10, Palette.TOPINA)
 	var points := int(progress["nutrienti"])
-	_text(font, Vector2(46, 110), Lang.t("Punti Nutrienti: %d") % points, 12, Palette.ROSA_PALLIDO if points > 0 else Palette.TOPINA)
-	# statistiche
-	for i in Progression.STATS.size():
-		var stat: String = Progression.STATS[i]
-		var y := 118 + i * 22
-		if _column == 0 and i == _index:
-			UiDraw.selection(self, Rect2(44, y - 1, 270, 21), _time)
-		_text(font, Vector2(52, y + 14), Progression.STAT_NAMES[stat], 12, Palette.AVENA)
-		_text(font, Vector2(184, y + 14), str(Progression.stat_value(data, progress, stat)), 13, Palette.AVENA)
-		var spent := int(progress["bonus"].get(stat, 0))
-		if spent > 0:
-			_text(font, Vector2(212, y + 14), "+%d" % spent, 11, Palette.GERMOGLIO)
-		_text(font, Vector2(244, y + 14), Lang.t("+%d/punto") % int(Progression.POINT_VALUE[stat]), 10, Palette.TOPINA)
+	_text(font, Vector2(202, 78), Lang.t("Nutrienti: %d") % points, 12, Palette.MIELE if points > 0 else Palette.TOPINA)
+	# il corpo: tre parti, due statistiche ciascuna
+	GrowthDraw.body(self, Vector2(44, 106), GameState.hero_combatant(id), progress, _textures[data["sprite"]], _index if _column == 0 else -1, _time)
 	if _column == 2:
 		_draw_gear(font, progress)
 		return
@@ -449,12 +439,13 @@ func _draw_ring(font: Font) -> void:
 		if actions[skill].has("desc_esplorazione"):
 			desc += " " + String(actions[skill]["desc_esplorazione"])
 	else:
-		desc = {"vigore": "Punti vita.", "linfa": "Energia per le abilità personali, anche quelle da usare sulla mappa.", "forza": "Danno di Attacca e delle abilità fisiche.",
-			"cappello": "Difesa: riduce i colpi ricevuti.", "spora": "Danno delle abilità di spore; rinforza veleno, cure, difese e rallentamenti.",
-			"ifa": "Velocità: più è alta, più spesso tocca a te."}[Progression.STATS[_index]]
+		var said := GrowthDraw.stat_lines(progress, Progression.STATS[_index])
+		_text(font, Vector2(46, 283), said[0], 12, Palette.AVENA)
+		if _note == "":
+			UiFont.draw_multiline(self, Vector2(46, 298), said[1], 548, 11, Palette.TOPINA, 1)
 	draw_rect(Rect2(40, 268, 560, 1), Palette.PRUGNA)
 	UiFont.draw_multiline(self, Vector2(46, 286), desc, 548, 12, Palette.LILLA_GRIGIO)
-	UiDraw.hints(self, Vector2(46, 326), [["Q/E", "eroe"], ["T", "squadra"], ["←/→", "colonna"], ["Invio", "scegli"], [Options.key("micelio"), "Micelio"], ["R", "ridai Nutrienti"], ["Esc", "esci"]], 9)
+	UiDraw.hints(self, Vector2(46, 326), [["Q/E", "eroe"], ["T", "squadra"], ["←/→", "colonna"], ["Invio", "nutri" if _column == 0 else "metti o togli"], [Options.key("micelio"), "Micelio"], ["R", "ridai Nutrienti"], ["Esc", "esci"]], 9)
 
 
 ## Anello, terza colonna: i tre posti dell'equipaggiamento. Invio passa al pezzo dopo.

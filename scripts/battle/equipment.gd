@@ -7,8 +7,6 @@ extends RefCounted
 
 const SLOTS := ["copricapo", "amuleto", "radici"]
 const SLOT_NAMES := {"copricapo": "Copricapo", "amuleto": "Amuleto", "radici": "Radici"}
-## Tratti con un numero (si sommano tra i pezzi).
-const TRAITS := ["rigenera", "linfa_turno", "spore_inizio", "veleno_dimezzato", "spine", "rapido_inizio"]
 
 
 static func all() -> Dictionary:
@@ -122,23 +120,4 @@ static func guardian_drop(enemy_id: String) -> String:
 ## Una riga con i bonus e i tratti, per i pannelli: "Forza +3 · Ifa -1 · rigenera 2 PV".
 static func describe(id: String) -> String:
 	var p := piece(id)
-	var parts: Array[String] = []
-	var names := {"vigore": "PV", "linfa": "Linfa", "forza": "Forza", "cappello": "Cappello", "spora": "Spora", "ifa": "Ifa"}
-	for stat in Progression.STATS:
-		var v := int(p.get("bonus", {}).get(stat, 0))
-		if v != 0:
-			parts.append("%s %s%d" % [Lang.t(names[stat]), "+" if v > 0 else "", v])
-	var t: Dictionary = p.get("tratti", {})
-	if t.has("rigenera"):
-		parts.append(Lang.t("+%d PV a turno") % int(t["rigenera"]))
-	if t.has("linfa_turno"):
-		parts.append(Lang.t("+%d linfa a turno") % int(t["linfa_turno"]))
-	if t.has("spore_inizio"):
-		parts.append(Lang.t("+%d spore a inizio battaglia") % int(t["spore_inizio"]))
-	if t.has("veleno_dimezzato"):
-		parts.append(Lang.t("veleno a metà"))
-	if t.has("spine"):
-		parts.append(Lang.t("spine %d") % int(t["spine"]))
-	if t.has("rapido_inizio"):
-		parts.append(Lang.t("primo turno subito"))
-	return " · ".join(parts)
+	return Traits.line(p.get("bonus", {}), p.get("tratti", {}))

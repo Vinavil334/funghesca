@@ -8,6 +8,8 @@ extends RefCounted
 ## Ogni azione restituisce una lista di eventi (Dictionary con "type") che la grafica
 ## mette in scena: damage, heal, linfa, status, delay, guard, defeated, expired, phase.
 
+## Quanta parte di un turno può togliere un solo rallentamento (vedi shift_amount).
+const MAX_SHIFT := 0.6
 const MAX_SPORE := 5
 
 var combatants: Array[Combatant] = []
@@ -38,10 +40,55 @@ func _init(heroes: Array[Combatant], enemies: Array[Combatant], seed_value: int,
 	for c in combatants:
 		# primo turno: metà di un'attesa normale, con un piccolo scarto per non avere pareggi fissi
 		c.wait = c.delay_for(100) * 0.5 + rng.randf_range(0.0, 2.0)
-		# equipaggiamento: radichette svelte (primo turno subito), spore in più per la squadra
+		# radici pronte (primo turno subito)
 		if c.traits.has("rapido_inizio"):
 			c.wait = rng.randf_range(0.0, 1.0)
-		spore = mini(MAX_SPORE, spore + int(c.traits.get("spore_inizio", 0)))
+	if not enemies.is_empty():
+		begin_clash()
+
+
+## Comincia uno scontro: i tratti che valgono una volta per scontro tornano pronti. Nella
+## schermata è l'inizio della battaglia, sulla mappa quando arriva il primo nemico (FieldCombat).
+func begin_clash() -> void:
+	for c in combatants:
+		if c.side != Combatant.Side.HEROES or not c.is_alive():
+			continue
+		spore = mini(MAX_SPORE, spore + c.trait_value("spore_inizio"))
+		c.restore_linfa(c.trait_value("linfa_inizio"))
+		c.stands_left = c.trait_value("resiste")
+		c.fresh = true
+		c.covered = c.traits.has("riparo_inizio")
+
+
+## Linfa che un'azione costa davvero a chi la usa (tratto "risparmio"; almeno 1).
+static func linfa_cost(actor: Combatant, action: Dictionary) -> int:
+	var cost := int(action.get("linfa", 0))
+	return maxi(1, cost - actor.trait_value("risparmio")) if cost > 0 else 0
+
+
+## Tempo che un'azione costa davvero (tratto "aiuto_svelto" per quelle che aiutano i compagni).
+static func time_cost(actor: Combatant, action: Dictionary) -> float:
+	var cost := float(action.get("costo", 100))
+	if String(action.get("bersaglio", "")) in ["alleato", "tutti_alleati"]:
+		cost *= 1.0 - actor.trait_value("aiuto_svelto") / 100.0
+	return cost
+
+
+## Quanto moltiplicano il danno i tratti di chi colpisce, contro questo bersaglio.
+static func trait_power(actor: Combatant, target: Combatant) -> float:
+	if actor.traits.is_empty():
+		return 1.0
+	var more := 0
+	for st in ["veleno", "brucia", "lento"]:
+		if target.statuses.has(st):
+			more += actor.trait_value("contro_" + st)
+	if int(target.statuses.get("difesa", {}).get("valore", 0)) < 0:
+		more += actor.trait_value("contro_molle")
+	if actor.hp * 2 < actor.max_hp:
+		more += actor.trait_value("furia")
+	if actor.fresh:
+		more += actor.trait_value("apertura")
+	return 1.0 + more / 100.0
 
 
 ## Crea la squadra e i nemici dai dati in data/combatants.json.
@@ -67,7 +114,11 @@ static func with_party(heroes: Array[Combatant], enemy_ids: Array, seed_value: i
 		# entra piano piano, del tutto dal livello "pieno_dal_livello" (la Lettiera resta gentile)
 		var tuning: Dictionary = data.get("nemici", {})
 		var ramp := clampf(float(lv) / float(tuning.get("pieno_dal_livello", 1)), 0.0, 1.0)
-		var scale := func(stat: String) -> float: return 1.0 + (float(tuning.get(stat, 1.0)) - 1.0) * ramp
+		# più avanti la squadra ha anelli, intrecci e legami: "maturi" fa crescere i nemici di pari passo
+		var late: Dictionary = tuning.get("maturi", {})
+		var aged := clampf(inverse_lerp(float(late.get("dal_livello", 0)), float(late.get("al_livello", 1)), float(lv)), 0.0, 1.0)
+		var scale := func(stat: String) -> float:
+			return 1.0 + (float(tuning.get(stat, 1.0)) - 1.0) * ramp + float(late.get(stat, 0.0)) * aged
 		var soft: Dictionary = data.get("facile", {}) if easy else {}
 		var less := func(stat: String) -> float: return float(soft.get(stat, 1.0)) * float(soften.get(stat, 1.0))
 		foe.max_hp = maxi(1, roundi(foe.max_hp * scale.call("vigore") * less.call("vigore")))
@@ -116,16 +167,18 @@ func next_actor() -> Combatant:
 ## Effetti di inizio turno (veleno, stati che scadono). Può mettere fuori combattimento.
 func start_turn(actor: Combatant) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
+	actor.slowed = maxi(0, actor.slowed - 1)
+	actor.hurried = maxi(0, actor.hurried - 1)
 	for dot in ["veleno", "brucia"]:
 		if not actor.statuses.has(dot) or not actor.is_alive():
 			continue
 		var tick := int(actor.statuses[dot]["danno"])
 		if actor.traits.has("veleno_dimezzato"):
 			tick = maxi(1, tick / 2)
-		var dmg := mini(actor.hp, tick)
-		actor.hp -= dmg
+		var dmg := _lose_hp(actor, mini(actor.hp, tick), events)
 		events.append({"type": "damage", "target": actor, "amount": dmg, "source": dot})
 		if not actor.is_alive():
+			events.append_array(_spread(actor))
 			actor.statuses.clear()
 			events.append({"type": "defeated", "target": actor})
 		events.append_array(_check_phase(actor))
@@ -165,7 +218,7 @@ func preview_order(count: int) -> Array[Combatant]:
 
 func can_use(actor: Combatant, action_id: String) -> bool:
 	var action: Dictionary = actions[action_id]
-	if actor.linfa < int(action.get("linfa", 0)):
+	if actor.linfa < linfa_cost(actor, action):
 		return false
 	if actor.side == Combatant.Side.HEROES and spore < int(action.get("spore", 0)):
 		return false
@@ -192,7 +245,7 @@ func perform(actor: Combatant, action_id: String, target: Combatant) -> Array[Di
 func perform_on(actor: Combatant, action_id: String, targets: Array[Combatant]) -> Array[Dictionary]:
 	var action: Dictionary = actions[action_id]
 	var events: Array[Dictionary] = [{"type": "action", "actor": actor, "action": action_id, "name": action["name"]}]
-	actor.linfa -= int(action.get("linfa", 0))
+	actor.linfa -= linfa_cost(actor, action)
 	if actor.side == Combatant.Side.HEROES:
 		spore = maxi(0, spore - int(action.get("spore", 0)))
 	actor.guarding = false
@@ -207,6 +260,7 @@ func perform_on(actor: Combatant, action_id: String, targets: Array[Combatant]) 
 				for st in bonus:
 					if t.statuses.has(st):
 						power *= float(bonus[st])
+				power *= trait_power(actor, t)
 				for hit in int(action.get("colpi", 1)):
 					if not t.is_alive():
 						break
@@ -217,21 +271,111 @@ func perform_on(actor: Combatant, action_id: String, targets: Array[Combatant]) 
 							e["actor"] = actor
 							e["mult"] = t.weakness(String(action.get("elemento", "")))
 					events.append_array(hit_events)
-					if action.has("assorbe"):
+					if action.has("assorbe") or actor.traits.has("assorbe"):
 						var dealt := 0
 						for e in hit_events:
-							if e["type"] == "damage":
+							if e["type"] == "damage" and e["target"] == t:
 								dealt += int(e["amount"])
-						var gain := actor.heal(roundi(dealt * float(action["assorbe"])))
+						var gain := actor.heal(roundi(dealt * (float(action.get("assorbe", 0.0)) + actor.trait_value("assorbe") / 100.0)))
 						if gain > 0:
 							events.append({"type": "heal", "target": actor, "amount": gain})
 			if t.is_alive():
 				events.append_array(_apply_effects(t, action.get("effetti", {}), actor))
+				if action_id == "attacca":
+					events.append_array(_attack_traits(actor, t))
+		if action_id == "attacca" and actor.traits.has("attacco_linfa") and actor.linfa < actor.max_linfa:
+			events.append({"type": "linfa", "target": actor, "amount": actor.restore_linfa(actor.trait_value("attacco_linfa"))})
+		if float(action.get("potenza", 0.0)) > 0.0:
+			actor.fresh = false
+	events.append_array(_knockout_traits(actor, events))
 	if actor.side == Combatant.Side.HEROES and action.has("spore_gain"):
 		spore = mini(MAX_SPORE, spore + int(action["spore_gain"]))
-	actor.wait += actor.delay_for(float(action["costo"]))
+	actor.wait += actor.delay_for(time_cost(actor, action))
 	_note_threat(actor, events)
 	return events
+
+
+## Tempo che un rallentamento (o un anticipo) toglie o dà davvero a `target`: mai più di MAX_SHIFT
+## del suo turno, e la metà per ogni volta di fila (`times`). Senza questo limite una squadra con
+## tanta linfa teneva fermo un nemico per tutto lo scontro.
+static func shift_amount(target: Combatant, amount: float, times: int) -> float:
+	return minf(amount, target.delay_for(100.0) * MAX_SHIFT) * pow(0.5, times)
+
+
+## Attacca con i tratti: lascia veleno, bruciature o un rallentamento (mai sopra uno stato più forte).
+func _attack_traits(actor: Combatant, t: Combatant) -> Array[Dictionary]:
+	var effects := {}
+	for dot in ["veleno", "brucia"]:
+		var amount := actor.trait_value("attacco_" + dot)
+		if amount > 0 and int(t.statuses.get(dot, {}).get("danno", 0)) <= amount + actor.spora / 4:
+			effects[dot] = {"turni": 2, "danno": amount}
+	if effects.is_empty() and not actor.traits.has("attacco_ritardo"):
+		return []
+	var events := _apply_effects(t, effects, actor)
+	if actor.traits.has("attacco_ritardo"):
+		var amount := shift_amount(t, float(actor.trait_value("attacco_ritardo")), t.slowed)
+		t.slowed += 1
+		t.wait += amount
+		t.statuses["lento"] = {"turni": 1}
+		events.append({"type": "delay", "target": t, "amount": amount})
+	return events
+
+
+## Chi batte un nemico con un colpo suo: linfa, spore o PV secondo i tratti.
+func _knockout_traits(actor: Combatant, done: Array[Dictionary]) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	var beaten := 0
+	for e in done:
+		if e["type"] == "defeated" and (e["target"] as Combatant).side != actor.side:
+			beaten += 1
+	if beaten == 0 or actor.traits.is_empty() or not actor.is_alive():
+		return events
+	if actor.traits.has("linfa_su_ko") and actor.linfa < actor.max_linfa:
+		events.append({"type": "linfa", "target": actor, "amount": actor.restore_linfa(beaten * actor.trait_value("linfa_su_ko"))})
+	spore = mini(MAX_SPORE, spore + beaten * actor.trait_value("spore_su_ko"))
+	if actor.traits.has("ko_cura"):
+		for friend in alive(actor.side):
+			if friend.hp < friend.max_hp:
+				events.append({"type": "heal", "target": friend, "amount": friend.heal(beaten * actor.trait_value("ko_cura"))})
+	return events
+
+
+## Chi può prendere il veleno o il fuoco di un nemico caduto: sulla mappa il più vicino
+## (FieldCombat mette qui la sua funzione), nella schermata il primo ancora in piedi.
+var nearest_friend := Callable()
+
+
+## Tratto "contagio": veleno e bruciature di un nemico che cade passano a un altro.
+func _spread(fallen: Combatant) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	if fallen.side != Combatant.Side.ENEMIES or not (fallen.statuses.has("veleno") or fallen.statuses.has("brucia")):
+		return events
+	if not alive(Combatant.Side.HEROES).any(func(h: Combatant) -> bool: return h.traits.has("contagio")):
+		return events
+	var next: Combatant = null
+	if nearest_friend.is_valid():
+		next = nearest_friend.call(fallen)
+	else:
+		var others := alive(fallen.side)
+		next = others[0] if not others.is_empty() else null
+	if next == null:
+		return events
+	for dot in ["veleno", "brucia"]:
+		if fallen.statuses.has(dot) and int(next.statuses.get(dot, {}).get("danno", 0)) <= int(fallen.statuses[dot]["danno"]):
+			next.statuses[dot] = {"turni": maxi(2, int(fallen.statuses[dot]["turni"])), "danno": int(fallen.statuses[dot]["danno"])}
+			events.append({"type": "status", "target": next, "status": dot})
+	return events
+
+
+## Toglie PV. Con il tratto "resiste", una volta per scontro, chi cadrebbe resta in piedi con 1 PV.
+## Restituisce quanti PV ha perso davvero; `events` prende l'avviso se ha resistito.
+func _lose_hp(target: Combatant, amount: int, events: Array[Dictionary]) -> int:
+	if amount >= target.hp and target.stands_left > 0 and target.hp > 0:
+		target.stands_left -= 1
+		amount = target.hp - 1
+		events.append({"type": "status", "target": target, "status": "resiste"})
+	target.hp = maxi(0, target.hp - amount)
+	return amount
 
 
 ## Tiene il conto di chi fa male ai nemici (o cura gli amici): i nemici se ne ricordano.
@@ -373,9 +517,10 @@ func _resolve_targets(actor: Combatant, kind: String, target: Combatant) -> Arra
 func _hit(actor: Combatant, target: Combatant, power: float, scale: String = "forza") -> Array[Dictionary]:
 	var raw := actor.attack_stat(scale) * power * rng.randf_range(0.85, 1.15) - target.defense() * DEFENSE_SHARE
 	var damage := maxi(1, roundi(raw))
-	if target.guarding:
+	if target.guarding or target.covered:
 		damage = maxi(1, damage / 2)
 		target.guarding = false
+		target.covered = false
 	var events := _raw_damage(target, damage)
 	# equipaggiamento: chi colpisce con la forza si punge sulle spine
 	if scale == "forza" and target.traits.has("spine") and actor.is_alive():
@@ -386,9 +531,11 @@ func _hit(actor: Combatant, target: Combatant, power: float, scale: String = "fo
 
 
 func _raw_damage(target: Combatant, damage: int) -> Array[Dictionary]:
-	target.hp = maxi(0, target.hp - damage)
-	var events: Array[Dictionary] = [{"type": "damage", "target": target, "amount": damage}]
+	var events: Array[Dictionary] = []
+	var lost := _lose_hp(target, damage, events)
+	events.push_front({"type": "damage", "target": target, "amount": lost})
 	if not target.is_alive():
+		events.append_array(_spread(target))
 		target.statuses.clear()
 		events.append({"type": "defeated", "target": target})
 	events.append_array(_check_phase(target))
@@ -418,44 +565,55 @@ func _check_phase(c: Combatant) -> Array[Dictionary]:
 static func _apply_effects(target: Combatant, effects: Dictionary, caster: Combatant = null) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	var sp := caster.spora if caster != null else 0
+	var longer := caster.trait_value("durata") if caster != null else 0
 	if effects.has("cura_veleno"):
 		for dot in ["veleno", "brucia"]:
 			if target.statuses.has(dot):
 				target.statuses.erase(dot)
 				events.append({"type": "expired", "target": target, "status": dot})
 	if effects.has("cura"):
-		events.append({"type": "heal", "target": target, "amount": target.heal(int(effects["cura"]) + sp / 2)})
+		var healing := float(int(effects["cura"]) + sp / 2)
+		if caster != null:
+			healing *= 1.0 + caster.trait_value("cura_piu") / 100.0
+		events.append({"type": "heal", "target": target, "amount": target.heal(roundi(healing))})
+		# sotto il cappello: chi viene curato è anche protetto (mai al posto di una difesa più forte)
+		var shelter := caster.trait_value("cura_scudo") if caster != null else 0
+		if shelter > 0 and not effects.has("difesa") and int(target.statuses.get("difesa", {}).get("valore", 0)) < shelter:
+			target.statuses["difesa"] = {"turni": 2 + longer, "valore": shelter}
+			events.append({"type": "status", "target": target, "status": "difesa"})
 	if effects.has("linfa_rec"):
 		events.append({"type": "linfa", "target": target, "amount": target.restore_linfa(int(effects["linfa_rec"]))})
 	if effects.has("veleno"):
-		target.statuses["veleno"] = {"turni": int(effects["veleno"]["turni"]), "danno": int(effects["veleno"]["danno"]) + sp / 4}
+		target.statuses["veleno"] = {"turni": int(effects["veleno"]["turni"]) + longer, "danno": int(effects["veleno"]["danno"]) + sp / 4}
 		events.append({"type": "status", "target": target, "status": "veleno"})
 	if effects.has("brucia"):
-		target.statuses["brucia"] = {"turni": int(effects["brucia"]["turni"]), "danno": int(effects["brucia"]["danno"]) + sp / 4}
+		target.statuses["brucia"] = {"turni": int(effects["brucia"]["turni"]) + longer, "danno": int(effects["brucia"]["danno"]) + sp / 4}
 		events.append({"type": "status", "target": target, "status": "brucia"})
 	if effects.has("ifa_su"):
-		target.statuses["ifa_su"] = {"turni": int(effects["ifa_su"]["turni"]), "valore": int(effects["ifa_su"]["valore"]) + sp / 6}
+		target.statuses["ifa_su"] = {"turni": int(effects["ifa_su"]["turni"]) + longer, "valore": int(effects["ifa_su"]["valore"]) + sp / 6}
 		events.append({"type": "status", "target": target, "status": "ifa_su"})
-	if effects.has("anticipo"):
-		var amount := float(effects["anticipo"]) + sp * 2
+	if effects.has("anticipo") and target != caster:
+		var amount := shift_amount(target, float(effects["anticipo"]) + sp * 2, target.hurried)
+		target.hurried += 1
 		target.wait = maxf(0.0, target.wait - amount)
 		events.append({"type": "status", "target": target, "status": "anticipo", "amount": amount})
 	if effects.has("difesa"):
 		var value := int(effects["difesa"]["valore"])
 		value += sp / 6 if value > 0 else -sp / 6
-		target.statuses["difesa"] = {"turni": int(effects["difesa"]["turni"]), "valore": value}
+		target.statuses["difesa"] = {"turni": int(effects["difesa"]["turni"]) + longer, "valore": value}
 		events.append({"type": "status", "target": target, "status": "difesa"})
 	if effects.has("forza_su"):
-		target.statuses["forza_su"] = {"turni": int(effects["forza_su"]["turni"]), "valore": int(effects["forza_su"]["valore"]) + sp / 5}
+		target.statuses["forza_su"] = {"turni": int(effects["forza_su"]["turni"]) + longer, "valore": int(effects["forza_su"]["valore"]) + sp / 5}
 		events.append({"type": "status", "target": target, "status": "forza_su"})
 	if effects.has("esca"):
-		target.statuses["esca"] = {"turni": int(effects["esca"])}
+		target.statuses["esca"] = {"turni": int(effects["esca"]) + longer}
 		events.append({"type": "status", "target": target, "status": "esca"})
 	if effects.has("riparo"):
 		target.guarding = true
 		events.append({"type": "guard", "target": target})
 	if effects.has("ritardo"):
-		var amount := float(effects["ritardo"]) + sp * 2
+		var amount := shift_amount(target, float(effects["ritardo"]) + sp * 2, target.slowed)
+		target.slowed += 1
 		target.wait += amount
 		target.statuses["lento"] = {"turni": 1}
 		events.append({"type": "delay", "target": target, "amount": amount})

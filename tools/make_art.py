@@ -16,6 +16,7 @@ from winter_sprites import ENEMIES as WINTER_ENEMIES
 from season_sprites import (AGES, OAK_H, OAK_W, TRAPS as WINTER_TRAPS, UPGRADES as WINTER_UPGRADES, oak, snow_cap, sprout)
 from terrain_tiles import atlas as terrain_atlas, village_ground
 import ui_sprites
+import micelio_sprites
 from village_sprites import burrow_entrance, mushroom_house, mycelium_node
 from fx_sprites import FX_ROWS, S as FX_SIZE, FRAMES as FX_FRAMES
 import random
@@ -932,6 +933,7 @@ def save_portraits(out):
 
 def main():
     ui_sprites.main()  # cornici, carta e segni dell'interfaccia (art/ui)
+    micelio_sprites.main()  # la terra, i nodi e i segni del Micelio (art/ui)
     # pavimenti, pareti e bordi: un blocco per terreno (tools/terrain_tiles.py)
     out = ROOT / "art/dungeon"; out.mkdir(parents=True, exist_ok=True)
     terrain_atlas(C).save(out / "tiles.png")

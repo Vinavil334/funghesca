@@ -188,6 +188,8 @@ Con la seconda parte ne arrivano altre dodici: La prima penna, Afidi in fila e L
 
 Tra un atto e l'altro, al villaggio, partono piccole scene tra gli eroi: Amanita e Chiodino (la fretta e la pazienza), Porcino e il Fungo dell'esca (chi protegge e chi brucia), Chiodino e Ovolo (il rivale diventato amico), l'Esca e Nonna Morchella (il fuoco che fa paura), la notte prima delle Radici. Ogni eroe ha anche tre scene sul ramo del Micelio che sta seguendo: si accorge di cosa sta diventando, e gli abitanti lo commentano.
 
+Il Micelio che si intreccia entra nella storia con tre momenti: "I fili che si incrociano" (al livello 6 Amanita sente prurito sotto i piedi e Nonna Morchella le spiega gli intrecci), "Un filo fino a te" (tra Amanita e Porcino spunta il primo legame) e "Un intreccio solo" (il legame è completo: si capiscono senza parlare, più o meno). Un legame non lo pianta nessuno: cresce su chi si guarda le spalle, ed è la stessa cosa che la Quercia faceva per tutto il bosco.
+
 ## Dopo il finale (idee)
 
 - Altri funghi da reclutare con le missioni: Gallinaccio (oro, fortuna), Spugnola.

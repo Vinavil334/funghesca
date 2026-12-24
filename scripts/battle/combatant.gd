@@ -37,8 +37,18 @@ var guarding := false
 ## Stati attivi: nome -> {"turni": int, ...}. Nomi: "veleno" (danno), "difesa" (valore),
 ## "forza_su" (valore), "ifa_su" (valore), "brucia" (danno), "esca" (attira i colpi dei nemici), "lento".
 var statuses: Dictionary = {}
-## Tratti dell'equipaggiamento (solo eroi): {"rigenera": 2, "spine": 3, ...} (vedi Equipment).
+## Tratti (solo eroi): {"rigenera": 2, "spine": 3, ...}, da corpo, Micelio, equipaggiamento e legami (vedi Traits).
 var traits: Dictionary = {}
+## Tratto "resiste": quante volte può ancora restare in piedi in questo scontro.
+var stands_left := 0
+## Tratto "apertura": non ha ancora colpito in questo scontro.
+var fresh := false
+## Tratto "riparo_inizio": il prossimo colpo fa metà danno, anche se nel frattempo agisce.
+var covered := false
+## Quante volte è già stato rallentato o spinto avanti da poco: ogni volta di fila conta la metà
+## (BattleState.shift_amount), e a ogni suo turno se ne scorda una.
+var slowed := 0
+var hurried := 0
 
 
 ## Crea un combattente dai dati. Per gli eroi `progress` è il progresso completo (vedi Progression);
@@ -67,13 +77,18 @@ static func from_data(entry_id: String, data: Dictionary, entry_side: int, progr
 	c.aggressiveness = float(data.get("aggressivita", 0.35))
 	c.phase2 = data.get("fase2", {})
 	c.weaknesses = data.get("debolezze", {})
-	c.traits = Equipment.traits(progress)
+	c.traits = Progression.traits(data, progress) if entry_side == Side.HEROES else {}
 	if data.has("micelio"):
 		c.action_ids = Progression.equipped(data, progress)
 	else:
 		for a in data.get("actions", ["attacca"]):
 			c.action_ids.append(String(a))
 	return c
+
+
+## Il valore di un tratto (0 se non ce l'ha).
+func trait_value(trait_name: String) -> int:
+	return int(traits.get(trait_name, 0))
 
 
 func is_alive() -> bool:

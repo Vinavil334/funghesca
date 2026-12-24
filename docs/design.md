@@ -14,7 +14,7 @@ RPG pixel art a tema funghi: si vive in un villaggio sicuro nel sottobosco e si 
 | Risoluzione | 640×360, tile 24px, telecamera ravvicinata (zoom 2×), scala intera |
 | Struttura | Villaggio sicuro + dungeon a piani generati proceduralmente |
 | Combattimento | A turni dentro l'esplorazione, sulla mappa (la schermata di battaglia separata resta come opzione) |
-| Progressione | Livelli con punti Nutrienti + albero del Micelio + equipaggiamento (copricapo, amuleto, radici) |
+| Progressione | Un corpo in tre parti (cappello, gambo, radici) che cresce coi Nutrienti + un Micelio che si intreccia + i legami tra compagni + equipaggiamento sulle stesse tre parti |
 | Palette | 32 colori, `art/palette/funghesca.hex` (23 da Libresca · Sottobosco, 9 aggiunti) |
 | Piattaforme | PC (Windows, macOS, Linux), Steam e Steam Deck tramite GodotSteam |
 
@@ -218,12 +218,25 @@ Come funziona la battaglia nella schermata:
 
 - **Nemici sulla mappa.** 5 per piano, mai nella stanza di partenza. A ogni tuo passo si muovono di una casella: chi ti vede ti insegue, gli altri vagano. Se uno ti arriva accanto, o lo urti, parte la battaglia. I nemici entro 3 caselle si uniscono (massimo 3).
 - **Linea di iniziativa.** Ogni combattente ha un'attesa; agisce chi arriva prima a zero. Dopo l'azione l'attesa riparte da `costo × 10 / Ifa`: con Ifa doppia si agisce circa il doppio delle volte. In alto si vedono i prossimi 8 turni.
-- **Comandi.** Attacca, Abilità, Oggetti, Riparo. Danno = Forza × potenza × (0,85–1,15) − Cappello/2, minimo 1. Tutti i numeri stanno in `data/actions.json` e `data/items.json`.
+- **Comandi.** Attacca, Abilità, Oggetti, Riparo. Danno = Forza × potenza × (0,85–1,15) − 60% della Scorza, minimo 1. Tutti i numeri stanno in `data/actions.json` e `data/items.json`.
 - **Spore.** Risorsa della squadra, massimo 5: ogni Attacca (e Colpo pesante) ne dà una, le abilità più forti le spendono.
-- **Abilità: il Micelio delle abilità.** Le abilità non arrivano più da sole con i livelli: ogni eroe ha un suo Micelio (`data/miceli.json`) con tre rami che crescono dal suo ritratto. Ogni ramo è una fila di cinque nodi: abilità o passivi (statistiche in più, sempre attivi). Un nodo si sblocca spendendo **punti Micelio** (uno per ogni livello dopo il primo) se l'eroe ha il **livello richiesto** e ha già sbloccato **il nodo prima nello stesso ramo**. I nodi alla base di uno o due rami sono già sbloccati (le abilità di partenza). Costi: 1-2 punti all'inizio, 3 i passivi e i nodi di metà ramo, 4-5 la punta. Un Micelio intero costa 37-39 punti, a fine campagna (livello 30) se ne hanno 29: non si può avere tutto, si sceglie una strada. Ogni eroe porta al massimo quattro abilità in battaglia; sbloccandone una nuova entra da sola se c'è posto, altrimenti si sceglie quale lasciare a riposo. Le abilità "di spore" fanno danno con la Spora invece che con la Forza. Elenco completo in `data/actions.json`.
-  - **Dove**: all'Anello delle fate con M (lì si può anche ridistribuire tutto con R), e in spedizione da Tab, poi M, per spendere subito i punti di un level up (in spedizione non si ridistribuisce).
-  - **Schermata** (`MicelioPanel`): tre colonne di nodi uniti da fili di micelio, nel colore del ramo. Nodo spento con il livello richiesto, nodo pronto che pulsa con il costo, nodo sbloccato pieno; cerchio = abilità, rombo = passivo, spunta = in battaglia. A destra la scheda del nodo e del ramo.
-  - **Una build pensata per ognuno**: l'ordine `consigliato` di ogni eroe (usato per i compagni che arrivano già cresciuti) segue il suo carattere, ma ogni ramo regge da solo (vedi Bilanciamento).
+- **Abilità: il Micelio che si intreccia.** Ogni eroe ha un suo Micelio (`data/miceli.json`): tre fili di sei nodi che scendono dal suo gambo sottoterra e, scendendo, si scambiano di posto come una treccia. I nodi sono abilità o passivi. Un nodo cresce spendendo **punti Micelio** (uno per ogni livello dopo il primo) se l'eroe ha il **livello richiesto** e se **un nodo vicino** è già cresciuto. I nodi alla base di uno o due fili sono già cresciuti (le abilità di partenza). Non si può avere tutto: si sceglie una strada. Ogni eroe porta al massimo quattro abilità in battaglia; una nuova entra da sola se c'è posto, altrimenti si sceglie quale lasciare a riposo. Le abilità "di spore" fanno danno con la Spora invece che con la Forza.
+  - **Intrecci** (`intrecci`): dove due fili si toccano c'è un nodo di tutti e due, tre per eroe (livelli 6, 11 e 17, costi 2, 3 e 4). Ci si arriva dall'uno o dall'altro (`tra`, `dopo` = la profondità) e da lì **si può passare sull'altro filo**, senza ripartire dalla base. Ogni intreccio dà una regola che mescola i due fili: chi colpisce forte e avvelena ha Attacca che avvelena, chi protegge e cura fa cure che lasciano anche Scorza.
+  - **Il cuore** (`cuore`): in fondo, dove i tre fili si incontrano. Livello 24, costo 4, si apre con due intrecci cresciuti. È il tratto che dice chi è diventato quell'eroe.
+  - **Dove**: all'Anello delle fate con M (lì si può anche ridistribuire tutto con R), e in spedizione da Tab, poi M, per spendere subito i punti di un livello nuovo.
+  - **Schermata** (`MicelioPanel`): la terra in sezione. In alto l'erba con l'eroe e i compagni, sotto i fili che scendono tra sassi e lombrichi; quello cresciuto è vivo e ci corre la linfa, quello che manca è un tratteggio. Le frecce seguono i fili, non una griglia. A destra un foglio con il nodo scelto. Tra i gambi, appena sotto l'erba, i fili dei legami.
+  - **Una build pensata per ognuno**: l'ordine `consigliato` di ogni eroe (usato per i compagni che arrivano già cresciuti) segue il suo carattere, ma ogni filo regge da solo (vedi Bilanciamento).
+
+| Eroe | Intrecci | Cuore |
+| --- | --- | --- |
+| Amanita | Filo avvelenato (Attacca avvelena), Sangue caldo (linfa da ogni nemico battuto), Contagio (il veleno passa al vicino) | Cerchio delle streghe |
+| Porcino | Zolle addosso (spine), Terra che nutre (si riposa a ogni turno), Sotto il cappello (chi cura ha anche Scorza) | Vecchio tronco (una volta resta in piedi) |
+| Chiodino | Passamano (linfa da Attacca), Chiodi lucenti (Attacca rallenta), Mani leste (aiuti più svelti) | Mai da soli (gli effetti durano di più) |
+| Esca | Scintille (il fuoco passa al vicino), Tizzone (Attacca brucia), Fumo di casa (cure più forti) | Fuoco che resta |
+| Ovolo | Orgoglio ferito (sotto metà vita colpisce di più), Colpo di sole (danno a chi è rallentato), Scudo lucido (comincia al riparo) | Vero Ovolo |
+| Grigino | Quello che cade (ogni nemico battuto cura la squadra), Muffa paziente (danno a chi ha meno Scorza), Silenzio buono (linfa a ogni turno) | Niente si spreca |
+
+I tre fili di ogni eroe (Grigino ha Disfare, Terriccio e Silenzio), con i nodi fino alla quinta profondità:
 
 | Eroe | Ramo 1 | Ramo 2 | Ramo 3 |
 | --- | --- | --- | --- |
@@ -261,7 +274,7 @@ Il modo di base, in tutti i dungeon (guardiani, piani fatti a mano e Pozzo delle
 Storia: la prima versione (tappa 1 dello studio) apriva uno scontro tattico sul posto, con zoom 1× e movimento a più caselle. Giulio l'ha provata: meglio tenere zoom e sprite dell'esplorazione, non partire attaccati al nemico, e non avere proprio una modalità battaglia. Da qui la prova nella Lettiera, rifinita con animazioni e giocata "come in produzione"; poi esteso a tutto il gioco con il tempo dei turni, l'IA nuova e il bilanciamento qui sotto.
 
 - **Turni e tempo.** Ogni azione del capo è un giro: un passo, un attacco, un'abilità, un oggetto, Riparo o Passa. Il giro dura quanto quell'azione: **un passo vale mezzo turno** (`FieldCombat.STEP_COST`, 50), un'abilità il suo `costo` (Colpo pesante 170, Riparo 60, un oggetto 80). Poi agiscono i compagni, poi i nemici nello scontro, poi gli altri nemici girano per il piano come sempre.
-- **Velocità.** Il tempo si conta in tick, come l'attesa della battaglia. Chi non è il capo riceve a ogni giro il tempo del giro (`gain`), meno quello perso per un rallentamento, più quello di un anticipo; con un turno intero di tempo (`delay_for(100)`, che dipende dall'Ifa) può agire o muoversi, con il tempo di un passo solo muoversi (`turn_kind`: FULL, STEP, NONE), al massimo tre turni per giro. Ogni turno si paga (`spend`): un'azione il suo costo in tick della sua Ifa, un passo `step_ticks`. **La squadra cammina insieme**: per gli eroi un passo costa sempre 50 tick, come il passo del capo, quindi i compagni tengono il passo qualunque sia la loro Ifa; l'Ifa decide quante volte si agisce, non quanto si corre. I nemici camminano col loro passo (50 tick della loro Ifa). I rallentamenti (`ritardo`) tolgono tempo come nella battaglia (Radici 75 + Spora×2 = più di mezzo turno), gli anticipi ne danno; un rallentamento sul capo allunga il suo giro dopo, cioè dà più tempo agli altri. Finito lo scontro il tempo di tutti torna quello iniziale.
+- **Velocità.** Il tempo si conta in tick, come l'attesa della battaglia. Chi non è il capo riceve a ogni giro il tempo del giro (`gain`), meno quello perso per un rallentamento, più quello di un anticipo; con un turno intero di tempo (`delay_for(100)`, che dipende dall'Ifa) può agire o muoversi, con il tempo di un passo solo muoversi (`turn_kind`: FULL, STEP, NONE), al massimo tre turni per giro. Ogni turno si paga (`spend`): un'azione il suo costo in tick della sua Ifa, un passo `step_ticks`. **La squadra cammina insieme**: per gli eroi un passo costa sempre 50 tick, come il passo del capo, quindi i compagni tengono il passo qualunque sia la loro Ifa; l'Ifa decide quante volte si agisce, non quanto si corre. I nemici camminano col loro passo (50 tick della loro Ifa). I rallentamenti (`ritardo`) tolgono tempo come nella battaglia (Radici 75 + Spora×2, ma mai più di 0,6 turni di chi li subisce e la metà per ogni volta di fila, `BattleState.shift_amount`), gli anticipi ne danno; un rallentamento sul capo allunga il suo giro dopo, cioè dà più tempo agli altri. Finito lo scontro il tempo di tutti torna quello iniziale.
 
   Prima (fino a dicembre 2026) serviva un turno intero di Ifa anche solo per fare un passo: Porcino (Ifa 7) faceva un passo ogni due o tre del capo e "restava fermo" quando arrivava un nemico. Il simulatore sui piani veri lo misura come giri passati prima che un compagno dia una mano: da 2,6 a 2,4 in media (gli scontri durano 3-3,5 giri).
 - **Muoversi o agire.** In un turno si fa una cosa sola, per tutti: un passo oppure un'azione. Il capo sceglie; compagni e nemici agiscono se qualcosa è a tiro, altrimenti fanno un passo verso il bersaglio, girando intorno a chi sta in mezzo (`MapBattle._approach_distances`; `approach_steps` dice quanti passi servono, o che la strada è chiusa). Chi deve muoversi ma ha un avversario accanto lo colpisce invece di passargli davanti.
@@ -384,21 +397,27 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 
 ## Statistiche e progressione
 
-| Statistica | Effetto |
-| --- | --- |
-| Vigore | Punti vita |
-| Linfa | Energia per le abilità personali |
-| Forza | Danno fisico |
-| Cappello | Difesa |
-| Spora | Danno delle abilità di spore; rinforza veleno (+Spora/4), cure (+Spora/2), difese (+Spora/6), Forza+ (+Spora/5) e rallentamenti (+Spora×2). Gli oggetti non ne dipendono |
-| Ifa | Velocità, frequenza dei turni |
+Ripensata a dicembre 2026 (Giulio: "ora che il gioco ha un'anima"). Un fungo non ha una tabella di sei numeri: ha un corpo. Le statistiche sono le stesse di prima, ma stanno dove crescono.
 
-- Ogni livello: crescita fissa per specie (`crescita` in `data/combatants.json`, anche decimale) + 3 punti Nutrienti liberi. Esperienza per salire: 10 + livello × 8 + livello². Un punto vale +3 Vigore, +2 Linfa o +1 nelle altre (logica in `scripts/battle/progression.gd`).
-- **Livelli:** la campagna principale porta la squadra dal livello 1 a circa 30. Ogni eroe ha un Micelio di 15 nodi (11-12 abilità e 3 passivi) fino al livello 21, ne sblocca circa due terzi e porta 4 abilità in battaglia: più si sale, più le scelte contano.
+| Parte | Statistiche | Anelli di crescita (6, 18, 36 e 60 Nutrienti spesi lì) |
+| --- | --- | --- |
+| **Cappello** | **Scorza** (difesa; nei dati è ancora `cappello`), **Spora** (danno delle abilità di spore; rinforza veleno +Spora/4, cure +Spora/2, difese +Spora/6, Forza+ +Spora/5, rallentamenti +Spora×2; gli oggetti non ne dipendono) | Pelle liscia (veleno e fuoco a metà), Lamelle piene (una spora a inizio scontro), Cappello calato (comincia al riparo), Spore tenaci (gli effetti durano un turno in più) |
+| **Gambo** | **Vigore** (punti vita), **Forza** (danno dei colpi) | Polpa soda (1 PV a turno), Slancio (primo colpo +30%), Duro da abbattere (una volta resta in piedi con 1 PV), Fibra antica (sotto metà vita +25%) |
+| **Radici** | **Linfa** (energia delle abilità), **Ifa** (velocità, frequenza dei turni) | Radici pronte (primo turno subito), Radici bagnate (4 linfa a inizio scontro), Niente sprechi (abilità -1 linfa), Sete (4 linfa da ogni nemico battuto) |
+
+Sono anche i tre posti dell'equipaggiamento (copricapo, amuleto, radici), e nella scheda stanno accanto alla loro parte.
+
+- Ogni livello: crescita fissa per specie (`crescita` in `data/combatants.json`, anche decimale) + 3 Nutrienti liberi. Esperienza per salire: 10 + livello × 8 + livello². Un gradino vale +3 Vigore, +2 Linfa o +1 nelle altre (logica in `scripts/battle/progression.gd`).
+- **Gradini che costano di più.** I primi 12 gradini di una statistica costano 1 Nutriente, i successivi 12 ne costano 2, poi 3. Prima i punti oltre la soglia valevano di nascosto un terzo: ora il costo si vede prima di spendere, e l'anello della parte cresce comunque.
+- **I Nutrienti si spendono dove si è**: dalla squadra (Tab) anche in spedizione. Per riaverli indietro serve l'Anello delle fate (R).
+- **Tratti** (`Traits`, `scripts/battle/traits.gd`): le regole in più di anelli, intrecci, legami ed equipaggiamento hanno gli stessi nomi, si sommano e si applicano in `BattleState`, uguali sulla mappa e nella schermata classica.
+- **Legami** (`Bonds`, `data/legami.json`): tra due eroi che combattono insieme spunta un filo. Cresce con i nemici battuti insieme: 12 per il **Filo** (una piccola statistica a tutti e due), 60 per la **Treccia** (raddoppia), 160 per l'**Intreccio** (un tratto). Vale solo se sono in squadra tutti e due, e non nel Pozzo, dove si scende da soli. Quindici coppie, ognuna con il suo nome e una riga su di loro; si vedono nel Micelio, sotto l'erba. Le scene della storia possono aspettare un legame (`legame:<a>:<b>:<grado>`).
+- **Salvataggi di prima**: `Progression.migrate` converte i punti già spesi in gradini al prezzo nuovo e ridà i Nutrienti che avanzano, i nodi cresciuti restano, i legami partono dai nemici già nel bestiario (`Bonds`).
+- **Livelli:** la campagna principale porta la squadra dal livello 1 a circa 30. Ogni eroe ha un Micelio di 22 nodi (18 sui fili, tre intrecci e il cuore), ne fa crescere circa la metà e porta 4 abilità in battaglia: più si sale, più le scelte contano.
 - **Bilanciamento (simulato con `tools/balance_sim.gd`, 200 campagne, ritentando finché un dungeon non è completato).** Dopo le prime prove vere il gioco era troppo facile (Amanita con tutti i punti in Forza abbatteva quasi tutto in un colpo), quindi:
   - **Nemici più forti**: vita ×1,7, forza ×1,4, spora ×1,15 (dopo l'equipaggiamento; prima ×1,55 e ×1,3, e prima ancora del Micelio ×1,4, ×1,2, ×1,1) (`"nemici"` in `combatants.json`), che entrano piano piano e sono pieni dal livello 8 dei nemici, così la Lettiera resta un tutorial gentile.
-  - **Rendimenti decrescenti sui Nutrienti**: in ogni statistica i punti valgono pieni fino a uno per livello, quelli oltre valgono un terzo (`Progression.effective_points`). Chi divide i punti tra tre statistiche li usa tutti; chi mette tutto su una ne spreca due terzi oltre la soglia.
-  - **Il Cappello conta di più**: ogni colpo perde il 60% della difesa del bersaglio (prima il 50%).
+  - **Gradini sempre più cari** (sopra): chi divide i Nutrienti tra tre statistiche ne compra parecchi di più di chi mette tutto su una (a livello 30, 87 Nutrienti: 61 gradini contro 41). (Fino a dicembre 2026 c'era una soglia nascosta, uno per livello.)
+  - **La Scorza conta di più**: ogni colpo perde il 60% della difesa del bersaglio (prima il 50%).
   - **Nemici meno prevedibili**: non colpiscono sempre l'eroe con meno vita. Scelgono a caso, ma pesato: chi ha fatto più danni (o curato di più) in questa battaglia attira molti più colpi, poi chi li ha appena colpiti e chi è quasi a terra; chi è al riparo attira la metà. Un attaccante di vetro, tutto Forza e niente Vigore, diventa il bersaglio preferito.
 
   Tre giocatori simulati: **goffo** (mosse semi casuali, punti a caso), **bravo** (cura sotto il 40%, la mossa con più danno atteso sul nemico più debole) e **bravo tutto in Forza** (`bravo punti=forza`, il min-maxing). Campagna principale (`-- 200 salta=grotta`), tentativi medi per dungeon e guardiani battuti al primo incontro dal giocatore bravo:
@@ -450,12 +469,30 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
   | Radici | 3,2 | 1,4 | 1,3 | 1,6 | 1,6 | 1,8 |
 
   Guardiani al primo incontro, bravo con equipaggiamento: Cervo volante 86%, Madre Muffa 56%, Mantide 91%, Poggio Dorato 64%, Capitana Formica 56%, Tarlo Antico 81%, Ditisco 85%, Gambero grigio 65%, Rospo Grigio 49%, Grigiore 73%, Talpa Anziana 88%, Radice Madre 68%. Tutto in Forza: Capitana Formica 21% e Grigiore 28%, il min-maxing resta rischioso. L'equipaggiamento aiuta soprattutto al Prato e al Ceppo e non rompe il gioco: tutti i profili restano tra 1,1 e 2,3 tentativi (il goffo un po' più su di prima). Il Ruscello resta il dungeon più facile per chi segue un ramo del Micelio, come già prima dell'equipaggiamento.
+- **Bilanciamento con corpo, intrecci e legami** (dicembre 2026, campagna intera con i dungeon della seconda parte, simulata sulla mappa a piccoli blocchi: 6 campagne a profilo per goffo, bravo e regole di prima, 4 per gli altri; sono pochi, i numeri dicono l'ordine di grandezza). Prima misura: ogni profilo bravo finiva tutto al primo tentativo. Le cause erano due:
+  - **Nemici tenuti fermi.** Con abbastanza Ifa e linfa la squadra rallentava il nemico a turno e lui non agiva quasi mai (0,4 azioni a scontro contro Armilla). Ora un rallentamento toglie al massimo 0,6 turni e vale la metà per ogni volta di fila, finché il nemico non agisce; chi dà una spinta in avanti non spinge sé stesso. Vale per tutti, anche per i nemici.
+  - **Linfa senza fondo.** La linfa a ogni turno di un legame e di un anello bastava a non restare mai a secco: ora la danno a inizio scontro (`linfa_inizio`). Mille fili costa 8 linfa e ne ridà 3.
+  - In più i nemici crescono di pari passo (`nemici.maturi` in `combatants.json`): dal livello 8 al 46 si aggiungono fino a 0,8 al moltiplicatore della vita, 0,4 alla forza e 0,35 alla spora. Scoiattolo, Ghiandaia, Ermellino e Talpa Anziana un po' più gentili, Eco della Quercia e Armilla un po' più duri.
+
+  Tentativi medi per dungeon (dove tutti fanno 1,0-1,3 sono saltati: Lettiera, Prato, Ceppo, Grotta, Ruscello e Orto):
+
+  | Dungeon | Goffo prima | Goffo | Bravo prima | Bravo | Tutto Forza | Tutto Ifa | Ramo 1 | Ramo 2 | Ramo 3 |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Torbiera | 2,5 | 2,2 | 1,5 | 1,0 | 1,0 | 1,0 | 1,0 | 1,0 | 1,0 |
+  | Radici | 2,5 | 2,2 | 1,2 | 1,0 | 1,0 | 1,0 | 1,0 | 1,0 | 1,0 |
+  | Faggio | 5,0 | 6,0 | 1,3 | 1,7 | 1,0 | 1,0 | 1,2 | 2,0 | 1,8 |
+  | Conca | 3,2 | 5,5 | 4,7 | 1,2 | 1,2 | 2,2 | 1,8 | 1,0 | 1,5 |
+  | Lacci | 7,3 | 7,0 | 2,7 | 1,2 | 1,5 | 1,8 | 1,2 | 1,0 | 1,0 |
+
+  Ogni build regge e nessuna domina. Restano due cose da guardare quando si gioca davvero: fino all'Orto chi gioca bene vince quasi sempre al primo colpo (era così già prima), e in fondo chi gioca bene fatica un po' meno di prima. La manopola è `maturi`.
+
+  Pozzo delle ife (12 discese a eroe), piano medio goffo / bravo: Amanita 23 / 32, Porcino 35 / 38, Chiodino 17 / 27, Esca 18 / 22, Ovolo 35 / 39, Grigino 19 / 17. Gli eroi sono più vicini tra loro di prima (Porcino e Ovolo arrivavano a 56 e 49 da bravi, Chiodino a 17).
 - Ridistribuzione libera all'Anello delle fate.
 - **Pozzo delle ife** (dungeon infinito, deciso a dicembre 2026; `pozzo` in `dungeons.json` con `"infinito": true`, logica pura in `Endless`, `scripts/dungeon/endless.gd`). Si apre dopo le Radici profonde (momento della storia "Il pozzo sotto la Quercia"). Si scende **da soli**, con un eroe scelto alla partenza (sinistra/destra), **dal livello 1, senza compagni né equipaggiamento**, con lo zaino del pozzo (2 Gocce di rugiada e un Seme di ritorno). I progressi veri si mettono da parte (`GameState._main`) e tornano all'uscita: la crescita del pozzo non resta, si tengono solo le ghiande trovate; il piano più profondo è il record (`endless_best`, si salva). Durante la discesa non si salva.
   - Ogni 5 piani il pozzo prende aspetto, nemici e guardiani di un dungeon della campagna (Lettiera, Prato, Ceppo, Grotta, Ruscello, Torbiera, Radici, poi si ricomincia). Il livello dei nemici cresce a ogni piano e sempre più in fretta: 1 + 0,65 × (piano − 1) + 0,012 × (piano − 1)², così anche l'eroe più forte prima o poi cede.
   - Da soli i nemici sono più deboli (`nemici_ridotti`: vita ×0,5, forza ×0,5, spora ×0,55; i guardiani `guardiani_ridotti` ×0,4/×0,42/×0,45, senza scorta e senza livelli in più), nei primi 10 piani si combatte un nemico alla volta, poi al massimo due; scendendo di piano si recupera di più (75% di PV e linfa, 3 linfa dopo ogni battaglia).
   - Ogni 5 piani un guardiano custodisce la scala e lascia un pezzo di equipaggiamento, indossato subito: uno dei più forti che il tratto raggiunto permette (`Endless.gear_reward`).
-  - I punti Nutrienti nel pozzo si spendono dalla squadra (Tab, poi sinistra o destra), il Micelio come sempre con M.
+  - I punti Nutrienti nel pozzo si spendono dalla squadra (Tab), il Micelio come sempre con M.
   - Bilanciamento (`balance_sim.gd -- 100 pozzo [bravo]`, ogni eroe da solo finché cade): piano medio raggiunto, goffo / bravo: Amanita 13 / 29, Porcino 35 / 49, Chiodino 11 / 15, Fungo dell'esca 14 / 32, Ovolo 38 / 51. Si cade soprattutto sui piani normali, non su un guardiano in particolare. Porcino e Ovolo da soli reggono di più (tanto Cappello, si curano); Chiodino, che vive in gruppo, è la discesa più difficile.
 - **Accessibilità** (Opzioni): **Testo grande** (elenchi, dialoghi ed etichette passano a un font liscio e più grande; i titoli restano uguali, `UiFont.large`), **Difficoltà facile** (nemici a vita ×0,7, forza ×0,75, spora ×0,8, `"facile"` in `combatants.json`, `BattleState.easy`; se la squadra si ritira non si perde niente; si cambia quando si vuole) e **Colori per daltonici** (`ColorFilter`, un filtro sopra tutto lo schermo che corregge i colori per protanopia, deuteranopia o tritanopia). In facile il giocatore goffo finisce ogni dungeon in 1,0-1,6 tentativi (bravo 1,0).
 
@@ -473,7 +510,7 @@ Idee a tema: Spore come risorsa di gruppo, stati che si propagano (Infestazione)
 - **Nemici** (`tools/forest_sprites.py`, `tools/winter_sprites.py`): da lontano si deve capire che animale è. Ognuno ha un muso con l'occhio, una posa sua (accovacciato, inarcato, appeso alle ali) e la luce dall'alto a sinistra; niente ovali con le zampe attaccate sotto.
 - **Oggetti sul pavimento**: le icone (`tools/item_sprites.py`) sono ombreggiate con la luce dall'alto a sinistra, con un riflesso, e si disegnano a grandezza vera (scalarle a 16px perdeva pixel). Sotto oggetti, scrigni, nemici e squadra c'è la stessa ombra ovale (`EnemyLayer.draw_shadow`: bordo tenue e nucleo più scuro, in inchiostro profondo) che li stacca anche dai pavimenti scuri delle Radici e della Torbiera.
 - **Camminata**: un passo ogni 0,24 secondi, con Maiusc si corre (0,12). Così non si finisce addosso a un nemico per sbaglio.
-- **Squadra** (Tab, `PartyPanel`): statistiche, barre e abilità sbloccate di ogni eroe, anche in spedizione; Invio mette o toglie un'abilità, M apre il Micelio delle abilità per spendere i punti.
+- **Squadra** (Tab, `PartyPanel`; Q/E cambia eroe): il corpo dell'eroe disegnato in sezione con le tre parti, i loro anelli e le statistiche (`GrowthDraw`), le abilità accanto. Sinistra e destra passano dal corpo alle abilità, Invio nutre la statistica scelta o mette e toglie un'abilità, M apre il Micelio. All'Anello delle fate la stessa scheda ha anche l'equipaggiamento e R per riavere i Nutrienti.
 - **Comandi**: una pagina nel menu di pausa.
 - **Diario** (J, L3 sul pad, o Diario nel menu di pausa; `Journal` logica pura, `JournalPanel` grafica): un quaderno, due fogli a righe scritti a inchiostro (l'elenco a sinistra, la voce scelta a destra), con tre pagine. Missioni (in corso e fatte, con avanzamento e premio), Storia (il consiglio attuale di Nonna Morchella e i momenti già visti, con il `titolo` di `storia.json`; Invio li fa rivedere), Bestiario (i nemici incontrati, nell'ordine dei dati, con sprite, la descrizione `bestiario` di `combatants.json`, debolezze, comportamento sulla mappa, dove vive, bottino e quanti ne hai battuti). Il bestiario si riempie in `GameState.bestiary` (`visti`, `sconfitti`), salvato con la partita.
 - **Lingua** (Opzioni > Lingua): italiano o inglese; la prima volta si sceglie dalla lingua del sistema. L'italiano è anche la chiave: `data/lang/en.json` traduce ogni frase. `Lang.t()` traduce, `UiFont.draw` traduce da solo, `GameData` traduce i dati quando li legge (non le stringhe minuscole senza spazi, che sono id). Le frasi con segnaposto si traducono prima di riempirle: `Lang.t("Hai trovato %d ghiande.") % n`. I nomi propri dei funghi restano in italiano; gli altri hanno un nome inglese (Nonna Morchella è Granny Morchella, la Lettiera è Leaf Litter, il Micelio è Mycelium). `python3 tools/i18n.py en` aggiunge le frasi nuove, `--check` dice cosa manca.

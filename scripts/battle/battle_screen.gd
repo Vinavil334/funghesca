@@ -28,7 +28,7 @@ const ITEMS_TEX := preload("res://art/items/items.png")
 const FX_TEX := preload("res://art/fx/fx.png")
 const FX_SIZE := 32
 const FX_ROWS := ["fendente", "colpo", "fuoco", "spore", "cura", "difesa", "potenzia", "rallenta", "terra", "acqua", "globo"]
-const STATUS_LABELS := {"veleno": "Veleno", "brucia": "Brucia", "difesa": "Difesa+", "lento": "Lento", "forza_su": "Forza+", "ifa_su": "Ifa+", "esca": "Esca", "anticipo": "Anticipo"}
+const STATUS_LABELS := {"veleno": "Veleno", "brucia": "Brucia", "difesa": "Difesa+", "lento": "Lento", "forza_su": "Forza+", "ifa_su": "Ifa+", "esca": "Esca", "anticipo": "Anticipo", "resiste": "Resta in piedi!"}
 
 ## Se vero gli eroi scelgono da soli (per le registrazioni di prova).
 var autoplay := false
@@ -838,7 +838,7 @@ func _draw_bottom_panel(font: Font) -> void:
 				label = action["name"]
 				usable = state.can_use(current, id)
 				if int(action.get("linfa", 0)) > 0:
-					cost = Lang.t("%d linfa") % int(action["linfa"])
+					cost = Lang.t("%d linfa") % BattleState.linfa_cost(current, action)
 				if int(action.get("spore", 0)) > 0:
 					cost = Lang.t("%d spore") % int(action["spore"])
 			if i == list_index:

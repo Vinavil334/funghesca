@@ -8,6 +8,7 @@ extends SceneTree
 ## "anello", "partenza", "micelio" (le missioni), "cantiere", "albero=N" (il Micelio dell'eroe N),
 ## "squadra", "diario=N" (pagina N), "finale", "piano=N" (il piano N di dungeon=ID).
 ## Opzioni: completati=a,b  livello=N  dungeon=ID  seme=N  migliorie (tutte costruite)  ora=0.25  lingua=en  grande (testo grande)
+## corpo (Nutrienti già spesi)  legami=N (nemici battuti insieme)  nodo=ID (scelto nell'albero; @eroe = un legame)
 ## indice=N (voce scelta nei pannelli)  rivela (il piano tutto esplorato).
 
 var out_dir := "/tmp/schermate"
@@ -67,13 +68,21 @@ func _set_up(gs: Node) -> void:
 	if "migliorie" in args:
 		for u in Upgrades.all():
 			gs.get("upgrades")[u["id"]] = true
+	for pair in GameData.bonds():
+		if not String(pair).begins_with("_") and _option("legami", "") != "":
+			gs.get("bonds")[pair] = int(_option("legami", "0")) / (1 + String(pair).length() % 4)
 	var level := int(_option("livello", "0"))
 	var heroes: Dictionary = GameData.combatants()["heroes"]
 	for id in gs.get("recruited"):
 		if level > 0:
 			var progress: Dictionary = gs.call("hero_progress", id)
 			progress["level"] = level
-			progress["nutrienti"] = 3
+			progress["nutrienti"] = (level - 1) * Progression.NUTRIENTI_PER_LEVEL if "corpo" in args else 3
+			# corpo: Nutrienti già spesi, quasi tutti su Cappello e Gambo
+			var turn := 0
+			while "corpo" in args and int(progress["nutrienti"]) > 6 and turn < 200:
+				Progression.spend_point(progress, ["spora", "forza", "vigore", "cappello", "forza", "ifa"][turn % 6])
+				turn += 1
 			Progression.auto_unlock(heroes[id], progress)
 			Progression.auto_equip(heroes[id], progress, Progression.learned(heroes[id], progress))
 
@@ -108,6 +117,9 @@ func _village(gs: Node, what: String, value: String) -> void:
 		"albero":
 			panel.call("open", "anello")
 			panel.get("_micelio").call("open", int(value))
+			if _option("nodo", "") != "":
+				panel.get("_micelio").set("_at", _option("nodo", ""))
+				panel.get("_micelio").call("queue_redraw")
 		"squadra":
 			village.get("party_panel").call("open")
 		"diario":

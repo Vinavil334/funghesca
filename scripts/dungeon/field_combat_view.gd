@@ -910,7 +910,7 @@ func _draw_menu(ci: Node2D) -> void:
 			var raw: String = action["desc"]
 			desc = Lang.t(raw)
 			if int(action.get("linfa", 0)) > 0:
-				desc = Lang.t("%d linfa.") % int(action["linfa"]) + " " + desc
+				desc = Lang.t("%d linfa.") % BattleState.linfa_cost(actor, action) + " " + desc
 	var d := Rect2(r.position.x, r.end.y + 4, r.size.x, 34)
 	ci.draw_rect(d, _tint(Palette.INCHIOSTRO_PROFONDO, 0.85))
 	UiFont.draw_multiline(ci, d.position + Vector2(8, 13), desc, d.size.x - 16, 10, Palette.LILLA_GRIGIO, 2)

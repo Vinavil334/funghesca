@@ -80,7 +80,13 @@ func _initialize() -> void:
 	test_easy_mode()
 	test_save_roundtrip()
 	test_village_layout()
-	test_points_have_diminishing_returns()
+	test_steps_cost_more_and_more()
+	test_slowing_in_a_row_fades()
+	test_body_rings()
+	test_old_progress_migrates()
+	test_micelio_weaves()
+	test_traits_in_battle()
+	test_bonds()
 	test_new_skill_can_replace_old()
 	test_enemies_spread_their_attacks()
 	test_cold_floors()
@@ -609,8 +615,8 @@ func test_roots_push_enemy_turn_back() -> void:
 	var beetle := state.combatants[3]
 	var before := beetle.wait
 	state.perform(porcino, "radici", beetle)
-	var expected := 75.0 + porcino.spora * 2
-	check(beetle.wait >= before + expected, "Radici aggiungono 75 tick + Spora×2 all'attesa del nemico")
+	var expected := minf(75.0 + porcino.spora * 2, beetle.delay_for(100.0) * BattleState.MAX_SHIFT)
+	check(beetle.wait >= before + expected, "Radici allungano l'attesa del nemico, al massimo di una parte del suo turno")
 
 
 func test_items_are_consumed_and_heal() -> void:
@@ -692,7 +698,7 @@ func test_skills_learned_by_level() -> void:
 	var gs = _game_state()
 	gs.new_game()
 	var messages: Array = gs.reward(Progression.xp_to_next(1), 0)
-	check(not messages.is_empty() and String(messages[0]).contains("Punti Micelio da spendere: 1"), "il level up annuncia i punti Micelio (%s)" % [messages])
+	check(not messages.is_empty() and String(messages[0]).contains("punti Micelio 1"), "il level up annuncia i punti Micelio (%s)" % [messages])
 
 
 func test_micelio_trees_are_sound() -> void:
@@ -718,6 +724,14 @@ func test_micelio_trees_are_sound() -> void:
 				check(bool(node.get("iniziale", false)) == (int(node["costo"]) == 0), "%s: costa zero solo se iniziale" % nid)
 				check(not bool(node.get("iniziale", false)) or k == 0, "%s: un nodo iniziale sta alla base" % nid)
 				total += int(node["costo"])
+		check(Progression.crossings(data).size() == 3 and not Progression.heart(data).is_empty(), "%s: tre intrecci e un cuore" % id)
+		for node in Progression.crossings(data) + [Progression.heart(data)]:
+			check(not seen.has(node["id"]) and not actions.has(node["id"]), "il nodo %s compare una volta sola" % node["id"])
+			seen[node["id"]] = true
+			check(node.has("cuore") or node.has("intrecci_servono") or node["tra"].size() == 2, "%s sta tra due fili" % node["id"])
+			for t in node["tratti"]:
+				check(Traits.TEXTS.has(t), "%s: tratto %s conosciuto" % [node["id"], t])
+			total += int(node["costo"])
 		check(total > Progression.micelio_points({"level": 30}), "%s non può avere tutto al livello 30 (%d)" % [id, total])
 		for nid in trees[id]["consigliato"]:
 			check(not Progression.find_node(data, String(nid)).is_empty(), "consigliato di %s: %s esiste" % [id, nid])
@@ -1807,13 +1821,143 @@ func test_village_layout() -> void:
 		check(rows.any(func(r: String) -> bool: return r.contains(letter)), "villaggio: manca %s" % id)
 
 
-func test_points_have_diminishing_returns() -> void:
-	check(Progression.effective_points(5, 10) == 5.0, "fino a un punto per livello valgono pieni")
-	check(is_equal_approx(Progression.effective_points(30, 10), 10.0 + 20.0 / 3.0), "oltre valgono un terzo")
+func test_slowing_in_a_row_fades() -> void:
+	var foe := Combatant.from_data("lumachino", GameData.combatants()["enemies"]["lumachino"], Combatant.Side.ENEMIES)
+	var hero := Combatant.from_data("chiodino", GameData.combatants()["heroes"]["chiodino"], Combatant.Side.HEROES)
+	var turn := foe.delay_for(100.0)
+	var lost: Array[float] = []
+	for i in 6:
+		var before := foe.wait
+		BattleState._apply_effects(foe, {"ritardo": 500}, hero)
+		lost.append(foe.wait - before)
+	check(is_equal_approx(lost[0], turn * BattleState.MAX_SHIFT), "un rallentamento toglie al massimo una parte del turno")
+	check(is_equal_approx(lost[1], lost[0] * 0.5), "il secondo di fila vale la metà")
+	check(foe.wait < turn * BattleState.MAX_SHIFT * 2.0 + turn, "nessuno resta fermo per sempre")
+	hero.wait = 50.0
+	BattleState._apply_effects(hero, {"anticipo": 30}, hero)
+	check(is_equal_approx(hero.wait, 50.0), "chi dà la spinta non spinge sé stesso")
+
+
+func test_steps_cost_more_and_more() -> void:
+	check(Progression.step_cost(0) == 1 and Progression.step_cost(11) == 1, "i primi dodici gradini costano 1")
+	check(Progression.step_cost(12) == 2 and Progression.step_cost(24) == 3 and Progression.step_cost(40) == 3, "poi 2, poi 3")
+	check(Progression.steps_cost(14) == 16, "quattordici gradini costano 16")
+	var pr := Progression.new_progress()
+	pr["nutrienti"] = 13
+	for i in 12:
+		Progression.spend_point(pr, "forza")
+	check(int(pr["nutrienti"]) == 1 and not Progression.spend_point(pr, "forza"), "un Nutriente solo non basta per il tredicesimo")
+	check(Progression.spend_point(pr, "ifa"), "ma basta per un'altra statistica")
+	Progression.refund(pr)
+	check(int(pr["nutrienti"]) == 13, "ridistribuire ridà tutto, anche i gradini cari")
+
+
+func test_body_rings() -> void:
+	var seen := []
+	for part in Progression.BODY:
+		seen.append_array(part["stats"])
+		check(part["anelli"].size() == Progression.RINGS.size(), "%s ha un tratto per anello" % part["id"])
+		for ring in part["anelli"]:
+			for t in ring["tratti"]:
+				check(Traits.TEXTS.has(t), "%s: tratto %s conosciuto" % [ring["nome"], t])
+	check(seen == Progression.STATS, "ogni statistica sta in una parte del corpo")
 	var data: Dictionary = GameData.combatants()["heroes"]["amanita"]
-	var all_in := {"level": 10, "bonus": {"forza": 27}}
-	var gain_all := Progression.stat_value(data, all_in, "forza") - Progression.stat_value(data, {"level": 10}, "forza")
-	check(gain_all < 27 and gain_all > 9, "tutto su forza rende, ma meno di 27")
+	var gambo := Progression.body_part("gambo")
+	var pr := {"level": 9, "nutrienti": 0, "bonus": {"vigore": 3, "forza": 2}}
+	check(Progression.rings(pr, gambo) == 0, "cinque Nutrienti: ancora nessun anello")
+	pr["bonus"]["forza"] = 3
+	check(Progression.rings(pr, gambo) == 1 and Progression.traits(data, pr).has("rigenera"), "sei: il primo anello dà il suo tratto")
+	pr["bonus"] = {"vigore": 14, "forza": 14}
+	check(Progression.fed(pr, gambo) == 32 and Progression.rings(pr, gambo) == 2, "contano i Nutrienti spesi, non i gradini")
+
+
+## Le partite salvate con le regole di prima (ogni punto costava 1) si convertono da sole.
+func test_old_progress_migrates() -> void:
+	var pr := {"level": 21, "xp": 0, "nutrienti": 0, "bonus": {"forza": 30, "vigore": 30}, "micelio": ["ardore"]}
+	check(Progression.migrate(pr), "un progresso vecchio si converte")
+	var b: Dictionary = pr["bonus"]
+	var spent := Progression.steps_cost(int(b["forza"])) + Progression.steps_cost(int(b["vigore"]))
+	check(spent + int(pr["nutrienti"]) == 60, "i Nutrienti sono gli stessi (%d + %d)" % [spent, int(pr["nutrienti"])])
+	check(absi(int(b["forza"]) - int(b["vigore"])) <= 1 and int(pr["nutrienti"]) < 3, "nelle stesse proporzioni, senza avanzi (%s)" % [b])
+	check(pr["micelio"] == ["ardore"], "i nodi del Micelio restano")
+	check(not Progression.migrate(pr), "una volta sola")
+	var untouched := {"level": 4, "nutrienti": 9, "bonus": {}}
+	Progression.migrate(untouched)
+	check(int(untouched["nutrienti"]) == 9, "chi non aveva speso ha ancora tutto")
+
+
+func test_micelio_weaves() -> void:
+	var data: Dictionary = GameData.combatants()["heroes"]["amanita"]
+	var pr := Progression.new_progress()
+	pr["level"] = 30
+	check(Progression.unlock_problem(data, pr, "filo_avvelenato") != "", "all'intreccio si arriva solo da uno dei due fili")
+	Progression.unlock(data, pr, "ardore")
+	check(Progression.unlock_problem(data, pr, "filo_avvelenato") == "", "basta il Cappello rosso")
+	check(Progression.unlock_problem(data, pr, "fioritura_tossica") != "", "il terzo nodo del veleno è ancora lontano")
+	Progression.unlock(data, pr, "filo_avvelenato")
+	check(Progression.unlock_problem(data, pr, "fioritura_tossica") == "", "dall'intreccio si passa sull'altro filo")
+	check(not Progression.is_unlocked(data, pr, "infestazione"), "saltando il nodo in mezzo")
+	check(Progression.unlock_problem(data, pr, "cerchio_delle_streghe").contains("2"), "il cuore chiede due intrecci")
+	Progression.unlock(data, pr, "gambo_robusto")
+	Progression.unlock(data, pr, "sangue_caldo")
+	check(Progression.unlock_problem(data, pr, "cerchio_delle_streghe") == "", "con due intrecci il cuore si apre")
+	var hero := Combatant.from_data("amanita", data, Combatant.Side.HEROES, pr)
+	check(hero.trait_value("attacco_veleno") == 2 and hero.trait_value("linfa_su_ko") == 4, "i tratti dei nodi arrivano in battaglia")
+
+
+func test_traits_in_battle() -> void:
+	var state := _pair(5)
+	var hero: Combatant = state.combatants[0]
+	var mate: Combatant = state.combatants[1]
+	var foe: Combatant = state.combatants[2]
+	var other: Combatant = state.combatants[3]
+	hero.traits = {"attacco_veleno": 2, "contagio": 1, "linfa_su_ko": 4, "resiste": 1, "risparmio": 1, "durata": 1, "riparo_inizio": 1, "ko_cura": 5}
+	foe.max_hp = 200
+	foe.hp = 200
+	state.begin_clash()
+	state.perform(hero, "attacca", foe)
+	check(foe.statuses.has("veleno") and int(foe.statuses["veleno"]["turni"]) == 3, "Attacca avvelena, un turno in più con durata")
+	check(BattleState.linfa_cost(hero, GameData.actions()["colpo_pesante"]) == 2, "risparmio toglie 1 linfa")
+	foe.hp = 1
+	hero.linfa = 0
+	mate.hp -= 6
+	var mate_hp := mate.hp
+	state.perform(hero, "attacca", foe)
+	check(not foe.is_alive() and other.statuses.has("veleno"), "il veleno di chi cade passa a un altro")
+	check(hero.linfa == 4 and mate.hp == mate_hp + 5, "un nemico battuto ridà linfa e cura la squadra")
+	check(hero.covered, "il riparo di inizio scontro aspetta il primo colpo, anche se ha già agito")
+	hero.covered = false
+	hero.hp = 3
+	state._raw_damage(hero, 50)
+	check(hero.hp == 1 and hero.is_alive(), "la prima volta resta in piedi")
+	state._raw_damage(hero, 50)
+	check(not hero.is_alive(), "la seconda no")
+
+
+func test_bonds() -> void:
+	var gs = _game_state()
+	gs.new_game()
+	var heroes: Array = GameData.combatants()["heroes"].keys()
+	for i in heroes.size():
+		for j in range(i + 1, heroes.size()):
+			var info := Bonds.info(heroes[i], heroes[j])
+			check(not info.is_empty(), "%s e %s hanno il loro legame" % [heroes[i], heroes[j]])
+			for t in info.get("tratti", {}):
+				check(Traits.TEXTS.has(t), "%s: tratto %s conosciuto" % [info["nome"], t])
+	var before: Array = gs.build_party()
+	var messages: Array = gs.reward(0, 0, Bonds.STEPS[0])
+	check(messages.size() == 1 and String(messages[0]).contains("Porcino"), "il primo filo si annuncia (%s)" % [messages])
+	var after: Array = gs.build_party()
+	check(after[0].cappello == before[0].cappello + 1 and after[1].cappello == before[1].cappello + 1, "vale per tutti e due")
+	gs.reward(0, 0, Bonds.STEPS[2])
+	check(gs.build_party()[0].traits.has("rigenera"), "al terzo grado arriva il tratto")
+	gs.party.assign(["amanita"])
+	check(not gs.build_party()[0].traits.has("rigenera"), "chi resta al villaggio non dà il suo filo")
+	check(SaveGame.OPTIONAL_FIELDS.has("bonds"), "i legami si salvano")
+	var old := {}
+	Bonds.seed_from_history(old, ["amanita", "porcino", "chiodino"], ["amanita", "porcino"], 200)
+	check(Bonds.grade(old, "amanita", "porcino") == 2 and Bonds.grade(old, "porcino", "chiodino") == 1, "una partita di prima non riparte da zero (%s)" % [old])
+	gs.new_game()
 
 
 func test_new_skill_can_replace_old() -> void:
@@ -1885,7 +2029,7 @@ func test_equipment() -> void:
 		check(String(piece["posto"]) in Equipment.SLOTS, "%s ha un posto valido" % id)
 		check(piece.has("prezzo") or piece.has("guardiano"), "%s si trova da qualche parte" % id)
 		for t in piece.get("tratti", {}):
-			check(t in Equipment.TRAITS, "%s: tratto %s conosciuto" % [id, t])
+			check(Traits.TEXTS.has(t), "%s: tratto %s conosciuto" % [id, t])
 		if piece.has("guardiano"):
 			check(GameData.combatants()["enemies"].has(piece["guardiano"]), "%s: il guardiano esiste" % id)
 		if piece.has("richiede"):

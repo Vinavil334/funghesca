@@ -1,5 +1,5 @@
 {
-	"_nota": "Il Micelio delle abilità di ogni eroe: tre rami, ognuno una fila di sei nodi (l'ultimo si apre nella seconda parte della storia) dal basso verso l'alto. Un nodo si sblocca all'Anello delle fate spendendo punti Micelio (uno per livello dopo il primo) se l'eroe ha il livello richiesto e il nodo prima nello stesso ramo è già sbloccato. I nodi 'iniziale' sono già sbloccati e non costano. Un nodo è un'abilità (id di actions.json) o un passivo (nome, desc, bonus = statistiche in più). colore = nome di un colore della Palette. consigliato = l'ordine con cui si sblocca da solo (compagni che arrivano già cresciuti, simulatore). Il totale dei costi supera i punti di fine gioco: non si può avere tutto, si sceglie una strada.",
+	"_nota": "Il Micelio di ogni eroe: tre fili (rami) che partono dal suo gambo, scendono nella terra e si intrecciano come una treccia. Ogni filo ha sei nodi, dal più vicino alla superficie al più profondo. Dove due fili si incrociano c'è un nodo d'intreccio (intrecci: tra = i due fili, dopo = la posizione del nodo che viene prima su tutti e due): ci si arriva da uno qualsiasi dei due, e da lì si può proseguire su entrambi, anche saltando i nodi di sopra dell'altro filo. In fondo c'è il cuore: si apre con abbastanza intrecci (intrecci_servono). Un nodo costa punti Micelio (uno per livello dopo il primo) e chiede un livello. I nodi 'iniziale' sono già sbloccati e non costano. Un nodo è un'abilità (id di actions.json) o un passivo (nome, desc, bonus = statistiche in più, tratti = regole in più, nomi in scripts/battle/traits.gd). colore = nome di un colore della Palette. consigliato = l'ordine con cui si sblocca da solo (compagni che arrivano già cresciuti, simulatore). Il totale dei costi supera i punti di fine gioco: non si può avere tutto, si sceglie una strada.",
 	"amanita": {
 		"rami": [
 			{
@@ -105,7 +105,7 @@
 					{
 						"id": "pelle_di_volva",
 						"nome": "Pelle di volva",
-						"desc": "Vigore +12 e Cappello +2.",
+						"desc": "Vigore +12 e Scorza +2.",
 						"bonus": {
 							"vigore": 12,
 							"cappello": 2
@@ -136,20 +136,83 @@
 				]
 			}
 		],
+		"intrecci": [
+			{
+				"id": "filo_avvelenato",
+				"nome": "Filo avvelenato",
+				"desc": "Attacca lascia sempre un po' di veleno, per 2 turni.",
+				"tratti": {
+					"attacco_veleno": 2
+				},
+				"tra": [
+					"cappello_rosso",
+					"spore_velenose"
+				],
+				"dopo": 1,
+				"livello": 6,
+				"costo": 2
+			},
+			{
+				"id": "sangue_caldo",
+				"nome": "Sangue caldo",
+				"desc": "Ogni nemico che cade per mano sua le ridà 4 linfa.",
+				"tratti": {
+					"linfa_su_ko": 4
+				},
+				"tra": [
+					"cappello_rosso",
+					"cuore_di_spora"
+				],
+				"dopo": 2,
+				"livello": 11,
+				"costo": 3
+			},
+			{
+				"id": "contagio",
+				"nome": "Contagio",
+				"desc": "Quando un nemico avvelenato cade, il veleno passa al più vicino.",
+				"tratti": {
+					"contagio": 1
+				},
+				"tra": [
+					"spore_velenose",
+					"cuore_di_spora"
+				],
+				"dopo": 3,
+				"livello": 17,
+				"costo": 4
+			}
+		],
+		"cuore": {
+			"id": "cerchio_delle_streghe",
+			"nome": "Cerchio delle streghe",
+			"desc": "+20% di danno su chi è avvelenato, e ogni nemico battuto da lei lascia una spora alla squadra.",
+			"tratti": {
+				"contro_veleno": 20,
+				"spore_su_ko": 1
+			},
+			"livello": 24,
+			"costo": 4,
+			"intrecci_servono": 2
+		},
 		"consigliato": [
 			"pioggia_di_spore",
 			"ardore",
 			"infestazione",
 			"gambo_robusto",
+			"filo_avvelenato",
 			"fioritura_tossica",
 			"pelle_di_volva",
 			"volva_vorace",
 			"spore_dense",
 			"polvere_rossa",
+			"sangue_caldo",
 			"cuore_di_spora",
 			"nube_letale",
 			"schianto_rosso",
+			"contagio",
 			"anello_rosso",
+			"cerchio_delle_streghe",
 			"taglio_di_luna",
 			"giardino_velenoso",
 			"cuore_aperto"
@@ -222,7 +285,7 @@
 					{
 						"id": "cappello_spesso",
 						"nome": "Cappello spesso",
-						"desc": "Cappello +3 e Vigore +10.",
+						"desc": "Scorza +3 e Vigore +10.",
 						"bonus": {
 							"cappello": 3,
 							"vigore": 10
@@ -243,7 +306,7 @@
 					{
 						"id": "grande_tetto",
 						"nome": "Grande tetto",
-						"desc": "Cappello +5 e Vigore +20.",
+						"desc": "Scorza +5 e Vigore +20.",
 						"bonus": {
 							"cappello": 5,
 							"vigore": 20
@@ -298,20 +361,85 @@
 				]
 			}
 		],
+		"intrecci": [
+			{
+				"id": "zolle_addosso",
+				"nome": "Zolle addosso",
+				"desc": "Chi lo colpisce da vicino si fa male: 4 danni.",
+				"tratti": {
+					"spine": 4
+				},
+				"tra": [
+					"radici",
+					"cappello"
+				],
+				"dopo": 1,
+				"livello": 6,
+				"costo": 2
+			},
+			{
+				"id": "terra_che_nutre",
+				"nome": "Terra che nutre",
+				"desc": "Dove pianta i piedi si riposa: 3 PV a ogni suo turno.",
+				"tratti": {
+					"rigenera": 3
+				},
+				"tra": [
+					"radici",
+					"micelio"
+				],
+				"dopo": 2,
+				"livello": 11,
+				"costo": 3
+			},
+			{
+				"id": "sotto_il_cappello",
+				"nome": "Sotto il cappello",
+				"desc": "Chi viene curato da Porcino ha anche Scorza +2 per 2 turni.",
+				"tratti": {
+					"cura_scudo": 2
+				},
+				"tra": [
+					"cappello",
+					"micelio"
+				],
+				"dopo": 3,
+				"livello": 17,
+				"costo": 4
+			}
+		],
+		"cuore": {
+			"id": "vecchio_tronco",
+			"nome": "Vecchio tronco",
+			"desc": "Vigore +15. Una volta per scontro, invece di cadere, resta in piedi con 1 PV.",
+			"bonus": {
+				"vigore": 15
+			},
+			"tratti": {
+				"resiste": 1
+			},
+			"livello": 24,
+			"costo": 4,
+			"intrecci_servono": 2
+		},
 		"consigliato": [
 			"micelio_curativo",
 			"odore_di_tartufo",
 			"rete_micelica",
 			"cappello_spesso",
 			"terra_smossa",
+			"zolle_addosso",
 			"linfa_di_bosco",
 			"scudo_di_terra",
 			"radici_profonde",
+			"terra_che_nutre",
 			"rete_della_vita",
 			"frana",
 			"fortezza",
+			"sotto_il_cappello",
 			"rinascita",
 			"scossa_del_bosco",
+			"vecchio_tronco",
 			"grande_tetto",
 			"montagna",
 			"pioggia_buona"
@@ -438,7 +566,7 @@
 					{
 						"id": "riflessi",
 						"nome": "Riflessi",
-						"desc": "Ifa +2 e Cappello +2.",
+						"desc": "Ifa +2 e Scorza +2.",
 						"bonus": {
 							"ifa": 2,
 							"cappello": 2
@@ -459,20 +587,82 @@
 				]
 			}
 		],
+		"intrecci": [
+			{
+				"id": "passamano",
+				"nome": "Passamano",
+				"desc": "Ogni Attacca gli ridà 2 linfa.",
+				"tratti": {
+					"attacco_linfa": 2
+				},
+				"tra": [
+					"grappolo",
+					"fili"
+				],
+				"dopo": 1,
+				"livello": 6,
+				"costo": 2
+			},
+			{
+				"id": "chiodi_lucenti",
+				"nome": "Chiodi lucenti",
+				"desc": "Attacca fa slittare un po' il turno del nemico.",
+				"tratti": {
+					"attacco_ritardo": 12
+				},
+				"tra": [
+					"grappolo",
+					"luce"
+				],
+				"dopo": 2,
+				"livello": 11,
+				"costo": 3
+			},
+			{
+				"id": "mani_leste",
+				"nome": "Mani leste",
+				"desc": "Le abilità che aiutano i compagni gli costano un quarto di tempo in meno.",
+				"tratti": {
+					"aiuto_svelto": 25
+				},
+				"tra": [
+					"fili",
+					"luce"
+				],
+				"dopo": 3,
+				"livello": 17,
+				"costo": 4
+			}
+		],
+		"cuore": {
+			"id": "mai_da_soli",
+			"nome": "Mai da soli",
+			"desc": "Tutto quello che fa ai compagni e ai nemici dura un turno in più.",
+			"tratti": {
+				"durata": 1
+			},
+			"livello": 24,
+			"costo": 4,
+			"intrecci_servono": 2
+		},
 		"consigliato": [
 			"spinta_del_micelio",
 			"corsa_svelta",
 			"assalto_del_grappolo",
 			"ricucire",
+			"passamano",
 			"mille_fili",
 			"gambi_sottili",
 			"spore_lucenti",
 			"fili_lunghi",
+			"chiodi_lucenti",
 			"grappolo_infinito",
 			"riflessi",
 			"tempo_del_micelio",
+			"mani_leste",
 			"accecare",
 			"mille_chiodi",
+			"mai_da_soli",
 			"grappolo_al_completo",
 			"corriere_d_inverno",
 			"aurora"
@@ -549,7 +739,7 @@
 					{
 						"id": "ceneri_calde",
 						"nome": "Ceneri calde",
-						"desc": "Vigore +10 e Cappello +2.",
+						"desc": "Vigore +10 e Scorza +2.",
 						"bonus": {
 							"vigore": 10,
 							"cappello": 2
@@ -620,20 +810,83 @@
 				]
 			}
 		],
+		"intrecci": [
+			{
+				"id": "scintille",
+				"nome": "Scintille",
+				"desc": "Quando un nemico che brucia cade, il fuoco salta sul più vicino.",
+				"tratti": {
+					"contagio": 1
+				},
+				"tra": [
+					"brace",
+					"incendio"
+				],
+				"dopo": 1,
+				"livello": 6,
+				"costo": 2
+			},
+			{
+				"id": "tizzone",
+				"nome": "Tizzone",
+				"desc": "Attacca lascia una bruciatura, per 2 turni.",
+				"tratti": {
+					"attacco_brucia": 2
+				},
+				"tra": [
+					"brace",
+					"focolare"
+				],
+				"dopo": 2,
+				"livello": 11,
+				"costo": 3
+			},
+			{
+				"id": "fumo_di_casa",
+				"nome": "Fumo di casa",
+				"desc": "Le sue cure valgono un quarto in più.",
+				"tratti": {
+					"cura_piu": 25
+				},
+				"tra": [
+					"incendio",
+					"focolare"
+				],
+				"dopo": 3,
+				"livello": 17,
+				"costo": 4
+			}
+		],
+		"cuore": {
+			"id": "fuoco_che_resta",
+			"nome": "Fuoco che resta",
+			"desc": "+20% di danno su chi brucia, e ogni abilità costa 1 linfa in meno.",
+			"tratti": {
+				"contro_brucia": 20,
+				"risparmio": 1
+			},
+			"livello": 24,
+			"costo": 4,
+			"intrecci_servono": 2
+		},
 		"consigliato": [
 			"rogo",
 			"fumo",
 			"brace_eterna",
+			"scintille",
 			"incendio",
 			"fiamma_viva",
 			"calore_del_focolare",
+			"tizzone",
 			"fuoco_fatuo",
 			"ceneri_calde",
 			"legno_stagionato",
 			"braci_protettive",
 			"cuore_della_quercia",
+			"fumo_di_casa",
 			"fiamma_della_quercia",
 			"fuoco_sacro",
+			"fuoco_che_resta",
 			"sole_di_legno",
 			"autunno_di_fuoco",
 			"cuore_di_brace"
@@ -705,7 +958,7 @@
 					{
 						"id": "volva_d_oro",
 						"nome": "Volva d'oro",
-						"desc": "Vigore +12 e Cappello +2.",
+						"desc": "Vigore +12 e Scorza +2.",
 						"bonus": {
 							"vigore": 12,
 							"cappello": 2
@@ -726,7 +979,7 @@
 					{
 						"id": "sangue_d_ovolo",
 						"nome": "Sangue d'Ovolo",
-						"desc": "Forza +4 e Cappello +4.",
+						"desc": "Forza +4 e Scorza +4.",
 						"bonus": {
 							"forza": 4,
 							"cappello": 4
@@ -780,20 +1033,86 @@
 				]
 			}
 		],
+		"intrecci": [
+			{
+				"id": "orgoglio_ferito",
+				"nome": "Orgoglio ferito",
+				"desc": "Sotto metà vita colpisce il 25% più forte.",
+				"tratti": {
+					"furia": 25
+				},
+				"tra": [
+					"lama_d_oro",
+					"portamento"
+				],
+				"dopo": 1,
+				"livello": 6,
+				"costo": 2
+			},
+			{
+				"id": "colpo_di_sole",
+				"nome": "Colpo di sole",
+				"desc": "+25% di danno su chi è stato rallentato.",
+				"tratti": {
+					"contro_lento": 25
+				},
+				"tra": [
+					"lama_d_oro",
+					"riflesso"
+				],
+				"dopo": 2,
+				"livello": 11,
+				"costo": 3
+			},
+			{
+				"id": "scudo_lucido",
+				"nome": "Scudo lucido",
+				"desc": "Comincia ogni scontro già al riparo: il primo colpo fa metà danno.",
+				"tratti": {
+					"riparo_inizio": 1
+				},
+				"tra": [
+					"portamento",
+					"riflesso"
+				],
+				"dopo": 3,
+				"livello": 17,
+				"costo": 4
+			}
+		],
+		"cuore": {
+			"id": "vero_ovolo",
+			"nome": "Vero Ovolo",
+			"desc": "Forza +3 e Ifa +1. Ogni nemico che batte gli ridà 4 linfa.",
+			"bonus": {
+				"forza": 3,
+				"ifa": 1
+			},
+			"tratti": {
+				"linfa_su_ko": 4
+			},
+			"livello": 24,
+			"costo": 4,
+			"intrecci_servono": 2
+		},
 		"consigliato": [
 			"doppio_inchino",
 			"riflesso_dorato",
+			"orgoglio_ferito",
 			"polso_d_oro",
 			"guscio_d_uovo",
 			"abbaglio",
+			"colpo_di_sole",
 			"volva_d_oro",
 			"corona_d_oro",
 			"ifa_dorata",
 			"trionfo",
 			"bagliore",
+			"scudo_lucido",
 			"sfida",
 			"lama_del_sole",
 			"alba_dorata",
+			"vero_ovolo",
 			"mezzogiorno",
 			"sangue_d_ovolo",
 			"corte_d_oro"
@@ -865,7 +1184,7 @@
 					{
 						"id": "terra_nera",
 						"nome": "Terra nera",
-						"desc": "Vigore +14 e Cappello +2.",
+						"desc": "Vigore +14 e Scorza +2.",
 						"bonus": {
 							"vigore": 14,
 							"cappello": 2
@@ -941,18 +1260,83 @@
 				]
 			}
 		],
+		"intrecci": [
+			{
+				"id": "quello_che_cade",
+				"nome": "Quello che cade",
+				"desc": "Ogni nemico che batte nutre la terra: 5 PV a tutta la squadra.",
+				"tratti": {
+					"ko_cura": 5
+				},
+				"tra": [
+					"disfare",
+					"terriccio"
+				],
+				"dopo": 1,
+				"livello": 8,
+				"costo": 2
+			},
+			{
+				"id": "muffa_paziente",
+				"nome": "Muffa paziente",
+				"desc": "+20% di danno su chi ha la Scorza abbassata.",
+				"tratti": {
+					"contro_molle": 20
+				},
+				"tra": [
+					"disfare",
+					"silenzio"
+				],
+				"dopo": 2,
+				"livello": 13,
+				"costo": 3
+			},
+			{
+				"id": "silenzio_buono",
+				"nome": "Silenzio buono",
+				"desc": "Nel silenzio la linfa torna: 1 a ogni suo turno.",
+				"tratti": {
+					"linfa_turno": 1
+				},
+				"tra": [
+					"terriccio",
+					"silenzio"
+				],
+				"dopo": 3,
+				"livello": 19,
+				"costo": 4
+			}
+		],
+		"cuore": {
+			"id": "niente_si_spreca",
+			"nome": "Niente si spreca",
+			"desc": "Spora +3. Il 15% del danno che fa gli torna come PV.",
+			"bonus": {
+				"spora": 3
+			},
+			"tratti": {
+				"assorbe": 15
+			},
+			"livello": 24,
+			"costo": 4,
+			"intrecci_servono": 2
+		},
 		"consigliato": [
 			"sonnellino",
 			"intaccare",
+			"quello_che_cade",
 			"letto_di_foglie",
 			"nebbiolina",
 			"muffa_fine",
+			"muffa_paziente",
 			"tornare_terra",
 			"terra_nera",
 			"humus_vivo",
+			"silenzio_buono",
 			"sfarinare",
 			"passi_di_muffa",
 			"coperta_grigia",
+			"niente_si_spreca",
 			"germoglio_nuovo",
 			"grande_quiete",
 			"ultima_foglia",
