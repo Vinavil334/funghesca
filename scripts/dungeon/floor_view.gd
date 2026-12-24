@@ -6,7 +6,7 @@ extends Node2D
 const TILE := 24
 const ATLAS := preload("res://art/dungeon/tiles.png")
 const DECOS := preload("res://art/dungeon/decorations.png")
-## Radici grigie, scrigno chiuso, scrigno aperto, fonte (tools/make_art.py).
+## Radici grigie, scrigni, fonte, trappole e scala (tools/make_art.py).
 const FEATURES := preload("res://art/dungeon/features.png")
 ## Decorazioni per tema: colonne di art/dungeon/decorations.png (vedi tools/make_art.py).
 ## 0-2 foglie, 3 sassi, 4 felce, 5 funghetti, 6 radice, 7 ghianda.
@@ -16,23 +16,26 @@ var deco_columns: Array[int] = DECO_COLUMNS
 ## Quante caselle di pavimento su 100 hanno una decorazione.
 const DECO_DENSITY := 14
 var deco_density := DECO_DENSITY
-# Colonne dell'atlante art/dungeon/tiles.png (vedi tools/make_art.py)
-const STAIRS := 6
-## Le cinque tile del villaggio (cespugli sopra e fronte, tre prati), d'estate e d'inverno.
-const VILLAGE := 7
-const WINTER_VILLAGE := 72
-var floor_variants: Array[int] = [0, 1, 2]
-var floor_special := 3
-var wall_top := 4
-var wall_face := 5
-## Se falso, le pareti non hanno il ciglio chiaro (cespugli del villaggio).
-var wall_rims := true
-## Colori del ciglio delle pareti (lato in luce e in ombra) e dell'ombra che gettano sul pavimento:
-## campo "ciglio" dell'aspetto, senza sono quelli della terra e del muschio.
-const RIMS := ["NOCCIOLA", "CORTECCIA", "MUSCHIO_PROFONDO"]
-var rim_light := Palette.NOCCIOLA
-var rim_dark := Palette.CORTECCIA
-var edge_shade := Palette.MUSCHIO_PROFONDO
+## I terreni nell'ordine dei blocchi di art/dungeon/tiles.png (tools/terrain_tiles.py, stesso ordine).
+const TERRAINS: Array[String] = ["lettiera", "prato", "ceppo", "grotta", "ruscello", "orto", "torbiera",
+		"radici", "faggio", "conca", "lacci", "villaggio", "villaggio_neve"]
+## Pavimento e pareti sono toppe di 4x4 caselle che si ripetono senza giunte.
+const PATCH := 4
+## Colonna della scala in features.png.
+const STAIRS := 22
+## Pezzi di un blocco: colonna e riga. Speciali, ombre e bordi hanno due disegni affiancati.
+const FLOOR_AT := Vector2i(0, 0)
+const WALL_AT := Vector2i(4, 0)
+const FACE_AT := Vector2i(8, 0)
+const SPECIAL_AT := Vector2i(8, 1)
+const SHADE_UP_AT := Vector2i(10, 1)
+const RIM_LEFT_AT := Vector2i(8, 2)
+const RIM_RIGHT_AT := Vector2i(10, 2)
+const RIM_UP_AT := Vector2i(8, 3)
+const SHADE_LEFT_AT := Vector2i(10, 3)
+## Una casella di pavimento su tante ha una cosa speciale (un funghetto, un fiore, un cristallo).
+const SPECIAL_EVERY := 23
+var terrain := 0
 
 var level: DungeonFloor
 ## Caselle visibili ora (chiave Vector2i -> true).
@@ -76,48 +79,67 @@ func _draw() -> void:
 			var cell := Vector2i(x, y)
 			if not level.is_explored(cell):
 				continue
-			var column := _atlas_column(cell)
-			if column < 0:
-				continue
 			var dest := Rect2(Vector2(cell * TILE), Vector2(TILE, TILE))
-			if column == STAIRS:
-				# il ceppo cavo sta sul pavimento di questo dungeon
-				draw_texture_rect_region(ATLAS, dest, Rect2(floor_variants[0] * TILE, 0, TILE, TILE))
-			draw_texture_rect_region(ATLAS, dest, Rect2(column * TILE, 0, TILE, TILE))
-			_draw_details(cell, dest, column)
+			if _open(cell) or level.get_tile(cell) == DungeonFloor.ROOTS:
+				_draw_floor(cell, dest)
+			else:
+				_draw_wall(cell, dest)
 			if features != null:
 				_draw_feature(cell, dest)
 			if not visible_now.has(cell):
 				draw_rect(dest, shade)
 
 
-## Bordi delle pareti, ombre sul pavimento e decorazioni: rendono il piano meno a griglia.
-func _draw_details(cell: Vector2i, dest: Rect2, column: int) -> void:
-	var walkable := _open(cell)
-	if walkable:
-		# ombra portata dalla parete sopra e dalle pareti ai lati
-		var shade := edge_shade
-		if not _open(cell + Vector2i.UP):
-			draw_rect(Rect2(dest.position, Vector2(TILE, 3)), shade)
-		if not _open(cell + Vector2i.LEFT):
-			draw_rect(Rect2(dest.position, Vector2(2, TILE)), shade)
-		if column != STAIRS and level.get_tile(cell) == DungeonFloor.FLOOR:
-			var h := absi(hash([cell, "deco"]))
-			if h % 100 < deco_density:
-				var deco := deco_columns[(h / 100) % deco_columns.size()]
-				draw_texture_rect_region(DECOS, dest, Rect2(deco * TILE, 0, TILE, TILE))
-		return
-	if column == wall_top and wall_rims:
-		# ciglio della parete: dove sotto o di lato c'è pavimento si vede il bordo chiaro
-		if level.is_walkable(cell + Vector2i.LEFT):
-			draw_rect(Rect2(dest.position, Vector2(2, TILE)), rim_light)
-			draw_rect(Rect2(dest.position + Vector2(2, 0), Vector2(1, TILE)), Palette.PRUGNA_NOTTE)
-		if level.is_walkable(cell + Vector2i.RIGHT):
-			draw_rect(Rect2(dest.position + Vector2(TILE - 2, 0), Vector2(2, TILE)), rim_dark)
-			draw_rect(Rect2(dest.position + Vector2(TILE - 3, 0), Vector2(1, TILE)), Palette.PRUGNA_NOTTE)
-		if level.is_walkable(cell + Vector2i.UP):
-			draw_rect(Rect2(dest.position, Vector2(TILE, 2)), rim_light)
-			draw_rect(Rect2(dest.position + Vector2(0, 2), Vector2(TILE, 1)), Palette.PRUGNA_NOTTE)
+## Il pavimento con quello che ci sta sopra: cose speciali, decorazioni, scala e l'ombra delle pareti.
+func _draw_floor(cell: Vector2i, dest: Rect2) -> void:
+	draw_texture_rect_region(ATLAS, dest, floor_region(terrain, cell))
+	var kind := level.get_tile(cell)
+	if kind == DungeonFloor.FLOOR:
+		# scelte stabili per casella, così il pavimento non "sfarfalla"
+		var h := absi(hash([cell, "deco"]))
+		if absi(hash(cell)) % SPECIAL_EVERY == 0:
+			_draw_piece(SPECIAL_AT + Vector2i(h % 2, 0), dest)
+		elif h % 100 < deco_density:
+			var deco := deco_columns[(h / 100) % deco_columns.size()]
+			draw_texture_rect_region(DECOS, dest, Rect2(deco * TILE, 0, TILE, TILE))
+	if not _open(cell + Vector2i.UP):
+		_draw_piece(SHADE_UP_AT + Vector2i(posmod(cell.x, 2), 0), dest)
+	if not _open(cell + Vector2i.LEFT):
+		_draw_piece(SHADE_LEFT_AT + Vector2i(posmod(cell.y, 2), 0), dest)
+	if kind == DungeonFloor.STAIRS:
+		draw_texture_rect_region(FEATURES, dest, Rect2(STAIRS * TILE, 0, TILE, TILE))
+
+
+## La parete: di fronte se sotto c'è pavimento, altrimenti dall'alto; dove confina con il pavimento ha il ciglio.
+func _draw_wall(cell: Vector2i, dest: Rect2) -> void:
+	draw_texture_rect_region(ATLAS, dest, face_region(terrain, cell) if _open(cell + Vector2i.DOWN) else wall_region(terrain, cell))
+	if _open(cell + Vector2i.UP):
+		_draw_piece(RIM_UP_AT + Vector2i(posmod(cell.x, 2), 0), dest)
+	if _open(cell + Vector2i.LEFT):
+		_draw_piece(RIM_LEFT_AT + Vector2i(posmod(cell.y, 2), 0), dest)
+	if _open(cell + Vector2i.RIGHT):
+		_draw_piece(RIM_RIGHT_AT + Vector2i(posmod(cell.y, 2), 0), dest)
+
+
+func _draw_piece(at: Vector2i, dest: Rect2) -> void:
+	draw_texture_rect_region(ATLAS, dest, _region(terrain, at))
+
+
+static func _region(which: int, at: Vector2i) -> Rect2:
+	return Rect2(at.x * TILE, (which * PATCH + at.y) * TILE, TILE, TILE)
+
+
+## Dove sta nell'atlante il pavimento del terreno `which` per quella casella (la usano anche titolo e finale).
+static func floor_region(which: int, cell: Vector2i) -> Rect2:
+	return _region(which, FLOOR_AT + Vector2i(posmod(cell.x, PATCH), posmod(cell.y, PATCH)))
+
+
+static func wall_region(which: int, cell: Vector2i) -> Rect2:
+	return _region(which, WALL_AT + Vector2i(posmod(cell.x, PATCH), posmod(cell.y, PATCH)))
+
+
+static func face_region(which: int, cell: Vector2i) -> Rect2:
+	return _region(which, FACE_AT + Vector2i(posmod(cell.x, PATCH), 0))
 
 
 ## Pavimento per la grafica: anche dove sta una cosa che sbarra il passo (porta di resina, Gambasecca).
@@ -182,22 +204,6 @@ func _draw_feature(cell: Vector2i, dest: Rect2) -> void:
 		draw_rect(Rect2(at + Vector2(-2, 2), Vector2(5, 1)), glint)
 
 
-func _atlas_column(cell: Vector2i) -> int:
-	match level.get_tile(cell):
-		DungeonFloor.STAIRS:
-			return STAIRS
-		DungeonFloor.FLOOR, DungeonFloor.ROOTS, DungeonFloor.PROP:
-			# variante stabile per casella, così il pavimento non "sfarfalla"
-			var h := absi(hash(cell))
-			if h % 23 == 0:
-				return floor_special
-			return floor_variants[h % floor_variants.size()]
-		_:
-			if level.is_walkable(cell + Vector2i.DOWN):
-				return wall_face
-			return wall_top
-
-
 func _view_rect_in_cells() -> Rect2i:
 	var canvas := get_canvas_transform()
 	var size := get_viewport_rect().size
@@ -210,31 +216,23 @@ func _view_rect_in_cells() -> Rect2i:
 	return Rect2i(from, to - from)
 
 
-## Aspetto di un dungeon (campo "aspetto" di dungeons.json): colonne dell'atlante per pavimento e muri.
+## Aspetto di un dungeon (campo "aspetto" di dungeons.json): il terreno e le decorazioni.
 func use_dungeon_look(look: Dictionary) -> void:
 	if look.is_empty():
 		return
-	floor_variants.assign(look.get("pavimento", floor_variants))
-	floor_special = int(look.get("speciale", floor_special))
-	wall_top = int(look.get("muro_sopra", wall_top))
-	wall_face = int(look.get("muro_fronte", wall_face))
-	var rims: Array = look.get("ciglio", RIMS)
-	rim_light = Palette.named(rims[0])
-	rim_dark = Palette.named(rims[1])
-	edge_shade = Palette.named(rims[2])
+	terrain = maxi(0, TERRAINS.find(String(look.get("terreno", TERRAINS[0]))))
 	deco_columns.assign(look.get("decorazioni", DECO_COLUMNS))
 	deco_density = int(look.get("densita", DECO_DENSITY))
 	queue_redraw()
 
 
-## Il prato del villaggio, con i cespugli al posto delle pareti di terra; d'inverno le stesse tile sotto la neve.
+static func village_terrain(snowy: bool) -> int:
+	return TERRAINS.find("villaggio_neve" if snowy else "villaggio")
+
+
+## Il prato del villaggio, con i cespugli al posto delle pareti di terra; d'inverno sotto la neve.
 func use_village_look(snowy := false) -> void:
-	var first := WINTER_VILLAGE if snowy else VILLAGE
-	wall_top = first
-	wall_face = first + 1
-	floor_variants = [first + 2, first + 3, first + 4]
-	floor_special = first + 3
-	wall_rims = false
+	terrain = village_terrain(snowy)
 	if snowy:
 		deco_columns = [10, 3, 11]
 	else:

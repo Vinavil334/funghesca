@@ -104,9 +104,7 @@ func setup(building_cells: Dictionary, place_cells: Dictionary, npc_cells: Dicti
 func _draw_ground() -> void:
 	for c: Vector2i in ground:
 		var kind: String = ground[c]
-		var variant := absi(hash(c)) % 3 if kind == ":" else 3 + absi(hash(c)) % 2
-		var top_left := Vector2(c * TILE)
-		_ground_node.draw_texture_rect_region(TERRENO, Rect2(top_left, Vector2(TILE, TILE)), Rect2(variant * TILE, 0, TILE, TILE))
+		_ground_node.draw_texture_rect_region(TERRENO, Rect2(Vector2(c * TILE), Vector2(TILE, TILE)), ground_region(kind, c))
 	for c: Vector2i in ground:
 		for d in DungeonFloor.DIRECTIONS:
 			if ground.has(c + d):
@@ -118,6 +116,21 @@ func _draw_ground() -> void:
 			_draw_garden(c)
 	if season == "primavera":
 		_draw_flowers()
+
+
+## Dove sta in terreno.png il sentiero (":") o la piazza per quella casella: due toppe di 4x4 caselle.
+static func ground_region(kind: String, c: Vector2i) -> Rect2:
+	var at := Vector2i(posmod(c.x, FloorView.PATCH) + (0 if kind == ":" else FloorView.PATCH), posmod(c.y, FloorView.PATCH))
+	return Rect2(at * TILE, Vector2i(TILE, TILE))
+
+
+## Un disco a gradini, un rettangolo per riga: i cerchi di Godot sono lisci e stonano con la pixel art.
+static func disc(node: CanvasItem, center: Vector2, radius: float, color: Color) -> void:
+	var c := center.round()
+	for y in range(-int(radius), int(radius) + 1):
+		var half := roundf(sqrt(radius * radius - y * y))
+		if half > 0.0:
+			node.draw_rect(Rect2(c + Vector2(-half, y), Vector2(half * 2.0, 1)), color)
 
 
 ## Primavera: ciuffi di fiori sul prato, più fitti vicino all'Anello e al germoglio.
@@ -142,31 +155,58 @@ func _is_water(c: Vector2i) -> bool:
 	return decor.get(c, "") == "w"
 
 
-## Acqua del laghetto: cerchi sovrapposti per ogni casella, così la riva è tonda e non a scalini:
-## terra di riva, acqua bassa chiara, acqua alta scura al largo, riflessi e ninfee.
+## Quanto un punto è "dentro" un insieme di caselle (0..1), sfumato tra i centri: a metà passa la riva.
+static func _inside(cells: Dictionary, at: Vector2) -> float:
+	var g := at / TILE - Vector2(0.5, 0.5)
+	var c := Vector2i(g.floor())
+	var f := g - Vector2(c)
+	var top := lerpf(float(cells.has(c)), float(cells.has(c + Vector2i.RIGHT)), f.x)
+	var bottom := lerpf(float(cells.has(c + Vector2i.DOWN)), float(cells.has(c + Vector2i.ONE)), f.x)
+	return lerpf(top, bottom, f.y)
+
+
+## Acqua del laghetto, un pixel alla volta: terra di riva, acqua bassa chiara, acqua, acqua fonda al
+## largo, con la riva che ondeggia; poi riflessi, ninfee e canne.
 func _draw_pond() -> void:
 	var water: Array[Vector2i] = []
+	var wet := {}
 	for c: Vector2i in decor:
 		if decor[c] == "w":
 			water.append(c)
+			wet[c] = true
+	if water.is_empty():
+		return
 	var mid := func(c: Vector2i) -> Vector2: return Vector2(c * TILE) + Vector2(TILE, TILE) / 2.0
 	var frozen := season == "inverno"
 	var shore := Palette.LILLA_GRIGIO if frozen else Palette.CORTECCIA
 	var shallow := Palette.PANNA if frozen else Palette.RUGIADA
 	var surface := Palette.RUGIADA if frozen else Palette.STAGNO
+	var deep := {}
+	var box := Rect2i(water[0], Vector2i.ONE)
 	for c in water:
-		_ground_node.draw_circle(mid.call(c), 17.0, shore)
-	for c in water:
-		_ground_node.draw_circle(mid.call(c), 15.0, shallow)
-	for c in water:
-		_ground_node.draw_circle(mid.call(c), 12.5, surface)
-	# tra due caselle d'acqua vicine niente spazi: un rettangolo le unisce (e un quadrato in mezzo a quattro)
-	for c in water:
-		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
-			if _is_water(c + d):
-				var a: Vector2 = mid.call(c)
-				var r := Rect2(a - Vector2(12, 12), Vector2(24, 24) + Vector2(d) * TILE)
-				_ground_node.draw_rect(r, surface)
+		box = box.expand(c).expand(c + Vector2i.ONE)
+		if not frozen and DungeonFloor.DIRECTIONS.all(func(d: Vector2i) -> bool: return _is_water(c + d)):
+			deep[c] = true
+	box = box.grow(1)
+	for y in range(box.position.y * TILE, box.end.y * TILE):
+		var run_from := box.position.x * TILE
+		var run_color := Color.TRANSPARENT
+		for x in range(run_from, box.end.x * TILE + 1):
+			var at := Vector2(x + 0.5, y + 0.5)
+			var wobble := 0.05 * (sin(x * 0.31 + y * 0.12) + sin(y * 0.37 - x * 0.09))
+			var depth := _inside(wet, at) + wobble
+			var color := Color.TRANSPARENT
+			if depth > 0.62:
+				color = Palette.STAGNO_NOTTE if _inside(deep, at) + wobble > 0.5 else surface
+			elif depth > 0.5:
+				color = shallow
+			elif depth > 0.4:
+				color = shore
+			if color != run_color:
+				if run_color.a > 0.0:
+					_ground_node.draw_rect(Rect2(run_from, y, x - run_from, 1), run_color)
+				run_from = x
+				run_color = color
 	if frozen:
 		# ghiaccio: niente fondo scuro né ninfee, solo riflessi e qualche crepa
 		for c in water:
@@ -177,23 +217,12 @@ func _draw_pond() -> void:
 				_ground_node.draw_line(at + Vector2(-4, 3), at + Vector2(1, 0), Palette.STAGNO)
 				_ground_node.draw_line(at + Vector2(1, 0), at + Vector2(6, 2), Palette.STAGNO)
 		return
-	var deep_cells: Array[Vector2i] = []
-	for c in water:
-		var deep := DungeonFloor.DIRECTIONS.all(func(d: Vector2i) -> bool: return _is_water(c + d))
-		if deep:
-			deep_cells.append(c)
-	for c in deep_cells:
-		_ground_node.draw_circle(mid.call(c), 11.0, Palette.STAGNO_NOTTE)
-		for d in [Vector2i.RIGHT, Vector2i.DOWN]:
-			if c + d in deep_cells:
-				var a: Vector2 = mid.call(c)
-				_ground_node.draw_rect(Rect2(a - Vector2(10, 10), Vector2(20, 20) + Vector2(d) * TILE), Palette.STAGNO_NOTTE)
 	for c in water:
 		var k := absi(hash(c))
 		var at: Vector2 = mid.call(c)
 		_ground_node.draw_rect(Rect2(at + Vector2(-6 + k % 8, -4 + (k / 7) % 8), Vector2(5, 1)), Palette.STAGNO if k % 2 == 0 else Palette.RUGIADA)
 		if k % 4 == 1:
-			_ground_node.draw_circle(at + Vector2(3, 3), 4.0, Palette.MUSCHIO)
+			disc(_ground_node, at + Vector2(3, 3), 4.0, Palette.MUSCHIO)
 			_ground_node.draw_rect(Rect2(at + Vector2(3, 2), Vector2(4, 2)), Palette.STAGNO_NOTTE)
 			if k % 8 == 1:
 				_ground_node.draw_rect(Rect2(at + Vector2(1, 1), Vector2(2, 2)), Palette.ROSA_PALLIDO)
@@ -217,13 +246,13 @@ func _draw_garden(c: Vector2i) -> void:
 			_ground_node.draw_rect(Rect2(top_left.x + 1, y + 1, TILE - 2, 3), Palette.AVENA)
 			_ground_node.draw_rect(Rect2(top_left.x + 1, y, TILE - 2, 1), Palette.PANNA)
 			if absi(hash([c, row])) % 3 == 0:
-				_ground_node.draw_circle(Vector2(top_left.x + 6 + row * 5, y + 1), 2.0, Palette.MUSCHIO)
+				disc(_ground_node, Vector2(top_left.x + 6 + row * 5, y + 1), 2.0, Palette.MUSCHIO)
 			continue
 		for i in 3:
 			var x := top_left.x + 4 + i * 8
 			var k := absi(hash([c, row, i]))
 			if k % 7 == 0:
-				_ground_node.draw_circle(Vector2(x + 1, y + 2), 2.5, Palette.MIELE_SCURO)
+				disc(_ground_node, Vector2(x + 1, y + 2), 2.5, Palette.MIELE_SCURO)
 				_ground_node.draw_rect(Rect2(x, y - 2, 1, 2), Palette.MUSCHIO)
 			else:
 				_ground_node.draw_rect(Rect2(x, y, 3, 2), Palette.FELCE if k % 2 == 0 else Palette.GERMOGLIO)
@@ -275,7 +304,7 @@ func _draw() -> void:
 		# la runa della pietra pulsa, e dai funghetti salgono spore luminose
 		var glow := Palette.LUCCIOLA
 		glow.a = 0.18 + 0.14 * sin(_time * 2.0)
-		draw_circle(center + Vector2(0, 0), 7.0, glow)
+		disc(self, center + Vector2(0, 0), 7.0, glow)
 		for k in 12:
 			var phase := fmod(_time * 0.35 + k * 0.37, 1.0)
 			var a := TAU * k / 12.0 + 0.13
@@ -311,8 +340,9 @@ func _draw() -> void:
 	if buildings.has("nodo"):
 		var top_left := Vector2(buildings["nodo"] * TILE)
 		var pulse := Palette.LICHENE
-		pulse.a = 0.15 + 0.12 * sin(_time * 2.5)
-		draw_circle(top_left + Vector2(24, 30), 26.0, pulse)
+		pulse.a = 0.06 + 0.04 * sin(_time * 2.5)
+		for radius: float in [27.0, 21.0, 15.0]:  # tre gradini di luce, più forte al centro
+			disc(self, top_left + Vector2(24, 34), radius, pulse)
 		draw_texture(NODO_NEVE if snowy else NODO, top_left)
 		_sign(top_left + Vector2(24, -2), "Nodo del Micelio")
 	_draw_fences()
@@ -487,7 +517,7 @@ func _draw_smoke(from: Vector2, k: int) -> void:
 		var p := from + Vector2(phase * 10.0 + sin(_time + i + k) * 1.5, -phase * 26.0)
 		var puff := Palette.LILLA_GRIGIO if i % 2 == 0 else Palette.CORTECCIA_CHIARA
 		puff.a = 0.55 * (1.0 - phase)
-		draw_circle(p.round(), 1.5 + phase * 3.0, puff)
+		disc(self, p.round(), 1.5 + phase * 3.0, puff)
 
 
 ## Foglie d'autunno o petali di primavera che cadono sul villaggio, girando su sé stessi.

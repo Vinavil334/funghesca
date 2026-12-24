@@ -141,12 +141,11 @@ func _draw_meadow() -> void:
 	for y in 16:
 		for x in 27:
 			var c := Vector2i(x, y)
-			var variant := absi(hash(c)) % 3
-			var src := Rect2((9 + variant) * TILE, 0, TILE, TILE)
+			var src := FloorView.floor_region(FloorView.village_terrain(false), c)
 			var tex := TILES
 			if y == 11:
 				tex = TERRENO
-				src = Rect2(variant * TILE, 0, TILE, TILE)
+				src = VillageLayer.ground_region(":", c)
 			draw_texture_rect_region(tex, Rect2(Vector2(c * TILE), Vector2(TILE, TILE)), src)
 	# sera: il prato si scurisce verso l'alto
 	for k in 8:

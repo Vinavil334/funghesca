@@ -97,16 +97,16 @@ func _draw() -> void:
 
 ## Il prato della Radura con il bosco dietro; d'inverno è sotto la neve.
 func _draw_meadow(shown: int) -> void:
-	var first := FloorView.WINTER_VILLAGE if _pages[shown]["stagione"] == "inverno" else FloorView.VILLAGE
+	var terrain := FloorView.village_terrain(_pages[shown]["stagione"] == "inverno")
 	for y in range(0, 13):
 		for x in 27:
-			var h := absi(hash(Vector2i(x, y)))
-			var column := first + 2 + h % 3
+			var c := Vector2i(x, y)
+			var src := FloorView.floor_region(terrain, c)
 			if y < 6:
-				column = first
+				src = FloorView.wall_region(terrain, c)
 			elif y == 6:
-				column = first + 1
-			draw_texture_rect_region(TILES, Rect2(x * TILE, y * TILE - 12, TILE, TILE), Rect2(column * TILE, 0, TILE, TILE))
+				src = FloorView.face_region(terrain, c)
+			draw_texture_rect_region(TILES, Rect2(x * TILE, y * TILE - 12, TILE, TILE), src)
 	# il bosco lontano resta in ombra, così la chioma si stacca
 	for k in 7:
 		var shade := Palette.INCHIOSTRO_PROFONDO
