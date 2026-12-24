@@ -327,6 +327,12 @@ func test_field_combat() -> void:
 	for i in FieldCombat.REGEN_EVERY:
 		fc.calm_turn()
 	check(party[0].hp == 6, "camminando fuori dagli scontri si recupera un po' di vita")
+	party[0].traits = {"rigenera": 1, "linfa_turno": 1}
+	party[0].linfa = 0
+	var recovery := fc.start(party[0])
+	check(recovery.size() >= 2 and FieldCombat.only_recovery(recovery), "il recupero di ogni turno non ferma la corsa")
+	party[0].statuses["veleno"] = {"danno": 1, "turni": 3}
+	check(not FieldCombat.only_recovery(fc.start(party[0])), "il veleno invece si mostra con la sua pausa")
 	_field_time_and_ai()
 
 

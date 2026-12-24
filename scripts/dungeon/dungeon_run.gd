@@ -763,7 +763,11 @@ func _field_round() -> void:
 		_enemy_events()
 		field.sync_enemies(foes.enemies)
 		# inizio del prossimo turno del capo: veleno e stati che scadono
-		await field_view.show_events(field.start(leader))
+		var events_now := field.start(leader)
+		if not field.hot() and FieldCombat.only_recovery(events_now):
+			field_view.show_recovery(events_now)
+		else:
+			await field_view.show_events(events_now)
 	_field_collect()
 	field.calm_turn()
 	store_field_heroes()

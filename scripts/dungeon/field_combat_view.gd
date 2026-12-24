@@ -452,6 +452,35 @@ func show_events(events: Array[Dictionary], anim := "") -> void:
 		await get_tree().create_timer(0.38).timeout
 
 
+## Il recupero di ogni turno mentre si cammina: solo il numero, senza pause né effetti, così la
+## corsa resta fluida. Se quello di prima è ancora in aria i due si sommano, invece di fare una pila.
+func show_recovery(events: Array[Dictionary]) -> void:
+	for e in events:
+		var kind := String(e["type"])
+		var t: Combatant = e["target"]
+		if kind == "expired":
+			if e["status"] == "veleno":
+				_float(t, "Veleno finito", Palette.TOPINA)
+			continue
+		var pattern := "+%d" if kind == "heal" else Lang.t("+%d linfa")
+		var amount := int(e["amount"])
+		var merged := false
+		for f in floating:
+			# per id: a ogni passo la squadra viene ricostruita e il combattente è un oggetto nuovo
+			if f.get("recovery", "") == kind and (f["who"] as Combatant).id == t.id:
+				f["amount"] = int(f["amount"]) + amount
+				f["text"] = pattern % int(f["amount"])
+				merged = true
+		if merged or not fc.cells.has(t):
+			continue
+		if kind == "heal":
+			_float_number(t, pattern % amount, Palette.GERMOGLIO, false, "")
+		else:
+			_float(t, pattern % amount, Palette.RUGIADA)
+		floating[-1]["recovery"] = kind
+		floating[-1]["amount"] = amount
+
+
 func toast_line(text: String) -> void:
 	run.toast.show_message(text)
 
