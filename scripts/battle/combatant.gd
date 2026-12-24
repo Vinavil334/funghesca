@@ -45,6 +45,10 @@ var stands_left := 0
 var fresh := false
 ## Tratto "riparo_inizio": il prossimo colpo fa metà danno, anche se nel frattempo agisce.
 var covered := false
+## Quante volte è già stato rallentato o spinto avanti da poco: ogni volta di fila conta la metà
+## (BattleState.shift_amount), e a ogni suo turno se ne scorda una.
+var slowed := 0
+var hurried := 0
 
 
 ## Crea un combattente dai dati. Per gli eroi `progress` è il progresso completo (vedi Progression);

@@ -2193,11 +2193,18 @@
 		"linfa_nuovo_piano": 0.5
 	},
 	"nemici": {
-		"_nota": "Difficoltà generale: moltiplicatori della vita, della forza e della spora di tutti i nemici in battaglia (dopo livello e crescita). Entrano gradualmente: al livello 1 quasi niente, pieni dal livello pieno_dal_livello.",
+		"_nota": "Difficoltà generale: moltiplicatori della vita, della forza e della spora di tutti i nemici in battaglia (dopo livello e crescita). Entrano gradualmente: al livello 1 quasi niente, pieni dal livello pieno_dal_livello. maturi = quanto si aggiunge a ogni moltiplicatore tra dal_livello e al_livello, quando la squadra ha anelli di crescita, intrecci e legami.",
 		"vigore": 1.7,
 		"forza": 1.4,
 		"spora": 1.15,
-		"pieno_dal_livello": 8
+		"pieno_dal_livello": 8,
+		"maturi": {
+			"dal_livello": 5,
+			"al_livello": 40,
+			"vigore": 0.75,
+			"forza": 0.4,
+			"spora": 0.3
+		}
 	},
 	"facile": {
 		"_nota": "Modalità facile (opzione di accessibilità): moltiplica vita, forza e spora dei nemici dopo \"nemici\". Se la squadra cade non si perde niente.",

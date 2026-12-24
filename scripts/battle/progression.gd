@@ -36,7 +36,7 @@ const BODY := [
 	]},
 	{"id": "radici", "nome": "Radici", "stats": ["linfa", "ifa"], "anelli": [
 		{"nome": "Radici pronte", "desc": "Il suo primo turno in ogni scontro arriva subito.", "tratti": {"rapido_inizio": 1}},
-		{"nome": "Bere piano", "desc": "Recupera 1 linfa a ogni suo turno.", "tratti": {"linfa_turno": 1}},
+		{"nome": "Radici bagnate", "desc": "Recupera 4 linfa a ogni inizio di scontro.", "tratti": {"linfa_inizio": 4}},
 		{"nome": "Niente sprechi", "desc": "Le sue abilità costano 1 linfa in meno.", "tratti": {"risparmio": 1}},
 		{"nome": "Sete", "desc": "Ogni nemico che batte gli ridà 4 linfa.", "tratti": {"linfa_su_ko": 4}},
 	]},
@@ -45,7 +45,7 @@ const BODY := [
 const RINGS := [6, 18, 36, 60]
 ## Un gradino costa di più man mano che la statistica cresce: 1 Nutriente per i primi STEP_WIDTH,
 ## 2 per i successivi, poi 3. Puntare tutto su una statistica si può, ma costa.
-const STEP_WIDTH := 8
+const STEP_WIDTH := 10
 const MAX_STEP_COST := 3
 ## Versione delle regole dei Nutrienti: i progressi di prima si convertono con migrate.
 const BODY_VERSION := 1

@@ -8,6 +8,8 @@ extends RefCounted
 ## Ogni azione restituisce una lista di eventi (Dictionary con "type") che la grafica
 ## mette in scena: damage, heal, linfa, status, delay, guard, defeated, expired, phase.
 
+## Quanta parte di un turno può togliere un solo rallentamento (vedi shift_amount).
+const MAX_SHIFT := 0.6
 const MAX_SPORE := 5
 
 var combatants: Array[Combatant] = []
@@ -52,6 +54,7 @@ func begin_clash() -> void:
 		if c.side != Combatant.Side.HEROES or not c.is_alive():
 			continue
 		spore = mini(MAX_SPORE, spore + c.trait_value("spore_inizio"))
+		c.restore_linfa(c.trait_value("linfa_inizio"))
 		c.stands_left = c.trait_value("resiste")
 		c.fresh = true
 		c.covered = c.traits.has("riparo_inizio")
@@ -111,7 +114,11 @@ static func with_party(heroes: Array[Combatant], enemy_ids: Array, seed_value: i
 		# entra piano piano, del tutto dal livello "pieno_dal_livello" (la Lettiera resta gentile)
 		var tuning: Dictionary = data.get("nemici", {})
 		var ramp := clampf(float(lv) / float(tuning.get("pieno_dal_livello", 1)), 0.0, 1.0)
-		var scale := func(stat: String) -> float: return 1.0 + (float(tuning.get(stat, 1.0)) - 1.0) * ramp
+		# più avanti la squadra ha anelli, intrecci e legami: "maturi" fa crescere i nemici di pari passo
+		var late: Dictionary = tuning.get("maturi", {})
+		var aged := clampf(inverse_lerp(float(late.get("dal_livello", 0)), float(late.get("al_livello", 1)), float(lv)), 0.0, 1.0)
+		var scale := func(stat: String) -> float:
+			return 1.0 + (float(tuning.get(stat, 1.0)) - 1.0) * ramp + float(late.get(stat, 0.0)) * aged
 		var soft: Dictionary = data.get("facile", {}) if easy else {}
 		var less := func(stat: String) -> float: return float(soft.get(stat, 1.0)) * float(soften.get(stat, 1.0))
 		foe.max_hp = maxi(1, roundi(foe.max_hp * scale.call("vigore") * less.call("vigore")))
@@ -160,6 +167,8 @@ func next_actor() -> Combatant:
 ## Effetti di inizio turno (veleno, stati che scadono). Può mettere fuori combattimento.
 func start_turn(actor: Combatant) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
+	actor.slowed = maxi(0, actor.slowed - 1)
+	actor.hurried = maxi(0, actor.hurried - 1)
 	for dot in ["veleno", "brucia"]:
 		if not actor.statuses.has(dot) or not actor.is_alive():
 			continue
@@ -286,6 +295,13 @@ func perform_on(actor: Combatant, action_id: String, targets: Array[Combatant]) 
 	return events
 
 
+## Tempo che un rallentamento (o un anticipo) toglie o dà davvero a `target`: mai più di MAX_SHIFT
+## del suo turno, e la metà per ogni volta di fila (`times`). Senza questo limite una squadra con
+## tanta linfa teneva fermo un nemico per tutto lo scontro.
+static func shift_amount(target: Combatant, amount: float, times: int) -> float:
+	return minf(amount, target.delay_for(100.0) * MAX_SHIFT) * pow(0.5, times)
+
+
 ## Attacca con i tratti: lascia veleno, bruciature o un rallentamento (mai sopra uno stato più forte).
 func _attack_traits(actor: Combatant, t: Combatant) -> Array[Dictionary]:
 	var effects := {}
@@ -297,7 +313,8 @@ func _attack_traits(actor: Combatant, t: Combatant) -> Array[Dictionary]:
 		return []
 	var events := _apply_effects(t, effects, actor)
 	if actor.traits.has("attacco_ritardo"):
-		var amount := float(actor.trait_value("attacco_ritardo"))
+		var amount := shift_amount(t, float(actor.trait_value("attacco_ritardo")), t.slowed)
+		t.slowed += 1
 		t.wait += amount
 		t.statuses["lento"] = {"turni": 1}
 		events.append({"type": "delay", "target": t, "amount": amount})
@@ -575,8 +592,9 @@ static func _apply_effects(target: Combatant, effects: Dictionary, caster: Comba
 	if effects.has("ifa_su"):
 		target.statuses["ifa_su"] = {"turni": int(effects["ifa_su"]["turni"]) + longer, "valore": int(effects["ifa_su"]["valore"]) + sp / 6}
 		events.append({"type": "status", "target": target, "status": "ifa_su"})
-	if effects.has("anticipo"):
-		var amount := float(effects["anticipo"]) + sp * 2
+	if effects.has("anticipo") and target != caster:
+		var amount := shift_amount(target, float(effects["anticipo"]) + sp * 2, target.hurried)
+		target.hurried += 1
 		target.wait = maxf(0.0, target.wait - amount)
 		events.append({"type": "status", "target": target, "status": "anticipo", "amount": amount})
 	if effects.has("difesa"):
@@ -594,7 +612,8 @@ static func _apply_effects(target: Combatant, effects: Dictionary, caster: Comba
 		target.guarding = true
 		events.append({"type": "guard", "target": target})
 	if effects.has("ritardo"):
-		var amount := float(effects["ritardo"]) + sp * 2
+		var amount := shift_amount(target, float(effects["ritardo"]) + sp * 2, target.slowed)
+		target.slowed += 1
 		target.wait += amount
 		target.statuses["lento"] = {"turni": 1}
 		events.append({"type": "delay", "target": target, "amount": amount})

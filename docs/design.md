@@ -403,7 +403,7 @@ Ripensata a dicembre 2026 (Giulio: "ora che il gioco ha un'anima"). Un fungo non
 | --- | --- | --- |
 | **Cappello** | **Scorza** (difesa; nei dati è ancora `cappello`), **Spora** (danno delle abilità di spore; rinforza veleno +Spora/4, cure +Spora/2, difese +Spora/6, Forza+ +Spora/5, rallentamenti +Spora×2; gli oggetti non ne dipendono) | Pelle liscia (veleno e fuoco a metà), Lamelle piene (una spora a inizio scontro), Cappello calato (comincia al riparo), Spore tenaci (gli effetti durano un turno in più) |
 | **Gambo** | **Vigore** (punti vita), **Forza** (danno dei colpi) | Polpa soda (1 PV a turno), Slancio (primo colpo +30%), Duro da abbattere (una volta resta in piedi con 1 PV), Fibra antica (sotto metà vita +25%) |
-| **Radici** | **Linfa** (energia delle abilità), **Ifa** (velocità, frequenza dei turni) | Radici pronte (primo turno subito), Bere piano (1 linfa a turno), Niente sprechi (abilità -1 linfa), Sete (4 linfa da ogni nemico battuto) |
+| **Radici** | **Linfa** (energia delle abilità), **Ifa** (velocità, frequenza dei turni) | Radici pronte (primo turno subito), Radici bagnate (4 linfa a inizio scontro), Niente sprechi (abilità -1 linfa), Sete (4 linfa da ogni nemico battuto) |
 
 Sono anche i tre posti dell'equipaggiamento (copricapo, amuleto, radici), e nella scheda stanno accanto alla loro parte.
 

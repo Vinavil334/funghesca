@@ -218,7 +218,7 @@ static func _value_on(fc: FieldCombat, actor: Combatant, action: Dictionary, t: 
 			if effects.has(dot) and not t.statuses.has(dot):
 				value += (float(effects[dot]["danno"]) + sp / 4) * float(effects[dot]["turni"]) * 0.7
 		if effects.has("ritardo"):
-			var lost := (float(effects["ritardo"]) + sp * 2) / t.delay_for(100.0)
+			var lost := BattleState.shift_amount(t, float(effects["ritardo"]) + sp * 2, t.slowed) / t.delay_for(100.0)
 			value += lost * _threat_of(fc, t) * 0.8
 		if effects.has("difesa") and int(effects["difesa"]["valore"]) < 0 and not t.statuses.has("difesa"):
 			value += absf(float(effects["difesa"]["valore"]) - sp / 6) * DEFENSE_HITS * float(effects["difesa"]["turni"]) * 0.4
@@ -241,7 +241,7 @@ static func _value_on(fc: FieldCombat, actor: Combatant, action: Dictionary, t: 
 			if effects.has("ifa_su") and not t.statuses.has("ifa_su"):
 				value += (float(effects["ifa_su"]["valore"]) + sp / 6) / float(maxi(1, t.ifa)) * float(effects["ifa_su"]["turni"]) * _threat_of(fc, t) * 0.8
 			if effects.has("anticipo") and t != actor:
-				value += (float(effects["anticipo"]) + sp * 2) / t.delay_for(100.0) * _threat_of(fc, t) * 0.8
+				value += BattleState.shift_amount(t, float(effects["anticipo"]) + sp * 2, t.hurried) / t.delay_for(100.0) * _threat_of(fc, t) * 0.8
 			if effects.has("esca") and not t.statuses.has("esca") and t.hp * 3 > t.max_hp * 2:
 				value += 3.0 * float(effects["esca"]) * _weaker_allies(fc, t)
 			if effects.has("riparo") and not t.guarding:

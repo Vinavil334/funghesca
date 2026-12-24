@@ -921,13 +921,13 @@
 	},
 	"mille_fili": {
 		"name": "Mille fili",
-		"desc": "Linfa ai compagni vicini (+4) e turni un po' più vicini.",
+		"desc": "Linfa ai compagni vicini (+3) e turni un po' più vicini.",
 		"costo": 100,
 		"potenza": 0.0,
-		"linfa": 7,
+		"linfa": 8,
 		"bersaglio": "tutti_alleati",
 		"effetti": {
-			"linfa_rec": 4,
+			"linfa_rec": 3,
 			"anticipo": 20
 		},
 		"gittata": 0,

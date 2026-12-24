@@ -8,6 +8,7 @@ extends RefCounted
 const TEXTS := {
 	"rigenera": "+%d PV a turno",
 	"linfa_turno": "+%d linfa a turno",
+	"linfa_inizio": "+%d linfa a inizio scontro",
 	"spore_inizio": "+%d spore a inizio scontro",
 	"veleno_dimezzato": "veleno e fuoco a metà",
 	"spine": "spine %d",
