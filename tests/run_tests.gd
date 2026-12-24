@@ -2245,7 +2245,10 @@ func test_sound_bank() -> void:
 			check(ResourceLoader.exists(String(path)), "file del suono %s" % id)
 	for id in bank["luoghi"]:
 		var place := SoundBank.place(id)
-		check(bank["musica"].has(place["musica"]) and bank["ambienti"].has(place["ambiente"]), "musica e ambiente di %s" % id)
+		check(bank["musica"].has(place["musica"]), "musica di %s" % id)
+		check(place["ambiente"] == "" or bank["ambienti"].has(place["ambiente"]), "ambiente di %s" % id)
+	for id in GameData.dungeon_ids():
+		check(SoundBank.place(id)["musica"] != "", "il dungeon %s ha la sua musica" % id)
 	check(SoundBank.place("posto_che_non_esiste")["musica"] == "", "un posto senza musica resta in silenzio")
 	check(bank["musica"].has("guardiano"), "i guardiani hanno la loro musica")
 	for source in SoundBank.credits():

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Porta musica e suoni scaricati in art/audio: taglia il silenzio iniziale, pareggia il volume, scrive OGG.
 
-Uso: python3 tools/import_audio.py <cartella dei file scaricati>      (serve ffmpeg)
+Uso: python3 tools/import_audio.py <cartella dei file scaricati> [musica/prato ...]      (serve ffmpeg)
+Con dei nomi prepara solo quelli, così gli altri file restano identici.
 
 La cartella contiene i pacchetti aperti, con i nomi di FILES. Da dove si scaricano e con che licenza
 sta in `fonti` di data/audio/suoni.json. Solo CC0 o CC-BY, mai licenze che vietano di ridistribuire:
@@ -22,6 +23,17 @@ EFFECT_PEAK = -3.0
 FILES = {
     "musica/villaggio": "m/townrpg.wav",
     "musica/lettiera": "wl/*Level_130bpm_Main Loop - Master.mp3",
+    "musica/prato": "dungeon/exploration.mp3",
+    "musica/ceppo": "dungeon/deliberate_concealment.flac",
+    "musica/grotta": "dungeon/crystal_cave.mp3",
+    "musica/ruscello": "dungeon/lush_mossy_grotto.mp3",
+    "musica/orto": "dungeon/lazy_day.mp3",
+    "musica/torbiera": "dungeon/the_swamps.mp3",
+    "musica/radici": "dungeon/enchanted_forest_of_min.ogg",
+    "musica/faggio": "dungeon/amber_forest_clarinet.mp3",
+    "musica/conca": "dungeon/cold_sanctuary.mp3",
+    "musica/lacci": "dungeon/musicbox3_sad_tune.ogg",
+    "musica/pozzo": "dungeon/forest_whisper.ogg",
     "musica/guardiano": "wl/*Boss_155bpm_Main Loop - Master.mp3",
     "ambienti/bosco": "m/ambience.mp3",
     "suoni/passo_1": "steps/leaves01.ogg",
@@ -58,6 +70,15 @@ FILES = {
 # che resta dopo si somma all'inizio, così l'ultimo accordo finisce di suonare mentre si ricomincia
 LOOPS = {
     "musica/villaggio": (1.0, 64.1),
+    "musica/prato": (1.08, 226.909),      # 416 battiti a 110
+    "musica/ceppo": (0.0, 155.87),        # 540 crome, tempi misti
+    "musica/grotta": (0.0, 48.0),         # 80 battiti a 100
+    "musica/ruscello": (0.02, 137.143),   # 288 battiti a 126
+    "musica/orto": (0.02, 240.0),         # 288 battiti a 72
+    "musica/torbiera": (0.025, 147.278),  # fino all'ultima croma
+    "musica/radici": (0.0, 157.0),        # tempo libero: si riprende dentro l'ultima nota che sfuma
+    "musica/faggio": (0.02, 104.727),     # 192 battiti a 110
+    "musica/conca": (0.02, 118.857),      # 208 battiti a 105
 }
 
 
@@ -90,8 +111,12 @@ def convert(source, target, kind, loop=None):
     inputs = ["-i", str(source)]
     if loop:
         start, length = loop
-        inputs = ["-ss", str(start), "-t", str(length), "-i", str(source), "-ss", str(start + length), "-i", str(source)]
-        filters = "[0:a][1:a]amix=duration=first:normalize=0," + filters
+        # tagli sui campioni decodificati: cercando con -ss un MP3 perde l'inizio del pezzo
+        inputs = ["-i", str(source)] * 2
+        head = "[0:a]atrim=start=%s:duration=%s,asetpts=PTS-STARTPTS[testa];" % (start, length)
+        # la coda si spegne negli ultimi 10 ms: se il file finisce di netto si sentirebbe uno schiocco
+        tail = "[1:a]atrim=start=%s,asetpts=PTS-STARTPTS,areverse,afade=d=0.01,areverse[coda];" % (start + length)
+        filters = head + tail + "[testa][coda]amix=duration=first:normalize=0," + filters
     target.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-vn", "-map_metadata", "-1", "-fflags", "+bitexact",
                     "-filter_complex", filters,
@@ -100,6 +125,7 @@ def convert(source, target, kind, loop=None):
 
 def main():
     root = Path(sys.argv[1])
+    names = sys.argv[2:] or list(FILES)
 
     def work(name):
         target = OUT / (name + ".ogg")
@@ -107,7 +133,7 @@ def main():
         return "%-26s %4d KB" % (name, target.stat().st_size // 1024)
 
     with ThreadPoolExecutor() as pool:
-        for line in pool.map(work, FILES):
+        for line in pool.map(work, names):
             print(line)
 
 
