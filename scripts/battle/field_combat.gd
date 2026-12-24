@@ -65,6 +65,13 @@ var round_ticks := 100.0
 ## caselle dal capo e colpiscono chi arriva (GameState.companion_tactic).
 var tactic := "liberi"
 const LEASH := 2
+## La regola propria del guardiano in campo (muffa, radici, immersione).
+var rules := GuardianRules.new()
+## I nemici del piano (sync_enemies): ci finiscono anche quelli che nascono durante lo scontro.
+var _on_floor: Array[FloorEnemies.MapEnemy] = []
+var _entered_round := -1
+var _rounds := 0
+
 ## Il capo di questo giro (begin_round).
 var leader: Combatant = null
 
@@ -85,6 +92,12 @@ func _init(party: Array[Combatant], floor_level: DungeonFloor, seed_value: int, 
 func enter(c: Combatant) -> void:
 	var starting := not hot()
 	state.combatants.append(c)
+	rules.enter(self, c)
+	if c == rules.foe:
+		_entered_round = _rounds
+	# la scorta entra con lui: solo quella lo protegge, non chi arriva dopo
+	if rules.active() and _entered_round == _rounds:
+		BattleState.link_wards(rules.foe, engaged())
 	if not starting:
 		return
 	state.begin_clash()
@@ -134,11 +147,48 @@ func map_enemy(c: Combatant) -> FloorEnemies.MapEnemy:
 ## Allinea le posizioni con i nemici della mappa (si muovono anche fuori dallo scontro) e dimentica
 ## chi non c'è più (scappato o tolto).
 func sync_enemies(list: Array[FloorEnemies.MapEnemy]) -> void:
+	_on_floor = list
 	for e in enemy_of.keys():
 		if not e in list:
 			forget(e)
 	for e in list:
 		combatant_for(e)
+
+
+## Un nemico nuovo nasce in `cell` nel mezzo dello scontro (le radici che ricrescono).
+func spawn(kind: String, cell: Vector2i) -> Combatant:
+	var e := FloorEnemies.MapEnemy.new(kind, cell)
+	e.alert = 2
+	_on_floor.append(e)
+	var c := combatant_for(e)
+	enter(c)
+	return c
+
+
+## Sposta un nemico, sulla mappa e nello scontro.
+func put(c: Combatant, cell: Vector2i) -> void:
+	cells[c] = cell
+	var e := map_enemy(c)
+	if e != null:
+		e.cell = cell
+
+
+## Le caselle dove si cammina entro `radius` da `center`, lui compreso, dalle più vicine.
+func cells_near(center: Vector2i, radius: int) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for r in radius + 1:
+		for y in range(-r, r + 1):
+			for x in range(-r, r + 1):
+				if absi(x) + absi(y) == r and level.is_walkable(center + Vector2i(x, y)):
+					result.append(center + Vector2i(x, y))
+	return result
+
+
+## Come cells_near, ma solo le caselle libere (senza la scala) che si vedono da `center`.
+func free_near(center: Vector2i, radius: int, also_center := false) -> Array[Vector2i]:
+	return cells_near(center, radius).filter(func(c: Vector2i) -> bool:
+		return (also_center or c != center) and level.get_tile(c) == DungeonFloor.FLOOR and at(c) == null \
+				and not _on_floor.any(func(e: FloorEnemies.MapEnemy) -> bool: return e.cell == c) and sees(center, c))
 
 
 func forget(e: FloorEnemies.MapEnemy) -> void:
@@ -202,6 +252,8 @@ func step_ticks(c: Combatant) -> float:
 ## un rallentamento (o meno, se un compagno l'ha spinto avanti). Va chiamato a inizio giro.
 func begin_round(lead: Combatant) -> void:
 	leader = lead
+	_rounds += 1
+	rules.round_passed(self, round_step)
 	var base := step_ticks(lead) if round_step else lead.delay_for(round_cost)
 	var ticks := base + float(delayed.get(lead, 0.0))
 	delayed.erase(lead)
@@ -217,6 +269,9 @@ func gain(c: Combatant) -> void:
 	var had := clampf(float(energy.get(c, START_ENERGY * unit)), -2.0 * unit, unit)
 	energy[c] = had + round_ticks - float(delayed.get(c, 0.0))
 	delayed.erase(c)
+	if rules.submerged(c):
+		# sott'acqua il tempo non conta: esce quando finisce il fiato
+		energy[c] = unit
 
 
 ## Che turno può fare `c` adesso: con un turno intero di tempo agisce o si muove (FULL), con
@@ -270,6 +325,11 @@ func apply_delays(events: Array[Dictionary]) -> void:
 ## L'avversario più vicino a piedi (chi ha "esca" attira i nemici), fra quelli nello scontro.
 func nearest_opponent(actor: Combatant) -> Combatant:
 	var foes := state.alive(state.opponents_of(actor))
+	# chi è sott'acqua non si raggiunge; chi è protetto solo se non c'è altro
+	foes = foes.filter(func(f: Combatant) -> bool: return not rules.submerged(f))
+	var open := foes.filter(func(f: Combatant) -> bool: return not f.is_warded())
+	if not open.is_empty():
+		foes = open
 	if foes.is_empty():
 		return null
 	if actor.side == Combatant.Side.ENEMIES:
@@ -294,7 +354,8 @@ func choose(actor: Combatant) -> Dictionary:
 		return {}
 	var choice := state.choose_enemy_move(actor)
 	var action_id: String = choice["action"]
-	if action_id in ["usa_oggetto", "riparo"]:
+	# chi si immerge sulla mappa si tuffa a modo suo (GuardianRules.dive_turn)
+	if action_id in ["usa_oggetto", "riparo"] or (actor == rules.foe and action_id == String(rules.rule.get("al_posto_di", ""))):
 		action_id = "attacca"
 	var action: Dictionary = state.actions[action_id]
 	var aim: Combatant = choice["target"]
@@ -315,9 +376,18 @@ func choose(actor: Combatant) -> Dictionary:
 func auto_turn(actor: Combatant, step_only: bool = false) -> Dictionary:
 	var from: Vector2i = cells[actor]
 	var none := {"from": from, "path": [], "events": [] as Array[Dictionary], "center": from, "action": "", "waited": false}
-	if nearest_opponent(actor) == null:
+	if actor == rules.foe and rules.kind == "immersione":
+		var dive := rules.dive_turn(self, step_only)
+		if not dive.is_empty():
+			return dive
+	var near := nearest_opponent(actor)
+	if near == null and actor.side == Combatant.Side.ENEMIES:
 		return none
 	var move := FieldAI.best_move(self, actor) if actor.side == Combatant.Side.HEROES else FieldAI.enemy_move(self, actor)
+	if near == null and move.is_empty():
+		# l'ultimo nemico è sott'acqua: si aspetta che esca
+		none["waited"] = true
+		return none
 	if move.is_empty():
 		move = {"target": nearest_opponent(actor), "action": "attacca"}
 	if step_only and move.has("center"):
@@ -366,9 +436,21 @@ func act(actor: Combatant, action_id: String, center: Vector2i) -> Array[Diction
 		for c in affected(actor, action, center):
 			if c.side == Combatant.Side.ENEMIES and not c in state.combatants:
 				enter(c)
+	var mold := rules.burnable(self, actor, action, center)
 	var events := super(actor, action_id, center)
 	apply_delays(events)
+	events.append_array(rules.burn(mold))
+	rules.regrow(self, events)
 	return events
+
+
+## Come in MapBattle; il fuoco si può puntare anche solo sulla muffa.
+func can_aim(actor: Combatant, action_id: String, center: Vector2i) -> bool:
+	if super(actor, action_id, center):
+		return true
+	var action: Dictionary = state.actions[action_id]
+	return state.can_use(actor, action_id) and not rules.burnable(self, actor, action, center).is_empty() \
+			and center in aim_cells(cells[actor], action)
 
 
 ## Usa un oggetto su chi sta in `center`; un nemico colpito entra nello scontro.
@@ -376,7 +458,9 @@ func use_item(actor: Combatant, item_id: String, center: Vector2i) -> Array[Dict
 	var target := at(center)
 	if target != null and target.side == Combatant.Side.ENEMIES and not target in state.combatants:
 		enter(target)
-	return super(actor, item_id, center)
+	var events := super(actor, item_id, center)
+	rules.regrow(self, events)
+	return events
 
 
 ## Il capo urta il nemico in `target`: lo attacca. Vuoto se lì non c'è un avversario.
@@ -389,7 +473,11 @@ func bump_attack(actor: Combatant, target: Vector2i) -> Array[Dictionary]:
 
 ## Inizio del turno di qualcuno: veleno, stati che scadono, equipaggiamento.
 func start(actor: Combatant) -> Array[Dictionary]:
-	return state.start_turn(actor)
+	if rules.submerged(actor):
+		return []
+	var events := state.start_turn(actor)
+	rules.regrow(self, events)
+	return events
 
 
 ## Un turno fuori dagli scontri: ogni REGEN_EVERY turni gli eroi in piedi recuperano 1 PV (al

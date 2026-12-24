@@ -849,6 +849,8 @@ func _field_wake_guardian(e: FloorEnemies.MapEnemy) -> void:
 		kinds.append(kind)
 	GameState.note_seen(kinds)
 	field_view.flash_banner(String(GameData.combatants()["enemies"][e.kind]["name"]))
+	if field.rules.kind in ["muffa", "radici"]:
+		talk.warn(field.rules.kind)
 
 
 ## Chi può entrare nello scontro: nemici che il capo vede e che non scappano (rari, timidi,

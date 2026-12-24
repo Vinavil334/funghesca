@@ -368,6 +368,12 @@ func _show_events(events: Array[Dictionary], anim := "", actor: Combatant = null
 			"guard":
 				_fx("difesa", body, 0.45)
 				_float(head, "Riparo", Palette.NOCCIOLA, 14)
+			"warded":
+				_fx("difesa", body, 0.45)
+				_float(head, "Protetta", Palette.NOCCIOLA, 14)
+				_say(Lang.t("Le radici proteggono %s: prima quelle.") % t.name)
+			"exposed":
+				_float(head, "Scoperta!", Palette.MIELE, 14)
 			"defeated":
 				_say(Lang.t("%s è fuori combattimento.") % t.name)
 				_burst(positions[t] + Vector2(0, -30), [Palette.TOPINA, Palette.LILLA_GRIGIO, Palette.AVENA], 22, 90.0)

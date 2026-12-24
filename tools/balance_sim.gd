@@ -65,6 +65,8 @@ var seed_offset := 0
 var duel_stats := {}
 var duel_moves := {}
 var compare_totals := {}
+## Guardiani già confrontati in questa campagna: finiti quelli chiesti, si passa alla prossima.
+var compared := {}
 ## La stanza degli scontri sulla mappa (sempre la stessa: le distanze a piedi restano in memoria).
 var arena: DungeonFloor = null
 
@@ -326,6 +328,8 @@ func _field_leader_turn(fc: FieldCombat, leader: Combatant) -> void:
 			_note(leader, fc.act(leader, String(best["action"]), best["center"]))
 			fc.round_cost = BattleState.time_cost(leader, fc.state.actions[best["action"]])
 			return
+	if fc.nearest_opponent(leader) == null:
+		return  # l'ultimo nemico è sott'acqua: si passa
 	var m := hero_move(fc.state, leader)
 	if smart:
 		m = {"kind": "action", "id": "attacca", "target": fc.nearest_opponent(leader)}
@@ -333,7 +337,7 @@ func _field_leader_turn(fc: FieldCombat, leader: Combatant) -> void:
 		m = {"kind": "action", "id": "attacca", "target": null}
 	var target: Combatant = m["target"]
 	var kind := String(fc.state.actions[m["id"]]["bersaglio"])
-	if target == null or not target.is_alive():
+	if target == null or not target.is_alive() or target.is_warded() or fc.rules.submerged(target):
 		target = leader if kind in ["sé", "alleato", "tutti_alleati"] else fc.nearest_opponent(leader)
 	if target == null:
 		return
@@ -400,7 +404,7 @@ func _compare(gs: Node, ids: Array, level: int, bonus: int, g: Dictionary) -> vo
 			gs.inventory = bag.duplicate(true)
 			if fight(gs, ids, level, bonus, g):
 				wins += 1
-		var key := String(v)
+		var key := String(v) if not "," in compare else "%s %s" % [ids[0], v]
 		if not compare_totals.has(key):
 			compare_totals[key] = {"vinte": 0, "n": 0}
 		compare_totals[key]["vinte"] += wins
@@ -421,6 +425,8 @@ func _set_variant(name: String, on: bool) -> void:
 	match name:
 		"guarda_avanti":
 			FieldAI.lookahead = on
+		"regole":
+			GuardianRules.enabled = on
 
 
 ## Sulla mappa: una Goccia di rugiada al compagno più ferito quando scende sotto un terzo (costa
@@ -460,7 +466,8 @@ func expedition(gs: Node, id: String, guardians: Dictionary) -> String:
 		if not g.is_empty():
 			var ids: Array = [g["nemico"]]
 			ids.append_array(g["scorta"])
-			if (compare == String(g["nemico"]) or compare == "tutti") and not guardians.is_empty():
+			if (String(g["nemico"]) in compare.split(",") or compare == "tutti") and not guardians.is_empty():
+				compared[g["nemico"]] = true
 				_compare(gs, ids, level, int(g["livelli_extra"]), g)
 			var won := fight(gs, ids, level, int(g["livelli_extra"]), g)
 			var key: String = g["nemico"]
@@ -758,7 +765,10 @@ func _initialize() -> void:
 	for r in runs:
 		rng.seed = r + seed_offset
 		gs.new_game()
+		compared.clear()
 		for id in GameData.dungeon_ids():
+			if not compared.is_empty() and compared.size() == compare.split(",").size() and compare != "tutti":
+				break
 			if id in skip or Endless.is_endless(GameData.dungeons()[id]):
 				continue
 			# Un dungeon chiuso da una missione: si fa come se il giocatore l'avesse già consegnata

@@ -7,6 +7,12 @@ extends Node2D
 signal chosen(action_id: String, center: Vector2i)
 
 const TILE := 24
+## Muffa, bolle e radici dei guardiani (tools/guardian_sprites.py): nella prima riga la muffa secondo
+## i vicini, nella seconda il resto.
+const GUARDIAN_TEX := preload("res://art/dungeon/guardians.png")
+const BUBBLES := 0
+const RIPPLE := 2
+const SCORCHED := 6
 
 var fc: FieldCombat
 var run: DungeonRun
@@ -93,6 +99,9 @@ func _process(delta: float) -> void:
 		run.camera.offset = Vector2(_fx_rng.randf_range(-_shake, _shake), _fx_rng.randf_range(-_shake, _shake)).round()
 		if _shake == 0.0:
 			run.camera.offset = Vector2.ZERO
+	run.enemy_layer.bound.clear()
+	if fc.rules.active() and fc.rules.foe.is_warded():
+		run.enemy_layer.bound[fc.map_enemy(fc.rules.foe)] = true
 	queue_redraw()
 	_hud.queue_redraw()
 	_fx_node.queue_redraw()
@@ -251,8 +260,12 @@ func _start_aim(action_id: String) -> void:
 	cursor = here
 	var best := 1 << 20
 	for c in aim_valid:
-		if fc.can_aim(actor, action_id, c) and fc.distance(c, here) < best:
-			best = fc.distance(c, here)
+		if not fc.can_aim(actor, action_id, c):
+			continue
+		# prima chi si può colpire, poi la muffa da bruciare
+		var far := fc.distance(c, here) + (1000 if fc.affected(actor, action, c).is_empty() else 0)
+		if far < best:
+			best = far
 			cursor = c
 	mode = "aim"
 	run.talk.teach("mira")
@@ -274,6 +287,9 @@ func pos_of(c: Combatant) -> Vector2:
 ## per i colpi a distanza, poi gli eventi (colpi, cure, stati, chi cade).
 func play_action(actor: Combatant, action_id: String, center: Vector2i, events: Array[Dictionary]) -> void:
 	if events.is_empty():
+		return
+	if String(events[0]["type"]) == "dive":
+		await show_events(events)
 		return
 	acting = actor
 	var action: Dictionary = fc.state.actions.get(action_id, {})
@@ -314,6 +330,11 @@ func show_events(events: Array[Dictionary], anim := "") -> void:
 			banner = String(e["name"])
 			banner_actor = e.get("actor")
 			banner_t = 1.2
+		if e["type"] == "mold_burnt":
+			Sound.play("colpo_fuoco")
+			for c in e["cells"]:
+				_fx("fuoco", _center(c), 0.4)
+			shown = true
 		if not e.has("target"):
 			continue
 		Sound.play(SoundBank.event_sound(e, anim))
@@ -388,6 +409,28 @@ func show_events(events: Array[Dictionary], anim := "") -> void:
 				if avatars.has(t):
 					(avatars[t] as PlayerAvatar).visible = false
 				shown = true
+			"warded":
+				_fx("difesa", body, 0.45)
+				_float(t, "Protetta", Palette.NOCCIOLA)
+				shown = true
+			"exposed":
+				_burst(body, [Palette.NOCCIOLA, Palette.CORTECCIA, Palette.AVENA], 20, 90.0)
+				_float(t, "Scoperta!", Palette.MIELE)
+				shown = true
+			"sprout":
+				poof(_center(fc.cells[t]))
+				_float(t, "Nuove radici!", Palette.ROSA_PALLIDO)
+				shown = true
+			"dive":
+				_splash(_center(e["cell"]))
+				run.talk.warn("bolle")
+				shown = true
+			"surface":
+				run.enemy_layer.snap(fc.map_enemy(t))
+				for c in fc.cells_near(e["cell"], 1):
+					_splash(_center(c))
+				_shake = maxf(_shake, 3.0)
+				await get_tree().create_timer(0.12).timeout
 			"phase":
 				banner = "Seconda fase!"
 				banner_actor = t
@@ -484,6 +527,17 @@ func _flash(t: Combatant) -> void:
 			run.enemy_layer.flash[e] = 0.09
 
 
+func _center(cell: Vector2i) -> Vector2:
+	return Vector2(cell * TILE) + Vector2(TILE, TILE) / 2.0
+
+
+## L'acqua che schizza dove qualcuno si immerge o esce.
+func _splash(at: Vector2) -> void:
+	Sound.play("colpo_acqua")
+	_fx("acqua", at, 0.35)
+	_burst(at, [Palette.RUGIADA, Palette.STAGNO, Palette.PANNA], 10, 80.0)
+
+
 ## La barra della vita ricorda quanto valeva prima del colpo, per svuotarsi piano.
 func _hurt(t: Combatant, amount: int) -> void:
 	var before := float(t.hp + amount) / maxf(1.0, t.max_hp)
@@ -578,6 +632,14 @@ func _draw_fx() -> void:
 		if fx["flip"]:
 			rect = Rect2(rect.position + Vector2(size.x, 0), Vector2(-size.x, size.y))
 		_fx_node.draw_texture_rect_region(BattleScreen.FX_TEX, rect, Rect2(frame * BattleScreen.FX_SIZE, int(fx["row"]) * BattleScreen.FX_SIZE, BattleScreen.FX_SIZE, BattleScreen.FX_SIZE), fx["tint"])
+	# le bolle salgono anche davanti a chi sta lì sopra
+	if fc.rules.active() and fc.rules.bubbles != GuardianRules.NOWHERE and run.floor_view.visible_now.has(fc.rules.bubbles):
+		for k in 4:
+			var up := fmod(_time * 0.9 + k * 0.27, 1.0)
+			var at := (_center(fc.rules.bubbles) + Vector2(-7 + k * 5, 8.0 - up * 26.0)).round()
+			var side := 3 if k % 2 == 0 else 2
+			_fx_node.draw_rect(Rect2(at, Vector2(side, side)), _tint(Palette.RUGIADA, 1.0 - up * 0.6))
+			_fx_node.draw_rect(Rect2(at, Vector2(1, 1)), Palette.PANNA)
 	for p in particles:
 		var col: Color = p["color"]
 		col.a = clampf(float(p["life"]) * 3.0, 0.0, 1.0)
@@ -591,6 +653,34 @@ func _tint(c: Color, a: float) -> Color:
 	return c
 
 
+## Quello che la regola del guardiano mette sul pavimento: la muffa, le caselle bruciate, le bolle.
+func _draw_guardian_rules() -> void:
+	var rules := fc.rules
+	if not rules.active():
+		return
+	var seen: Dictionary = run.floor_view.visible_now
+	for c in rules.burnt:
+		if seen.has(c):
+			_draw_piece(Vector2i(SCORCHED, 1), c)
+	for c in rules.mold:
+		if not seen.has(c):
+			continue
+		var mask := 0
+		for i in 4:
+			if rules.mold.has(c + [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT][i]):
+				mask |= 1 << i
+		_draw_piece(Vector2i(mask, 0), c)
+	var frame := int(_time * 4.0) % 2
+	for c in rules.splash_cells(fc):
+		if seen.has(c):
+			draw_rect(_cell_rect(c), _tint(Palette.ROSA_CANINA, 0.16))
+			_draw_piece(Vector2i((BUBBLES if c == rules.bubbles else RIPPLE) + frame, 1), c)
+
+
+func _draw_piece(at: Vector2i, cell: Vector2i) -> void:
+	draw_texture_rect_region(GUARDIAN_TEX, Rect2(Vector2(cell * TILE), Vector2(TILE, TILE)), Rect2(at * TILE, Vector2(TILE, TILE)))
+
+
 func _cell_rect(c: Vector2i) -> Rect2:
 	return Rect2(Vector2(c * TILE), Vector2(TILE, TILE)).grow(-1)
 
@@ -598,6 +688,7 @@ func _cell_rect(c: Vector2i) -> Rect2:
 func _draw() -> void:
 	if fc == null:
 		return
+	_draw_guardian_rules()
 	if acting != null and acting.is_alive() and fc.cells.has(acting):
 		# chi sta agendo: quattro angolini sul suo pavimento, sotto lo sprite
 		var r := Rect2(pos_of(acting) - Vector2(TILE, TILE) / 2.0, Vector2(TILE, TILE)).grow(-1)
@@ -617,6 +708,8 @@ func _draw() -> void:
 	var action: Dictionary = fc.state.actions[pending_action]
 	var ok := fc.can_aim(actor, pending_action, cursor)
 	var offensive := MapBattle.is_offensive(action)
+	for c in fc.rules.burnable(fc, actor, action, cursor):
+		draw_rect(_cell_rect(c), Palette.AMBRA, false, 1.0)
 	for c in fc.area_cells(action, fc.cells[actor], cursor):
 		draw_rect(_cell_rect(c), _tint(Palette.ROSA_CANINA if offensive else Palette.GERMOGLIO, 0.4))
 		draw_rect(_cell_rect(c), Palette.CORALLO if offensive else Palette.GERMOGLIO, false, 1.0)
@@ -664,6 +757,9 @@ func _draw_hud() -> void:
 			continue
 		var at := _screen_pos(pos_of(who)) + Vector2(-12, 22)
 		_draw_life_bar(ci, who, at, hero)
+		if who.rule_power() != 0:
+			# quanto lo rinforza la muffa (o quanto lo legano le radici)
+			_outlined(ci, at + Vector2(-28, 18), "%+d%%" % who.rule_power(), 10, Palette.CORALLO if who.rule_power() > 0 else Palette.LICHENE, Palette.PRUGNA_NOTTE, 80)
 	for f in floating:
 		_draw_floating(ci, f)
 	if banner_t > 0.0 and banner != "":
@@ -691,7 +787,9 @@ func _draw_aim_preview(ci: Node2D) -> void:
 		if t == null or not t.is_alive() or not seen.has(cell):
 			continue
 		var head := _screen_pos(pos_of(t)) + Vector2(-40, -20 + roundf(sin(_time * 4.0)))
-		if float(action.get("potenza", 0.0)) > 0.0 and t.side != actor.side:
+		if t.is_warded() and t.side != actor.side:
+			_outlined(ci, head, "Protetta", 10, Palette.NOCCIOLA, edge, 80)
+		elif float(action.get("potenza", 0.0)) > 0.0 and t.side != actor.side:
 			var mean := FieldAI.expected_damage(actor, t, action)
 			var low := maxi(1, floori(mean * 0.85))
 			var high := maxi(1, ceili(mean * 1.15))

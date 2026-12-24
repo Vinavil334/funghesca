@@ -24,6 +24,10 @@ var offsets := {}
 var blink := {}
 ## Lampo chiaro di un attimo quando un colpo arriva (secondi rimasti, per nemico).
 var flash := {}
+## Chi è stretto dalle radici che lo proteggono (Radice Madre), nemico -> true.
+var bound := {}
+const GUARDIAN_TEX := preload("res://art/dungeon/guardians.png")
+const BINDINGS := Vector2i(4, 1)
 ## Gambasecca, la mercante del piano: dove sta (Vector2i(-1, -1) = non c'è).
 var merchant_cell := Vector2i(-1, -1)
 const MERCHANT_TEX := preload("res://art/characters/gambasecca.png")
@@ -54,6 +58,13 @@ func reset() -> void:
 	offsets.clear()
 	blink.clear()
 	flash.clear()
+	bound.clear()
+
+
+## Il nemico compare subito dov'è adesso, senza scivolarci (è uscito dall'acqua).
+func snap(e: FloorEnemies.MapEnemy) -> void:
+	if e != null:
+		_shown[e] = Vector2(e.cell * TILE) + Vector2(TILE, TILE) / 2.0
 
 
 ## Dove è disegnato un nemico adesso (centro della casella, scivolamenti compresi).
@@ -124,6 +135,9 @@ func _draw() -> void:
 			draw_set_transform(Vector2(p.x * 2, 0), 0.0, Vector2(-1, 1))
 		draw_texture_rect_region(tex, dest, region, Color(3, 3, 3) if flash.has(e) else Color.WHITE)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if bound.has(e):
+			var piece := BINDINGS + Vector2i(int(_time * 2.0) % 2, 0)
+			draw_texture_rect_region(GUARDIAN_TEX, dest, Rect2(piece * SPRITE, Vector2(SPRITE, SPRITE)))
 	_draw_speaker()
 
 

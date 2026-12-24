@@ -420,24 +420,33 @@ Storia: la prima versione (tappa 1 dello studio) apriva uno scontro tattico sul 
 
   Il bravo finisce la campagna al livello 42-44. Il goffo, che sceglie quasi a caso, a difficoltà normale si ferma tra le Radici e il Faggio (6 campagne su 8 finiscono le Radici, 2 il Faggio, nessuna i Lacci); in facile la finisce sempre. Per questo dopo tre ritirate di fila il messaggio di ritorno ricorda la difficoltà facile (`GameState.retreats`). I Lacci restano dal livello 39: dal 38 Armilla cadeva sempre al primo incontro, dal 39 circa quattro volte su dieci. Grigino da solo nel Pozzo arriva in media al piano 15-18, come Chiodino e l'Esca.
 
-### Guardiani che si somigliano (da decidere)
+### Guardiani con una regola loro
 
-Controllo di dicembre 2026 sui dati, nessuna modifica fatta. Tutti e 21 cambiano allo stesso modo: sotto metà vita (Ovolo al 40%) prendono un aumento di statistiche e una mossa in più. Quello che li distingue sono le mosse, e tre gruppi se le dividono:
+Tutti e 21 i guardiani cambiano allo stesso modo: sotto metà vita (Ovolo al 40%) prendono un aumento di statistiche e una mossa in più. Quello che li distingue sono le mosse, e tre gruppi se le dividono: le muffe (Madre Muffa, il Grigiore, Radice Madre), le corazze (Cervo volante, Ditisco, Cetonia) e chi scava (Tarlo Antico, Talpa Anziana, Grillotalpa). Il primo di ogni gruppo resta semplice, perché è quello che insegna; gli altri prendono **una regola a testa, legata al posto**. A dicembre 2026 Giulio ha scelto i primi tre.
 
-- **Le muffe**: Madre Muffa, il Grigiore, Radice Madre. Tutte le mosse speciali di Madre Muffa (Nube di muffa, Radici di muffa, Pioggia grigia) sono anche del Grigiore; Radice Madre ne ha tre su quattro in comune con lui.
-- **Le corazze**: Cervo volante, Ditisco, Cetonia (e un po' la Mantide). Un colpo forte e una posa che li rinforza; Volo in picchiata chiude tre scontri su quattro.
-- **Chi scava**: Tarlo Antico, Talpa Anziana, Grillotalpa. Tutti con Galleria (si chiudono e si curano) e un colpo pesante.
+Le regole stanno in `GuardianRules` (`scripts/battle/guardian_rules.gd`, logica pura dentro `FieldCombat`) con i numeri nel campo `regola` di `combatants.json`; i disegni in `tools/guardian_sprites.py`; le battute con cui la squadra le spiega, la prima volta, in `guardiani` di `eventi.json`.
 
-Proposte, una regola a testa legata al posto; il primo di ogni gruppo resta semplice, perché è quello che insegna:
+- **Il Grigiore: la muffa.** Parte con cinque caselle di muffa attorno e a ogni giro ne cresce altra (metà se il capo fa solo un passo), fino a un massimo e a 5 caselle da lui. Con poca muffa colpisce molto più piano di prima, con tutta un po' più forte: il numero in percentuale sotto la barra della vita dice quanto. Un colpo di **fuoco** la brucia nella sua area, o tutto attorno al bersaglio se ne prende uno solo; si può puntare anche solo sulla muffa. Dove è bruciata, per tre giri non ricresce. Senza fuoco si vince lo stesso, perché la muffa ha un massimo.
+- **Radice Madre: le radici.** Finché una delle due Radici grigie della sua scorta è in piedi, i colpi e gli stati rimbalzano ("Protetta"). Le stesse radici però la legano: protetta, colpisce più piano. Caduta l'ultima è scoperta. In seconda fase ne ricresce una e si ricomincia. Una Radice grigia di passaggio che entra dopo nello scontro non la protegge.
+- **Il Ditisco: sott'acqua.** Un turno su tre sparisce, e le bolle salgono sotto un eroe. Esce dopo un'azione del capo, o due passi: c'è sempre il tempo di togliersi dalle caselle con l'acqua mossa (le bolle e le quattro attorno). Chi resta viene travolto. Sott'acqua non si colpisce, e veleno e fuoco si fermano. I compagni si spostano da soli. Al posto del Tuffo ha Dalle bolle.
 
-- **Il Grigiore**: la muffa si allarga sul pavimento a ogni giro e rinforza lui; il fuoco la ripulisce.
-- **Radice Madre**: finché una radice grigia la tiene al muro non sente i colpi; prima si tagliano le radici.
-- **Ditisco**: sparisce sott'acqua e le bolle mostrano dove uscirà.
+Nella schermata classica non c'è il pavimento: vale solo la protezione delle radici (senza la ricrescita), il Grigiore e il Ditisco combattono come prima.
+
+**Effetto sulla difficoltà.** Stesso scontro rigiocato con e senza regola (`bravo confronta=<guardiano> banco=regole`, 240 per parte, nell'arena a squadra fresca). Per restare vicini a prima, Radice Madre ha meno vita (80 invece di 112, 6,5 a livello invece di 9).
+
+| Guardiano | Vittorie prima | Vittorie dopo | Danno subito prima | Danno subito dopo |
+| --- | --- | --- | --- | --- |
+| Il Grigiore | 99% | 100% | 329 | 353 |
+| Radice Madre | 100% | 100% | 321 | 350 |
+| Il Ditisco | 100% | 100% | 57 | 74 |
+
+(Ritocchi fatti dopo queste misure: la vita di Radice Madre da 82 a 80 e la potenza di Dalle bolle da 1,6 a 1,3, quindi i due valori finali sono un po' più bassi.) Sui piani veri (`piani bravo`, 27 campagne per parte, gli stessi semi, numeri finali) tutte le campagne finiscono; al primo incontro il Grigiore cade 20 volte su 21 (prima 19 su 21), Radice Madre 20 su 21 (prima 22 su 22), il Ditisco 27 su 27 (come prima). Tentativi medi: Ruscello 1,00 (1,00), Torbiera 1,26 (1,30), Radici 1,30 (1,22). I dungeon dopo non hanno regole nuove, ma i semi divergono: Faggio 1,26 (1,33), Conca 1,22 (1,22), Lacci 1,81 (1,56). Pozzo e altri profili non riprovati.
+
+Restano da decidere, se queste piacciono:
+
 - **Cetonia**: le elitre rimandano i colpi da davanti; va presa di fianco.
 - **Talpa Anziana**: fa crollare pezzi di soffitto che chiudono le strade.
 - **Grillotalpa**: traccia un solco dritto, e al giro dopo colpisce chi è rimasto in riga.
-
-Da cominciare dal Grigiore, da Radice Madre e dal Ditisco, dove la somiglianza si sente di più.
 
 ### Il primo piano guidato
 
@@ -464,7 +473,7 @@ Al massimo un passo ogni due turni del capo, così c'è il tempo di provare quel
 Tre strumenti, tutti in `tools/balance_sim.gd`, dal più veloce al più fedele:
 
 1. **Arena** (di base). Ogni piano sono tre scontri estratti a caso più il guardiano, in una stanza 16×10 con una colonna. Veloce (una campagna in 3-5 secondi): serve per le prove grandi (200 campagne per ogni profilo di giocatore) e per il banco di prova.
-2. **Banco di prova dell'IA** (`bravo confronta=tutti banco=<variante>`). A ogni guardiano incontrato la prima volta, lo stesso scontro si rigioca 20 volte con la variante dell'IA accesa e 20 spenta, partendo dallo stesso punto (stessa squadra, stessi PV, stesso zaino). Il confronto è a coppie, quindi il rumore delle campagne diverse sparisce: bastano 30 campagne (circa 22.000 scontri) per vedere differenze di un punto percentuale. Si guarda: vittorie, danno subito per scontro, azioni e danno per azione. Una variante si tiene solo se migliora in tutte le copie lanciate con semi diversi (`semi_da=0`, `1000`, `2000`).
+2. **Banco di prova dell'IA** (`bravo confronta=tutti banco=<variante>`). A ogni guardiano incontrato la prima volta, lo stesso scontro si rigioca 20 volte con la variante dell'IA accesa e 20 spenta, partendo dallo stesso punto (stessa squadra, stessi PV, stesso zaino). Il confronto è a coppie, quindi il rumore delle campagne diverse sparisce: bastano 30 campagne (circa 22.000 scontri) per vedere differenze di un punto percentuale. Si guarda: vittorie, danno subito per scontro, azioni e danno per azione. `banco=regole` accende e spegne invece le regole dei guardiani (`GuardianRules`), e `confronta=` accetta più nomi separati da virgole: finiti quelli, si passa alla campagna dopo. Una variante si tiene solo se migliora in tutte le copie lanciate con semi diversi (`semi_da=0`, `1000`, `2000`).
 3. **Piani veri** (`piani`). Le spedizioni si giocano sui piani generati come nel gioco: il capo esplora le stanze più vicine (circa il 70%) e raccoglie gli oggetti che vede, i nemici girano coi loro comportamenti ed entrano nello scontro quando vedono la squadra, il giro è quello di `DungeonRun._field_round`. Gli scontri nascono dove capitano (corridoi, porte, stanze) e i danni si accumulano da uno scontro all'altro. Più lento (circa 25 secondi a campagna) ma più vicino a una partita vera. Stampa anche le metriche degli scontri: giri per scontro, quota di scontri nei corridoi, danno subito, come passano i loro turni compagni e nemici (azione, passo, attesa, fermi lontano dai nemici) e dopo quanti giri un compagno dà la prima mano. `diagnosi=N` stampa i casi di chi resta fermo (posizione, vicini, nemico più vicino, mossa scelta).
 
 Profili di giocatore: goffo (sceglie le mosse quasi a caso, cura tardi), bravo (il capo sceglie con la stessa IA dei compagni), `punti=forza` (min-maxing), `ramo=0/1/2` (ogni eroe punta su un solo ramo del Micelio), `facile`. Nei grafici di prova si confrontano sempre gli stessi semi.

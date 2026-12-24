@@ -120,14 +120,18 @@ static func best_action(fc: FieldCombat, actor: Combatant, only: String = "") ->
 
 ## Quanto costa a un eroe ferito stare in `cell`: il danno che gli avversari ci possono portare al
 ## prossimo giro, pesato da quanto è ferito (sopra il 60% dei PV non conta; chi fa da esca non
-## scappa).
+## scappa); in più, il colpo di chi sta per uscire dall'acqua.
 static func _risk(fc: FieldCombat, actor: Combatant, cell: Vector2i) -> float:
-	if actor.side != Combatant.Side.HEROES or actor.statuses.has("esca"):
+	if actor.side != Combatant.Side.HEROES:
 		return 0.0
+	# dove salgono le bolle non si resta, nemmeno in salute
+	var splash := fc.rules.danger(fc, actor, cell)
+	if actor.statuses.has("esca"):
+		return splash
 	var share := float(actor.hp) / float(maxi(1, actor.max_hp))
 	if share >= 0.6:
-		return 0.0
-	return danger_at(fc, actor, cell) * (0.6 - share) / 0.6 * 0.8
+		return splash
+	return splash + danger_at(fc, actor, cell) * (0.6 - share) / 0.6 * 0.8
 
 
 ## Danno che `actor` può aspettarsi in `cell` al prossimo giro: chi arriva lì con un passo e la sua
@@ -193,12 +197,15 @@ static func action_value(fc: FieldCombat, actor: Combatant, id: String, center: 
 		return _incoming(fc, actor) * 0.5
 	for t in targets:
 		total += _value_on(fc, actor, action, t)
+	total += fc.rules.burnable(fc, actor, action, center).size() * GuardianRules.MOLD_WORTH
 	return total
 
 
 static func _value_on(fc: FieldCombat, actor: Combatant, action: Dictionary, t: Combatant) -> float:
 	var value := 0.0
 	var foe := t.side != actor.side
+	if foe and t.is_warded():
+		return 0.0
 	var sp := actor.spora
 	var power := float(action.get("potenza", 0.0))
 	if power > 0.0 and foe:
@@ -259,6 +266,8 @@ const DEFENSE_HITS := 1.5
 
 ## Danno atteso di un'azione su un bersaglio (media, colpi compresi).
 static func expected_damage(actor: Combatant, t: Combatant, action: Dictionary) -> float:
+	if t.is_warded():
+		return 0.0
 	var power := float(action.get("potenza", 0.0)) * t.weakness(String(action.get("elemento", "")))
 	var bonus: Dictionary = action.get("contro", {})
 	for st in bonus:

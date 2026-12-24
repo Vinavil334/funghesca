@@ -28,6 +28,12 @@ var aggressiveness := 0.35
 ## Seconda fase dei guardiani: {soglia, effetti, mosse, messaggio}. Vuoto = nessuna.
 var phase2: Dictionary = {}
 var phase2_done := false
+## La regola propria di un guardiano sulla mappa (campo "regola", vedi GuardianRules).
+var rule: Dictionary = {}
+## Chi lo protegge: finché uno di loro è in piedi, i colpi non lo toccano.
+var wards: Array[Combatant] = []
+## Di quanto colpisce più forte (o meno), in percentuale: la muffa del Grigiore.
+var might := 0
 ## Moltiplicatori del danno per elemento: {"fuoco": 1.5} = prende il 50% in più dal fuoco.
 var weaknesses: Dictionary = {}
 ## Tick mancanti al prossimo turno: agisce chi arriva per primo a zero.
@@ -76,6 +82,7 @@ static func from_data(entry_id: String, data: Dictionary, entry_side: int, progr
 	c.rank = String(data.get("rango", ""))
 	c.aggressiveness = float(data.get("aggressivita", 0.35))
 	c.phase2 = data.get("fase2", {})
+	c.rule = data.get("regola", {})
 	c.weaknesses = data.get("debolezze", {})
 	c.traits = Progression.traits(data, progress) if entry_side == Side.HEROES else {}
 	if data.has("micelio"):
@@ -93,6 +100,17 @@ func trait_value(trait_name: String) -> int:
 
 func is_alive() -> bool:
 	return hp > 0
+
+
+## Vero se qualcuno lo protegge ancora (Radice Madre con le sue radici).
+func is_warded() -> bool:
+	return wards.any(func(w: Combatant) -> bool: return w.is_alive())
+
+
+## Quanto cambia la forza dei suoi colpi (in percentuale) per la sua regola: la muffa per terra, o
+## le radici che proteggono ma tengono anche legati.
+func rule_power() -> int:
+	return might + (int(rule.get("forza_protetta", 0)) if is_warded() else 0)
 
 
 ## Cappello con i bonus degli stati.

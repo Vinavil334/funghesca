@@ -1204,6 +1204,20 @@
 		"animazione": "acqua",
 		"gittata": 1
 	},
+	"emersione": {
+		"name": "Dalle bolle",
+		"desc": "Esce dall'acqua dove salivano le bolle e travolge chi è rimasto lì.",
+		"costo": 100,
+		"potenza": 1.3,
+		"linfa": 0,
+		"bersaglio": "tutti_nemici",
+		"animazione": "acqua",
+		"gittata": 0,
+		"area": {
+			"forma": "cerchio",
+			"raggio": 1
+		}
+	},
 	"chela": {
 		"name": "Chela",
 		"desc": "Una chela grigia stringe e rompe il cappello.",
