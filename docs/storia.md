@@ -105,7 +105,7 @@ Amanita trova una macchia grigia sul bordo della radura. Nonna Morchella le spie
 
 Erba alta, cavallette, bombi. Una Mantide fa la guardia a metà prato. In fondo, sulla scala, la squadra di Poggio Dorato: "Arrivate tardi, cugina!". La prima battaglia contro altri funghi: Russola è svelta, Lattario cura, Ovolo in seconda fase "fa sul serio". Battuti, se ne vanno a testa alta. Ovolo rifiuta di unirsi: "Un Ovolo non segue nessuno".
 
-**Rapporti:** al livello 9 Porcino confessa ad Amanita che conta le ghiande quando ha paura. Lei promette di fermarsi un attimo prima di saltare, oppure gli chiede di correre lui, per una volta (scelta).
+**Rapporti:** al livello 9 Porcino confessa ad Amanita che conta le ghiande quando ha paura. Lei promette di fermarsi un attimo prima di saltare e lui di continuare a mettersi in mezzo, oppure lei gli chiede di correre lui, per una volta (scelta; sulla mappa è Amanita ad andare avanti, Porcino la segue).
 
 ### Atto 2 · Il Ceppo cavo
 
@@ -117,7 +117,7 @@ Dentro il ceppo della Vecchia Quercia: legno marcio, gallerie di formiche, segat
 
 ### Intermezzo · La piena (Ruscello di muschio)
 
-Sassi bagnati tra due rive di acqua grigia, gerridi e girini. Porcino ha paura dell'acqua: è lui a stare davanti, come promesso. Il Ditisco caccia in una pozza; in fondo, il Gambero grigio tiene chiusa la diga. Liberata la diga, Ovolo, che era rimasto bloccato, chiede di unirsi: "Non per voi. Per il mio villaggio".
+Sassi bagnati tra due rive di acqua grigia, gerridi e girini. Porcino ha paura dell'acqua: ma si mette in mezzo lo stesso, come promesso. Il Ditisco caccia in una pozza; in fondo, il Gambero grigio tiene chiusa la diga. Liberata la diga, Ovolo, che era rimasto bloccato, chiede di unirsi: "Non per voi. Per il mio villaggio".
 
 **Rapporti:** al livello 17 Ovolo confessa ad Amanita la vecchia invidia (Nonna Morchella scelse lei). Russola ha sentito tutto.
 
@@ -171,6 +171,9 @@ Sotto il ceppo più vecchio del bosco, dove il legno brilla, dormono i fratelli 
 - **Quello che finisce serve.** Grigino, le foglie, l'inverno.
 - **Dimenticare va bene, ogni tanto.** La Ghiandaia.
 - Le battute restano corte e concrete: un oggetto, un gesto, una conta. Nessuno spiega il tema a voce.
+- Nessuno dice il nome di un'abilità, di un ramo o di un tasto come se leggesse un menu. Nei consigli di Nonna Morchella, dove il tasto serve, si scrive `{squadra}` o `{abilita_mappa}` e il gioco mette quello scelto dal giocatore.
+- Una battuta che parla di una cosa passeggera (la neve, una cosa persa, un guardiano ancora da battere) deve spegnersi quando la cosa finisce: `non:<condizione>` in `quando` per gli abitanti, `fino_a` per le chiacchiere in cammino.
+- Chi non è per forza al villaggio (Prataiolo, Lattario, la lanterna di Mazza) si nomina solo se la battuta ha la condizione giusta.
 
 ## Le scelte di Amanita
 

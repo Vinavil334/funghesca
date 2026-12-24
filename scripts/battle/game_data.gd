@@ -83,6 +83,11 @@ static func villagers() -> Dictionary:
 	return load_json("res://data/abitanti.json")["abitanti"]
 
 
+## Come gli abitanti reagiscono all'ultima spedizione, alla squadra e alla stagione (VillageNews).
+static func reactions() -> Dictionary:
+	return load_json("res://data/reazioni.json")["abitanti"]
+
+
 static func story() -> Dictionary:
 	return load_json("res://data/storia.json")
 

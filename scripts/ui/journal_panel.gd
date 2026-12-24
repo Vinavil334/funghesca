@@ -178,7 +178,7 @@ func _draw_detail(entry: Dictionary, area: Rect2) -> void:
 		1:
 			UiFont.draw(self, Vector2(x, y + 14), entry["titolo"], 15, red)
 			if entry["id"] == "":
-				UiFont.draw_multiline(self, Vector2(x, y + 36), GameState.current_hint(), area.size.x, 12, ink, 9)
+				UiFont.draw_multiline(self, Vector2(x, y + 36), Options.fill_keys(GameState.current_hint()), area.size.x, 12, ink, 9)
 				return
 			var lines: Array = GameState.told_lines(entry["battute"])
 			var text_y := y + 36

@@ -59,6 +59,8 @@ var bestiary: Dictionary = {}
 var gear: Dictionary = {}
 ## Legami tra gli eroi (Bonds): "amanita+porcino" -> nemici battuti insieme.
 var bonds: Dictionary = {}
+## L'ultima spedizione, per come ne parla il villaggio (VillageNews.new_trip). Vuoto = nessuna.
+var last_trip: Dictionary = {}
 ## Risposte date nelle scelte della storia (Choices): id della scelta -> id dell'opzione.
 var choices: Dictionary = {}
 ## Ora del giorno al villaggio, da 0 a 1 (0,25 = mattina, 0,5 = tramonto, 0,75 = notte fonda).
@@ -81,6 +83,8 @@ var _endless_floor := {}
 ## Chiacchierate con ogni abitante, per variare le battute (non si salvano).
 var _talks := {}
 var _last_newest := {}
+## I commenti che ogni abitante poteva già fare l'ultima volta (VillageNews.comments).
+var _last_comments := {}
 ## Falso nelle registrazioni di prova (tools/capture.gd): non toccano il salvataggio vero.
 var autosave := true
 
@@ -107,6 +111,10 @@ func new_game() -> void:
 	bestiary.clear()
 	gear.clear()
 	bonds.clear()
+	last_trip = {}
+	_talks.clear()
+	_last_newest.clear()
+	_last_comments.clear()
 	choices.clear()
 	day_time = 0.25
 	endless_best = 0
@@ -152,6 +160,8 @@ func load_game(from_slot := 0) -> bool:
 			beaten += int(bestiary[kind].get("sconfitti", 0))
 		bonds.clear()
 		Bonds.seed_from_history(bonds, recruited, party, beaten)
+	if not data.has("last_trip"):
+		last_trip = {}
 	Missions.prune(missions)
 	slot = from_slot
 	# una versione nuova del gioco può avere momenti della storia che ora toccano a questa partita
@@ -188,6 +198,7 @@ func end_expedition(how: String) -> void:
 		_end_endless(how)
 		return
 	var dungeon := current_dungeon()
+	last_trip = VillageNews.new_trip(dungeon_id, how, floor_number, how == "completata" and not completed.has(dungeon_id), expedition_seed)
 	match how:
 		"completata":
 			var prize := int(dungeon.get("premio", 0))
@@ -272,6 +283,7 @@ func _end_endless(how: String) -> void:
 	_leave_endless()
 	var record := reached > endless_best
 	endless_best = maxi(endless_best, reached)
+	last_trip = VillageNews.new_trip(dungeon_id, how, reached, false, expedition_seed)
 	return_message = Lang.t("Pozzo delle ife: piano %d raggiunto. Ghiande trovate: %d.") % [reached, expedition_ghiande]
 	if record:
 		return_message += " " + Lang.t("Nuovo record!")
@@ -455,7 +467,10 @@ func current_hint() -> String:
 ## legame:<eroe>:<eroe>:<grado> = il filo tra due eroi è cresciuto almeno fin lì (Bonds, da 1 a 3);
 ## unito:<eroe> = l'eroe è nel gruppo (in squadra o al villaggio); visto:<momento> = quel momento
 ## della storia è già stato raccontato; non:<condizione> = vera se l'altra è falsa;
-## scelta:<id>:<opzione> = in quella scelta (Choices) si è risposto così. `picks` = le risposte da
+## scelta:<id>:<opzione> = in quella scelta (Choices) si è risposto così;
+## squadra:<eroe> = l'eroe è tra quelli che partono; stagione:<nome> = la stagione al villaggio;
+## ritorno:, esito:, piano: e prima_volta riguardano l'ultima spedizione (VillageNews.trip_condition).
+## `picks` = le risposte da
 ## guardare, se non sono quelle della partita (serve a rileggere le scene).
 func condition_met(when: String, picks := choices) -> bool:
 	if when.contains("&"):
@@ -475,6 +490,10 @@ func condition_met(when: String, picks := choices) -> bool:
 		return story_seen.has(id) and not id in story_pending
 	if when.begins_with("unito:"):
 		return when.substr(6) in recruited
+	if when.begins_with("squadra:"):
+		return when.substr(8) in party_ids()
+	if when.begins_with("stagione:"):
+		return season() == when.substr(9)
 	if when.begins_with("ramo:"):
 		var bits := when.split(":")
 		if bits.size() != 3 or not bits[1] in recruited:
@@ -490,7 +509,7 @@ func condition_met(when: String, picks := choices) -> bool:
 		return completed.has(when.substr(11))
 	if when.begins_with("missione:"):
 		return Missions.delivered(missions, when.substr(9))
-	return false
+	return VillageNews.trip_condition(last_trip, when)
 
 
 ## Gli abitanti presenti al villaggio: quelli di sempre più quelli arrivati con le missioni o con
@@ -510,8 +529,12 @@ func present_villagers() -> Array[String]:
 	return result
 
 
-## La battuta attuale di un abitante: l'ultima la cui condizione è vera.
+## La battuta attuale di un abitante: dopo una spedizione prima parla di quella (una volta),
+## poi passa alle altre.
 func villager_line(id: String) -> String:
+	var news := VillageNews.return_line(last_trip, id, condition_met)
+	if news != "":
+		return news
 	var pool := villager_lines(id)
 	if pool.is_empty():
 		return ""
@@ -520,10 +543,12 @@ func villager_line(id: String) -> String:
 	return pool[count % pool.size()]
 
 
-## Le battute di un abitante adesso valide, dalle più nuove alle più vecchie.
-## Se c'è una battuta nuova, la prossima chiacchierata ricomincia da lì.
+## Le battute di un abitante adesso valide, dalle più nuove alle più vecchie; i commenti sulla
+## squadra e sulla stagione vengono subito dopo la più nuova.
+## Se c'è una battuta o un commento nuovo, la prossima chiacchierata ricomincia da lì.
 func villager_lines(id: String) -> Array[String]:
 	var pool: Array[String] = []
+	var newest := 0  # quante frasi ha la voce più nuova
 	for b in GameData.villagers()[id]["battute"]:
 		if not condition_met(String(b["quando"])):
 			continue
@@ -531,11 +556,25 @@ func villager_lines(id: String) -> Array[String]:
 		var fresh: Array[String] = []
 		for t in texts:
 			fresh.append(String(t))
+		newest = fresh.size()
 		fresh.append_array(pool)
 		pool = fresh
-	if not pool.is_empty() and _last_newest.get(id, "") != pool[0]:
+	if pool.is_empty():
+		return pool
+	var comments := VillageNews.comments(id, condition_met)
+	if _last_newest.get(id, "") != pool[0]:
 		_last_newest[id] = pool[0]
 		_talks[id] = 0
+	else:
+		for i in comments.size():
+			if not comments[i] in _last_comments.get(id, []):
+				_talks[id] = newest + i
+				break
+	_last_comments[id] = comments
+	var older := pool.slice(newest)
+	pool.resize(newest)
+	pool.append_array(comments)
+	pool.append_array(older)
 	return pool
 
 

@@ -6,13 +6,16 @@ extends RefCounted
 
 
 ## Le chiacchiere che possono partire adesso in `dungeon`: tutti quelli che parlano sono in `party`,
-## non si sono già sentite e la condizione "quando" (facoltativa) è vera per `holds`.
+## non si sono già sentite, la condizione "quando" (facoltativa) è vera per `holds` e "fino_a"
+## (facoltativa: da lì in poi la chiacchierata non ha più senso) non lo è ancora.
 static func available(dungeon: String, party: Array, heard: Dictionary, holds: Callable) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for c in GameData.chatter():
 		if not dungeon in c["dove"] or heard.has(c["id"]):
 			continue
 		if c.has("quando") and not holds.call(String(c["quando"])):
+			continue
+		if c.has("fino_a") and holds.call(String(c["fino_a"])):
 			continue
 		if (c["battute"] as Array).all(func(line: Array) -> bool: return line[0] in party):
 			result.append(c)

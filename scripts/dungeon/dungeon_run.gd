@@ -102,6 +102,11 @@ func _ready() -> void:
 ## Costruisce il piano dal suo seme (FloorSetup), ci mette la squadra e lo mostra.
 func new_floor() -> void:
 	var dungeon := GameState.current_dungeon()
+	if Missions.status(GameState.missions, "dove_dorme") in [Missions.ACTIVE, Missions.DONE]:
+		# la stanno cercando tutti: finché non la si ritrova, Gambasecca non gira per i piani
+		dungeon = dungeon.duplicate()
+		dungeon["eventi"] = (dungeon.get("eventi", {}) as Dictionary).duplicate()
+		dungeon["eventi"]["mercante"] = 0.0
 	var number := GameState.floor_number
 	var setup := FloorSetup.new(generator, dungeon, number, GameState.floor_seed(), _party_level(),
 			Missions.floor_targets(GameState.missions, GameState.dungeon_id, number))
@@ -325,7 +330,7 @@ func try_step(dir: Vector2i) -> bool:
 			talk.say(info["chiusa"])
 		return false
 	if features != null and features.is_roots(target):
-		toast.show_message("Radici grigie sbarrano il passaggio. Solo il fuoco le scioglie.")
+		toast.show_message("Radici grigie sbarrano il passaggio. Ci vuole il fuoco, o qualcuno che le disfi.")
 		return false
 	if not level.is_walkable(target):
 		return false
@@ -476,7 +481,7 @@ func start_battle(touched: FloorEnemies.MapEnemy) -> void:
 	state.inventory = GameState.inventory
 	battle = BATTLE_SCENE.instantiate()
 	battle.autoplay = autoplay_battles
-	battle.setup(state)
+	battle.setup(state, String(GameState.current_dungeon().get("aspetto", {}).get("terreno", BattleBackdrop.DEFAULT)))
 	$BattleLayer.add_child(battle)
 	var host := battle
 	battle_started.emit()
