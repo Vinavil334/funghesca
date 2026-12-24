@@ -493,6 +493,13 @@ func start(actor: Combatant) -> Array[Dictionary]:
 	return events
 
 
+## Vero se in questi eventi di inizio turno c'è solo il recupero di ogni turno (PV e linfa dei
+## tratti) o uno stato che finisce: camminando si mostrano senza fermare il passo.
+static func only_recovery(events: Array[Dictionary]) -> bool:
+	return events.all(func(e: Dictionary) -> bool:
+		return e["type"] == "expired" or (e["type"] in ["heal", "linfa"] and e.get("source", "") == "turno"))
+
+
 ## Un turno fuori dagli scontri: ogni REGEN_EVERY turni gli eroi in piedi recuperano 1 PV (al
 ## freddo invece perdono linfa).
 ## Restituisce vero se qualcuno ha recuperato.
