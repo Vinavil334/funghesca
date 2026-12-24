@@ -485,11 +485,21 @@ static func enemy_level(dungeon: Dictionary, floor_number: int) -> int:
 ## Specie di nemici che possono comparire a un certo piano: `nemici` è {id: primo piano}.
 static func enemy_kinds(dungeon: Dictionary, floor_number: int) -> Array[String]:
 	var result: Array[String] = []
+	var chosen: Array = own_floor(dungeon, floor_number).get("nemici", [])
+	if not chosen.is_empty():
+		result.assign(chosen)
+		return result
 	var table: Dictionary = dungeon.get("nemici", {})
 	for id in table:
 		if int(table[id]) <= floor_number:
 			result.append(String(id))
 	return result
+
+
+## Quello che un piano ha di suo (campo "piani_propri" del dungeon): nome, annuncio, nemici, forma,
+## atmosfera, luogo. Un Dictionary vuoto se è un piano come gli altri.
+static func own_floor(dungeon: Dictionary, floor_number: int) -> Dictionary:
+	return dungeon.get("piani_propri", {}).get(str(floor_number), {})
 
 
 ## Il guardiano (mini-boss o boss) di un piano, o un Dictionary vuoto.

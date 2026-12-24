@@ -6,7 +6,8 @@ extends SceneTree
 ## "parla" (davanti a Nonna Morchella), "dialogo=N" (la battuta N di TALK; "scrivendo" la lascia a metà),
 ## in spedizione "fumetti", "avviso", "tasti", "menu", "mercante", "zaino", "pausa", "opzioni"; i pannelli "bottega",
 ## "anello", "partenza", "micelio" (le missioni), "cantiere", "albero=N" (il Micelio dell'eroe N),
-## "squadra", "diario=N" (pagina N), "finale", "piano=N" (il piano N di dungeon=ID).
+## "squadra", "diario=N" (pagina N), "finale", "piano=N" (il piano N di dungeon=ID;
+## con "luogo" davanti alla cosa del suo luogo, prima e dopo averla usata).
 ## Opzioni: completati=a,b  livello=N  dungeon=ID  seme=N  migliorie (tutte costruite)  ora=0.25  lingua=en  grande (testo grande)
 ## corpo (Nutrienti già spesi)  legami=N (nemici battuti insieme)  nodo=ID (scelto nell'albero; @eroe = un legame)
 ## indice=N (voce scelta nei pannelli)  rivela (il piano tutto esplorato).
@@ -151,9 +152,44 @@ func _floor(gs: Node, number: int) -> void:
 	root.add_child(run)
 	if "rivela" in args:
 		run.get("level").explored.fill(1)
-	await _wait(110)
-	_save("%s_%d" % [_option("dungeon", "lettiera"), number])
+	if "luogo" in args:
+		await _at_place(run, "%s_%d" % [_option("dungeon", "lettiera"), number])
+	else:
+		await _wait(110)
+		_save("%s_%d" % [_option("dungeon", "lettiera"), number])
 	run.free()
+
+
+## Davanti a una cosa del luogo del piano (FloorPlace), senza nemici attorno: un'istantanea prima e
+## una dopo averla usata camminandoci addosso (due volte, se si urta).
+func _at_place(run: Node2D, name: String) -> void:
+	var place: RefCounted = run.get("place")
+	var level: RefCounted = run.get("level")
+	run.get("foes").enemies.clear()
+	run.get("field").call("sync_enemies", [] as Array[FloorEnemies.MapEnemy])
+	var dir := Vector2i.RIGHT
+	var target: Vector2i = level.start + dir
+	if not place.things.is_empty() or not place.ice.is_empty():
+		target = (place.things if not place.things.is_empty() else place.ice).keys()[0]
+	for d in DungeonFloor.DIRECTIONS:
+		if level.call("is_walkable", target - d) and not place.ice.has(target - d) and not place.things.has(target - d):
+			dir = d
+	run.set("cell", target - dir)
+	run.get_node("Player").position = run.call("cell_center", target - dir)
+	run.get("trail").call("place", level, target - dir, run.get("followers").size())
+	for i in run.get("followers").size():
+		run.get("followers")[i].position = run.call("cell_center", run.get("trail").cells[i])
+	for h in run.get("field").heroes:
+		var at := run.get("followers").find(run.get("field_view").avatars[h]) as int
+		run.get("field").call("place", h, target - dir if at < 0 else run.get("trail").cells[at])
+	run.get_node("Player/Camera2D").reset_smoothing()
+	run.call("look_around")
+	await _wait(40)
+	_save(name + "_prima")
+	for k in 2 if place.call("is_blocking", target) else 1:
+		run.call("try_step", dir)
+		await _wait(100)
+		_save(name + "_dopo%d" % (k + 1))
 
 
 ## Le battute di prova dei dialoghi: una per espressione, corte e lunghe.

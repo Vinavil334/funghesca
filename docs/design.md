@@ -172,6 +172,73 @@ I dungeon della seconda metà non sono tutti uguali: in `dungeons.json` il campo
 
 Sono enigmi leggeri che premiano chi usa le abilità di esplorazione e chi porta in squadra l'eroe giusto. Valori attuali: uno scrigno per piano in Grotta, Ruscello, Torbiera e Radici, stanza segreta dal 40% (Grotta, Ruscello) al 60% (Radici), fonte dal 30% al 20%. Più generosi rendevano i boss finali troppo facili.
 
+### Il ritmo: ogni piano ha una cosa sua
+
+Con settanta piani il rischio più grande è la ripetizione. `tools/rhythm.gd` guarda i piani come li prepara il gioco e dice quali non hanno niente di loro: a dicembre 2026 erano 26, quasi tutti nella seconda metà (quattro nelle Radici, quattro nei Lacci), con la stessa pianta, gli stessi nemici mescolati e lo stesso giro lungo. La regola adesso: **dopo il primo piano di un dungeon, ogni piano è una cosa sola e diversa**: un guardiano, il piano fatto a mano, o un *piano proprio* (`piani_propri` in `dungeons.json`; un test lo controlla). Il primo piano presenta il posto e resta semplice.
+
+Il numero dei piani non è cambiato, perché missioni e storia parlano di piani precisi: si accorcia la **pianta**. Un *piano breve* ha 5 o 6 stanze: il giro scende da circa 150 passi a circa 60, con gli stessi nemici e oggetti, quindi con la stessa esperienza. Nei dungeon lunghi si alternano un piano con un luogo, uno breve e il guardiano.
+
+Un piano proprio ha un nome (accanto al numero e sul cartello delle scale), un annuncio e una o più di queste cose: nemici scelti, pianta, atmosfera fissa, **luogo**. Nel Pozzo non ci sono.
+
+| Dungeon | Piano | Nome | Cosa ha | Nemici |
+| --- | --- | --- | --- | --- |
+| Lettiera di foglie | 2 | I mucchi di foglie | mucchi di foglie da frugare | tutti |
+| Prato delle ortiche | 4 | Il campo dei soffioni | soffioni | Cavalletta, Bombo, Lumachino |
+| Ceppo cavo | 2 | La dispensa delle formiche | la dispensa | Formica soldato, Ragnetto |
+| Ceppo cavo | 4 | La segatura | pianta breve | Tarlo, Millepiedi, Coleottero |
+| Grotta delle lucciole | 2 | Le lucine smarrite | tre lucine | tutti |
+| Grotta delle lucciole | 4 | Il soffitto d'ali | pianta breve | Falena, Lucciola selvatica |
+| Ruscello di muschio | 2 | L'approdo | la foglia barchetta | tutti |
+| Ruscello di muschio | 4 | La secca | pianta breve | Girino grigio, Rana di torba, Sanguisuga |
+| Orto dimenticato | 2 | La guardia di paglia | lo spaventapasseri | tutti |
+| Torbiera nebbiosa | 2 | Il coro delle rane | pianta breve | Rana di torba, Zanzara |
+| Torbiera nebbiosa | 3 | Il lumino che scappa | il fuoco fatuo | tutti |
+| Torbiera nebbiosa | 5 | Il pascolo di muffa | sempre Brulichio | Muffina grigia, Lombrico |
+| Radici profonde | 2 | Le gallerie | buche delle talpe | tutti |
+| Radici profonde | 3 | La stretta | pianta breve | Radice grigia, Sanguisuga |
+| Radici profonde | 5 | La città delle talpe | buche delle talpe | Talpa, Tarlo, Millepiedi |
+| Radici profonde | 6 | La vena d'acqua | pianta breve, sempre Piano di rugiada | Sanguisuga, Muffina grigia, Millepiedi |
+| Cima del faggio | 2 | Il nido degli scambi | lo scambio | tutti |
+| Cima del faggio | 3 | Il ramo maestro | sempre Cielo aperto | Cinciallegra, Cerambice, Falena |
+| Cima del faggio | 5 | Il ramo cavo | pianta breve | Vespa, Processionaria |
+| Conca di brina | 2 | La pozza gelata | ghiaccio | tutti |
+| Conca di brina | 3 | Il crinale | pianta breve, sempre Nevicata | Boreo, Opilione di brina |
+| Conca di brina | 5 | La pista delle pulci | ghiaccio | Collembolo, Ghiacciolo |
+| Lacci neri | 2 | Quelli che dormono | due dormienti | tutti |
+| Lacci neri | 4 | La fessura | pianta breve | Pseudoscorpione, Tarlo |
+| Lacci neri | 5 | La camerata | due dormienti | Chiodino assonnato, Laccio nero |
+| Lacci neri | 7 | Il legno che ricorda | sempre Legno che brilla | Elaterio, Laccio nero, Pseudoscorpione |
+
+**I luoghi** (`FloorPlace`, logica pura; `PlaceEffects`, cosa succede; battute in `luoghi` di `eventi.json`; disegni in `tools/place_sprites.py`). Ognuno sta in un dungeon solo e ha una regola sua. Quelli che si urtano chiedono due volte: la prima qualcuno spiega, la seconda succede.
+
+- **Mucchi di foglie** (Lettiera): cinque da frugare camminandoci sopra. Ghiande, un oggetto o, tre volte su dieci, qualcuno che dormiva.
+- **Soffioni** (Prato): a soffiarci si vede il piano per 12 caselle attorno, oltre le pareti.
+- **La dispensa delle formiche** (Ceppo): la scorta in fila. Una cosa si prende senza problemi; alla seconda saltano fuori due formiche, tutto il piano viene a cercare la squadra e il resto sparisce.
+- **Lucine smarrite** (Grotta): ognuna allarga la luce di una casella; trovate tutte e tre il piano non è più buio.
+- **La foglia barchetta** (Ruscello, si urta): porta subito al piano dopo. Si rinuncia a quello che c'era qui.
+- **Lo spaventapasseri** (Orto, si urta): girato, i nemici scappano per 40 passi. Una volta sola.
+- **Il fuoco fatuo** (Torbiera): sta sempre qualche passo avanti e porta a uno scrigno ricco nella stanza più lontana.
+- **Le buche delle talpe** (Radici): due buche collegate; una sbuca in una stanzetta senza porte con uno scrigno ricco. Non funzionano durante uno scontro.
+- **Il nido degli scambi** (Faggio, si urta): vuole una cosa comune e lascia una castagna calda o una tisana di tiglio.
+- **Il ghiaccio** (Conca): sulla pozza si scivola fino in fondo. Durante uno scontro no.
+- **I dormienti** (Lacci, si urta): slegarne uno costa il 15% della linfa di tutti; lui lascia quello che ha e va a casa.
+
+**Effetto sulla difficoltà** (simulatore `piani bravo`, 27 campagne per parte dagli stessi semi, tentativi medi per dungeon). Tutte le campagne finiscono, i livelli sono gli stessi e le differenze vanno nei due sensi: la difficoltà resta quella di prima. Il simulatore non usa la barchetta, e gli altri profili non sono stati riprovati.
+
+| Dungeon | Tentativi prima | Tentativi dopo |
+| --- | --- | --- |
+| Lettiera | 1,26 | 1,22 |
+| Prato | 1,82 | 1,63 |
+| Ceppo | 1,22 | 1,41 |
+| Grotta | 1,00 | 1,00 |
+| Ruscello | 1,00 | 1,00 |
+| Orto | 1,00 | 1,15 |
+| Torbiera | 1,22 | 1,30 |
+| Radici | 1,44 | 1,22 |
+| Faggio | 1,33 | 1,33 |
+| Conca | 1,30 | 1,22 |
+| Lacci | 1,33 | 1,56 |
+
 ### Eventi dei piani (atmosfere, trappole, Gambasecca, stanza d'ambra)
 
 Perché due piani dello stesso dungeon non sembrino uguali, ogni piano generato tira a sorte qualche evento (logica in `FloorEvents`, `scripts/dungeon/floor_events.gd`; dati e battute in `data/eventi.json`; quanto spesso nel campo `eventi` di ogni dungeon). Tutto viene dal seme del piano, mai sui piani fatti a mano. Gli eroi commentano con un **fumetto** sopra la testa (`SpeechBubbles`, `scripts/ui/speech_bubbles.gd`): carta come i biglietti della bacheca, la battuta si scrive lettera per lettera e il gioco non si ferma. Ogni battuta ha la sua versione per eroe (la dice il primo dell'elenco che è in squadra): Chiodino parla al plurale, Ovolo si dà arie, Porcino è asciutto.
@@ -352,6 +419,25 @@ Storia: la prima versione (tappa 1 dello studio) apriva uno scontro tattico sul 
   | Lacci | 4,0 | 1,9 | 2,6 | 1,0 | 1,5 | 1,3 | 3,8 |
 
   Il bravo finisce la campagna al livello 42-44. Il goffo, che sceglie quasi a caso, a difficoltà normale si ferma tra le Radici e il Faggio (6 campagne su 8 finiscono le Radici, 2 il Faggio, nessuna i Lacci); in facile la finisce sempre. Per questo dopo tre ritirate di fila il messaggio di ritorno ricorda la difficoltà facile (`GameState.retreats`). I Lacci restano dal livello 39: dal 38 Armilla cadeva sempre al primo incontro, dal 39 circa quattro volte su dieci. Grigino da solo nel Pozzo arriva in media al piano 15-18, come Chiodino e l'Esca.
+
+### Guardiani che si somigliano (da decidere)
+
+Controllo di dicembre 2026 sui dati, nessuna modifica fatta. Tutti e 21 cambiano allo stesso modo: sotto metà vita (Ovolo al 40%) prendono un aumento di statistiche e una mossa in più. Quello che li distingue sono le mosse, e tre gruppi se le dividono:
+
+- **Le muffe**: Madre Muffa, il Grigiore, Radice Madre. Tutte le mosse speciali di Madre Muffa (Nube di muffa, Radici di muffa, Pioggia grigia) sono anche del Grigiore; Radice Madre ne ha tre su quattro in comune con lui.
+- **Le corazze**: Cervo volante, Ditisco, Cetonia (e un po' la Mantide). Un colpo forte e una posa che li rinforza; Volo in picchiata chiude tre scontri su quattro.
+- **Chi scava**: Tarlo Antico, Talpa Anziana, Grillotalpa. Tutti con Galleria (si chiudono e si curano) e un colpo pesante.
+
+Proposte, una regola a testa legata al posto; il primo di ogni gruppo resta semplice, perché è quello che insegna:
+
+- **Il Grigiore**: la muffa si allarga sul pavimento a ogni giro e rinforza lui; il fuoco la ripulisce.
+- **Radice Madre**: finché una radice grigia la tiene al muro non sente i colpi; prima si tagliano le radici.
+- **Ditisco**: sparisce sott'acqua e le bolle mostrano dove uscirà.
+- **Cetonia**: le elitre rimandano i colpi da davanti; va presa di fianco.
+- **Talpa Anziana**: fa crollare pezzi di soffitto che chiudono le strade.
+- **Grillotalpa**: traccia un solco dritto, e al giro dopo colpisce chi è rimasto in riga.
+
+Da cominciare dal Grigiore, da Radice Madre e dal Ditisco, dove la somiglianza si sente di più.
 
 ### Il primo piano guidato
 

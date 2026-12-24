@@ -47,6 +47,9 @@ var events: FloorEvents
 ## Fumetti, chiacchierate e primo piano guidato.
 var talk := PartyTalk.new(self)
 var traps := TrapEffects.new(self)
+## Il luogo del piano (FloorPlace) e cosa ci succede.
+var place: FloorPlace
+var places := PlaceEffects.new(self)
 ## La bisaccia di Gambasecca.
 var merchant_panel := MerchantPanel.new()
 ## Esperienza del piano (il brulichio la aumenta).
@@ -65,6 +68,8 @@ var dialogue := DialoguePanel.new()
 var scenes: GuardianScenes
 ## Vero mentre si parla con un guardiano: niente passi né menu.
 var talking := false
+## Vero mentre si scivola sul ghiaccio.
+static var gliding := false
 ## Se vero, le battaglie si giocano da sole (registrazioni di prova).
 var autoplay_battles := false
 
@@ -80,6 +85,7 @@ func _ready() -> void:
 	$Hud.add_child(party_panel)
 	add_child(talk)
 	add_child(traps)
+	add_child(places)
 	$Hud.add_child(talk.bubbles)
 	$Hud.add_child(talk.note)
 	$Hud.add_child(merchant_panel)
@@ -105,6 +111,8 @@ func new_floor() -> void:
 	loot = setup.loot
 	features = setup.features
 	events = setup.events
+	place = setup.place
+	places.sliding = Vector2i.ZERO
 	xp_bonus = setup.xp_bonus
 	level.dark_radius = Upgrades.dark_radius(GameState.upgrades)
 	cell = level.start
@@ -127,6 +135,8 @@ func new_floor() -> void:
 	floor_changed.emit(number)
 	if special != null:
 		toast.show_message(String(dungeon["piano_speciale"]["annuncio"]))
+	elif setup.own.has("annuncio"):
+		toast.show_message(String(setup.own["annuncio"]))
 	var reached := GameState.mission_floor(GameState.dungeon_id, number)
 	if not reached.is_empty():
 		toast.show_message("   ".join(reached))
@@ -147,6 +157,7 @@ func _show_floor(dungeon: Dictionary) -> void:
 	floor_view.show_floor(level)
 	floor_view.features = features
 	floor_view.events = events
+	floor_view.place = place
 	enemy_layer.foes = foes
 	enemy_layer.loot = loot
 	enemy_layer.merchant_cell = events.merchant
@@ -154,6 +165,7 @@ func _show_floor(dungeon: Dictionary) -> void:
 	enemy_layer.reset()
 	minimap.level = level
 	minimap.features = features
+	minimap.place = place
 	minimap.loot = loot
 	minimap.reset_reveals()
 	if events.mood_info().get("effetto", "") == "vista":
@@ -172,9 +184,18 @@ func _floor_title(dungeon: Dictionary) -> String:
 		parts.append(String(events.mood_info()["name"]))
 	if field != null and field.cold:
 		parts.append(Lang.t("gelo"))
-	if special != null:
-		parts.append(String(dungeon["piano_speciale"]["nome"]))
+	var own_name := _own_name(dungeon, GameState.floor_number)
+	if own_name != "":
+		parts.append(own_name)
 	return " · ".join(parts)
+
+
+## Il nome di un piano che ne ha uno, fatto a mano o con qualcosa di suo ("" per gli altri).
+func _own_name(dungeon: Dictionary, number: int) -> String:
+	var info: Dictionary = dungeon.get("piano_speciale", {})
+	if not info.is_empty() and int(info["piano"]) == number:
+		return String(info["nome"])
+	return String(Progression.own_floor(dungeon, number).get("nome", ""))
 
 
 ## Il capo e i compagni, nell'ordine della fila.
@@ -189,8 +210,19 @@ func _process(_delta: float) -> void:
 			field_view.banner_rect() if field_view != null else Rect2())
 	if moving or Transition.busy or talking or in_battle() or inventory_panel.visible or field_panel.visible or pause_menu.visible or party_panel.visible or merchant_panel.visible:
 		return
+	if places.sliding != Vector2i.ZERO:
+		var slide := places.sliding
+		places.sliding = Vector2i.ZERO
+		# intanto può essere arrivato qualcuno: allora ci si ferma
+		if foes.at(cell + slide) == null and not (field != null and field.hot()):
+			gliding = true
+			try_step(slide)
+			return
+	gliding = false
 	var dir := _held_direction()
-	if dir != Vector2i.ZERO:
+	if dir == Vector2i.ZERO:
+		places.released()
+	else:
 		try_step(dir)
 
 
@@ -282,6 +314,8 @@ func try_step(dir: Vector2i) -> bool:
 	if events != null and target == events.merchant:
 		_meet_merchant()
 		return false
+	if places.bump(target):
+		return false
 	if features != null and features.is_resin(target):
 		var info: Dictionary = GameData.events()["stanza_dorata"]
 		if features.open_vault(target):
@@ -320,6 +354,7 @@ func try_step(dir: Vector2i) -> bool:
 	look_around()
 	_check_feature()
 	await traps.step()
+	await places.step(dir)
 	var found := loot.pick_up(cell)
 	if found != "":
 		Sound.play("ghiande" if found == "ghiande" else "raccogli")
@@ -350,20 +385,20 @@ func try_step(dir: Vector2i) -> bool:
 		return true
 	if traps.falling:
 		traps.falling = false
-		_descend(false)
+		descend(false)
 	elif level.get_tile(cell) == DungeonFloor.STAIRS:
 		if GameState.is_last_floor():
 			finish("completata")
 			return true
 		Sound.play("scale")
-		_descend(true)
+		descend(true)
 	elif touching != null:
 		start_battle(touching)
 	return true
 
 
 ## Si scende al piano dopo: dalle scale (`rest`: si recupera un po') o cadendo in una buca.
-func _descend(rest: bool) -> void:
+func descend(rest: bool) -> void:
 	GameState.floor_number += 1
 	if field != null:
 		GameState.store_party(field.heroes, false)
@@ -372,9 +407,9 @@ func _descend(rest: bool) -> void:
 	if get_tree() != null and get_tree().current_scene == self:
 		# scendendo le scale lo schermo si scurisce e mostra il piano nuovo
 		var subtitle := Lang.t("Piano %d") % GameState.floor_number
-		var info: Dictionary = GameState.current_dungeon().get("piano_speciale", {})
-		if not info.is_empty() and int(info["piano"]) == GameState.floor_number:
-			subtitle = Lang.t("Piano %d: %s") % [GameState.floor_number, info["nome"]]
+		var own_name := _own_name(GameState.current_dungeon(), GameState.floor_number)
+		if own_name != "":
+			subtitle = Lang.t("Piano %d: %s") % [GameState.floor_number, own_name]
 		Transition.cover(new_floor, String(GameState.current_dungeon()["name"]), subtitle)
 	else:
 		new_floor()
@@ -1027,9 +1062,9 @@ static func walk_followers(list: Array[PlayerAvatar], before: Array[Vector2i], a
 		tween.tween_property(list[i], "position", to_pos.call(after[i]), step_time())
 
 
-## Quanto dura un passo adesso: con Maiusc premuto si corre.
+## Quanto dura un passo adesso: con Maiusc premuto si corre. Scivolando si va veloci.
 static func step_time() -> float:
-	return RUN_STEP_TIME if Input.is_action_pressed("corri") else STEP_TIME
+	return RUN_STEP_TIME if gliding or Input.is_action_pressed("corri") else STEP_TIME
 
 
 ## `also`: una casella che si vede comunque con ciò che ha attorno (chi parla in una scena, anche al buio).

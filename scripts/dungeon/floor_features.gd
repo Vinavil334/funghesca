@@ -75,7 +75,7 @@ func _free_room_cells(busy: Dictionary) -> Array[Vector2i]:
 ## Prova a scavare una stanzetta 3x3 dietro una parete, collegata da un corridoio corto la cui prima
 ## casella diventa radici grigie. Tutto ciò che scava deve essere roccia piena, con roccia intorno.
 func _add_secret_room(rng: RandomNumberGenerator) -> void:
-	var dug := _dig_hidden_room(rng, DungeonFloor.ROOTS)
+	var dug := dig_hidden_room(rng, DungeonFloor.ROOTS)
 	if dug.is_empty():
 		return
 	roots.append(dug["porta"])
@@ -86,7 +86,7 @@ func _add_secret_room(rng: RandomNumberGenerator) -> void:
 ## La stanza d'ambra: come la stanza segreta, ma la porta è di resina e si apre con la chiave,
 ## che sta per terra nella stanza più lontana dalla porta (non quella dell'ingresso).
 func _add_vault(rng: RandomNumberGenerator, busy: Dictionary) -> void:
-	var dug := _dig_hidden_room(rng, DungeonFloor.PROP)
+	var dug := dig_hidden_room(rng, DungeonFloor.PROP)
 	if dug.is_empty():
 		return
 	resin_door = dug["porta"]
@@ -112,7 +112,7 @@ func _add_vault(rng: RandomNumberGenerator, busy: Dictionary) -> void:
 
 ## Scava una stanzetta 3x3 dietro la parete di una stanza, con un corridoio corto; la prima casella
 ## del corridoio diventa `door_tile`. Restituisce {"stanza", "porta", "centro", "verso"} o {}.
-func _dig_hidden_room(rng: RandomNumberGenerator, door_tile: int) -> Dictionary:
+func dig_hidden_room(rng: RandomNumberGenerator, door_tile: int) -> Dictionary:
 	var start_room := _level.room_at(_level.start)
 	for attempt in 80:
 		var room: Rect2i = _level.rooms[rng.randi_range(0, _level.rooms.size() - 1)]

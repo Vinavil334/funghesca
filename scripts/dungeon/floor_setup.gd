@@ -14,6 +14,10 @@ var foes: FloorEnemies
 var loot: FloorItems
 var features: FloorFeatures
 var events: FloorEvents
+## Il luogo di questo piano (kind vuoto se non ne ha uno).
+var place: FloorPlace
+## Quello che il piano ha di suo ({} se è come gli altri): Progression.own_floor.
+var own := {}
 ## I dati del guardiano di questo piano ({} se non c'è) e dove sta sulla mappa.
 var guardian := {}
 var boss: FloorEnemies.MapEnemy
@@ -44,7 +48,13 @@ func _init(generator: DungeonGenerator, dungeon: Dictionary, number: int, seed_v
 		_behaviors[kind] = String(GameData.combatants()["enemies"][kind].get("mappa", "insegue"))
 	_item_ids.assign(dungeon["oggetti"])
 	# forma dei piani: i dungeon più avanti hanno stanze di misure e numero diversi
-	generator.configure(dungeon.get("forma", {}))
+	# e qualche piano ne ha una sua (un piano breve, una sola sala)
+	own = Progression.own_floor(dungeon, number)
+	var shape: Dictionary = dungeon.get("forma", {})
+	if own.has("forma"):
+		shape = shape.duplicate()
+		shape.merge(own["forma"], true)
+	generator.configure(shape)
 	var info: Dictionary = dungeon.get("piano_speciale", {})
 	if not info.is_empty() and int(info["piano"]) == number:
 		special = SpecialFloor.new(info["mappa"])
@@ -66,6 +76,7 @@ func _init(generator: DungeonGenerator, dungeon: Dictionary, number: int, seed_v
 		special.fill_features(features)
 	else:
 		features = FloorFeatures.new(level, hash([_seed, "speciali"]), dungeon.get("speciali", {}), busy)
+	_place_own(busy)
 	_place_events(busy)
 
 
@@ -75,8 +86,12 @@ func _picker(what: String) -> RandomNumberGenerator:
 	return rng
 
 
-func _random_item(rng: RandomNumberGenerator) -> String:
+func random_item(rng: RandomNumberGenerator) -> String:
 	return _item_ids[rng.randi_range(0, _item_ids.size() - 1)]
+
+
+func random_kind(rng: RandomNumberGenerator) -> String:
+	return _kinds[rng.randi_range(0, _kinds.size() - 1)]
 
 
 func _place_enemies() -> void:
@@ -96,7 +111,7 @@ func _place_items() -> void:
 	if special != null:
 		var pick := _picker("oggetti_speciali")
 		for c in special.item_cells:
-			loot.items[c] = _random_item(pick)
+			loot.items[c] = random_item(pick)
 	var acorns := FloorItems.new(level, hash([_seed, "ghiande"]), ["ghiande"] as Array[String], int(_dungeon["ghiande_per_piano"]))
 	for c in acorns.items:
 		if not loot.items.has(c):
@@ -136,18 +151,31 @@ func _place_rare_and_lair() -> void:
 	for i in int(info.get("oggetti", 0)):
 		var c := Vector2i(pick.randi_range(lair.position.x, lair.end.x - 1), pick.randi_range(lair.position.y, lair.end.y - 1))
 		if level.get_tile(c) == DungeonFloor.FLOOR and not loot.items.has(c) and foes.at(c) == null:
-			loot.items[c] = _random_item(pick)
+			loot.items[c] = random_item(pick)
+
+
+## Il luogo del piano, dove resta spazio: le sue caselle si aggiungono a `busy`.
+func _place_own(busy: Dictionary) -> void:
+	for c in features.chests:
+		busy[c] = true
+	busy[features.key_cell] = true
+	busy[features.spring] = true
+	var skip: Array[Rect2i] = [foes.lair, features.vault]
+	skip.append_array(features.secret_rooms)
+	place = FloorPlace.new(level, hash([_seed, "luogo"]), String(own.get("luogo", "")), _dungeon, features, busy, skip)
 
 
 ## Atmosfera del piano, trappole e Gambasecca; l'atmosfera cambia il piano (nebbia, nemici o
 ## oggetti in più, esperienza, sole nel gelo).
 func _place_events(busy: Dictionary) -> void:
 	var taken := busy.duplicate()
-	for c in features.chests:
-		taken[c] = true
-	taken[features.key_cell] = true
-	taken[features.spring] = true
-	events = FloorEvents.new(level, hash([_seed, "eventi"]), {} if special != null else _dungeon.get("eventi", {}), _dungeon,
+	var config: Dictionary = {} if special != null else _dungeon.get("eventi", {})
+	if own.has("atmosfera") and not config.is_empty():
+		# questo piano ha sempre la sua atmosfera
+		config = config.duplicate()
+		config["atmosfera"] = 1.0
+		config["tipi_atmosfere"] = [own["atmosfera"]]
+	events = FloorEvents.new(level, hash([_seed, "eventi"]), config, _dungeon,
 			not guardian.is_empty(), _last, taken)
 	var mood := events.mood_info()
 	cold = bool(_dungeon.get("freddo", false))
@@ -186,4 +214,4 @@ func _bloom(count: int, taken: Dictionary) -> void:
 	for i in count:
 		if spots.is_empty():
 			break
-		loot.items[spots.pop_at(pick.randi_range(0, spots.size() - 1))] = _random_item(pick)
+		loot.items[spots.pop_at(pick.randi_range(0, spots.size() - 1))] = random_item(pick)

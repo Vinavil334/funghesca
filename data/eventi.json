@@ -1,5 +1,5 @@
 {
-	"_nota": "Cose che rendono diverso un piano dall'altro (FloorEvents, scripts/dungeon/floor_events.gd). Quante e quali le decide il campo eventi di ogni dungeon in dungeons.json. voci = [eroe, battuta]: dice la battuta il primo eroe dell'elenco che è in squadra (in un fumetto sopra la testa, senza fermare il gioco). atmosfere: una per piano al massimo; effetto buio (si vede a due passi), recupero (fuori dagli scontri si recupera ogni `ogni` passi invece di 4), oggetti (`quanti` oggetti in più sul piano), vista (scala e stanze già sulla minimappa), luce (niente buio), tepore (nel freddo si sta come sempre), nemici (`quanti` nemici in più e l'esperienza del piano per `esperienza`). comune = può capitare in ogni dungeon che non ha il suo elenco (tipi_atmosfere, tipi_trappole). trappole: nascoste sul pavimento; le scopre chi passa accanto (una su due, `nota`), Odore di tartufo le mostra tutte, solo il capo le fa scattare. effetto danno (perde `danno` della vita, mai sotto 1), allarme (tutti i nemici del piano vengono a cercarvi per `passi` passi), linfa (si perde `danno` della linfa), vento (la squadra finisce in un'altra stanza), buca (si cade al piano dopo perdendo `danno` della vita; mai sui piani con un guardiano o sull'ultimo). mercante: Gambasecca gira per i piani con la sua bisaccia; vende `quanti` cose prese da `merce` e dallo scrigno del dungeon, al prezzo della Bottega per `ricarico`. gelo: le battute nei dungeon freddi (campo freddo: camminando non si recupera e si perde linfa, finché non si usa la Brace).",
+	"_nota": "Cose che rendono diverso un piano dall'altro (FloorEvents, scripts/dungeon/floor_events.gd). Quante e quali le decide il campo eventi di ogni dungeon in dungeons.json. voci = [eroe, battuta]: dice la battuta il primo eroe dell'elenco che è in squadra (in un fumetto sopra la testa, senza fermare il gioco). atmosfere: una per piano al massimo; effetto buio (si vede a due passi), recupero (fuori dagli scontri si recupera ogni `ogni` passi invece di 4), oggetti (`quanti` oggetti in più sul piano), vista (scala e stanze già sulla minimappa), luce (niente buio), tepore (nel freddo si sta come sempre), nemici (`quanti` nemici in più e l'esperienza del piano per `esperienza`). comune = può capitare in ogni dungeon che non ha il suo elenco (tipi_atmosfere, tipi_trappole). trappole: nascoste sul pavimento; le scopre chi passa accanto (una su due, `nota`), Odore di tartufo le mostra tutte, solo il capo le fa scattare. effetto danno (perde `danno` della vita, mai sotto 1), allarme (tutti i nemici del piano vengono a cercarvi per `passi` passi), linfa (si perde `danno` della linfa), vento (la squadra finisce in un'altra stanza), buca (si cade al piano dopo perdendo `danno` della vita; mai sui piani con un guardiano o sull'ultimo). mercante: Gambasecca gira per i piani con la sua bisaccia; vende `quanti` cose prese da `merce` e dallo scrigno del dungeon, al prezzo della Bottega per `ricarico`. luoghi: le battute dei luoghi dei piani (FloorPlace, campo luogo di piani_propri in dungeons.json); spiega = la prima volta che ci si va addosso, manca = non si può ancora, fatto = la seconda volta, trovato = quando ci si cammina sopra. gelo: le battute nei dungeon freddi (campo freddo: camminando non si recupera e si perde linfa, finché non si usa la Brace).",
 	"atmosfere": {
 		"nebbia": {
 			"comune": true,
@@ -181,6 +181,115 @@
 			["esca", "Ecco. Finché siamo su questo piano, il freddo sta alla larga."],
 			["amanita", "Ah, che bel caldo!"]
 		]
+	},
+	"luoghi": {
+		"mucchi": {
+			"nemico": [
+				["porcino", "C'era qualcuno che dormiva. C'era."],
+				["amanita", "Ops. Questo mucchio era occupato!"]
+			]
+		},
+		"soffioni": {
+			"trovato": [
+				["porcino", "I semi volano sopra le pareti. Beati loro."],
+				["chiodino", "Noi seguiamo i semi con gli occhi. Ecco com'è fatto, di là!"],
+				["amanita", "Pfff! Guardate dove vanno: si vede tutto, da lassù!"]
+			]
+		},
+		"dispensa": {
+			"trovato": [
+				["porcino", "Una cosa sola, e ringraziamo. È la dispensa di qualcuno."],
+				["amanita", "Una sola. Se ne prendiamo un'altra, le formiche se ne accorgono."]
+			],
+			"furto": [
+				["porcino", "Lo sapevo. Lo sapevo! Le dispense si contano tutte le sere."],
+				["amanita", "Ci hanno visti! Formiche, da tutte le parti!"]
+			]
+		},
+		"lucine": {
+			"trovato": [
+				["chiodino", "Una lucina! Si è seduta sul nostro cappello. Su quello in mezzo."],
+				["porcino", "Vieni, vieni. Con noi non ti perdi."],
+				["amanita", "Viene con noi! Ora si vede un passo più in là."]
+			],
+			"tutte": [
+				["porcino", "Tre su tre. Adesso sì che è una grotta con le lucciole."],
+				["amanita", "Si sono ritrovate! Guardate quanta luce!"]
+			]
+		},
+		"barchetta": {
+			"spiega": [
+				["porcino", "Una barca. Sull'acqua. Ci porta dritti al piano dopo, ma io volevo dirlo: è sull'acqua."],
+				["amanita", "Se saliamo, la corrente ci porta dritti al piano dopo. Andiamo?"]
+			],
+			"manca": [
+				["amanita", "Non con questi addosso!"]
+			],
+			"fatto": [
+				["chiodino", "Si parte! Noi stiamo a prua! Tutti a prua!"],
+				["amanita", "Mollate l'erba! Si va!"]
+			]
+		},
+		"spaventapasseri": {
+			"spiega": [
+				["porcino", "Guarda dalla parte sbagliata. Se lo giriamo, qui intorno scappano tutti per un po'."],
+				["amanita", "Uno spaventapasseri! Se lo giriamo verso di loro, per un po' ci lasciano in pace."]
+			],
+			"manca": [
+				["amanita", "Prima questi, poi lo giriamo!"]
+			],
+			"fatto": [
+				["ovolo", "Che faccia. E lo dice uno che ha posato per tre ritratti."],
+				["amanita", "Bu! ...Funziona! Scappano tutti!"]
+			]
+		},
+		"fuoco_fatuo": {
+			"trovato": [
+				["esca", "S'è spento. Ha fatto quello che doveva."],
+				["amanita", "Si è fermato... c'era uno scrigno, qui sotto!"]
+			]
+		},
+		"gallerie": {
+			"trovato": [
+				["porcino", "Terra nel gambo, terra nel cappello, terra nella terra."],
+				["chiodino", "Di qua si entra e di là si esce! E di là si entra e di qua si esce!"],
+				["amanita", "Siamo sbucati da un'altra parte! Da qui si torna indietro per la stessa buca."]
+			]
+		},
+		"nido": {
+			"spiega": [
+				["porcino", "È il nido della Ghiandaia. Prende una cosa e ne lascia un'altra. Dice che non è rubare."],
+				["amanita", "La Ghiandaia fa scambi: una cosa sua per una cosa nostra. Ci stiamo?"]
+			],
+			"manca": [
+				["amanita", "Quello che vuole non ce l'abbiamo. O non è il momento."]
+			],
+			"fatto": [
+				["ovolo", "Un affare. Credo. Per chi, non lo so."],
+				["amanita", "Scambio fatto! Speriamo che si ricordi dove l'ha messo."]
+			]
+		},
+		"ghiaccio": {
+			"trovato": [
+				["chiodino", "Noi scivoliamo! Noi scivoliamo tutti insieme!"],
+				["porcino", "Non mi fermo. Perché non mi fermo?"],
+				["amanita", "Uooh! Qui ci si ferma solo in fondo!"]
+			]
+		},
+		"dormiente": {
+			"spiega": [
+				["chiodino", "È uno dei nostri. I fili stringono, ma se gli diamo un po' di linfa mollano."],
+				["amanita", "Respira. Per slegarlo ci vuole un po' della nostra linfa. Lo aiutiamo?"]
+			],
+			"manca": [
+				["amanita", "Resisti! Prima mandiamo via questi."]
+			],
+			"fatto": [
+				["chiodino", "Vai a casa. Dritto, poi su. E non ascoltare la canzone."],
+				["grigino", "I fili avevano finito. Lui no."],
+				["amanita", "Ecco, sei libero! Piano, che le gambe dormono ancora."]
+			]
+		}
 	},
 	"mercante": {
 		"name": "Gambasecca",

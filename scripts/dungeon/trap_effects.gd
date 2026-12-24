@@ -35,7 +35,7 @@ func step() -> void:
 			await _damage(float(trap.get("danno", 0.08)))
 			falling = true
 		"linfa":
-			_drain(float(trap.get("danno", 0.15)))
+			drain(float(trap.get("danno", 0.15)))
 		"vento":
 			await _wind()
 
@@ -58,7 +58,7 @@ func _damage(share: float) -> void:
 
 
 ## Una trappola che beve la linfa: ogni eroe in piedi ne perde una parte del suo massimo.
-func _drain(share: float) -> void:
+func drain(share: float) -> void:
 	if _run.field != null:
 		_run.field_view.shake(2.0)
 		for h in _run.field.heroes:
@@ -76,12 +76,17 @@ func _wind() -> void:
 		_run.field_view.shake(3.0)
 		return
 	var target := _run.events.wind_target(_run.cell, _run.foes, _run.features)
-	if target == _run.cell:
-		return
+	if target != _run.cell:
+		await carry(target, -60.0)
+
+
+## Porta la squadra a `target`: `rise` = di quanti pixel si sposta sparendo (in su con la folata,
+## in giù nelle buche delle talpe).
+func carry(target: Vector2i, rise: float) -> void:
 	var party := _run.party_avatars()
 	var up := create_tween().set_parallel()
 	for a in party:
-		up.tween_property(a, "position:y", a.position.y - 60.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		up.tween_property(a, "position:y", a.position.y + rise, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		up.tween_property(a, "modulate:a", 0.0, 0.35)
 	await up.finished
 	_run.cell = target
@@ -89,7 +94,7 @@ func _wind() -> void:
 	var spots: Array[Vector2i] = [_run.cell]
 	spots.append_array(_run.trail.cells)
 	for i in party.size():
-		party[i].position = _run.cell_center(spots[i]) + Vector2(0, -60)
+		party[i].position = _run.cell_center(spots[i]) + Vector2(0, rise)
 	if _run.field != null:
 		for c in _run.field_view.avatars:
 			_run.field.place(c, spots[party.find(_run.field_view.avatars[c])])
