@@ -12,12 +12,19 @@ const SCENE_STEP := 0.2
 ## Un abitante chiamato in una scena (o che torna a casa) si vede camminare al massimo per tante
 ## caselle: di più sarebbe fuori dallo schermo.
 const NEAR_STEPS := 9
+## Quanto sotto il posto guardato sta il centro dello schermo: in basso c'è il foglio del dialogo.
+const LOOK_LOWER := Vector2(0, 28)
 
 ## Gli abitanti lontani dal loro posto per una scena: id -> casella dove tornano.
 var away := {}
 ## Chi è sul palco nella scena in corso (id -> PlayerAvatar) e dopo quale battuta se ne va.
 var walkers_on_stage := {}
 var _leaving_at := {}
+## Il campo "guarda" della scena in corso: {luogo, da, a} = in quelle battute la telecamera sta lì.
+var _look := {}
+var _looking := false
+## Gli ospiti che stanno uscendo, finché si vedono.
+var _departing: Array[PlayerAvatar] = []
 var _v: Village
 
 
@@ -122,9 +129,19 @@ func tell_pending() -> void:
 		return
 	var scene: Dictionary = moment.get("scena", {})
 	_v.moving = true
+	var card: SceneCard = null
+	if scene.has("stacco"):
+		card = SceneCard.new(String(scene["stacco"]["testo"]))
+		_v.get_node("Hud").add_child(card)
+		await card.close()
+		GameState.day_time = float(scene["stacco"]["ora"])
 	# la squadra va davanti a Nonna Morchella, di schiena (se non c'è già)
 	while not away.is_empty():
 		await get_tree().process_frame  # chi torna a casa dalla scena di prima
+	while _guests_in_sight():
+		await get_tree().process_frame  # e chi se ne va
+	# qualcosa nella radura può essere cambiato proprio adesso (i lacci attorno al germoglio)
+	_v.village_layer.sprout_stage = GameState.sprout_stage()
 	var arriving: Array = scene.get("arrivano", [])
 	var cast := _scene_cast(moment)
 	var party_count := 1 + _party_size() - arriving.size()
@@ -148,6 +165,8 @@ func tell_pending() -> void:
 		_v.player.face(Vector2i.UP)
 		for f in _v.followers:
 			f.face(Vector2i.UP)
+	if card != null:
+		await card.open()
 	if not walkers.is_empty():
 		var spots: Array = stage["others"] if not stage.is_empty() else _free_spots_near(_v.cell, walkers.size())
 		var k := 0
@@ -158,7 +177,7 @@ func tell_pending() -> void:
 				var post := _take_from_post(id, walkers[id])
 				if not id in scene.get("ospiti", []):
 					from = post
-			var path := _v.path_to(from, spots[k])
+			var path := _v.path_to(from, spots[k], _party_cells())
 			if from != _entrance():
 				path = path.slice(maxi(0, path.size() - NEAR_STEPS))
 				walkers[id].position = _v.cell_center(from if path.is_empty() else path[0])
@@ -174,9 +193,12 @@ func tell_pending() -> void:
 	_v.moving = false
 	walkers_on_stage = walkers
 	_leaving_at = scene.get("escono", {})
+	_look = scene.get("guarda", {})
 	_v.dialogue.play(moment["battute"])
 	await _v.dialogue.finished
 	_leaving_at = {}
+	_look = {}
+	_look_at(false)
 	walkers_on_stage = {}
 	for id in walkers:
 		if not is_instance_valid(walkers[id]):
@@ -394,12 +416,13 @@ func _walk(w: PlayerAvatar, path: Array[Vector2i], delay := 0.0) -> void:
 ## Se ne va verso la tana e sparisce; un abitante invece torna al suo posto.
 func _leave(w: PlayerAvatar) -> void:
 	w.set_meta("leaving", true)
+	var party := _party_cells()  # passa di fianco alla squadra, non in mezzo
 	var start := Vector2i((w.position / TILE).floor())
 	if w.has_meta("home"):
 		var id := String(w.get_meta("home"))
 		var post: Vector2i = away[id]
 		_v.blocked.erase(post)
-		var path := _v.path_to(start, post)
+		var path := _v.path_to(start, post, party)
 		_v.blocked[post] = true
 		# più in là non si vede: ci arriva da solo
 		await _walk(w, path.slice(0, NEAR_STEPS))
@@ -407,12 +430,44 @@ func _leave(w: PlayerAvatar) -> void:
 		away.erase(id)
 		w.queue_free()
 		return
-	await _walk(w, _v.path_to(start, _entrance()))
+	_departing.append(w)
+	await _walk(w, _v.path_to(start, _entrance(), party))
+	_departing.erase(w)
 	if is_instance_valid(w):
 		var tween := create_tween()
 		tween.tween_property(w, "modulate:a", 0.0, 0.3)
 		await tween.finished
 		w.queue_free()
+
+
+## Dove sta la squadra: chi arriva e chi se ne va ci gira attorno.
+func _party_cells() -> Dictionary:
+	var cells := {_v.cell: true}
+	for c in _v.trail.cells:
+		cells[c] = true
+	return cells
+
+
+## Vero se un ospite che se ne va è ancora sul palco: la scena dopo lo aspetta.
+func _guests_in_sight() -> bool:
+	var bottom := _v.cell_center(_morchella_cell()).y + TILE * 3.5
+	return _departing.any(func(w: PlayerAvatar) -> bool: return is_instance_valid(w) and w.position.y < bottom)
+
+
+## La telecamera scivola sul posto indicato da "guarda" (sopra il foglio del dialogo) o torna sulla squadra.
+func _look_at(on: bool) -> void:
+	if on == _looking:
+		return
+	_looking = on
+	var offset := Vector2.ZERO
+	if on:
+		offset = _v.cell_center(_v.building_cells[_look["luogo"]]) - _v.player.position + LOOK_LOWER
+	create_tween().tween_property(_v.camera, "offset", offset.round(), 0.6).set_trans(Tween.TRANS_SINE)
+
+
+## Vero mentre la telecamera guarda un posto invece di chi parla.
+func looking_away() -> bool:
+	return _looking
 
 
 func _anyone_walking(walkers: Dictionary) -> bool:
@@ -477,6 +532,7 @@ func _stacked(c: Vector2i, spots: Array[Vector2i], leader: Vector2i) -> bool:
 ## Durante una scena, a ogni battuta: chi deve andarsene (campo "escono") se ne va. Le battute con
 ## una condizione falsa si saltano, quindi vale anche la prima battuta dopo quella indicata.
 func on_line(i: int) -> void:
+	_look_at(not _look.is_empty() and _v.building_cells.has(_look["luogo"]) and i >= int(_look["da"]) and i <= int(_look["a"]))
 	for id in _leaving_at:
 		if int(_leaving_at[id]) <= i and walkers_on_stage.has(id) and is_instance_valid(walkers_on_stage[id]) and not walkers_on_stage[id].has_meta("leaving"):
 			_leave(walkers_on_stage[id])
@@ -489,6 +545,9 @@ func speaker_position(speaker: String) -> Vector2:
 	# sopra il cappello, non sulla faccia
 	var head := Vector2(0, -18)
 	for id in walkers_on_stage:
+		# chi è solo di passaggio (Gambasecca) si riconosce dal ritratto
+		if is_instance_valid(walkers_on_stage[id]) and DialoguePanel.PORTRAITS.keys().any(func(name: String) -> bool: return Lang.t(name) == shown and DialoguePanel.PORTRAITS[name] == walkers_on_stage[id].sheet.resource_path):
+			return walkers_on_stage[id].position + head
 		var who: Dictionary = heroes.get(id, GameData.villagers().get(id, GameData.combatants()["enemies"].get(id, {})))
 		if is_instance_valid(walkers_on_stage[id]) and String(who.get("name", "")) == shown:
 			return walkers_on_stage[id].position + head

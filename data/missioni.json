@@ -1,5 +1,5 @@
 {
-	"_nota": "Missioni che arrivano al Nodo del Micelio. tipo: sconfiggi (bersaglio = id nemico, quantita), recupera (oggetto da trovare: compare sul piano indicato del dungeon finché la missione è attiva), soccorri (abitante smarrito sul piano indicato: si raggiunge camminandoci sopra), raggiungi (arrivare al piano indicato). richiede = {completati: [dungeon], missioni: [missioni consegnate]}. premio = {ghiande, oggetti}. sblocca = {dungeon: id} oppure {abitante: id}. Al massimo 3 missioni attive.",
+	"_nota": "Missioni che arrivano al Nodo del Micelio. tipo: sconfiggi (bersaglio = id nemico, quantita), recupera (oggetto da trovare: compare sul piano indicato del dungeon finché la missione è attiva), soccorri (abitante smarrito sul piano indicato: si raggiunge camminandoci sopra), raggiungi (arrivare al piano indicato). richiede = {completati: [dungeon], missioni: [missioni consegnate]}. premio = {ghiande, oggetti}. sblocca = {dungeon: id} oppure {abitante: id}. scade = dungeon completato dopo il quale la missione non si trova più. Al massimo 3 missioni attive.",
 	"max_attive": 3,
 	"missioni": [
 		{
@@ -121,6 +121,7 @@
 		},
 		{
 			"id": "fratellino",
+			"scade": "conca",
 			"titolo": "Un fratellino nel grappolo",
 			"mittente": "Chiodino",
 			"testo": "Il più piccolo dei nostri fratelli si è staccato dal grappolo nella torbiera, al piano 5. Lo sentiamo piangere nel Micelio!",
@@ -318,7 +319,7 @@
 			"id": "traghettatore",
 			"titolo": "Il traghettatore",
 			"mittente": "Gallinaccio",
-			"testo": "Dal Ruscello di muschio, piano 5, chiama un orecchione bloccato su una zattera di foglia. Dice che sta comodo, ma lo dice a voce molto alta.",
+			"testo": "Dal Ruscello di muschio, piano 5, chiama un orecchione bloccato su un sasso, con la zattera sotto il braccio. Dice che sta comodo, ma lo dice a voce molto alta.",
 			"tipo": "soccorri",
 			"abitante": "gelone",
 			"dungeon": "ruscello",

@@ -36,7 +36,7 @@ var _keepsake := -1
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_pages = GameData.story()["finale"]
 	var heroes: Dictionary = GameData.combatants()["heroes"]
 	for id in GameState.recruited:
