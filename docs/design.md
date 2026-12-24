@@ -468,6 +468,21 @@ I passi stanno in `data/tutorial.json` (logica in `Tutorial`, `scripts/dungeon/t
 
 Al massimo un passo ogni due turni del capo, così c'è il tempo di provare quello che si è appena sentito; i passi legati al menu partono subito, perché il giocatore è lì. Ogni passo si vede una volta sola per partita (`GameState.tutorial_seen`, nel salvataggio) e resta negli **Appunti** del diario (J), con la battuta e i tasti, da rileggere. Il tutorial parte solo in una partita che comincia (nessun dungeon completato), solo negli scontri sulla mappa e mai nel Pozzo. Se in squadra non c'è Porcino, le stesse cose le dice Amanita tra sé.
 
+### La prima mezz'ora: imparare a crescere
+
+Corpo, Micelio e legami arrivano quasi insieme: al livello 2, dopo quattro o cinque nemici, ci sono già Nutrienti e un punto Micelio, e il primo filo spunta dopo dodici nemici. Prima lo diceva solo una riga in basso con quattro numeri. Ora li spiega Porcino, con gli stessi passi di `tutorial.json`, **una lezione per piano al massimo** (`lezione`), camminando e senza nemici attorno:
+
+| Lezione | Quando | Poi, nel pannello |
+| --- | --- | --- |
+| Crescere | la prima volta che ci sono Nutrienti | Il corpo (cosa fanno cappello, gambo e radici), Un altro che ha fame (Q/E, e all'Anello si ricomincia), Gli anelli di crescita (al primo che si chiude) |
+| Sotto l'erba | da un piano dopo, con un nodo pronto | I tre fili, Dove i fili si incrociano (dopo il primo nodo) |
+| Un filo tra noi | da un piano dopo ancora, al primo legame | I legami (salire sull'erba e scegliere un compagno) |
+
+- **Nei pannelli** le parole stanno su un biglietto col ritratto (`PanelGuide`, `scripts/ui/panel_guide.gd`), nello spazio che all'inizio è vuoto. Non ferma i comandi e si toglie da solo quando si è fatto quello che dice.
+- **Chi ci arriva da solo non si sente spiegare quello che ha già fatto** (`saputo`): il passo va dritto negli Appunti. Le condizioni le calcola `GameState.growth_flags`.
+- **Un germoglio** accanto al ritratto, nel riquadro della squadra in spedizione, dice chi ha qualcosa da spendere: vale per tutta la partita.
+- L'avviso di livello è uno solo per chi sale insieme, senza i conti: quelli stanno nella squadra.
+
 ### Come si provano IA e bilanciamento
 
 Tre strumenti, tutti in `tools/balance_sim.gd`, dal più veloce al più fedele:

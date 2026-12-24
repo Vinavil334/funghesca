@@ -104,6 +104,18 @@ static func spend_point(progress: Dictionary, stat: String) -> bool:
 	return true
 
 
+## Ha abbastanza Nutrienti per almeno un gradino?
+static func can_feed(progress: Dictionary) -> bool:
+	return STATS.any(func(stat: String) -> bool: return int(progress.get("nutrienti", 0)) >= next_cost(progress, stat))
+
+
+## C'è almeno un nodo del Micelio che può crescere adesso?
+static func can_grow_node(data: Dictionary, progress: Dictionary) -> bool:
+	if micelio_free(data, progress) <= 0:
+		return false
+	return all_nodes(data).any(func(node: Dictionary) -> bool: return unlock_problem(data, progress, String(node["id"])) == "")
+
+
 ## Rimette tutti i Nutrienti spesi a disposizione (all'Anello delle fate).
 static func refund(progress: Dictionary) -> void:
 	var total := 0
@@ -324,7 +336,7 @@ static func unlock_problem(data: Dictionary, progress: Dictionary, id: String) -
 			return Lang.t("Prima va sbloccato %s.") % node_name(ways[0])
 		return Lang.t("Ci si arriva da %s o da %s.") % [node_name(ways[0]), node_name(ways[1])]
 	if micelio_free(data, progress) < int(node["costo"]):
-		return Lang.t("Servono %d punti Micelio.") % int(node["costo"])
+		return "Serve 1 punto Micelio." if int(node["costo"]) == 1 else Lang.t("Servono %d punti Micelio.") % int(node["costo"])
 	return ""
 
 

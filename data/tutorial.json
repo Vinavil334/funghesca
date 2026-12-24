@@ -1,5 +1,5 @@
 {
-	"_nota": "Il primo piano guidato: Porcino insegna ad Amanita il combattimento sulla mappa mentre si gioca (Tutorial, scripts/dungeon/tutorial.gd). Ogni passo si vede una volta sola per partita (GameState.tutorial_seen) e resta negli Appunti del diario. quando = cosa lo fa partire: arrivo (si entra nel primo piano), nemico (comincia uno scontro), turno (tocca al capo durante uno scontro), menu (si aprono le mosse), mira (si prende la mira), vittoria (finisce uno scontro). richiede = condizione del momento (vita_bassa, compagni, pericolo). dopo = passo che deve essere già stato visto; attesa = turni del capo da aspettare dopo quel passo. voci = [eroe, battuta]: la dice in un fumetto il primo dell'elenco che è in squadra. tasti = [tasto, cosa fa] sul bigliettino in basso: un tasto che comincia con @ è un'azione dei comandi (Options.key), frecce sono le quattro direzioni. Si legge in ordine: vince il primo passo che va bene.",
+	"_nota": "Il primo piano guidato: Porcino insegna ad Amanita il combattimento sulla mappa mentre si gioca (Tutorial, scripts/dungeon/tutorial.gd). Ogni passo si vede una volta sola per partita (GameState.tutorial_seen) e resta negli Appunti del diario. quando = cosa lo fa partire: arrivo (si entra nel primo piano), nemico (comincia uno scontro), turno (tocca al capo durante uno scontro), menu (si aprono le mosse), mira (si prende la mira), vittoria (finisce uno scontro), cammino (si cammina senza nemici attorno); e nei pannelli, dove le parole stanno su un biglietto (PanelGuide): squadra (si apre la scheda del corpo, dalla squadra o dall'Anello), nutri (speso un Nutriente), micelio (si apre il Micelio), nodo (cresciuto un nodo). richiede = condizione del momento (vita_bassa, compagni, pericolo; per la crescita quelle di GameState.growth_flags, più anello_nuovo e altri_affamati). saputo = se vale, il giocatore ci è arrivato da solo: il passo va dritto negli Appunti senza essere detto. lezione = true: al massimo uno di questi per piano, così le novità arrivano una alla volta. dopo = passo che deve essere già stato visto; attesa = turni del capo da aspettare dopo quel passo. voci = [eroe, battuta]: la dice in un fumetto il primo dell'elenco che è in squadra. tasti = [tasto, cosa fa] sul bigliettino in basso: un tasto che comincia con @ è un'azione dei comandi (Options.key), frecce sono le quattro direzioni. Si legge in ordine: vince il primo passo che va bene.",
 	"passi": [
 		{
 			"id": "arrivo",
@@ -100,6 +100,114 @@
 				["amanita", "Fatto! Camminando riprendo fiato, un passo alla volta."]
 			],
 			"tasti": [["@zaino", "Zaino"], ["@squadra", "Squadra"]]
+		},
+		{
+			"id": "crescita",
+			"titolo": "Crescere",
+			"quando": "cammino",
+			"richiede": "nutrienti",
+			"saputo": "ha_nutrito",
+			"lezione": true,
+			"voci": [
+				["porcino", "Ti sta stretto il cappello, vero? Sei cresciuta. Fermiamoci un attimo: decidi tu da che parte."],
+				["amanita", "Mi sta stretto il cappello. Sono cresciuta! Mi fermo un attimo e decido da che parte."]
+			],
+			"tasti": [["@squadra", "Squadra"]]
+		},
+		{
+			"id": "corpo",
+			"titolo": "Il corpo",
+			"quando": "squadra",
+			"richiede": "nutrienti",
+			"saputo": "ha_nutrito",
+			"voci": [
+				["porcino", "Quelli sono Nutrienti: si mangiano. Il cappello ripara e fa le spore, il gambo regge e picchia, le radici danno linfa e ti fanno svelta."],
+				["amanita", "I Nutrienti si mangiano. Il cappello ripara e fa le spore, il gambo regge e picchia, le radici danno linfa e fanno correre."]
+			],
+			"tasti": [["↑/↓", "Scegli"], ["Invio", "Nutri"]]
+		},
+		{
+			"id": "anello",
+			"titolo": "Gli anelli di crescita",
+			"quando": "nutri",
+			"richiede": "anello_nuovo",
+			"voci": [
+				["porcino", "Vedi il cerchietto pieno? È un anello, come quelli degli alberi. Ogni parte ne fa quattro, e ognuno insegna una cosa che resta."],
+				["amanita", "Un anello, come quelli degli alberi! Ogni parte ne fa quattro, e ognuno insegna una cosa che resta."]
+			],
+			"tasti": []
+		},
+		{
+			"id": "nutrito",
+			"titolo": "Un altro che ha fame",
+			"quando": "nutri",
+			"richiede": "altri_affamati",
+			"voci": [
+				["porcino", "Fatto. Qui però c'è ancora un fungo che ha fame. E se cambi idea, all'Anello delle fate si ricomincia da capo."],
+				["amanita", "Fatto. Però qui c'è ancora un fungo che ha fame. E se cambio idea, all'Anello delle fate si ricomincia da capo."]
+			],
+			"tasti": [["Q/E", "Cambia fungo"]]
+		},
+		{
+			"id": "micelio",
+			"titolo": "Sotto l'erba",
+			"quando": "cammino",
+			"richiede": "punto_micelio",
+			"saputo": "ha_nodo",
+			"lezione": true,
+			"voci": [
+				["porcino", "I funghi crescono anche di sotto. Quando hai un momento, guarda dove vogliono andare i tuoi fili."],
+				["amanita", "Sto crescendo anche di sotto. Andiamo a vedere dove vogliono andare i miei fili."]
+			],
+			"tasti": [["@squadra", "Squadra"], ["@micelio", "Micelio"]]
+		},
+		{
+			"id": "fili",
+			"titolo": "I tre fili",
+			"quando": "micelio",
+			"richiede": "punto_micelio",
+			"saputo": "ha_nodo",
+			"voci": [
+				["porcino", "Tre fili che scendono, tre modi di combattere. I nodi che respirano sono pronti: scegline uno e fallo crescere. Ogni livello porta un punto."],
+				["amanita", "Tre fili che scendono, tre modi di combattere. I nodi che respirano sono pronti: ne scelgo uno. Ogni livello porta un punto."]
+			],
+			"tasti": [["frecce", "Segui i fili"], ["Invio", "Fai crescere"]]
+		},
+		{
+			"id": "primo_nodo",
+			"titolo": "Dove i fili si incrociano",
+			"quando": "nodo",
+			"dopo": "fili",
+			"voci": [
+				["porcino", "Cresciuto. Più giù i fili si incrociano, e lì c'è un nodo che è di tutti e due. Ci vuole pazienza. Noi ne abbiamo."],
+				["amanita", "Cresciuto! Più giù i fili si incrociano, e lì c'è un nodo che è di tutti e due. Ci vorrà un po'."]
+			],
+			"tasti": []
+		},
+		{
+			"id": "legame",
+			"titolo": "Un filo tra noi",
+			"quando": "cammino",
+			"richiede": "legame",
+			"saputo": "legame_stretto",
+			"lezione": true,
+			"voci": [
+				["porcino", "Non mi giro più a controllare dove sei. Lo so e basta. È spuntato un filo, tra noi due."],
+				["amanita", "Sento dove siete anche senza voltarmi. È spuntato un filo, tra noi."]
+			],
+			"tasti": [["@squadra", "Squadra"], ["@micelio", "Micelio"]]
+		},
+		{
+			"id": "compagno",
+			"titolo": "I legami",
+			"quando": "micelio",
+			"richiede": "legame",
+			"dopo": "legame",
+			"voci": [
+				["porcino", "Sull'erba ci siamo noi. Vai su e scegli un compagno: c'è scritto cosa vi date. Più nemici battete insieme, più il filo si fa spesso."],
+				["amanita", "Sull'erba ci siamo noi. Se scelgo un compagno leggo cosa ci diamo. Più nemici battiamo insieme, più il filo si fa spesso."]
+			],
+			"tasti": [["↑/↓", "Fino all'erba"]]
 		}
 	]
 }

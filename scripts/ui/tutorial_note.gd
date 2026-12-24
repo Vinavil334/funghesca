@@ -14,16 +14,19 @@ var _t := 0.0
 var _life := 0.0
 
 
-## Mostra i tasti del passo (`tasti` di tutorial.json): "@azione" diventa il tasto dei comandi.
+## Il nome a schermo di un tasto di tutorial.json: "@azione" diventa il tasto dei comandi, e col
+## controller i tasti fissi diventano pulsanti.
+static func key_label(key: String) -> String:
+	if key.begins_with("@"):
+		return Options.key(key.substr(1))
+	return PadBindings.hint_name(key) if Options.using_pad else key
+
+
+## Mostra i tasti del passo (`tasti` di tutorial.json).
 func show_keys(keys: Array) -> void:
 	pairs.clear()
 	for pair in keys:
-		var key := String(pair[0])
-		if key.begins_with("@"):
-			key = Options.key(key.substr(1))
-		elif Options.using_pad:
-			key = PadBindings.hint_name(key)
-		pairs.append([key, String(pair[1])])
+		pairs.append([key_label(String(pair[0])), String(pair[1])])
 	_t = 0.0
 	_life = LIFE if not pairs.is_empty() else 0.0
 

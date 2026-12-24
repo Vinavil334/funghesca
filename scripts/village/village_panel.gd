@@ -32,11 +32,14 @@ var _note := ""
 var _time := 0.0
 var _textures := {}
 var _micelio: MicelioPanel
+## Porcino che spiega il corpo, la prima volta all'Anello.
+var _guide := PanelGuide.new(Rect2(334, 156, 262, 108))
 
 
 func _ready() -> void:
 	visible = false
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_guide)
 	_micelio = MicelioPanel.new()
 	add_child(_micelio)
 	_micelio.closed.connect(_on_micelio_closed)
@@ -56,6 +59,9 @@ func open(which: String) -> void:
 	_skill_index = 0
 	_note = ""
 	visible = true
+	_guide.close()
+	if which == "anello":
+		_guide.open("squadra", {"nutrienti": Progression.can_feed(GameState.hero_progress(GameState.recruited[0]))})
 	queue_redraw()
 
 
@@ -176,13 +182,16 @@ func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
 		_hero_index = (_hero_index + (1 if event.is_action_pressed("eroe_succ") else party.size() - 1)) % party.size()
 		_skill_index = 0
 		_note = ""
+		_guide.close()
 	elif event.is_action_pressed("micelio"):
+		_guide.close()
 		_micelio.open(_hero_index)
 	elif event.is_action_pressed("scegli_squadra"):
 		_note = GameState.toggle_party(id)
 		party_changed.emit()
 	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
 		_column = (_column + (1 if event.is_action_pressed("ui_right") else 2)) % 3
+		_guide.close()
 	elif up or down:
 		var step := 1 if down else -1
 		if _column == 0:
@@ -192,7 +201,7 @@ func _ring_input(event: InputEvent, up: bool, down: bool, accept: bool) -> bool:
 		else:
 			_skill_index = (_skill_index + step + skills.size()) % skills.size()
 	elif accept and _column == 0:
-		if Progression.spend_point(progress, Progression.STATS[_index]):
+		if _guide.feed(party, id, Progression.STATS[_index]):
 			_note = ""
 		else:
 			_note = "Non bastano i Nutrienti: se ne guadagnano tre a ogni livello."
